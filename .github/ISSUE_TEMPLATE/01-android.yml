@@ -1,0 +1,48 @@
+name: "Android 手机问题"
+description: "采集、切换音源、静音、通知、权限或锁屏"
+title: "[Android] "
+labels: ["android", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这里是 **窝爱听 Link** 的公开反馈区。先[搜索已有问题](https://github.com/matrix-matrix/cozyting-link/issues?q=is%3Aissue)。涉及越权、认证、隐私泄露等安全问题，请使用[私密报告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)。
+  - type: input
+    id: environment
+    attributes:
+      label: "手机型号、系统和 Link 版本"
+      placeholder: "例如 Android 15，Link 0.7.13，64 位 ARM"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: "采集方式"
+      options:
+        - "无感模式 · 全局媒体"
+        - "无感模式 · 单 App 隔离"
+        - "兼容模式 · 全局媒体"
+        - "尚未投送或不确定"
+    validations:
+      required: true
+  - type: textarea
+    id: procedure
+    attributes:
+      label: "复现步骤"
+      description: "补充音源名称、应用商店版本、切换顺序和锁屏状态。"
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: "预期结果和实际结果"
+      description: "可以粘贴已脱敏的提示或错误码，无需提供完整日志。"
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 发布前检查
+      options:
+        - label: 已移除 IP 地址、账号、配对码、设备序列号、密钥、令牌及私人媒体信息。
+          required: true

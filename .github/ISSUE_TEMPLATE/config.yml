@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用咨询和交流
+    url: https://github.com/matrix-matrix/cozyting-link/discussions
+    about: 配置方法、使用经验和常见问题
+  - name: 私密报告安全问题
+    url: https://github.com/matrix-matrix/cozyting-link/security/advisories/new
+    about: 不要在公开问题中发布漏洞细节、凭据或可识别个人的资料。

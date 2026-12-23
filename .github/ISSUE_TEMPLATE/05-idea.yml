@@ -1,0 +1,42 @@
+name: "功能建议"
+description: "描述实际使用场景、现有困难和期望改进"
+title: "[建议] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这里是 **窝爱听 Link** 的公开反馈区。先[搜索已有问题](https://github.com/matrix-matrix/cozyting-link/issues?q=is%3Aissue)。涉及越权、认证、隐私泄露等安全问题，请使用[私密报告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)。
+  - type: input
+    id: environment
+    attributes:
+      label: "相关设备和场景"
+      placeholder: "例如 两个房间听书，手机锁屏后在电脑上继续控制"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: "涉及位置"
+      options:
+        - "Android"
+        - "Windows"
+        - "双端协同"
+        - "设备兼容"
+        - "网站或文档"
+    validations:
+      required: true
+  - type: textarea
+    id: procedure
+    attributes:
+      label: "使用场景与建议"
+      description: "目前怎样使用？遇到了什么困难？希望有哪些变化？"
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 发布前检查
+      options:
+        - label: 已移除 IP 地址、账号、配对码、设备序列号、密钥、令牌及私人媒体信息。
+          required: true

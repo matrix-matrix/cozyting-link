@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="324" viewBox="0 0 1120 324" role="img" aria-labelledby="title desc">
+<title id="title">窝爱听 · 双端协同版</title>
+<desc id="desc">手机音频通过局域网送到 Windows，与电脑全局声音混合，再向客厅家庭屏和卧室音箱同步投送。手机和电脑可以相互遥控。</desc>
+<defs>
+  <linearGradient id="back" x2="1" y2=".5"><stop stop-color="#0B1933"/><stop offset="1" stop-color="#132E50"/></linearGradient>
+  <linearGradient id="focus" x2="1" y2="1"><stop stop-color="#255ACF"/><stop offset="1" stop-color="#214091"/></linearGradient>
+  <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#628BCC" opacity=".18"/></pattern>
+  <style>
+    text{font-family:'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif;fill:#F5F8FF}
+    .k{font-size:16px;letter-spacing:2px;font-weight:600;fill:#78DFD5}
+    .h{font-size:24px;font-weight:650}
+    .d{font-size:17px;fill:#BBD0EC}
+    .s{font-size:16px;fill:#BBD0EC}
+    .icons{fill:none;stroke:#A0D5FF;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  </style>
+</defs>
+<rect width="1120" height="324" rx="24" fill="url(#back)"/><rect width="1120" height="324" rx="24" fill="url(#dots)"/>
+<text x="38" y="53" class="h" style="font-size:29px">窝爱听 <tspan fill="#8CA9DD" font-weight="400">·</tspan> 双端协同版</text>
+<text x="1080" y="50" text-anchor="end" class="k">ANDROID + WINDOWS   /   MiPlay</text>
+<rect x="38" y="108" width="244" height="140" rx="19" fill="#172F52" stroke="#41618E"/>
+<g class="icons"><rect x="62" y="135" width="31" height="52" rx="6"/><path d="M74 180h7"/></g>
+<text x="111" y="156" class="h">手机听书</text><text x="111" y="184" class="d">Android</text>
+<text x="62" y="221" class="d">单 App 或全局媒体</text>
+<path d="M291 163H400l-8-7m8 7-8 7" stroke="#77DFD4" stroke-width="2.5" fill="none"/>
+<text x="346" y="146" text-anchor="middle" class="s">Wi-Fi</text>
+<path d="M296 204h99m-94-5-6 5 6 5m89-10 6 5-6 5" stroke="#95AECC" stroke-width="2" stroke-dasharray="5 3" fill="none"/>
+<text x="346" y="232" text-anchor="middle" class="s">双向遥控</text>
+<rect x="410" y="87" width="300" height="186" rx="21" fill="url(#focus)" stroke="#5B91FF"/>
+<g class="icons" style="stroke:white"><rect x="438" y="117" width="46" height="31" rx="4"/><path d="M450 156h22m-11-8v8"/></g>
+<text x="505" y="140" class="h">Windows 混音</text>
+<text x="438" y="185" style="font-size:18px">电脑全局声音 + 手机声音</text>
+<path d="M439 221h13l4-12 6 25 6-39 5 52 7-36 5 10h12l5-9 6 24 7-32 6 17h13l4-10 6 20 6-27 6 35 7-18h15l6-8 5 15 6-30 6 45 6-34 6 12h13l5-10 5 19 6-8h16l5-7 6 13 7-7h11" stroke="#89F4DD" stroke-width="3" stroke-linejoin="round" fill="none"/>
+<path d="M721 180h48v-50h49m-8-7 8 7-8 7m-41 43v50h49m-8-7 8 7-8 7" stroke="#77DFD4" fill="none" stroke-width="2.5"/>
+<text x="740" y="163" text-anchor="middle" class="s">妙播</text>
+<g fill="#17355B" stroke="#48668E"><rect x="830" y="87" width="252" height="85" rx="16"/><rect x="830" y="188" width="252" height="85" rx="16"/></g>
+<g class="icons"><rect x="851" y="113" width="42" height="28" rx="4"/><path d="M857 148h30"/><rect x="858" y="209" width="29" height="43" rx="9"/><circle cx="872.5" cy="236" r="7"/><path d="M871 218h3"/></g>
+<text x="911" y="137" style="font-size:21px;font-weight:600">客厅 · 家庭屏</text>
+<text x="911" y="238" style="font-size:21px;font-weight:600">卧室 · 智能音箱</text>
+<text x="560" y="304" class="s" text-anchor="middle">同一份立体声节目  ·  各房间音量和延迟可单独调节</text>
+</svg>
