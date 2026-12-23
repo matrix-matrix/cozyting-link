@@ -21,7 +21,7 @@
 - Android 使用 JDK 17、API 36 与 arm64-v8a JNI。按[构建指南](docs/link/build.md)准备原生库，在 `android/` 执行 `./gradlew :app:testStandardDebugUnitTest :app:lintStandardDebug :app:assembleStandardDebug`。
 - Windows 使用 .NET 8 SDK 和 Rust。按 [Windows 构建说明](windows/BUILD.md)运行更新、驱动选项、音源混音、配对、布局及模拟接收端检查。
 - 用 `python scripts/check_link_feed.py` 核对两个平台独立的版本、包名和下载地址。另可传入一个含正式安装包的目录核对大小和 SHA-256。该脚本不能替代安装包签名验证。
-- 跨端改动建议核对手机直投、电脑投送、双端混音以及切回本地。检查选房、分音量、锁屏恢复和停止后的系统音量、权限状态。
+- 跨端改动建议核对手机直投、电脑投送、双端混音以及切回本地。检查选择设备、分音量、锁屏恢复和停止后的系统音量、权限状态。
 
 ## 发布边界
 

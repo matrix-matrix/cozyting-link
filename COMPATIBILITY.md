@@ -2,19 +2,19 @@
 
 [安装指南](INSTALL.md) · [提交设备实测](https://github.com/matrix-matrix/cozyting-link/issues/new?template=04-device.yml) · [查看社区记录](https://github.com/matrix-matrix/cozyting-link/issues?q=is%3Aissue+label%3Acompatibility)
 
-只有在接收端支持局域网 MiPlay 的情况下才能使用 Link 投音。以下按证据范围分列。不同型号可以一起勾选，同步播放同一份音频。Link 的多房间实测使用两台家庭屏 10，跨型号的实际同步效果还需按机型和固件验证。
+只有在接收端支持局域网 MiPlay 的情况下才能使用 Link 投音。以下按证据范围分列。不同型号可以一起勾选，同步播放同一份音频。Link 的多设备实测使用两台家庭屏 10，跨型号的实际同步效果还需按机型和固件验证。
 
 ## Link 接收端
 
 | 设备 | 型号 | 结论 | 测试范围和已知限制 |
 | --- | --- | --- | --- |
-| 小米智能家庭屏 10 | `X10A` | Link 已实测 | 两台同时使用，已验证手机直投、仅电脑、双端混音、房间选择、分音量和延迟调节。可单独补偿，未使用麦克风测量实际出声时间 |
+| 小米智能家庭屏 10 | `X10A` | Link 已实测 | 两台同时使用，已验证手机直投、仅电脑、双端混音、设备选择、分音量和延迟调节。可单独补偿，未使用麦克风测量实际出声时间 |
 | 小米智能家庭屏 11 | 待核对 | 待实测 | 欢迎提交单台或与家庭屏 10 混用的结果 |
 | 小爱音箱 Play 增强版 | `L05C` | 当前不支持 | 缺少 Link 使用的局域网妙播接收能力。蓝牙、米家控制和其他协议不在此表内 |
 
 ## 原版窝爱听的测试记录
 
-以下结果来自 [JasirVoriya/cozyting 设备兼容矩阵](https://github.com/JasirVoriya/cozyting/blob/main/docs/COMPATIBILITY.md)。原版的单台测试无法确认 Link 的双端混音或多房间同步效果。
+以下结果来自 [JasirVoriya/cozyting 设备兼容矩阵](https://github.com/JasirVoriya/cozyting/blob/main/docs/COMPATIBILITY.md)。原版的单台测试无法确认 Link 的双端混音或多设备同步效果。
 
 | 设备 | 型号 | 原版测试结果 | 使用限制 |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@
 
 ## 其他支持妙播的机型
 
-[原版窝爱听的妙播硬件清单](https://github.com/JasirVoriya/cozyting/blob/main/docs/MIPLAY_SPEAKERS.md)共列出 15 款明确支持妙播的机型。上表已单列家庭屏 10、Sound Pro 和小爱音箱 Pro。以下 12 款尚无 Link 真机结论，请先用单台低音量试播，再尝试双端和多房间。
+[原版窝爱听的妙播硬件清单](https://github.com/JasirVoriya/cozyting/blob/main/docs/MIPLAY_SPEAKERS.md)共列出 15 款明确支持妙播的机型。上表已单列家庭屏 10、Sound Pro 和小爱音箱 Pro。以下 12 款尚无 Link 真机结论，请先用单台设备低音量试播，再尝试双端混音和多设备同步播放。
 
 | 系列 | 设备 | 型号 |
 | --- | --- | --- |
@@ -77,5 +77,5 @@
 ## 如何补充记录
 
 1. 记录设备型号代码、固件、发送端系统与 Link 版本。不要上传设备序列号、账号、地址或配对信息。
-2. 依次确认发现、连接、实际出声、分音量控制。测试多房间时再补充房间数量、全组缓冲、单台补偿和运行时长。
+2. 依次确认发现、连接、实际出声、分音量控制。测试多设备时再补充设备数量、全组缓冲、单台补偿和运行时长。
 3. 分开记录正常、受限、失败和未测项目。提交[兼容性表单](https://github.com/matrix-matrix/cozyting-link/issues/new?template=04-device.yml)。未复核的报告保留在社区记录里，确认后将相关 Issue 和版本补入表格。
