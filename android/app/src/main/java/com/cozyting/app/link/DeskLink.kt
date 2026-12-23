@@ -10,6 +10,7 @@ import com.cozyting.app.cast.PrefsDiscoveredDeviceStore
 import com.cozyting.app.cast.RoomBalance
 import com.cozyting.app.cast.VolumeEdits
 import com.cozyting.app.cast.SessionNotice
+import com.cozyting.app.cast.SpeakerLabels
 import com.cozyting.app.capture.PrefsTargetAppStore
 import com.cozyting.app.capture.CaptureScopeMode
 import com.cozyting.app.ui.PrefsCastSettingsStore
@@ -193,11 +194,13 @@ internal class DeskService:Service(){
         busy = DeskLink.state.optBoolean("busy"),
         pcReady = DeskLink.state.optBoolean("ready", true) || DeskLink.state.optBoolean("canRediscover"),
         routeStatus = routes.status(),
-        roomNames = if (DeskLink.pcLive && DeskLink.canControl) DeskLink.state.rooms()
-            .filter { it.optBoolean("on") && it.optString("phase") != "idle" }
-            .sortedBy { it.optString("phase") != "streaming" }
-            .map { it.optString("name").takeUnless { name -> name == it.optString("id") }.orEmpty() }
-        else emptyList(),
+        roomNames = if (DeskLink.pcLive && DeskLink.canControl) {
+            val rooms = DeskLink.state.rooms()
+            val labels = SpeakerLabels.labels(deviceStore.loadDevices(), rooms)
+            rooms.filter { it.optBoolean("on") && it.optString("phase") != "idle" }
+                .sortedBy { it.optString("phase") != "streaming" }
+                .map { labels[it.optString("id")].orEmpty() }
+        } else emptyList(),
     )
     fun refreshNotice(force: Boolean = false){
         if (!live) return
@@ -336,8 +339,9 @@ internal class DeskService:Service(){
         val control=prefs.getBoolean("control",false)
         val active=CastService.activeReceiverIps()
         if(control)deviceStore.loadDevices().filter{it.isCastSink}.take(63).forEach{d->
-            val label=if(d.roomName.isBlank()) d.name else d.roomName+" · "+d.name
+            val label=SpeakerLabels.display(d.roomName, d.name)
             rooms.put(JSONObject().put("id",d.id).put("name",label.take(72)).put("on",active.contains(d.id))
+                .put("roomName",d.roomName.take(128)).put("deviceName",d.name.take(256))
                 .put("phase",if(direct)states[d.id]?.optString("ui_state").orEmpty() else "")
                 .put("trim",DeskLink.roomTrim(this,d.id)).put("volume",
                     if(SystemClock.elapsedRealtime()<reportDesiredUntil || CastService.localVolumePending()) volumes[d.id]?:master

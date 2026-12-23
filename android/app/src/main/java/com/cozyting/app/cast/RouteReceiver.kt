@@ -62,9 +62,9 @@ internal object NoticeRoutes {
         return PendingIntent.getBroadcast(ctx, code, intent, flags)
     }
 
-    fun view(ctx: Context, controls: RouteControls, home: PendingIntent, heading: String): RemoteViews {
+    fun view(ctx: Context, controls: RouteControls, home: PendingIntent, line: DeviceLine): RemoteViews {
         return RemoteViews(ctx.packageName, R.layout.link_notice_routes).apply {
-            setTextViewText(R.id.notice_heading, heading)
+            line.bind(ctx, this, home)
             setOnClickPendingIntent(R.id.notice_heading, home)
             if (Build.VERSION.SDK_INT >= 31) setColor(R.id.notice_heading, "setTextColor", R.color.notice_headline)
             else setTextColor(R.id.notice_heading, ctx.getColor(R.color.notice_headline))
@@ -73,7 +73,7 @@ internal object NoticeRoutes {
                 val title = ctx.getString(key.title)
                 val target = key.target
                 val disabled = controls.busy || target == null || controls.block(target) != null
-                setTextViewText(id, if (key.active) ctx.getString(R.string.route_selected, title) else title)
+                setTextViewText(id, title)
                 // Extra instructions are spoken by screen readers only.
                 setContentDescription(id, title + " · " + ctx.getString(key.detail))
                 setInt(id, "setBackgroundResource", if (key.active) R.drawable.notice_active else R.drawable.notice_choice)

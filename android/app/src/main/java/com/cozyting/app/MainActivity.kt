@@ -20,12 +20,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.text.SpannableStringBuilder
-import android.text.Spanned
 import android.text.TextUtils
-import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
-import android.text.style.StyleSpan
 import com.cozyting.app.diag.AppLog
 import android.view.Gravity
 import android.view.KeyEvent
@@ -62,6 +57,7 @@ import com.cozyting.app.capture.shell.WirelessDebugGuideActivity
 import com.cozyting.app.cast.ActiveMediaSessionSelector
 import com.cozyting.app.cast.CastProtocol
 import com.cozyting.app.cast.CastRouteSelection
+import com.cozyting.app.cast.SpeakerLabels
 import com.cozyting.app.cast.CastRouteSelection.Effect
 import com.cozyting.app.cast.CastRouteSelection.Kind
 import com.cozyting.app.cast.InlineCast
@@ -1481,7 +1477,7 @@ class MainActivity : Activity() {
         }
         body.addView(steps)
         val dialog=android.app.AlertDialog.Builder(this)
-            .setTitle(getString(R.string.link_room_trim,d.roomName.ifBlank{d.name}))
+            .setTitle(getString(R.string.link_room_trim,speakerLabel(d)))
             .setMessage(getString(R.string.link_trim_hint,group,low,high))
             .setView(body).setNegativeButton(android.R.string.cancel,null)
             .setPositiveButton(android.R.string.ok,null).create()
@@ -2007,6 +2003,15 @@ class MainActivity : Activity() {
 
     private var displayedRoomIds: Set<String>? = null
     private var displayedRoomCasting = false
+    private var displayedLabels: Map<String, String> = emptyMap()
+
+    private fun currentSpeakerLabels(): Map<String, String> = SpeakerLabels.labels(
+        routeState.devices,
+        if (DeskLink.online && DeskLink.canControl) DeskLink.state.rooms() else emptyList(),
+    )
+
+    private fun speakerLabel(d: CastRouteSelection.Device) =
+        displayedLabels[d.id]?.takeIf { it.isNotBlank() } ?: SpeakerLabels.display(d.roomName, d.name)
 
     private fun renderDevices() {
         if (!::deviceList.isInitialized) return
@@ -2019,6 +2024,7 @@ class MainActivity : Activity() {
         speakerVolumeViews.clear()
         suppressRoute = true
         displayedRoomIds = DeskLink.sharedRooms
+        displayedLabels = currentSpeakerLabels()
         displayedRoomCasting = CastService.running.get() || DeskLink.desktopOnly
         val visible = CastRouteSelection.filterVisibleDevices(
             routeState.devices,
@@ -2107,15 +2113,16 @@ class MainActivity : Activity() {
 
     private fun deviceRow(d: CastRouteSelection.Device, isLast: Boolean = false): View {
         val selected = if (d.isCastSink) displayedRoomIds?.contains(d.id) ?: d.selected else d.selected
-        val bgColor = if (selected) palette.rowSelectedBg else palette.rowIdleBg
-        val borderColor = if (selected) palette.rowSelectedBorder else palette.rowIdleBorder
-        val borderW = if (selected && !palette.isDark) dp(2).coerceAtLeast(2) else dp(1).coerceAtLeast(1)
-        val titleColor = if (selected) palette.onSelectedPrimary else palette.textPrimary
-        val subColor = if (selected) palette.onSelectedSecondary else palette.textSecondary
+        val rowPalette = palette.forSpeakerRows()
+        val bgColor = if (selected) rowPalette.rowSelectedBg else rowPalette.rowIdleBg
+        val borderColor = if (selected) rowPalette.rowSelectedBorder else rowPalette.rowIdleBorder
+        val borderW = if (selected && !rowPalette.isDark) dp(2).coerceAtLeast(2) else dp(1).coerceAtLeast(1)
+        val titleColor = if (selected) rowPalette.onSelectedPrimary else rowPalette.textPrimary
+        val subColor = if (selected) rowPalette.onSelectedSecondary else rowPalette.textSecondary
         val iconColor = when {
-            selected && !palette.isDark -> palette.accent
-            selected -> palette.onSelectedPrimary
-            else -> palette.textSecondary
+            selected && !rowPalette.isDark -> rowPalette.accent
+            selected -> rowPalette.selectedPillText
+            else -> rowPalette.textSecondary
         }
 
         val box = LinearLayout(this).apply {
@@ -2123,7 +2130,7 @@ class MainActivity : Activity() {
             background = UiComponents.rippleSurface(
                 fillColor = bgColor,
                 radiusPx = dpf(UiPalette.RADIUS_CARD_DP.toFloat()),
-                rippleColor = if (selected) palette.rippleOnSelected else palette.ripple,
+                rippleColor = if (selected) rowPalette.rippleOnSelected else rowPalette.ripple,
                 strokeColor = borderColor,
                 strokeWidthPx = borderW,
             )
@@ -2152,20 +2159,25 @@ class MainActivity : Activity() {
             setColorFilter(iconColor)
             layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(10) }
         }
-        val textCol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = dp(8)
-            }
+        // Keep controls whose width changes while casting out of the name row.
+        val meta = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(20)
+            setPadding(0, dp(1), 0, 0)
         }
-        val displayName = if (d.kind == Kind.THIS_DEVICE) getString(R.string.main_this_device_name) else d.name
-        val displayRoom = if (d.kind == Kind.THIS_DEVICE) "" else d.roomName.trim()
+        val displayName = if (d.kind == Kind.THIS_DEVICE) getString(R.string.main_this_device_name) else speakerLabel(d)
         val name = TextView(this).apply {
-            text = formatDeviceTitle(displayName, displayRoom, subColor)
+            text = displayName
             setTextColor(titleColor)
+            setTypeface(null, Typeface.BOLD)
             textSize = 13f
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
+            setAutoSizeTextTypeUniformWithConfiguration(11, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(6)
+            }
         }
         val sub = TextView(this).apply {
             text = when {
@@ -2184,14 +2196,27 @@ class MainActivity : Activity() {
             setPadding(0, dp(1), 0, 0)
         }
         if (d.isCastSink) speakerSubtitles[d.id] = sub
-        textCol.addView(name)
-        textCol.addView(sub)
-
+        val protoBadge = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(15), dp(15)).apply {
+                marginStart = dp(3)
+                marginEnd = dp(12)
+            }
+        }
+        ProtocolBadge.bindWithTint(protoBadge, d.protocol, subColor)
+        if (d.isCastSink) {
+            meta.addView(protoBadge)
+        } else {
+            meta.setPadding(dp(30), dp(3), 0, 0)
+        }
+        meta.addView(sub, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginEnd = dp(5)
+        })
         row.addView(icon)
-        row.addView(textCol)
+        row.addView(name)
+        box.tooltipText = displayName
 
         if (d.isCastSink) {
-            val pillTextColor = if (selected) palette.selectedPillText else palette.textSecondary
+            val pillTextColor = if (selected) rowPalette.selectedPillText else rowPalette.textSecondary
             val value = TextView(this).apply {
                 setTextColor(pillTextColor)
                 textSize = 11f
@@ -2211,7 +2236,7 @@ class MainActivity : Activity() {
             val indicator = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                background = UiComponents.roundedDrawable(palette.selectedPillBg, dpf(999f))
+                background = UiComponents.roundedDrawable(rowPalette.selectedPillBg, dpf(999f))
                 setPadding(dp(7), dp(2), dp(7), dp(2))
                 visibility = View.GONE
                 layoutParams = LinearLayout.LayoutParams(
@@ -2223,17 +2248,26 @@ class MainActivity : Activity() {
                 addView(value)
             }
             latencyIndicators[d.id] = LatencyIndicatorViews(indicator, value, spinner, unit)
-            if(selected && d.castable){
-                val edit=LinearLayout(this).apply {
-                    orientation=LinearLayout.VERTICAL
-                    gravity=Gravity.CENTER
-                    minimumHeight=dp(40)
-                    background=UiComponents.rippleSurface(palette.selectedPillBg,dpf(9f),0x223366FF)
-                    setPadding(dp(6),dp(3),dp(6),dp(3))
-                    contentDescription=getString(R.string.link_room_trim,displayRoom.ifBlank{displayName})
+            if (selected && d.castable) {
+                val edit = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                    minimumHeight = dp(24)
+                    background = UiComponents.rippleSurface(rowPalette.selectedPillBg, dpf(6f), if (rowPalette.isDark) rowPalette.rippleOnSelected else 0x223366FF)
+                    setPadding(dp(7), dp(1), dp(7), dp(1))
+                    contentDescription=getString(R.string.link_room_trim,displayName)
                     setOnClickListener { showRoomTrim(d) }
                 }
-                edit.addView(indicator,LinearLayout.LayoutParams(-2,-2))
+                indicator.background = null
+                indicator.setPadding(0, 0, 0, 0)
+                indicator.addView(View(this).apply {
+                    setBackgroundColor(pillTextColor)
+                    alpha = 0.32f
+                }, LinearLayout.LayoutParams(dp(1), dp(12)).apply {
+                    marginStart = dp(6)
+                    marginEnd = dp(6)
+                })
+                edit.addView(indicator, LinearLayout.LayoutParams(-2, -2))
                 val text=TextView(this).apply{
                     setTextColor(pillTextColor)
                     textSize=10.5f
@@ -2242,28 +2276,23 @@ class MainActivity : Activity() {
                 }
                 trimLabels[d.id]=text
                 edit.addView(text)
-                row.addView(edit,LinearLayout.LayoutParams(-2,-2).apply{marginEnd=dp(6)})
-            }else row.addView(indicator)
+                meta.addView(edit, LinearLayout.LayoutParams(-2, -2))
+            } else meta.addView(indicator)
         }
-
-        val protoBadge = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(15), dp(15)).apply { marginEnd = dp(8) }
-        }
-        ProtocolBadge.bindWithTint(protoBadge, d.protocol, subColor)
-        row.addView(protoBadge)
 
         if (d.isCastSink) {
-            row.addView(UiComponents.checkCircle(this, palette, selected = selected, enabled = d.castable))
+            row.addView(UiComponents.checkCircle(this, rowPalette, selected = selected, enabled = d.castable))
         } else if (selected) {
             val dotSz = dp(8)
             row.addView(
                 View(this).apply {
-                    background = UiComponents.roundedDrawable(palette.accent, dotSz / 2f)
+                    background = UiComponents.roundedDrawable(rowPalette.accent, dotSz / 2f)
                     layoutParams = LinearLayout.LayoutParams(dotSz, dotSz)
                 },
             )
         }
         box.addView(row)
+        box.addView(meta)
 
         if (d.isCastSink && selected && d.castable && (displayedRoomIds == null || displayedRoomCasting)) {
             val initialVol = speakerVolume[d.id] ?: masterVolume
@@ -2272,7 +2301,6 @@ class MainActivity : Activity() {
             val volLine = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(8), 0, 0)
             }
             val pctView = TextView(this).apply {
                 text = "$initialVol%"
@@ -2284,9 +2312,9 @@ class MainActivity : Activity() {
             }
             val vol = UiComponents.styledVolumeSeekBar(
                 context = this,
-                activeColor = palette.accent,
+                activeColor = if (rowPalette.isDark) rowPalette.accentBright else rowPalette.accent,
                 warningColor = volumeWarningColor(onSelectedRow = true),
-                trackColor = palette.trackOnSelected,
+                trackColor = rowPalette.trackOnSelected,
                 thumbFillColor = Color.WHITE,
                 warning = warning,
             ).apply {
@@ -2304,7 +2332,7 @@ class MainActivity : Activity() {
                     }
                     override fun onStopTrackingTouch(s: SeekBar?) {
                         draggingSpeakerVolume = false
-                        handleSpeakerVolumeReleased(d.id, d.name, progress)
+                        handleSpeakerVolumeReleased(d.id, displayName, progress)
                         if (pendingDeviceListRender) {
                             pendingDeviceListRender = false
                             renderDevices()
@@ -2313,36 +2341,14 @@ class MainActivity : Activity() {
                 })
             }
             speakerVolumeViews[d.id] = vol to pctView
-            val roomLabel = d.roomName.ifBlank { d.name }
-            UiComponents.addVolumeSteps(volLine, vol, palette, roomLabel, selected = true) {
-                handleSpeakerVolumeReleased(d.id, d.name, it)
+            val roomLabel = displayName
+            UiComponents.addVolumeSteps(volLine, vol, rowPalette, roomLabel, selected = true, compact = true) {
+                handleSpeakerVolumeReleased(d.id, displayName, it)
             }
             volLine.addView(pctView)
             box.addView(volLine)
         }
         return box
-    }
-
-    private fun formatDeviceTitle(deviceName: String, roomName: String, roomColor: Int): CharSequence {
-        val sb = SpannableStringBuilder(deviceName)
-        sb.setSpan(StyleSpan(Typeface.BOLD), 0, deviceName.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        if (roomName.isNotEmpty()) {
-            val start = sb.length
-            sb.append(" · ").append(roomName)
-            sb.setSpan(
-                RelativeSizeSpan(11.5f / 13f),
-                start,
-                sb.length,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-            )
-            sb.setSpan(
-                ForegroundColorSpan(roomColor),
-                start,
-                sb.length,
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-            )
-        }
-        return sb
     }
 
     private fun onDeviceClicked(d: CastRouteSelection.Device) {
@@ -2435,6 +2441,7 @@ class MainActivity : Activity() {
     private fun refreshHomeRoutes() {
         if (!::homeRoutes.isInitialized) return
         if (::deviceList.isInitialized && (displayedRoomIds != DeskLink.sharedRooms ||
+                displayedLabels != currentSpeakerLabels() ||
                 displayedRoomCasting != (CastService.running.get() || DeskLink.desktopOnly))) {
             if (draggingSpeakerVolume) pendingDeviceListRender = true else renderDevices()
         }
@@ -3519,7 +3526,7 @@ class MainActivity : Activity() {
     }
 
     private fun volumeWarningColor(onSelectedRow: Boolean): Int =
-        if (onSelectedRow) Color.rgb(217, 119, 6) else palette.statusWarning
+        if (onSelectedRow && !palette.isDark) Color.rgb(217, 119, 6) else palette.statusWarning
 
     private fun applyMasterVolumeVisual(value: Int) {
         if (!::volumeBar.isInitialized || !::volumePctView.isInitialized) return
@@ -3541,7 +3548,7 @@ class MainActivity : Activity() {
         views.first.updateGuardVisual(warning = warning)
         views.second.text = "$clamped%"
         views.second.setTextColor(
-            if (warning) volumeWarningColor(onSelectedRow = true) else palette.onSelectedSecondary,
+            if (warning) volumeWarningColor(onSelectedRow = true) else palette.speakerSecondary,
         )
     }
 

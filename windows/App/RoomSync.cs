@@ -56,6 +56,15 @@ internal sealed partial class MainForm
     bool syncingDelay;
     int ActiveDelay=>PhoneOwnsTiming ? RoomSync.PhoneDelay(Phone,config.Delay) : config.Delay;
     int? ActiveTrim(Speaker room)=>PhoneOwnsTiming ? RoomSync.PhoneTrim(Phone,room.Id,ActiveDelay) : config.Trim(room);
+    // Display-only fallback. Never use labels as routing or settings keys.
+    Speaker DisplaySpeaker(Speaker device)
+    {
+        if(!CanSyncRooms || !string.IsNullOrWhiteSpace(device.Room) || Phone?["rooms"] is not JsonArray items)
+            return device;
+        var matching=items.OfType<JsonObject>().FirstOrDefault(r=>r.Text("id")==device.Id);
+        var room=matching.Text("roomName").Trim();
+        return room.Length==0 ? device : device with { Room=room };
+    }
     void SyncTiming()
     {
         if(!started || closing || IsDisposed)return;
@@ -76,6 +85,7 @@ internal sealed partial class MainForm
         }
         var wasDirect=Phone.Yes("direct");
         Phone=state;
+        foreach(var line in lines) RefreshCaption(line);
         if(session==null && (wasDirect || Phone.Yes("direct"))){SyncTiming();RenderLevels();}
         if(!CanSyncRooms){shared.Reset();return;}
         if(shared.Ready || busy || scanning || testing || !started)return;

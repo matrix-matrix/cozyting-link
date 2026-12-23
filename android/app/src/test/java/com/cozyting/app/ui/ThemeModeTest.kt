@@ -8,6 +8,29 @@ import org.junit.Test
 
 class ThemeModeTest {
     @Test
+    fun speakerCardsFollowDarkModeWithReadableLabels() {
+        fun luminance(rgb: Int): Double {
+            fun channel(shift: Int): Double {
+                val c = ((rgb ushr shift) and 255) / 255.0
+                return if (c <= 0.04045) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+            }
+            return channel(16) * 0.2126 + channel(8) * 0.7152 + channel(0) * 0.0722
+        }
+        val day = UiPalette.light()
+        assertEquals(day, day.forSpeakerRows())
+        val dark = UiPalette.dark().forSpeakerRows()
+        assertTrue(luminance(dark.rowSelectedBg) < 0.07)
+        assertTrue(luminance(dark.rowIdleBg) < 0.07)
+        fun legible(text: Int, bg: Int) =
+            (luminance(text) + 0.05) / (luminance(bg) + 0.05) >= 4.5
+        assertTrue(legible(dark.onSelectedPrimary, dark.rowSelectedBg))
+        assertTrue(legible(dark.speakerSecondary, dark.rowSelectedBg))
+        assertTrue(legible(dark.selectedPillText, dark.selectedPillBg))
+        assertTrue(legible(dark.statusWarning, dark.rowSelectedBg))
+        assertTrue(legible(dark.textSecondary, dark.rowIdleBg))
+    }
+
+    @Test
     fun parsesKnownModesAndDefaultsToSystem() {
         assertEquals(ThemeMode.SYSTEM, ThemeMode.fromId("system"))
         assertEquals(ThemeMode.LIGHT, ThemeMode.fromId("LIGHT"))

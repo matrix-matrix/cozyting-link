@@ -150,7 +150,10 @@ internal class SessionNotice {
         owner.getSystemService(NotificationManager::class.java).notify(ID, stamped(build(owner, cast, desk)))
     }
 
-    internal fun heading(ctx: Context, cast: Cast?, desk: Desktop?): String {
+    internal fun heading(ctx: Context, cast: Cast?, desk: Desktop?): String =
+        displayLine(ctx, cast, desk).title
+
+    private fun displayLine(ctx: Context, cast: Cast?, desk: Desktop?): DeviceLine {
         val source = cast?.copy?.title ?: ctx.getString(when {
             desk == null -> R.string.notice_local_route
             desk.online && desk.pcLive -> R.string.notice_pc_source
@@ -162,12 +165,7 @@ internal class SessionNotice {
         val receivers = if (desk != null && desk.online && desk.pcLive && (desk.mixing || cast == null)) {
             desk.roomNames.ifEmpty { phoneNames }
         } else phoneNames
-        if (receivers.isEmpty()) return source
-        val device = receivers.firstOrNull { it.isNotBlank() }?.replace('\n',' ')?.trim()
-            ?: ctx.getString(R.string.notice_receiver)
-        val destination = if (receivers.size == 1) device
-            else ctx.getString(R.string.notice_device_count, device.take(18), receivers.size)
-        return ctx.getString(R.string.notice_heading_device, source, destination)
+        return DeviceLine.compose(ctx, source, receivers)
     }
 
     internal fun build(context: Context, cast: Cast?, desk: Desktop?): Notification {
@@ -179,7 +177,9 @@ internal class SessionNotice {
             desk?.pcLive == true, desk?.mixing == true, desk?.receiving == true,
             desk?.busy == true || desk?.recovering == true, desk?.mixAllowed == true, desk?.pcReady != false,
         )
-        val title = desk?.routeStatus?.takeIf { it.isNotBlank() } ?: heading(ctx, cast, desk)
+        val line = desk?.routeStatus?.takeIf { it.isNotBlank() }?.let { DeviceLine(it) }
+            ?: displayLine(ctx, cast, desk)
+        val title = line.title
         val status = when {
             desk?.recovering == true -> ctx.getString(R.string.link_notice_recovering)
             desk?.mixing == true && desk.suspended -> ctx.getString(R.string.link_notice_suspended)
@@ -204,8 +204,8 @@ internal class SessionNotice {
             .setContentText(desk?.invitation?.takeIf { it.isNotBlank() } ?: text)
             .setSubText(if (cast?.paused == true) ctx.getString(R.string.notice_route_paused, status) else status)
             .setStyle(Notification.DecoratedCustomViewStyle())
-            .setCustomContentView(NoticeRoutes.view(ctx, controls, home, title))
-            .setCustomBigContentView(NoticeRoutes.view(ctx, controls, home, title))
+            .setCustomContentView(NoticeRoutes.view(ctx, controls, home, line))
+            .setCustomBigContentView(NoticeRoutes.view(ctx, controls, home, line))
             .apply {
                 if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             }.build()

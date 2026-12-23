@@ -37,7 +37,7 @@ class LinkedHomePreviewTest {
         try {
             val devices = listOf(
                 Device("this","本机播放",Kind.THIS_DEVICE,true),
-                Device("192.0.2.10","小米智能家庭屏 10",Kind.SPEAKER,true,true,protocol=CastProtocol.MIPLAY,roomName="客厅"),
+                Device("192.0.2.10","Xiaomi 智能家庭屏 10",Kind.SPEAKER,true,true,protocol=CastProtocol.MIPLAY,roomName="客厅"),
                 Device("192.0.2.11","小米智能家庭屏 11",Kind.SPEAKER,true,true,protocol=CastProtocol.MIPLAY,roomName="书房")
             )
             val rooms = devices.drop(1)
@@ -85,8 +85,14 @@ class LinkedHomePreviewTest {
                 discovering.setBoolean(activity,false)
                 assertEquals("discover",JSONObject(String(queue.next()!!.bytes)).getString("op"))
                 for (room in rooms) {
+                    val caption = room.roomName + "·" + room.name
+                    val headings = ArrayList<View>()
+                    root.findViewsWithText(headings, caption, View.FIND_VIEWS_WITH_TEXT)
+                    val heading = headings.filterIsInstance<android.widget.TextView>().single { it.text.toString() == caption }
+                    assertEquals(1, heading.lineCount)
+                    assertEquals(0, heading.layout.getEllipsisCount(0))
                     val labels=ArrayList<View>()
-                    root.findViewsWithText(labels,activity.getString(R.string.link_room_trim,room.roomName),
+                    root.findViewsWithText(labels,activity.getString(R.string.link_room_trim,caption),
                         View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
                     val key=labels.single()
                     assertTrue(key.isClickable && key.width>0 && key.height>0)

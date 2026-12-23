@@ -735,10 +735,10 @@
     <string name="notice_pick_receiver">请在下方选择要投送的音箱</string>
     <string name="notice_route_changed">连接或播放状态已变化，请重新选择</string>
     <string name="notice_route_paused">已暂停 · %1$s</string>
-    <string name="route_phone_on">手机 · 投送</string>
-    <string name="route_pc_on">电脑 · 投送</string>
-    <string name="route_phone_off">手机 · 本地</string>
-    <string name="route_pc_off">电脑 · 本地</string>
+    <string name="route_phone_on">手机·投送中</string>
+    <string name="route_pc_on">电脑·投送中</string>
+    <string name="route_phone_off">手机·本地</string>
+    <string name="route_pc_off">电脑·本地</string>
     <string name="route_phone_to_local">点击切回手机本地播放</string>
     <string name="route_pc_to_local">点击切回电脑本地播放</string>
     <string name="route_phone_to_sink">点击投送手机声音</string>
@@ -749,7 +749,7 @@
     <string name="route_local_active">正在手机本地播放</string>
     <string name="route_restore">恢复上次的音箱</string>
     <string name="route_stop">停止投送到音箱</string>
-    <string name="notice_heading_device">%1$s → %2$s</string>
+    <string name="notice_heading_device">%1$s · %2$s</string>
     <string name="notice_device_count">%1$s 等 %2$d 台</string>
     <string name="notice_pc_source">电脑投送</string>
     <string name="notice_receiver">音箱</string>

@@ -12,6 +12,12 @@ internal sealed class Fader:Panel
     public int Value=>track.Value;
     public event Action<int>? Preview;
     public event Action<int>? Committed;
+    public void LabelAs(string title)
+    {
+        track.AccessibleName=title;
+        minus.AccessibleName=title+" 减 1%";
+        plus.AccessibleName=title+" 加 1%";
+    }
     public Fader(string title,int width)
     {
         Size=new(width,34);
@@ -76,6 +82,13 @@ internal sealed class SpeakerLine:Panel
     public readonly ActionButton Timing;
     public readonly Label State;
     public readonly Fader Gain;
+    public void SetCaption(string caption)
+    {
+        if(Pick.Text==caption)return;
+        Pick.Text=Pick.AccessibleName=caption;
+        Gain.LabelAs(caption+" 音量");
+        Timing.AccessibleName=caption+" 延迟补偿";
+    }
     public SpeakerLine(Speaker d,bool selected)
     {
         Device=d;

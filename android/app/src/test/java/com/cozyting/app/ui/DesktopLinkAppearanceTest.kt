@@ -47,6 +47,25 @@ class DesktopLinkAppearanceTest {
         assertEquals(listOf(51,50),changes)
     }
 
+    @Test fun compactStepsKeepTheFullTouchAreaAndDoNotChangeMasterControls() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val scale = ctx.resources.displayMetrics.density
+        for (small in listOf(false, true)) {
+            val row = android.widget.LinearLayout(ctx)
+            val bar = android.widget.SeekBar(ctx).apply { max = 100; progress = 50 }
+            UiComponents.addVolumeSteps(row, bar, UiPalette.forMode(false), "Room", small, small) { bar.progress = it }
+            assertEquals((if(small) 40 else 42) * scale, bar.layoutParams.height.toFloat(), 1f)
+            for (i in listOf(0, 2)) {
+                val step = row.getChildAt(i)
+                assertEquals(40 * scale, step.layoutParams.height.toFloat(), 1f)
+                assertEquals(40 * scale, step.layoutParams.width.toFloat(), 1f)
+                assertEquals(small, step.background is android.graphics.drawable.InsetDrawable)
+                assertTrue(step.performClick())
+                assertEquals(if (i == 0) 49 else 50, bar.progress)
+            }
+        }
+    }
+
     @Test fun pairedDesktopCardLeavesAllRoomControlsOnHome(){
         val app=RuntimeEnvironment.getApplication()
         val before=DeskLink.state

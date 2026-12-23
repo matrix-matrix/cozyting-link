@@ -145,7 +145,7 @@ internal sealed partial class MainForm
         var set=config.Link;
         shared.Publish(Selected.Select(d=>d.Id));
         var rooms=Selected.Concat(destinations).DistinctBy(d=>d.Id).Take(63).Select(d=>new{
-            id=d.Id,name=d.ToString(),on=Chosen(d),trim=config.Trim(d),
+            id=d.Id,name=d.ToString(),roomName=d.Room,deviceName=d.Name,on=Chosen(d),trim=config.Trim(d),
             volume=mix.Levels.TryGetValue(d.Id,out int actual)?actual:config.SavedLevel(d)??config.Master??35,
             basis=mix.Origin?.Rooms?.GetValueOrDefault(d.Id)??0,
             estimate=reports.GetValueOrDefault(d.Id)?.Estimate,

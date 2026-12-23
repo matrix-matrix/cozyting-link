@@ -749,7 +749,7 @@
     <string name="route_local_active">Playing locally</string>
     <string name="route_restore">Use last speakers</string>
     <string name="route_stop">Stop casting</string>
-    <string name="notice_heading_device">%1$s → %2$s</string>
+    <string name="notice_heading_device">%1$s · %2$s</string>
     <string name="notice_device_count">%1$s (group of %2$d)</string>
     <string name="notice_pc_source">PC casting</string>
     <string name="notice_receiver">Speaker</string>

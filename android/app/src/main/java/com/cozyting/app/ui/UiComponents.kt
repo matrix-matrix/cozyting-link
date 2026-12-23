@@ -14,6 +14,7 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Handler
 import android.os.Looper
@@ -339,20 +340,25 @@ object UiComponents {
      */
     /** Both drag and step actions commit through the caller's existing safety policy. */
     fun addVolumeSteps(row: LinearLayout, bar: SeekBar, palette: UiPalette, label: String,
-                       selected: Boolean = false, commit: (Int) -> Unit) {
+                       selected: Boolean = false, compact: Boolean = false, commit: (Int) -> Unit) {
         val ctx = row.context
         val tint = if (selected) palette.onSelectedPrimary else palette.accent
         fun button(delta:Int) {
             val control = TextView(ctx).apply {
                 text = if (delta < 0) "−" else "+"
                 gravity = Gravity.CENTER
-                textSize = 20f
+                textSize = if (compact) 17f else 20f
+                if (compact) includeFontPadding = false
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(tint)
                 isFocusable = true
                 contentDescription = ctx.getString(if (delta < 0) R.string.link_volume_down else R.string.link_volume_up, label)
-                background = rippleSurface((tint and 0xffffff) or 0x16000000, dpf(ctx,12f),
-                    if(selected) palette.rippleOnSelected else palette.ripple)
+                val surface = rippleSurface((tint and 0xffffff) or 0x16000000,
+                    dpf(ctx, if (compact) 8f else 12f),
+                    if (selected) palette.rippleOnSelected else palette.ripple)
+                // Paint a 30dp square while keeping the full 40dp target for each step.
+                background = if (compact) InsetDrawable(surface, dp(ctx, 5)) else surface
+                if (compact) setPadding(0, 0, 0, 0)
                 setOnClickListener {
                     if (!bar.isEnabled) return@setOnClickListener
                     val next=(bar.progress+delta).coerceIn(0,bar.max)
@@ -365,7 +371,7 @@ object UiComponents {
             })
         }
         button(-1)
-        row.addView(bar,LinearLayout.LayoutParams(0,dp(ctx,42),1f).apply { gravity=Gravity.CENTER_VERTICAL })
+        row.addView(bar,LinearLayout.LayoutParams(0,dp(ctx, if (compact) 40 else 42),1f).apply { gravity=Gravity.CENTER_VERTICAL })
         button(1)
     }
 

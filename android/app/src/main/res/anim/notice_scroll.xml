@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Each strip contains this room and the next. The next strip starts at exactly
+     the same position as this strip ends, with no idle interval. -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromXDelta="0%"
+    android:toXDelta="-50%"
+    android:fillAfter="true"
+    android:duration="@integer/notice_roll_period"
+    android:interpolator="@android:anim/linear_interpolator" />

@@ -749,7 +749,7 @@
     <string name="route_local_active">端末で再生中</string>
     <string name="route_restore">前回のスピーカー</string>
     <string name="route_stop">配信を停止</string>
-    <string name="notice_heading_device">%1$s → %2$s</string>
+    <string name="notice_heading_device">%1$s · %2$s</string>
     <string name="notice_device_count">%1$s ほか計 %2$d 台</string>
     <string name="notice_pc_source">PC 配信</string>
     <string name="notice_receiver">スピーカー</string>

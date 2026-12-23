@@ -35,6 +35,24 @@ data class UiPalette(
     val statusWarning: Int,
     val statusError: Int,
 ) {
+    // Speaker rows can stay selected for an entire listening session. Keep
+    // their surface dark even when several receivers are checked at once.
+    val speakerSecondary: Int get() = if (isDark) rgb(183, 201, 224) else onSelectedSecondary
+
+    fun forSpeakerRows(): UiPalette = if (!isDark) this else copy(
+        rowIdleBg = rgb(35, 42, 54),
+        rowIdleBorder = rgb(57, 68, 86),
+        rowSelectedBg = rgb(29, 45, 68),
+        rowSelectedBorder = rgb(69, 119, 188),
+        onSelectedPrimary = textPrimary,
+        onSelectedSecondary = speakerSecondary,
+        selectedPillBg = rgb(39, 63, 96),
+        selectedPillText = rgb(174, 209, 255),
+        accentBright = rgb(103, 165, 255),
+        trackOnSelected = rgb(74, 96, 124),
+        rippleOnSelected = argb(40, 124, 180, 255),
+    )
+
     companion object {
         const val RADIUS_PANEL_DP = 24
         const val RADIUS_CARD_DP = 16

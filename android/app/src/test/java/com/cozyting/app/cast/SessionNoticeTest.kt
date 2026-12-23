@@ -79,7 +79,9 @@ class SessionNoticeTest {
                             when (pcOn) { true -> R.string.route_pc_on; false -> R.string.route_pc_off; null -> R.string.route_pc_pending })
             assertEquals(labels.map { context.getString(it) }, visible.map { it.contentDescription.toString().substringBeforeLast(" · ") })
             assertTrue(visible.all { it.isClickable && !it.contentDescription.isNullOrBlank() })
-            val chosen = visible.filter { it.text.toString().startsWith("✓") }
+            assertEquals(labels.map { context.getString(it) }, visible.map { it.text.toString() })
+            assertTrue(visible.none { it.text.contains("✓") })
+            val chosen = visible.filter { it.currentTextColor == android.graphics.Color.WHITE }
             assertEquals(listOfNotNull(
                 if (phoneOn == true) R.id.notice_phone else null,
                 if (pcOn == true || (!linked && phoneOn == false)) R.id.notice_second else null
@@ -324,12 +326,12 @@ class SessionNoticeTest {
     @Test fun headerFollowsTheActualSenderAndCountsSelectedRooms() {
         val direct = playing.copy(copy = playing.copy.copy(receiverNames = listOf("Bedroom")))
         val group = linked.copy(roomNames = listOf("Kitchen", "Studio"))
-        assertEquals("Reader → Bedroom", hub.heading(phone, direct, null))
+        assertEquals("Reader · Bedroom", hub.heading(phone, direct, null))
         val combined = hub.heading(phone, direct, group)
         assertTrue(combined.contains("Reader") && combined.contains("Kitchen") && combined.contains("2"))
         assertFalse(combined.contains("Bedroom"))
         assertTrue(hub.heading(phone, null, group.copy(mixing=false)).contains("Kitchen"))
-        assertEquals("Reader → Bedroom", hub.heading(phone, direct, group.copy(online=false)))
+        assertEquals("Reader · Bedroom", hub.heading(phone, direct, group.copy(online=false)))
     }
 
     @Test fun disabledMixAndRecoveryNeverInitiateCapture() {

@@ -293,6 +293,13 @@ internal sealed partial class MainForm : Form
         bool confirmed=d==null?masterAuthorized:authorizedHigh.Contains(d.Id);
         return config.Protect && !confirmed?Math.Min(value,config.Threshold):value;
     }
+    void RefreshCaption(SpeakerLine line)
+    {
+        var caption=DisplaySpeaker(line.Device).ToString();
+        if(line.Pick.Text==caption)return;
+        line.SetCaption(caption);
+        tips.SetToolTip(line.Pick,$"{caption}\n{line.Device.Id}");
+    }
     void DisplayList()
     {
         list.AutoScrollPosition=Point.Empty;
@@ -316,6 +323,7 @@ internal sealed partial class MainForm : Form
             line.Gain.Committed+=v=>ChangeVolume(d.Id,v);
             line.Timing.Click+=(_,_)=>AdjustRoom(d);
             tips.SetToolTip(line.Pick,$"{d}\n{d.Id}");
+            RefreshCaption(line);
             tips.SetToolTip(line.Timing,"单独调整这台设备的播放时间，正值延后，负值提前。");
             lines.Add(line);
             list.Controls.Add(line);
@@ -359,7 +367,7 @@ internal sealed partial class MainForm : Form
         var phone=PhoneOwnsTiming;
         int group=ActiveDelay;
         if(ActiveTrim(d) is not int start)return;
-        using var dialog=new TimingDialog(d,group,start,ms=>{
+        using var dialog=new TimingDialog(DisplaySpeaker(d),group,start,ms=>{
             if(phone!=PhoneOwnsTiming || group!=ActiveDelay || (phone && !Chosen(d)))
                 throw new InvalidOperationException("投送设备或全组缓冲已变化，请重新打开补偿设置。");
             if(phone){
@@ -388,7 +396,7 @@ internal sealed partial class MainForm : Form
         }
         var currentSession=session;
         bool Confirm(Gain[] changes){
-            string names=string.Join("、",changes.Select(g=>Selected.Find(s=>s.Id==g.Ip)?.ToString()??"音箱").Take(4));
+            string names=string.Join("、",changes.Select(g=>Selected.Find(s=>s.Id==g.Ip) is { } speaker ? DisplaySpeaker(speaker).ToString() : "音箱").Take(4));
             string question=ip==null?$"调整总音量到 {target}%？\n"+string.Join("\n",changes.Take(6).Select(g=>$"{Selected.Find(s=>s.Id==g.Ip)}   {g.From}% → {g.To}%")):$"将{names}音量调到 {target}%？";
             volumeDialog=true;
             try{

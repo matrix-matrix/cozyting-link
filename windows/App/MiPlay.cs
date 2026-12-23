@@ -9,7 +9,13 @@ namespace CozyTing;
 
 internal record Speaker(string Id, string Name, [property: JsonPropertyName("room_name")] string Room, bool Castable = true)
 {
-    public override string ToString() => string.IsNullOrWhiteSpace(Room) ? Name : $"{Room}  ·  {Name}";
+    public override string ToString()
+    {
+        var room=Room?.Trim()??"";
+        var name=Name?.Trim()??"";
+        if (room.Length==0) return name;
+        return name.Length==0 || name==Id || name==room ? room : $"{room}·{name}";
+    }
 }
 internal record Remote(string Ip, string Phase, string? Error, string[]? Notifies,
     [property: JsonPropertyName("volume_now")] int? Volume,

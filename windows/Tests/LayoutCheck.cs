@@ -28,6 +28,12 @@ internal static class LayoutCheck
         Call("Observe");Call("DisplayList");Call("UpdateUi");
         var lines=Field<List<SpeakerLine>>("lines");
         if(lines.Count!=2 || !lines.All(l=>l.Pick.Checked)) throw new InvalidOperationException("Selection");
+        if(lines[0].Pick.Text!="客厅·Xiaomi 智能家庭屏 10" || lines[1].Pick.Text!="卧室·Xiaomi 智能家庭屏 10")
+            throw new InvalidOperationException("Missing room or altered model");
+        var custom=new Speaker("127.0.0.4","Hi-Fi · Studio 3","书房");
+        if(custom.ToString()!="书房·Hi-Fi · Studio 3" || (custom with {Room=""}).ToString()!=custom.Name)
+            throw new InvalidOperationException("Nonstandard name changed");
+        Console.WriteLine("PASS room-first speaker labels preserve reported names");
         var list=Field<Panel>("list");
         if(lines.Any(l=>l.Bottom>list.ClientSize.Height || l.Right>list.ClientSize.Width))
             throw new InvalidOperationException("Room list does not fit");

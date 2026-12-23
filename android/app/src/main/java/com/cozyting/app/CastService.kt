@@ -1161,9 +1161,8 @@ class CastService : Service() {
 
     private fun cachedDeviceNamesByIp(): Map<String, String> = runCatching {
         if (!::deviceStore.isInitialized) return@runCatching emptyMap<String, String>()
-        deviceStore.loadDevices()
-            .filter { it.isCastSink && it.id.isNotBlank() && it.name.isNotBlank() }
-            .associate { it.id to it.name }
+        val rooms = if (DeskLink.online && DeskLink.canControl) DeskLink.state.rooms() else emptyList()
+        com.cozyting.app.cast.SpeakerLabels.labels(deviceStore.loadDevices(), rooms)
     }.getOrDefault(emptyMap())
 
     private fun formatNotificationCopy(): CastNotificationFormatter.NotificationCopy {

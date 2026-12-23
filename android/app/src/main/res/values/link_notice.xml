@@ -4,8 +4,19 @@
     <color name="route_fill">#E7EFFD</color>
     <color name="route_text">#143F82</color>
     <color name="route_unavailable">#5F6571</color>
+    <integer name="notice_roll_period">5200</integer>
+    <dimen name="link_notice_button_corner">4dp</dimen>
+    <style name="LinkNoticeHeading">
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">middle</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textAppearance">@android:style/TextAppearance.Material.Notification</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textColor">@color/notice_headline</item>
+    </style>
     <style name="LinkRouteTile">
-        <item name="android:layout_marginHorizontal">2dp</item>
         <item name="android:paddingHorizontal">2dp</item>
         <item name="android:background">@drawable/notice_choice</item>
         <item name="android:includeFontPadding">false</item>
