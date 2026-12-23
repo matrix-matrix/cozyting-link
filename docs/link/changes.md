@@ -1,5 +1,11 @@
 # 双端协同版变更记录
 
+## [v1.0.1](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.1) · 2026-12-23
+
+- Android 1.0.1 扩大通知点击范围。点击标题、应用名旁或卡片内的空白区域，直接进入首页。保留下方两个播放开关和系统展开操作。
+- 选择「各自本地」后，只要电脑仍在线，通知标题会显示「已连接电脑」。
+- Windows 保持 1.0.0，安装程序和源码包与上次发布一致。电脑端无需升级。
+
 ## [v1.0.0](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.0) · 2026-12-23
 
 - 点 Android 常驻通知的标题或控制中心「窝爱听 Link」磁贴，直接打开应用首页。已打开首页时会复用该页面。

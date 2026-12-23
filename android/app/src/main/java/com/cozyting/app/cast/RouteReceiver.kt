@@ -15,7 +15,7 @@ import com.cozyting.app.link.RouteControls
 import com.cozyting.app.link.DeskLink
 
 /** Only immutable, explicit notification PendingIntents enter here. No activity
- * is started: consent/setup, if required, remains an explicit tap on the title. */
+ * is started: consent/setup, if required, is initiated by tapping the notification body. */
 class RouteReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != RouteControls.ACTION) return
@@ -86,7 +86,7 @@ internal object NoticeRoutes {
                 if (Build.VERSION.SDK_INT >= 31) setColor(id, "setTextColor", color)
                 else setTextColor(id, ctx.getColor(color))
                 // Even an unavailable or already-selected switch must consume its
-                // own tap so it cannot inherit the header action.
+                // own tap so it cannot inherit the notification row action.
                 setOnClickPendingIntent(id, shortcut(ctx, controls, target))
             }
         }

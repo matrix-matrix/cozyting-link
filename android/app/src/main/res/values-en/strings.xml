@@ -670,6 +670,7 @@
     <string name="cast_keys_restore_failed">Could not restore the volume key helper. Check CozyTing settings.</string>
     <string name="desktop_link">Desktop link · Control and mix</string>
     <string name="desktop_link_settings">Desktop link, remote control and mixer settings</string>
+    <string name="link_notice_local_connected">Connected to PC</string>
     <string name="link_notice_desktop">PC link</string>
     <string name="link_notice_recovering">Restoring phone cast</string>
     <string name="link_notice_suspended">Phone stream paused</string>

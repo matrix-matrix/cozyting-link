@@ -2,6 +2,8 @@
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
+**[v1.0.1](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.1)**　Android 通知主体可点，保留两个独立播放开关。Windows 仍为 1.0.0。
+
 **[v1.0.0 正式版](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.0)**　手机通知标题和快捷磁贴直达首页，手机与电脑都可从 0.7.15 在应用内升级。
 
 以下为原项目历史记录。Link 的两个客户端独立发布，当前版本请以上面的下载页面为准。

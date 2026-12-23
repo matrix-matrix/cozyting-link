@@ -154,6 +154,8 @@ internal class SessionNotice {
         val source = cast?.copy?.title ?: ctx.getString(when {
             desk == null -> R.string.notice_local_route
             desk.online && desk.pcLive -> R.string.notice_pc_source
+            desk.online && !desk.mixing && !desk.receiving && !desk.busy && !desk.recovering ->
+                R.string.link_notice_local_connected
             else -> R.string.link_notice_desktop
         })
         val phoneNames = cast?.copy?.receiverNames.orEmpty()
@@ -195,6 +197,9 @@ internal class SessionNotice {
             .setOngoing(cast != null || desk != null)
             .setShowWhen(false)
             .setOnlyAlertOnce(true)
+            // Let SystemUI handle the whole row, including padding and its own
+            // header. Each route switch still consumes its own broadcast tap.
+            .setContentIntent(home)
             .setContentTitle(title)
             .setContentText(desk?.invitation?.takeIf { it.isNotBlank() } ?: text)
             .setSubText(if (cast?.paused == true) ctx.getString(R.string.notice_route_paused, status) else status)

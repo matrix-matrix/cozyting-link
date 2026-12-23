@@ -670,6 +670,7 @@
     <string name="cast_keys_restore_failed">未能恢复音量键辅助，请在窝爱听设置中检查。</string>
     <string name="desktop_link">电脑协同 · 遥控与混音</string>
     <string name="desktop_link_settings">电脑协同，遥控与混音设置</string>
+    <string name="link_notice_local_connected">已连接电脑</string>
     <string name="link_notice_desktop">电脑协同</string>
     <string name="link_notice_recovering">恢复手机直投中</string>
     <string name="link_notice_suspended">手机传输暂停</string>

@@ -670,6 +670,7 @@
     <string name="cast_keys_restore_failed">音量キー補助を元に戻せません。CozyTing の設定を確認してください。</string>
     <string name="desktop_link">PC 連携・リモコンとミキサー</string>
     <string name="desktop_link_settings">PC 連携、リモコンとミキサーの設定</string>
+    <string name="link_notice_local_connected">PC に接続済み</string>
     <string name="link_notice_desktop">PC 連携</string>
     <string name="link_notice_recovering">スマホ配信に復帰中</string>
     <string name="link_notice_suspended">転送一時停止</string>

@@ -1,24 +1,24 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-23T13:45:29Z",
+  "generated_at": "2026-12-23T14:11:51Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.0.0",
-      "version": "1.0.0",
+      "tag": "v1.0.1",
+      "version": "1.0.1",
       "prerelease": false,
-      "published_at": "2026-12-23T13:45:28Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.0",
-      "notes": "1.0.0 正式版。点通知标题或控制中心的「窝爱听 Link」磁贴直接打开首页。手机、电脑开关仍可在通知中独立切换播放去向。更新时会短暂停投，保留配对、房间与音量。",
+      "published_at": "2026-12-23T14:11:51Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.1",
+      "notes": "各自本地时显示「已连接电脑」。点通知标题或空白处可直接回到首页。下方两个开关仍只切换播放去向。此次仅更新 Android，Windows 保持 1.0.0。",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.0.0-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.0/CozyTing-Link-Android-1.0.0-arm64-v8a.apk",
-            "size_bytes": 2969345,
-            "sha256": "2cc5df4f0f1029c64d78492a07796ebd065dc5c2f228e6b28280dbc9aedb5782",
+            "name": "CozyTing-Link-Android-1.0.1-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.1/CozyTing-Link-Android-1.0.1-arm64-v8a.apk",
+            "size_bytes": 2969513,
+            "sha256": "5cdc28f53e2c7d3b4b5e9f8bc3e76f373823c1e46fd6e800cc044b97c5f4e0fd",
             "signed": true
           }
         ]

@@ -50,9 +50,19 @@ class SessionNoticeTest {
     private fun startCast() = hub.startCast(phone, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK, playing)
     private fun startLink() = hub.startDesktop(pc, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE, linked)
     private val ids = listOf(R.id.notice_phone, R.id.notice_second)
+    private fun assertHomeAction(n: Notification) {
+        val body = requireNotNull(n.contentIntent)
+        assertTrue(body.isActivity)
+        assertTrue(body.isImmutable)
+        val intent = shadowOf(body).savedIntent
+        assertEquals(MainActivity::class.java.name, intent.component?.className)
+        assertEquals(MainActivity.homeIntent(phone).flags, intent.flags)
+        assertNull(RouteControls.read(intent))
+    }
+
     private fun assertRoutes(n: Notification, linked: Boolean, phoneOn: Boolean?, pcOn: Boolean?) {
         assertTrue(n.actions.isNullOrEmpty())
-        assertNull(n.contentIntent)
+        assertHomeAction(n)
         @Suppress("DEPRECATION")
         for (rv in listOf(n.contentView, n.bigContentView)) {
             val root = requireNotNull(rv).apply(phone, FrameLayout(phone))
@@ -164,7 +174,25 @@ class SessionNoticeTest {
         assertTrue(manager.activeNotifications.isEmpty())
     }
 
-    @Test fun everyOutputTapIsABroadcastAndOnlyTheHeaderOpensHome() {
+    @Test fun notificationBodyOpensHomeButSwitchesNeverLaunchActivities() {
+        startLink()
+        val n = one()
+        assertHomeAction(n)
+        n.contentIntent.send()
+        val app = shadowOf(phone.application)
+        assertEquals(MainActivity::class.java.name, app.nextStartedActivity.component?.className)
+        @Suppress("DEPRECATION")
+        for (layout in listOf(n.contentView, n.bigContentView)) {
+            val row = layout.apply(phone, FrameLayout(phone))
+            for (id in ids) {
+                assertTrue(row.findViewById<View>(id).performClick())
+                assertNull(app.nextStartedActivity)
+            }
+        }
+        hub.finish(pc)
+    }
+
+    @Test fun everyOutputTapIsABroadcastAndTheHeaderAlsoOpensHome() {
         for (route in OutputChoice.entries) {
             val state = RouteControls(true, route, false, true, true, false, route.pc)
             for (key in state.keys) {
@@ -181,7 +209,7 @@ class SessionNoticeTest {
         val n = one()
         @Suppress("DEPRECATION")
         val layouts = listOf(n.contentView, n.bigContentView)
-        assertNull(n.contentIntent)
+        assertHomeAction(n)
         for (layout in layouts) {
             val row = layout.apply(phone, FrameLayout(phone))
             assertTrue(row.findViewById<View>(R.id.notice_heading).performClick())
@@ -276,6 +304,21 @@ class SessionNoticeTest {
             }
         }
         hub.finish(pc)
+    }
+
+    @Test fun localTitleRequiresAnOnlineIdleComputerAndNeverOverridesPlaybackOrWarnings() {
+        val local = linked.copy(pcLive = false, mixing = false, receiving = false, roomNames = listOf("Kitchen"))
+        val ctx = com.cozyting.app.ui.AppLocaleManager.localizedContext(phone)
+        val connected = ctx.getString(R.string.link_notice_local_connected)
+        assertEquals(connected, hub.heading(ctx, null, local))
+        assertEquals(connected, hub.build(phone, null, local).extras.getCharSequence(Notification.EXTRA_TITLE))
+        assertEquals("Retry", hub.build(phone, null, local.copy(routeStatus = "Retry"))
+            .extras.getCharSequence(Notification.EXTRA_TITLE))
+        assertNotEquals(connected, hub.heading(ctx, playing, local))
+        for (other in listOf(local.copy(online = false), local.copy(recovering = true),
+            local.copy(pcLive = true), local.copy(receiving = true), local.copy(busy = true), linked)) {
+            assertNotEquals(connected, hub.heading(ctx, null, other))
+        }
     }
 
     @Test fun headerFollowsTheActualSenderAndCountsSelectedRooms() {

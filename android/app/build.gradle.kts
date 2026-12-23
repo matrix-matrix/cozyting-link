@@ -35,8 +35,8 @@ android {
         applicationId = "io.github.matrixmatrix.cozyting.link"
         minSdk = 29
         targetSdk = 36
-        versionCode = 70
-        versionName = "1.0.0"
+        versionCode = 71
+        versionName = "1.0.1"
         ndk { abiFilters += listOf("arm64-v8a") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "IS_ACCEPTANCE", "false")
@@ -109,6 +109,11 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            // Robolectric resolves Android runtime images outside Gradle's repositories.
+            if (System.getenv("GITHUB_ACTIONS") == "true") {
+                it.systemProperty("robolectric.dependency.repo.url",
+                    "https://maven-central.storage-download.googleapis.com/maven2/")
+            }
             it.systemProperty(
                 "cozyting.uiPreviewDir",
                 System.getProperty("cozyting.uiPreviewDir")
