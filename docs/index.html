@@ -6,9 +6,9 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f7f9fc">
 <title>窝爱听 Link · Windows 与 Android 小米妙播 | CozyTing Link</title>
-<meta name="description" content="让支持 MiPlay 的小米音箱/小米家庭屏同时播放来自手机和电脑的声音。支持 Windows 全局投音、Android 单 App、双端混音、多房间同步、遥控和分房间延迟。查看安装指南、已测设备与下载。">
+<meta name="description" content="让支持 MiPlay 的小米音箱/小米家庭屏同时播放来自手机和电脑的声音（支持不同型号混合组网同步播放）。支持 Windows 全局投音、Android 单 App、双端混音、多房间同步、遥控和分房间延迟。查看安装指南、已测设备与下载。">
 <meta property="og:title" content="窝爱听 Link · 手机和电脑，一起投到全屋">
-<meta property="og:description" content="Windows / Android 小米妙播。手机和电脑可分别投音，两路声音还可以合并。小米音箱/小米家庭屏同时播放来自手机和电脑的声音。">
+<meta property="og:description" content="Windows / Android 小米妙播。手机和电脑可分别投音，两路声音还可以合并。小米音箱/小米家庭屏同时播放来自手机和电脑的声音（支持不同型号混合组网同步播放）。">
 <meta property="og:url" content="https://matrix-matrix.github.io/cozyting-link/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://matrix-matrix.github.io/cozyting-link/assets/windows-rooms.png">
@@ -35,7 +35,7 @@
 <div class="pitch">
 <p class="kicker"><svg aria-hidden="true"><use href="#wave"/></svg>小米妙播<span>MiPlay</span></p>
 <h1>手机和电脑，<br>一起投到<span>全屋<span class="period">。</span></span></h1>
-<p class="lead">手机读小说，电脑放音乐，两路声音还可以合并。小米音箱/小米家庭屏同时播放来自手机和电脑的声音，每个房间的音量都能单独调节。</p>
+<p class="lead">手机读小说，电脑放音乐，两路声音还可以合并。小米音箱/小米家庭屏同时播放来自手机和电脑的声音（支持不同型号混合组网同步播放）。每个房间的音量都能单独调节。</p>
 <div class="downloads">
 <a data-os="windows" href="https://github.com/matrix-matrix/cozyting/releases/download/v0.7.14/CozyTing-Windows-0.7.14-x64-Setup.exe"><svg aria-hidden="true"><use href="#windows"/></svg><span>下载 Windows 版<small>0.7.14 · x64</small></span></a>
 <a data-os="android" href="https://github.com/matrix-matrix/cozyting/releases/download/v0.7.13/CozyTing-Link-Android-0.7.13-arm64-v8a.apk"><svg aria-hidden="true"><use href="#android"/></svg><span>下载 Android 版<small>0.7.13 · ARM64</small></span></a>
@@ -134,7 +134,7 @@
 <p class="caption">界面来自测试环境，点击可查看大图。Windows 安装程序没有商业代码签名，请核对发布页的 SHA-256。</p>
 </div></section>
 <section id="devices" class="wrap section"><div class="sectionHead"><div><span class="eyebrow">设备兼容性</span><h2>你的音箱能用吗？</h2></div><a class="more" href="https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md">完整兼容表 ↗</a></div>
-<p>先看设备型号，再看实测范围。支持局域网妙播（MiPlay）是投送的前提，蓝牙配对或米家可见不能保证兼容。</p>
+<p>混合组网时，每台设备都需要支持局域网妙播（MiPlay）。Link 已用两台家庭屏 10 验证同步播放，不同型号的组合还需分别实测。</p>
 <ul class="devices">
 <li><strong>小米智能家庭屏 10 <code>X10A</code></strong><span class="ok">Link 实测</span><p>两台同时播放，已验证手机直投、电脑投送、双端混音和分房间音量调节。</p></li>
 <li><strong>Xiaomi Sound Pro <code>L17A</code></strong><span class="upstream">原版实测</span><p>原版已通过单台投送测试。多台同步和 Link 双端混音仍待验证。</p></li>

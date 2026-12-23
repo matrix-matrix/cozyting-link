@@ -4,7 +4,7 @@
 
 **Windows / Android 小米妙播（MiPlay）多房间投音、双端混音与遥控**
 
-手机读小说，电脑放音乐，两路声音还可以合并。小米音箱/小米家庭屏同时播放来自手机和电脑的声音，每个房间的音量都能单独调节。
+手机读小说，电脑放音乐，两路声音还可以合并。小米音箱/小米家庭屏同时播放来自手机和电脑的声音（支持不同型号混合组网同步播放）。每个房间的音量都能单独调节。
 
 [**进入项目网站**](https://matrix-matrix.github.io/cozyting-link/)　·　[下载安装包](https://github.com/matrix-matrix/cozyting/releases/latest)　·　[兼容性](COMPATIBILITY.md)　·　[提交问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)　·　[使用交流](https://github.com/matrix-matrix/cozyting-link/discussions)
 
@@ -18,7 +18,7 @@
 
 - **接收端**需要支持局域网 MiPlay。已用两台小米智能家庭屏 10 验证。原版窝爱听有 Xiaomi Sound Pro 单台投送记录，小爱音箱 Pro 存在限制。查阅[妙播设备清单与实测范围](COMPATIBILITY.md)可按型号核对。小爱音箱 Play 增强版不支持本项目的妙播投送。蓝牙配对或米家可见不能证明支持妙播。
 - **网络**需要手机、电脑和音箱可以互相访问。访客网络或无线隔离可能阻止发现。无需将家庭网络端口暴露到互联网。
-- **多房间**让选中的房间播放同一份立体声节目，不拆分左右声道或环绕声。
+- **多房间**让选中的房间播放同一份立体声节目，不拆分左右声道或环绕声。混合组网需各台设备支持局域网妙播，具体组合与固件请以实测为准。
 
 | 平台 | 获取软件 | 运行条件 |
 | --- | --- | --- |

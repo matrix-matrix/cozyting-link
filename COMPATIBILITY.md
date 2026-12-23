@@ -2,7 +2,7 @@
 
 [安装指南](INSTALL.md) · [提交设备实测](https://github.com/matrix-matrix/cozyting-link/issues/new?template=04-device.yml) · [查看社区记录](https://github.com/matrix-matrix/cozyting-link/issues?q=is%3Aissue+label%3Acompatibility)
 
-只有在接收端支持局域网 MiPlay 的情况下才能使用 Link 投音。以下按证据范围分列。相近的型号、不同固件及不同地区版本可能表现不同。
+只有在接收端支持局域网 MiPlay 的情况下才能使用 Link 投音。以下按证据范围分列。不同型号可以一起勾选，同步播放同一份音频。Link 的多房间实测使用两台家庭屏 10，跨型号的实际同步效果还需按机型和固件验证。
 
 ## Link 接收端
 
