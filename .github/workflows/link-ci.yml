@@ -1,0 +1,101 @@
+name: Link CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: link-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Rust and update manifest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify public platform metadata
+        run: python3 scripts/check_link_feed.py
+      - name: Test workspace and build the CLI
+        run: |
+          cargo test --locked --workspace -- --test-threads=1
+          cargo build --locked -p cozyting-cli
+          clang -std=c11 -Wall -Wextra -Werror -fsyntax-only core/include/cozyting_core.h
+  android:
+    name: Android ARM64, unit tests and lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build the shared library for Android 10 and later
+        run: |
+          sdk="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)"
+          "$sdk" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+          rustup target add aarch64-linux-android
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+          cargo build --locked --release -p cozyting-core --features jni --target aarch64-linux-android
+          so=target/aarch64-linux-android/release/libcozyting_core.so
+          install -Dm644 "$so" android/app/src/main/jniLibs/arm64-v8a/libcozyting_core.so
+          readelf -Wl "$so" | python3 -c 'import sys; a=[int(r.split()[-1],16) for r in sys.stdin if r.strip().startswith("LOAD")]; print("LOAD alignment",a); sys.exit(not a or any(n % 16384 or n < 16384 for n in a))'
+      - name: Build debug APK, run tests and lint
+        working-directory: android
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if bash gradlew --no-daemon --max-workers=2 :app:testStandardDebugUnitTest :app:lintStandardDebug :app:assembleStandardDebug 2>&1 | tee "$RUNNER_TEMP/link-android.log"; then
+              break
+            fi
+            # Only retry a dependency server rate limit.
+            if [[ $attempt == 3 ]] || ! grep -q 'Received status code 429' "$RUNNER_TEMP/link-android.log"; then exit 1; fi
+            sleep $((attempt * 30))
+          done
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 app/build/outputs/apk/standard/debug/app-standard-debug.apk
+  windows:
+    name: Windows x64 and simulated receivers
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 8.0.x
+      - name: Compile native core, desktop application and test harness
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:CARGO_TARGET_DIR = Join-Path $PWD '.local/rust-target'
+          cargo build --locked --release -p cozyting-core
+          foreach ($project in 'windows/App/CozyTing.csproj','windows/Tests/GroupTests.csproj') {
+            dotnet restore $project --locked-mode
+            dotnet build $project -c Release --no-restore
+          }
+      - name: Test updates, cable options, mixer, peer, interface and two rooms
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $test = Resolve-Path 'windows/Tests/bin/Release/net8.0-windows/win-x64/GroupTests.exe'
+          foreach ($suite in 'update','cable','mix','peer','layout','rooms') {
+            Write-Host "::group::$suite"
+            if ($suite -eq 'rooms') { & $test.Path } else { & $test.Path "--$suite" }
+            if ($LASTEXITCODE -ne 0) { throw "Failed $suite" }
+            Write-Host '::endgroup::'
+          }

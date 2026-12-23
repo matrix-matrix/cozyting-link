@@ -1,0 +1,114 @@
+namespace CozyTing;
+
+internal enum Ownership { Normal, Checking, Continuing, Released }
+
+// Notifications in the native report are a sliding history, not new events.
+// Confirm loss using the transport before abandoning a still-playing room.
+internal sealed class StreamHealth
+{
+    string? lastSignal;
+    long? since;
+    long written, timers, acks;
+    int generation = -1;
+    public Ownership Observe(Remote current, long now)
+    {
+        var signal = current.Notifies?.LastOrDefault(s => s.Contains("ms seize=", StringComparison.Ordinal));
+        if (generation != current.Reconnects) {
+            since = null;
+            if (generation != -1) lastSignal = signal;
+            generation = current.Reconnects;
+        }
+        if (signal != null && signal != lastSignal) {
+            lastSignal = signal;
+            if (!signal.EndsWith(" seize=2", StringComparison.Ordinal)) {
+                since = null;
+                return Ownership.Normal;
+            }
+            if (!since.HasValue) {
+                since = now;
+                written = current.Written;
+                timers = current.Timers;
+                acks = current.Acks;
+            }
+        }
+        if (since is not long started) return Ownership.Normal;
+        if (current.Phase is "failed" or "reconnecting") return Ownership.Released;
+        bool flowing = current.Phase=="streaming" && current.Written> written &&
+            (current.Timers>timers || current.Acks>acks);
+        if (now-started >= 1200 && flowing) {
+            since = null;
+            return Ownership.Continuing;
+        }
+        // Some receivers do not send timer requests. Allow one full five
+        // second control heartbeat and the next UI sample on those devices.
+        long grace = timers==0 && current.Timers==0 ? 6800 : 2600;
+        return now-started >= grace ? Ownership.Released : Ownership.Checking;
+    }
+}
+
+// A short link outage may resume only a mix that was already live.
+// No SSID, IP, audio or pairing credential is kept here.
+internal sealed class RelayWindow
+{
+    public string Session {get;private set;}="";
+    long deadline;
+    public bool Interrupted=>deadline!=0;
+    public void Join(string proposed="") {
+        Session=Guid.TryParseExact(proposed,"N",out var key) && key!=Guid.Empty ? key.ToString("N") : Guid.NewGuid().ToString("N");
+        deadline=0;
+    }
+    public void Lost(long now) { if(Session!="") deadline=now+16000; }
+    public void Clear() { Session=""; deadline=0; }
+    public bool Resume(string id,long now,bool live,bool allowed) {
+        if(!live || !allowed || deadline==0 || now>=deadline || id=="" || id!=Session) return false;
+        deadline=0;
+        return true;
+    }
+}
+
+internal sealed partial class MainForm
+{
+    readonly Dictionary<string,StreamHealth> health = new();
+    readonly RelayWindow relayWindow = new();
+    long lastSample;
+    int lastEpoch;
+    static void TraceRoute(string evt) {
+        // Small bounded local diagnostic file. Only enumerated events and numbers.
+        try {
+            var file=Path.Combine(Settings.Folder,"playback.log");
+            var text=$"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {evt}\n";
+            if(File.Exists(file) && new FileInfo(file).Length>131072) File.WriteAllText(file,text);
+            else File.AppendAllText(file,text);
+        } catch(IOException) {} catch(UnauthorizedAccessException) {}
+    }
+
+    void ObservePlayback(Remote[] live){
+        if(live.Length==0 || session==null || testing)return;
+        var r=live[0];
+        var now=Environment.TickCount64;
+        if(now-lastSample>=3000 || lastEpoch!=config.Delay){
+            lastEpoch=config.Delay;
+            lastSample=now;
+            var q=mixer.Incoming;
+            var peaks=q.SamplePeaks();
+            int captureGap=Phone.Number("captureGap"),txSkip=Phone.Number("txSkip");
+            TraceRoute($"sample group={config.Delay} linked={feeding} rooms={live.Length} written={r.Written} timers={r.Timers} reconnect={r.Reconnects} drop={session.Dropped} delayAck={r.TimingAcks} estimate={r.Estimate} ahead={r.Ahead} ingress={q.Buffered} phoneWait={q.WaitMs} packets={q.Packets} sound={q.SoundPackets} under={q.Underruns} trim={q.Trims} pcExtra={config.Link.PcDelay} phoneExtra={config.Link.PhoneDelay} target={q.TargetMs} captureMax={captureGap} txSkip={txSkip} arrivalMax={peaks.Arrival} mixMax={peaks.Read} stretched={q.ShortBlocks} audibleFrames={session.Active} muted={session.OutputMuted}");
+        }
+        var estimate=r.Estimate is int ms ? $"发送端估算 {ms} ms" : "等待时间戳";
+        if(config.Delay<150)estimate="实验值 · 断音请调高";
+        latencyDetail.Text = feeding ? $"{estimate}   ·   手机排队 {mixer.Incoming.Buffered} ms" :
+            $"{estimate}   ·   单台补偿单独设置";
+    }
+
+    void ResumeRelay(string requested) {
+        if (!relayWindow.Resume(requested,Environment.TickCount64,session!=null && !busy && !testing && !closing && !feeding,
+                config.Link.Control && config.Link.Accept && config.Link.Mode!=2)) {
+            if(!feeding)link.Send(new{op="endRelay"});
+            return;
+        }
+        mixer.Incoming.Clear();
+        feeding=true;
+        TraceRoute("relay-resumed");
+        Share();
+    }
+}

@@ -1,0 +1,291 @@
+using System.Reflection;
+namespace CozyTing;
+
+// Exercise the production form in memory. It is never shown and no discovery is started.
+internal static class LayoutCheck
+{
+    public static int Run()
+    {
+        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        using var stop=new EventWaitHandle(false,EventResetMode.AutoReset);
+        using var open=new EventWaitHandle(false,EventResetMode.AutoReset);
+        var a=new Speaker("127.0.0.2","Xiaomi 智能家庭屏 10","客厅");
+        var b=new Speaker("127.0.0.3","Xiaomi 智能家庭屏 10","卧室");
+        var config=new Settings {Master=45};
+        config.Select([a,b]);
+        config.SaveLevel(a,45);config.SaveLevel(b,30);
+        config.SetTrim(b,120);
+        config.Save();
+        using var form=new MainForm(stop,open,false);
+        var hwnd=form.Handle;
+        const BindingFlags hidden=BindingFlags.Instance|BindingFlags.NonPublic;
+        var formType=typeof(MainForm);
+        T Field<T>(string name)=>(T)formType.GetField(name,hidden)!.GetValue(form)!;
+        void Call(string method,params object?[] args)=>formType.GetMethod(method,hidden)!.Invoke(form,args);
+        Field<List<Speaker>>("destinations").AddRange([a,b]);
+        Call("Observe");Call("DisplayList");Call("UpdateUi");
+        var lines=Field<List<SpeakerLine>>("lines");
+        if(lines.Count!=2 || !lines.All(l=>l.Pick.Checked)) throw new InvalidOperationException("Selection");
+        var list=Field<Panel>("list");
+        if(lines.Any(l=>l.Bottom>list.ClientSize.Height || l.Right>list.ClientSize.Width))
+            throw new InvalidOperationException("Room list does not fit");
+        int Dip(int value)=>(int)Math.Round(value*form.DeviceDpi/96d);
+        var columns=Field<FlowLayoutPanel>("columns");
+        void FitViewport(Rectangle area){
+            columns.Dock=DockStyle.Fill;
+            var (client,narrow)=form.MeasureWorkspace(area);
+            if(client.Width+form.Width-form.ClientSize.Width>area.Width ||
+               client.Height+form.Height-form.ClientSize.Height>area.Height)
+                throw new InvalidOperationException("Requested client exceeds work area");
+            Call("FitWorkspace",area);
+            if(form.ClientSize!=client){
+                // WinForms caps a top-level form to the actual CI monitor even when
+                // simulating a large screen. Test its real content at the requested size.
+                columns.Dock=DockStyle.None;
+                columns.Size=client;
+            }
+            columns.PerformLayout();
+            if(columns.Size!=client || (columns.FlowDirection==FlowDirection.TopDown)!=narrow)
+                throw new InvalidOperationException("Failed to size the simulated viewport");
+        }
+        FitViewport(new Rectangle(0,0,Dip(1920),Dip(1200)));
+        using var image=new Bitmap(form.Width,form.Height);
+        static void Realize(Control parent){
+            _=parent.Handle;
+            foreach(Control c in parent.Controls) Realize(c);
+        }
+        Realize(form);
+        using(var testFader=new Fader("test",207)){
+            var actions=testFader.Controls.OfType<ActionButton>().OrderBy(b=>b.Left).ToArray();
+            var commits=new List<int>();
+            testFader.Committed+=commits.Add;
+            testFader.Display(50,true,null);
+            actions[1].PerformClick();actions[0].PerformClick();
+            testFader.Display(0,true,null);actions[0].PerformClick();
+            testFader.Display(100,true,null);actions[1].PerformClick();
+            testFader.Display(30,false,null);actions[0].PerformClick();
+            if(!commits.SequenceEqual([51,50]))throw new InvalidOperationException("Volume step");
+            Console.WriteLine("PASS volume buttons commit one point with limits and disabled state");
+        }
+        var preset=Field<ComboBox>("preset");
+        var delay=Field<NumericUpDown>("delay");
+        foreach(var ms in new[]{800,250,150,50,400}){
+            delay.Value=ms;
+            if(preset.SelectedIndex!=PlaybackDelay.Preset(ms) || string.IsNullOrWhiteSpace(preset.Text) ||
+               preset.Bounds.IntersectsWith(delay.Bounds)) throw new InvalidOperationException("Delay controls");
+        }
+        Console.WriteLine("PASS delay presets follow custom input and fit in the desktop panel");
+        form.DrawToBitmap(image,new Rectangle(Point.Empty,image.Size));
+        // DrawToBitmap skips the selected text for native drop-downs on a hidden form.
+        // Use the control's real value and metrics in the off-screen test preview.
+        using(var g=Graphics.FromImage(image)){
+            var mixerMode=(ComboBox)typeof(LinkPanel).GetField("mode",hidden)!.GetValue(Field<LinkPanel>("linkView"))!;
+            foreach(var box in new[]{preset,mixerMode}){
+                var origin=box.PointToScreen(Point.Empty);
+                var area=new Rectangle(origin.X-form.Left+Dip(4),origin.Y-form.Top+2,
+                    box.Width-SystemInformation.VerticalScrollBarWidth-Dip(9),box.Height-4);
+                TextRenderer.DrawText(g,box.Text,box.Font,area,box.ForeColor,box.BackColor,
+                    TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.Left);
+            }
+        }
+        image.Save(Path.Combine(Settings.Folder,"layout.png"));
+        var collaboration=Field<LinkPanel>("linkView");
+        var desktop=Field<Panel>("desktop");
+        if(collaboration.Parent!=columns || desktop.Parent!=columns || collaboration.Left<desktop.Right ||
+            collaboration.Top!=desktop.Top || collaboration.Right>columns.ClientSize.Width || collaboration.Bottom>columns.ClientSize.Height)
+            throw new InvalidOperationException($"Desktop must contain both panels: {desktop.Bounds} {collaboration.Bounds} {form.ClientSize}");
+        var tiles=(ActionButton[])typeof(LinkPanel).GetField("choices",hidden)!.GetValue(collaboration)!;
+        if(tiles.Length!=4 || tiles.Any(t=>t.Left<0 || t.Right>t.Parent!.ClientSize.Width ||
+            t.Bottom>t.Parent.ClientSize.Height || tiles.Any(k=>k!=t && k.Bounds.IntersectsWith(t.Bounds))))
+            throw new InvalidOperationException("Route buttons");
+        var phone=collaboration.Controls.OfType<Card>().Single(c=>c.AccessibleName=="遥控手机");
+        var playback=phone.Controls.OfType<ActionButton>().OrderBy(b=>b.Left).ToArray();
+        if(!playback.Select(b=>b.Text).SequenceEqual(["上一曲","播放 / 暂停","下一曲"]) ||
+            playback.Max(b=>b.Width)-playback.Min(b=>b.Width)>1 || playback.Last().Right>phone.ClientSize.Width ||
+            playback.Any(b=>playback.Any(other=>other!=b && other.Bounds.IntersectsWith(b.Bounds))))
+            throw new InvalidOperationException("Phone player actions");
+        Console.WriteLine("PASS remote phone has three equal media keys and no duplicate cast actions");
+        if(phone.Controls.OfType<Fader>().Any() || phone.Controls.OfType<CheckBox>().Any())
+            throw new InvalidOperationException("Duplicate remote speaker controls");
+        var state=new System.Text.Json.Nodes.JsonObject();
+        state["sources"]=new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject {["id"]="music"});
+        if(LinkPanel.OfferSources(state,true))throw new InvalidOperationException("Global source list");
+        state["singleApp"]=true;
+        if(LinkPanel.OfferSources(state,false) || !LinkPanel.OfferSources(state,true))
+            throw new InvalidOperationException("Active single-app source list");
+        state["sources"]=new System.Text.Json.Nodes.JsonArray();
+        if(LinkPanel.OfferSources(state,true))throw new InvalidOperationException("Empty source list");
+        Console.WriteLine("PASS sources appear only for active single-app casting with saved sources");
+        if(phone.Controls.OfType<NumericUpDown>().Any() || phone.Controls.OfType<ComboBox>().Count()!=1)
+            throw new InvalidOperationException("Duplicate remote timing or device fields");
+        foreach(Control c in phone.Controls) if(!phone.ClientRectangle.Contains(c.Bounds) ||
+            phone.Controls.Cast<Control>().Any(x=>x!=c && x.Bounds.IntersectsWith(c.Bounds)))
+            throw new InvalidOperationException($"Phone controls overlap {c.Bounds}");
+        Console.WriteLine("PASS phone remote uses only the player and optional favorite sources");
+        var panels=collaboration.Controls.OfType<Card>().OrderBy(c=>c.Top).ToArray();
+        if(panels.Length!=4 || panels.Zip(panels.Skip(1),(above,below)=>below.Top-above.Bottom)
+            .Any(gap=>Math.Abs(gap-Dip(12))>1) || phone.Height>Dip(130) ||
+            phone.Height-playback[0].Bottom>Dip(16))
+            throw new InvalidOperationException("Remote section spacing");
+        Console.WriteLine("PASS compact phone remote and equal gaps between all sections");
+        var remoteLabel=(Label)typeof(LinkPanel).GetField("remoteState",hidden)!.GetValue(collaboration)!;
+        var sourceTitle=(Label)typeof(LinkPanel).GetField("sourceTitle",hidden)!.GetValue(collaboration)!;
+        var pick=phone.Controls.OfType<ComboBox>().Single();
+        var example=System.Text.Json.Nodes.JsonNode.Parse("""
+            {"control":true,"singleApp":true,"relay":true,"sourceId":"book","source":"番茄小说",
+             "sources":[{"id":"music","name":"Poweramp"},{"id":"book","name":"番茄小说"}]}
+            """)!.AsObject();
+        collaboration.RenderRemote(example,true);
+        if(remoteLabel.Text!="单APP模式 · 番茄小说 · 混音中" || pick.SelectedIndex!=1 ||
+            !pick.Enabled || sourceTitle.Text!="选择投送音源App" || pick.AccessibleName!=sourceTitle.Text ||
+            sourceTitle.PreferredWidth>sourceTitle.Width || sourceTitle.Right>=pick.Left)
+            throw new InvalidOperationException($"Single app display {remoteLabel.Text} {sourceTitle.PreferredWidth}/{sourceTitle.Width}");
+        Console.WriteLine("PASS remote mode, live Android source, mix state, source selector name and width");
+        using(var sample=new Bitmap(phone.Width,phone.Height)){
+            phone.DrawToBitmap(sample,new Rectangle(Point.Empty,sample.Size));
+            // Native drop-down text is omitted when rendering a hidden window.
+            using var g=Graphics.FromImage(sample);
+            var textBounds=new Rectangle(pick.Left+Dip(4),pick.Top+2,
+                pick.Width-SystemInformation.VerticalScrollBarWidth-Dip(9),pick.Height-4);
+            TextRenderer.DrawText(g,pick.Text,pick.Font,textBounds,pick.ForeColor,pick.BackColor,
+                TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.Left);
+            sample.Save(Path.Combine(Settings.Folder,"remote-source.png"));
+        }
+        example["direct"]=true;example["relay"]=false;
+        example["source"]="Poweramp";example["sourceId"]="music";
+        collaboration.RenderRemote(example,true);
+        if(remoteLabel.Text!="单APP模式 · Poweramp · 手机直投" || pick.SelectedIndex!=0)
+            throw new InvalidOperationException("Changed source or direct route");
+        example["source"]="";
+        collaboration.RenderRemote(example,true);
+        if(remoteLabel.Text!="单APP模式 · Poweramp · 手机直投")throw new InvalidOperationException("Source lookup");
+        example["sources"]=new System.Text.Json.Nodes.JsonArray();
+        example["source"]="番茄小说";
+        collaboration.RenderRemote(example,true);
+        if(pick.Enabled || remoteLabel.Text!="单APP模式 · 番茄小说 · 手机直投")
+            throw new InvalidOperationException("No presets should not hide the actual source");
+        Console.WriteLine("PASS direct casting, changed app, fallback label and empty favorites");
+        example["source"]=new string('音',60)+"🎧";
+        collaboration.RenderRemote(example,true);
+        if(!remoteLabel.Text.StartsWith("单APP模式 · 音") || !remoteLabel.Text.EndsWith("… · 手机直投") ||
+            remoteLabel.PreferredWidth>remoteLabel.Width) throw new InvalidOperationException("Long label hid the route");
+        Console.WriteLine("PASS long application label leaves both mode and route visible");
+        example["singleApp"]=false;example["relay"]=true;example["direct"]=false;
+        collaboration.RenderRemote(example,true);
+        if(pick.Enabled || remoteLabel.Text!="全局媒体 · 混音中")throw new InvalidOperationException("Stale app label in global mode");
+        example["paused"]=true;
+        collaboration.RenderRemote(example,true);
+        if(!remoteLabel.Text.StartsWith("传输已暂停"))throw new InvalidOperationException("Paused indication");
+        example["control"]=false;
+        collaboration.RenderRemote(example,true);
+        if(!remoteLabel.Text.Contains("授权") || pick.Enabled)throw new InvalidOperationException("Control revoked");
+        collaboration.RenderRemote(null,false);
+        if(remoteLabel.Text!="请先连接手机" || pick.Enabled)throw new InvalidOperationException("Disconnected");
+        Console.WriteLine("PASS global mode, paused, no permission and disconnected states clear stale source text");
+        var directState=new System.Text.Json.Nodes.JsonObject{["delay"]=250,["rooms"]=new System.Text.Json.Nodes.JsonArray(
+            new System.Text.Json.Nodes.JsonObject{["id"]=a.Id,["on"]=true,["trim"]=-25},
+            new System.Text.Json.Nodes.JsonObject{["id"]=b.Id,["on"]=true,["trim"]=75})};
+        if(RoomSync.PhoneDelay(directState,800)!=250 || RoomSync.PhoneTrim(directState,a.Id,250)!=-25 ||
+           RoomSync.PhoneTrim(directState,b.Id,250)!=75 || RoomSync.PhoneTrim(directState,"unknown",250)!=null)
+            throw new InvalidOperationException("Timing route");
+        directState["delay"]=0;
+        if(RoomSync.PhoneDelay(directState,800)!=800 || RoomSync.PhoneTrim(directState,a.Id,50)!=0)
+            throw new InvalidOperationException("Timing bounds");
+        Console.WriteLine("PASS main timing follows the active phone, identifies individual rooms and bounds effective delay");
+        if(!tiles.Select(t=>t.AccessibleName).SequenceEqual(new[]{
+            "双端投送 · 手机和电脑到音箱","仅电脑投送 · 手机本机播放","仅手机投送 · 电脑本机播放","各自本地 · 停止音箱投送"}))
+            throw new InvalidOperationException("Home route wording changed");
+        var tray=Field<ContextMenuStrip>("menu");
+        if(Field<NotifyIcon>("tray").Visible)throw new InvalidOperationException("Test tray entry");
+        Console.WriteLine("PASS layout checks do not register a notification icon");
+        foreach(var connected in new[]{true,false}){
+            Call("RefreshTray",connected);
+            var trayRoutes=tray.Items.OfType<ToolStripMenuItem>().Where(x=>x.Tag!=null && x.Available).ToList();
+            if(trayRoutes.Count!=(connected?4:2) || trayRoutes.Any(r=>(r.Tag is OutputChoice)!=connected))
+                throw new InvalidOperationException("Wrong tray entries");
+            Console.WriteLine("PASS tray and home choices, connected="+connected);
+        }
+        if(list.Height<Dip(260) || desktop.Controls.OfType<Card>().Any(x=>x.Controls.OfType<ActionButton>()
+           .Any(b=>b.Text is "虚拟声卡" or "系统回环")))throw new InvalidOperationException("Desktop not simplified");
+        Console.WriteLine("PASS one-line output and expanded room list");
+        using(var prefsWindow=new MainForm.PreferencesWindow(form)){
+            Realize(prefsWindow);
+            var content=prefsWindow.Controls.OfType<Panel>().Single();
+            var tabs=new[]{"常规","音频","音量与保护","高级设置","关于"};
+            for(int i=0;i<tabs.Length;i++){
+                prefsWindow.Navigate(i);
+                var page=content.Controls.OfType<Card>().First();
+                if(page.AccessibleName!=tabs[i] || page.Bottom>content.Height || page.Right>content.Width ||
+                    page.Controls.OfType<Control>().Any(c=>c.Bottom>page.Height || c.Right>page.Width))
+                    throw new InvalidOperationException("Settings layout "+tabs[i]);
+                using var preview=new Bitmap(prefsWindow.Width,prefsWindow.Height);
+                prefsWindow.DrawToBitmap(preview,new Rectangle(Point.Empty,preview.Size));
+                preview.Save(Path.Combine(Settings.Folder,$"settings-{i}.png"));
+                Console.WriteLine("PASS settings "+i);
+            }
+            prefsWindow.Navigate(1);
+            var radios=content.Controls.OfType<Card>().First().Controls.OfType<RadioButton>().OrderBy(r=>r.Top).ToArray();
+            if(radios.Length!=3 || !radios[0].Checked)throw new Exception("capture defaults");
+            radios[2].Checked=true;
+            if(Settings.Load().Capture!=CapturePreference.Loopback)throw new Exception("save");
+            radios[0].Checked=true;
+            if(Settings.Load().Capture!=CapturePreference.Automatic)throw new Exception("restore");
+            Console.WriteLine("PASS settings persist automatic and loopback choice");
+        }
+        using var snapshot=new Bitmap(collaboration.Width,collaboration.Height);
+        collaboration.DrawToBitmap(snapshot,new Rectangle(Point.Empty,snapshot.Size));
+        snapshot.Save(Path.Combine(Settings.Folder,"link-panel.png"));
+        Console.WriteLine("PASS four distinct output buttons embedded in main window");
+        foreach (var area in new[]{new Rectangle(0,0,Dip(960),Dip(660)),new Rectangle(0,0,Dip(1366),Dip(720)),new Rectangle(0,0,Dip(1920),Dip(1040))}) {
+            FitViewport(area);
+            if(!area.Contains(form.Bounds) || desktop.Bounds.IntersectsWith(collaboration.Bounds) ||
+                (area.Width<Dip(1000) && collaboration.Top<desktop.Bottom) ||
+                (area.Width>Dip(1200) && collaboration.Left<desktop.Right) ||
+                (collaboration.Bottom>columns.ClientSize.Height && columns.DisplayRectangle.Height<collaboration.Bottom))
+                throw new InvalidOperationException($"Panel overflow in {area} {form.Bounds} {desktop.Bounds} {collaboration.Bounds} {columns.DisplayRectangle}");
+            Console.WriteLine($"PASS screen {area.Size} stacked={collaboration.Top>=desktop.Bottom}");
+        }
+        lines[1].Pick.Checked=false;
+        if(Settings.Load().Targets?.Count!=1) throw new InvalidOperationException("Uncheck");
+        lines[1].Pick.Checked=true;
+        Call("ChangeVolume",null,42);
+        Call("ChangeVolume",b.Id,27);
+        var prefs=Settings.Load();
+        if(prefs.Master!=42 || prefs.SavedLevel(a)!=42 || prefs.SavedLevel(b)!=27 || prefs.Trim(b)!=120)
+            throw new InvalidOperationException("Room edits");
+        Call("ChangeVolume",null,38);
+        prefs=Settings.Load();
+        if(prefs.Targets?.Count!=2 || prefs.SavedLevel(a)!=38 || prefs.SavedLevel(b)!=23)
+            throw new InvalidOperationException("Master");
+        Console.WriteLine("PASS form layout, multi-select, per-room edit, independent timing and second master change");
+        var devices=Field<List<Speaker>>("destinations");
+        var masterPosition=Field<Fader>("master").Bounds;
+        foreach(int count in new[]{4,5,12,2}){
+            devices.Clear();
+            devices.AddRange([a,b]);
+            for(int i=2;i<count;i++)devices.Add(new Speaker($"127.0.0.{i+2}","模拟音箱",$"房间 {i+1}"));
+            Call("DisplayList");
+            Realize(list);
+            list.PerformLayout();
+            bool scroll=count>4;
+            Console.WriteLine($"list rows={count} client={list.ClientSize} area={list.DisplayRectangle.Size} vertical={list.VerticalScroll.Visible} horizontal={list.HorizontalScroll.Visible}");
+            if(lines.Count!=count || list.VerticalScroll.Visible!=scroll || list.HorizontalScroll.Visible ||
+               lines.Any(r=>r.Right>list.ClientSize.Width || r.Timing.Right>r.ClientSize.Width))
+                throw new InvalidOperationException("Wrong speaker scrollbar or clipping");
+            // AutoScrollPosition's setter is a no-op on a hidden form. Use
+            // the panel's mouse-wheel handler, as on a physical scroll.
+            var wheel=typeof(ScrollableControl).GetMethod("OnMouseWheel",hidden)!;
+            if(scroll)for(int i=0;i<count;i++)
+                wheel.Invoke(list,[new MouseEventArgs(MouseButtons.None,0,0,0,-120)]);
+            if(lines[^1].Bottom>list.ClientSize.Height || lines[^1].Top<0 || Field<Fader>("master").Bounds!=masterPosition)
+                throw new InvalidOperationException($"Last room or master: row={lines[^1].Bounds} scroll={list.AutoScrollPosition} display={list.DisplayRectangle} actual={Field<Fader>("master").Bounds} expected={masterPosition}");
+            if(scroll)for(int i=0;i<count;i++)
+                wheel.Invoke(list,[new MouseEventArgs(MouseButtons.None,0,0,0,120)]);
+            if(lines[0].Top!=0)throw new InvalidOperationException("Unable to return to the first room");
+        }
+        Console.WriteLine("PASS speaker list grows and shrinks with vertical scrolling only, master stays fixed");
+        return 0;
+    }
+}

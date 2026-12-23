@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-23T12:55:10Z",
+  "repo": "matrix-matrix/cozyting-link",
+  "channels": {
+    "stable": {
+      "tag": "v0.7.15",
+      "version": "0.7.15",
+      "prerelease": false,
+      "published_at": "2026-12-23T12:55:09Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v0.7.15",
+      "notes": "窝爱听 Link 已迁至 matrix-matrix/cozyting-link。覆盖安装此版本，保留设置和配对，后续更新从新主仓库获取。",
+      "android": {
+        "min_sdk": 29,
+        "assets": [
+          {
+            "abi": "arm64-v8a",
+            "name": "CozyTing-Link-Android-0.7.15-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v0.7.15/CozyTing-Link-Android-0.7.15-arm64-v8a.apk",
+            "size_bytes": 2986941,
+            "sha256": "1f28172e07e555e7fa4307deeea67ba2483438525d1e2d4b833a635d916cfc2b",
+            "signed": true
+          }
+        ]
+      }
+    }
+  },
+  "windows": {
+    "version": "0.7.15",
+    "tag": "v0.7.15",
+    "arch": "x64",
+    "name": "CozyTing-Windows-0.7.15-x64-Setup.exe",
+    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v0.7.15/CozyTing-Windows-0.7.15-x64-Setup.exe",
+    "size_bytes": 3156353,
+    "sha256": "47688133377961d468007588f4ad6e8e8f13136578c9e0e551c8ca0e8844fdd1",
+    "notes": "窝爱听 Link 已迁至 matrix-matrix/cozyting-link。覆盖升级保留音量、房间、声卡设置和配对。后续请从新主仓库检查更新。",
+    "signature": "stto1CSRqT7pns5s0zLTrdf1IFO92e0ArTMaKP0xBTBxRuQFwCFOclln11bbq3DWLkVitJvzhJ618txibtPD6A=="
+  }
+}

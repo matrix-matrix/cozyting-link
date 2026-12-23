@@ -1,0 +1,109 @@
+using System.Text.Json.Nodes;
+
+namespace CozyTing;
+
+// The PC serializes explicit edits for the connected session. Selection does
+// not own an audio session: while idle it only prepares the next route.
+internal sealed class RoomSync
+{
+    public int Ack { get; private set; }
+    public int Revision { get; private set; }
+    public bool Ready { get; private set; }
+    string? previous;
+    public void Reset(){ Ready=false;Ack=0;previous=null; }
+    public void Publish(IEnumerable<string> ids)
+    {
+        var value=string.Join(",",ids.OrderBy(x=>x,StringComparer.Ordinal));
+        if(previous==value)return;
+        previous=value; Revision++;
+    }
+    public bool Next(int serial)
+    {
+        if(!Ready || serial<=Ack)return false;
+        Ack=serial;
+        return true;
+    }
+    public static List<Speaker>? Match(JsonArray? rooms,IEnumerable<Speaker> known,bool selectedOnly)
+    {
+        if(rooms==null || rooms.Count>MiPlay.Capacity)return null;
+        var found=known.Where(d=>d.Castable).DistinctBy(d=>d.Id).ToDictionary(d=>d.Id);
+        var result=new List<Speaker>();
+        foreach(var value in rooms){
+            if(value is not JsonObject row)return null;
+            if(selectedOnly && !row.Yes("on"))continue;
+            if(!found.TryGetValue(row.Text("id"),out var d) || result.Contains(d))return null;
+            result.Add(d);
+        }
+        return result;
+    }
+    public static int PhoneDelay(JsonObject? state,int fallback)
+    {
+        int value=state.Number("delay",0);
+        return value is >=50 and <=3000?value:fallback;
+    }
+    public static JsonObject? PhoneRoom(JsonObject? state,string id) =>
+        (state?["rooms"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(r=>r.Yes("on") && r.Text("id")==id);
+    public static int? PhoneTrim(JsonObject? state,string id,int group) =>
+        PhoneRoom(state,id) is JsonObject room ? Math.Clamp(room.Number("trim"),50-group,5000-group) : null;
+    public void Begin()=>Ready=true;
+}
+
+internal sealed partial class MainForm
+{
+    readonly RoomSync shared=new();
+    bool CanSyncRooms=>link.Online && config.Link.Control && Phone.Yes("control") && Phone.Number("roomSync")==1;
+    bool PhoneOwnsTiming=>session==null && Phone.Yes("direct") && CanSyncRooms;
+    bool syncingDelay;
+    int ActiveDelay=>PhoneOwnsTiming ? RoomSync.PhoneDelay(Phone,config.Delay) : config.Delay;
+    int? ActiveTrim(Speaker room)=>PhoneOwnsTiming ? RoomSync.PhoneTrim(Phone,room.Id,ActiveDelay) : config.Trim(room);
+    void SyncTiming()
+    {
+        if(!started || closing || IsDisposed)return;
+        syncingDelay=true;
+        try {
+            int value=ActiveDelay;
+            if(delay.Value!=value)delay.Value=value;
+            DisplayPreset();
+        } finally {syncingDelay=false;}
+    }
+    void ReceivePhoneState(JsonObject state)
+    {
+        // Do not let older phone snapshots roll back rapid remote edits.
+        if(state.Yes("direct") && state.ContainsKey("volumeAck") && state.Number("volumeAck")<phoneVolumeEdit &&
+            Environment.TickCount64-lastPhoneEdit<1800 && Phone.Yes("direct")) {
+            state["master"]=Phone.Number("master");
+            state["rooms"]=Phone!["rooms"]?.DeepClone();
+        }
+        var wasDirect=Phone.Yes("direct");
+        Phone=state;
+        if(session==null && (wasDirect || Phone.Yes("direct"))){SyncTiming();RenderLevels();}
+        if(!CanSyncRooms){shared.Reset();return;}
+        if(shared.Ready || busy || scanning || testing || !started)return;
+        // Respect an already playing phone on initial link. Never import
+        // an arbitrary network target or silently drop one member of a group.
+        if(state.Yes("direct") && session==null){
+            var active=RoomSync.Match(state["rooms"] as JsonArray,destinations,true);
+            if(active==null || active.Count==0)return;
+            config.Select(active);
+            config.Save();
+            DisplayList();UpdateUi();
+        }
+        shared.Begin();
+        Share();
+    }
+    internal bool SelectRoom(string id,bool on)
+    {
+        var row=lines.Find(x=>x.Device.Id==id);
+        if(row==null || !row.Pick.Enabled || (on && !destinations.Contains(row.Device)))return false;
+        if(row.Pick.Checked!=on)row.Pick.Checked=on;
+        return Chosen(row.Device)==on;
+    }
+    void ReceivePick(JsonObject msg)
+    {
+        if(!CanSyncRooms || !shared.Next(msg.Number("edit")))return;
+        if(!busy && !scanning && !testing && !volumeDialog &&
+           msg["on"] is JsonValue v && v.TryGetValue<bool>(out var enabled))
+            SelectRoom(msg.Text("id"),enabled);
+        Share();
+    }
+}

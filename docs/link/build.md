@@ -1,0 +1,112 @@
+# 构建与校验 · v0.7.15
+
+[项目主页](../../README.md) · [发布文件](https://github.com/matrix-matrix/cozyting-link/releases/tag/v0.7.15) · [修改范围](changes.md)
+
+本次发布提供 Windows x64 安装程序、Android ARM64 APK、两个平台的源码包、更新清单和 SHA-256 校验值。也可在仓库检出 `v0.7.15`。平台源码包只保留各自的构建材料，共用的 Rust 核心随两包提供。完整代码及上游记录请查看 Git 标签。
+
+## 安装前校验
+
+在下载目录打开 PowerShell，分别执行下列命令，将输出与 [SHA256SUMS.txt](https://github.com/matrix-matrix/cozyting-link/releases/download/v0.7.15/SHA256SUMS.txt) 的同名文件逐字比较。
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\CozyTing-Windows-0.7.15-x64-Setup.exe
+Get-FileHash -Algorithm SHA256 .\CozyTing-Link-Android-0.7.15-arm64-v8a.apk
+```
+
+Windows 程序使用 Inno Setup 打包，无商业代码签名。Android 包名为 `io.github.matrixmatrix.cozyting.link`，版本号 69，证书标识为 `CN=CozyTing Link, O=matrix-matrix`。可用 Android SDK Build Tools 中的 `apksigner verify --verbose --print-certs` 核对。此处列的是 **APK 签名证书** 的 SHA-256，和 APK 文件本身的哈希值不同。
+
+```text
+6E:CA:AA:90:5E:CD:B7:26:12:AC:C8:35:04:70:A7:D0:10:43:79:D8:7B:A4:BF:95:1F:41:0D:9F:CC:27:08:4A
+```
+
+正式发布密钥不随源码提供。自行构建请使用自己的签名。只有同一包名需要匹配更新签名。Link 与原版包名不同，可以共存。参考 [Android 应用签名](https://developer.android.com/studio/publish/app-signing)。
+
+## Windows
+
+在源码根目录运行。依赖 Rust 稳定版、可用的 Windows x64 链接器、.NET 8 SDK 和 Inno Setup 6.7.4。首次构建需要下载依赖。详见 [Windows 构建说明](../../windows/BUILD.md)。
+
+```powershell
+.\windows\Build.ps1
+dotnet run --project .\windows\Tests\GroupTests.csproj -c Release -- --mix
+dotnet run --project .\windows\Tests\GroupTests.csproj -c Release --no-build -- --peer
+dotnet run --project .\windows\Tests\GroupTests.csproj -c Release --no-build -- --layout
+dotnet run --project .\windows\Tests\GroupTests.csproj -c Release --no-build
+```
+
+生成的安装程序在 `.local/setup`。安装程序不内置第三方驱动。可按 [Windows 使用说明](../../windows/使用说明.txt) 在安装时选择从原厂下载。只需系统回环时可以不装驱动。
+
+## Android
+
+使用 JDK 17、Android SDK 36、NDK r28c、Rust 稳定版和 Gradle Wrapper。将 `ANDROID_HOME` 指向 SDK。如使用发布页的 Android 源码包，已附本次构建的 ARM64 核心库，可直接到下面的 Gradle 步骤。Git 源码需要先生成该库。
+
+以下命令适用于 Windows x64 的 PowerShell，在源码根目录执行。
+
+```powershell
+rustup target add aarch64-linux-android
+$llvm = Join-Path $env:ANDROID_HOME 'ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin'
+$env:CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER = Join-Path $llvm 'clang.exe'
+$env:CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS = '-C link-arg=--target=aarch64-linux-android29 -C link-arg=-Wl,-z,max-page-size=16384'
+cargo build --locked --release -p cozyting-core --features jni --target aarch64-linux-android
+$abi = 'android/app/src/main/jniLibs/arm64-v8a'
+New-Item -ItemType Directory -Force -Path $abi
+Copy-Item -LiteralPath 'target/aarch64-linux-android/release/libcozyting_core.so' -Destination $abi
+```
+
+生成 APK、运行单元测试与 Lint。项目自带 Gradle Wrapper 的 JAR 文件。
+
+```powershell
+Set-Location android
+java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain :app:assembleStandardRelease :app:testStandardDebugUnitTest :app:lintStandardDebug
+```
+
+APK 位于 `app/build/outputs/apk/standard/release`。没有配置发布签名时输出未签名包。使用自有 keystore 和 Android SDK 的 `apksigner` 完成签名，不要把密钥、密码、配对资料、诊断日志和本地配置提交到 Git。
+
+## 分平台维护更新清单
+
+发布 Windows 版本时，使用 [Windows 构建说明](../../windows/BUILD.md)中的脚本更新 JSON 顶层的 windows 记录。Android 保留 channels.stable 及其独立的版本和下载地址。本次 Windows 为 0.7.15，Android 为 0.7.15。若只更新 Android，保留上一版已签名的 windows 对象。不要将总发布标签直接写到两个平台。
+
+## 版本核对
+
+0.7.15 为两个平台重新构建客户端和 Rust 核心。原 Fork 与新主仓库分开生成并校验更新清单，两个渠道发布的 APK 与 Windows 安装程序逐字节一致。旧版在原渠道收到过渡版，升级后转到主仓库。历史版本的附件和校验清单按原件保留。
+
+| 项目 | 结果 |
+| --- | --- |
+| Windows 核心 | 104 项通过 |
+| Windows 手动更新 | 28 项通过，覆盖平台版本、签名、下载、取消和校验失败 |
+| 安装器端点识别与恢复 | 26 项通过，覆盖检测、归属、改名、隐藏、取消、恢复及网络重试 |
+| 混音、播放去向和发现 | 101 项通过，覆盖播放去向、接管判断、断线重入、缓冲变化与音源混合 |
+| 配对与传输 | 14 项通过 |
+| 界面 | 27 项通过，包括音源名称和播放去向、长名称、卡片间距、多设备滚动、托盘、独立设置与窄屏 |
+| 两个模拟接收端与系统音量 | 47 项通过，覆盖接管、分音量、静音、保护阈值、恢复和重连 |
+| Android 标准调试版单元测试 | 358 项通过，无失败或跳过 |
+| Android Lint | 0 个错误，85 条警告，包含本地化和证书校验等提示 |
+
+**0.7.14 Windows 实测**　在单 App 模式下用手机向两台家庭屏直投番茄小说，覆盖安装后配对和房间选择保留。Windows 显示「单APP模式 · 番茄小说 · 手机直投」，恢复双端投送后显示「单APP模式 · 番茄小说 · 混音中」。全组缓冲保留在 250 毫秒。列表另用 2、4、5、12 台模拟设备验证，5 台起出现纵向滚动条，能滚动至最后一台并返回第一台，总音量保持固定。
+
+**0.7.13 双房间实测**　使用两台小米智能家庭屏 10。检查专用网络中两个地址的 TCP、UDP 规则，手机独立直投两台，电脑与手机分别调整所选房间，随后切回双端投送。检查实际传输计数、手机输入、设备回应和分房间音量。实机小幅调节与连续反向操作，低音量合并和边界值另用自动化测试覆盖。250 毫秒档输入目标为 64 毫秒。设备升级和网络中断仍会影响收听。仅手机投送时，用电脑左侧将全组缓冲从 250 改到 260 再恢复 250 毫秒，手机日志确认生效。给其中一台增加 10 毫秒补偿后，两台发送端延迟估算相差 10 毫秒，归零后相同。直投切回双端时保持原协同连接。连接保活、首条混音确认丢失及受限重试另有模拟测试。未测量实际扬声器出声时间。
+
+**0.7.12 Windows 实测**　在已有 VB-CABLE 的 Windows x64 电脑上覆盖安装，验证独立设置、中文托盘名称、原有配对、自动采集、手机直投切回双端混音及家庭屏数据传输。对话框截图来自模拟房间。用隔离安装目录和参数记录程序检查默认任务、取消勾选、升级和卸载流程。另用真实官网下载并校验原厂压缩包和安装工具，未在这台电脑移除并重装共享驱动。
+
+**0.7.11 双端实测**　在 Android 16 与 Windows x64 上覆盖安装，保留配对。点兼容模式下的「全局媒体」，分别验证取消和定位到「采集引擎」。恢复无感模式后，在手机首页选择双端投送。手机协同页显示当前去向，Windows 右侧保留四种去向和三个播放器按键。使用一台家庭屏 10 验证连接与数据传输，缓冲 250 毫秒。未测量实际出声延迟。核对安装包和已安装程序中 10 种尺寸的图标与 Android 浅色预览一致。
+
+**0.7.10 首页实测**　在 Android 16 手机上覆盖安装，确认「电脑协同」和采集范围按钮各宽 532 像素，与顶部延迟按钮同高，均为 104 像素（32 dp）。从全局媒体切至单 App 时恢复保存的音源和快捷栏。通过 Windows 0.7.9 的更新模块检查新清单，确认 Android 升级不改变电脑版本。
+
+**0.7.7 双端实测**　使用 Android 16 手机、Windows 虚拟声卡、一台智能家庭屏 10 和 Google Play 版番茄小说。在手机直投与双端投送之间切换，核对原发送方先释放连接。协同一度断开约 2.1 秒，随后恢复同一次混音。电脑到家庭屏没有重连，用户确认恢复后可以听到朗读。协同中断时，手机音频仍可能暂停。
+
+**延迟怎么读**　测试中把缓冲设为 250 毫秒。播放中从其他档位切换过来时，发送端估算约 260 毫秒。重新连接后，因启动预读，发送端估算约 335 毫秒。手机还需经过采集、网络和电脑混音队列。部分测试出现了手机音频缓冲不足，低于 150 毫秒也曾遇到卡顿和无声。因此 250 毫秒只是本次听书建议的起点，不能据此推算所有音箱的最低出声延迟。
+
+Windows 本地日志中的 `estimate` 从编码后入队算到计划播放时刻，`phoneWait` 是手机音频到达电脑后进入混音前的等待时间，`under` 记录手机输入缓冲不足，`reconnect` 表示电脑到音箱的重连次数。以上数据均不包含扬声器的实际出声时间。本次未使用麦克风。
+
+### 其他功能的既有验证
+
+**Windows 0.7.6 实测**　用单独安装目录和应用标识复用发布版的程序文件及端点处理脚本，验证默认隐藏、重复覆盖安装、取消勾选恢复、重新勾选和卸载还原。测试实例不包含正式版的配对与设置清理步骤。随后在实际 Windows 环境覆盖安装，检查 16ch 已禁用、主播放设备和录音端保持启用。通过「小米妙播」向一台家庭屏 10 投送，检查音频帧、设备计时响应及重连情况。
+
+**Windows 0.7.5 实测**　使用 Windows、虚拟声卡、一台家庭屏 10 和已配对手机。电脑投送时，分别修改系统主音量与应用总控，核对两者双向联动。单独调整房间音量后验证混音静音和取消静音。切到手机直投后，确认电脑本地音量恢复且独立可调。最后恢复双端投送。边界音量和多房间使用模拟接收端验证。
+
+**双端协同既有验证**　使用一部 Android 16 手机、一台 Windows 电脑和一台智能家庭屏 10。保留配对覆盖升级后，从手机通知控制电脑投送、切回本地、加入混音和退出混音，核对通知栏保持展开、两端的音频服务、虚拟声卡和到家庭屏的连接。
+
+手机锁屏且无线调试关闭时，在 Windows 主窗口从仅电脑投送切到仅手机投送，再加入混音。另从各自本地启动双端投送，再交还手机直投。最后切回各自本地，检查按需开启的无线调试及音量键辅助恢复原状，协同连接保留。
+
+**范围**　全新安装默认值、引擎切换和授权边界使用 Android 测试验证。多房间使用模拟接收端，未对多台实体音箱做声学同步测量。其他系统可能限制锁屏启动。兼容模式仍需用户确认每次新的投屏会话。
+
+[Windows 主窗口预览](windows-rooms.png)由布局测试在独立配置目录里生成，使用模拟房间。正式安装包不包含测试配对资料。手机通知预览由 Android 测试直接渲染，示例使用模拟设备名。首次配对请核对指纹并使用可信网络。

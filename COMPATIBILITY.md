@@ -72,7 +72,7 @@
 | Android ARM64 | 已实测 | 无感模式、全局媒体、锁屏、单应用和直投交接。兼容模式仅支持全局媒体，具体可用性取决于系统 |
 | Google Play 版番茄小说、Poweramp | 已实测 | 单应用音源切换和投送。播放器更新或采集策略变化可能影响结果 |
 
-[查看 Link 版本与测试范围](https://github.com/matrix-matrix/cozyting/blob/cozyting-link/docs/link/build.md)
+[查看 Link 版本与测试范围](https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/build.md)
 
 ## 如何补充记录
 

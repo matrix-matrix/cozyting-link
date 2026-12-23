@@ -1,0 +1,132 @@
+using NAudio.MediaFoundation;
+using System.Diagnostics;
+using System.Text.Json;
+
+namespace CozyTing;
+internal static class GroupTests
+{
+    static void Ensure(bool condition,string name)
+    {
+        if(!condition) throw new Exception(name);
+        Console.WriteLine("PASS "+name);
+    }
+    static async Task Until(Func<bool> test,int timeout=5500)
+    {
+        var t=Stopwatch.StartNew();
+        while(!test()){
+            if(t.ElapsedMilliseconds>timeout) throw new TimeoutException("No receiver progress");
+            await Task.Delay(50);
+        }
+    }
+    [STAThread]
+    static int Main(string[] args)
+    {
+        if(args is ["--update"]) return UpdateCheck.Run().GetAwaiter().GetResult();
+        if(args is ["--verify-release"] or ["--verify-release",_,_]) return UpdateCheck.VerifyBuild(args).GetAwaiter().GetResult();
+        if(args is ["--vendor-check"]) return DriverCheck.VerifyVendor().GetAwaiter().GetResult();
+        if(args.Contains("--layout")) return LayoutCheck.Run();
+        if(args.Contains("--peer")) return PeerCheck.Run().GetAwaiter().GetResult();
+        if(args.Contains("--mix")) return MixCheck.Run();
+        if(args.Contains("--cable")) return CableVisibilityCheck.Run();
+        MediaFoundationApi.Startup();
+        try {return Run().GetAwaiter().GetResult();}
+        finally {MediaFoundationApi.Shutdown();}
+    }
+    static async Task<int> Run()
+    {
+        using var a=new Receiver("127.0.0.2",40);
+        using var b=new Receiver("127.0.0.3",60);
+        try {
+            var left=new Speaker(a.Ip,"Display","A");
+            Directory.CreateDirectory(Settings.Folder);
+            MiPlay.Diagnostics();
+            var right=new Speaker(b.Ip,"Display","B");
+            var save=new Settings{Target=left};
+            save.Save();
+            var migrated=Settings.Load();
+            Ensure(migrated.Targets?.Single()==left && migrated.Protect && migrated.Threshold==60,"upgrade selection 0.1.0");
+            migrated.Select([left,right]);migrated.SetTrim(right,120);
+            migrated.Protect=false;migrated.Threshold=75;migrated.Save();
+            var restored=Settings.Load();
+            Ensure(restored.Targets?.Count==2 && restored.Trim(right)==120 && restored.Trim(left)==0 && !restored.Protect && restored.Threshold==75,"two selections, guard and room delay persisted");
+            var newRight=right with { Id="127.0.0.4" };
+            RoomSelection.Match(restored,[left,newRight]);
+            Ensure(restored.Trim(newRight)==120 && restored.Targets?.Last().Id==newRight.Id,"delay follows unique room after DHCP");
+            MiPlay.Guard(true,60);
+            using var stream=new Streamer(null,400);
+            stream.Adjust(b.Ip,120);
+            var start=await stream.Connect([a.Ip,b.Ip,a.Ip],400);
+            Ensure(start.Receivers.Length==2 && a.Multi && b.Multi,"multi_room handshake and deduplication");
+            await Until(()=>a.Offsets.Count>0 && b.Offsets.Count>0);
+            Ensure(b.Offsets.Last()-a.Offsets.Last()==120000,"startup offset +120 ms");
+            stream.Adjust(b.Ip,0);await Until(()=>b.Offsets.Count>=2);
+            Ensure(b.Offsets.Last()==a.Offsets.Last() && a.Offsets.Count==1,"zeroing B leaves A unchanged");
+            await stream.TestSound();
+            await Until(()=>a.Packets.Count>=85 && b.Packets.Count>=85);
+            var pa=a.Packets.ToArray();var pb=b.Packets.ToArray();
+            Ensure(Enumerable.Range(0,85).All(i=>pa[i].AsSpan(4,4).SequenceEqual(pb[i].AsSpan(4,4)) &&
+                pa[i].AsSpan(12).SequenceEqual(pb[i].AsSpan(12))) && stream.Active>30,
+                "85 encoded audio packets, same PTS and transport payload with non-silent signal");
+            stream.Adjust(a.Ip,-60);await Until(()=>a.Offsets.Count>=2);
+            Ensure(b.Offsets.Last()-a.Offsets.Last()==60000 && b.Offsets.Count==2,"A advances 60 ms without modifying B");
+            stream.Delay(550);await Until(()=>a.Offsets.Count>=3 && b.Offsets.Count>=3);
+            Ensure(b.Offsets.Last()-a.Offsets.Last()==60000,"group rebase keeps room corrections");
+            var mixer=new RoomMix();
+            mixer.Update(stream.Stats().Receivers);
+            Ensure(mixer.Levels[a.Ip]==40 && mixer.Levels[b.Ip]==60,"read current volumes 40/60");
+            var health=new StreamHealth();
+            a.SignalSeize();
+            await Until(()=>stream.Stats().Receivers.Any(r=>r.Notifies?.Any(n=>n.EndsWith(" seize=2"))==true));
+            Remote FirstRoom()=>stream.Stats().Receivers.Single(r=>r.Ip==a.Ip);
+            var snapshot=FirstRoom();
+            var verifying=Stopwatch.StartNew();
+            Ensure(health.Observe(snapshot,0)==Ownership.Checking,"wire seize indication starts verification");
+            await Task.Delay(1650);
+            await Until(()=>FirstRoom().Acks>snapshot.Acks,6000);
+            Ensure(health.Observe(FirstRoom(),verifying.ElapsedMilliseconds)==Ownership.Continuing && a.Sessions==1,"healthy real transport survives one seize notification");
+            Ensure(health.Observe(FirstRoom(),verifying.ElapsedMilliseconds+4000)==Ownership.Normal,"persisting history is consumed once");
+            int asks=0;
+            bool Apply(string? ip,int value,bool confirm,bool protection=true) => mixer.Apply(ip,value,protection,60,
+                elevated=>{asks++;return confirm;},stream.Volume);
+            Ensure(!Apply(null,70,false) && asks==1 && a.Changes.IsEmpty && b.Changes.IsEmpty,"decline high volume before any member changes");
+            Ensure(Apply(null,70,true) && asks==2,"one approval covers the group");
+            await Until(()=>a.Volume==50 && b.Volume==70);
+            Ensure(Apply(b.Ip,80,false) && asks==2,"already above threshold");
+            await Until(()=>b.Volume==80);
+            Ensure(a.Volume==50 && mixer.Master==70,"per-room volume leaves master and other receiver unchanged");
+            Apply(b.Ip,40,false);await Until(()=>b.Volume==40);
+            Ensure(!Apply(b.Ip,100,false) && asks==3 && b.Volume==40,"new crossing prompts again");
+            Ensure(!Apply(null,85,false) && asks==4 && a.Volume==50 && b.Volume==40,"guard includes low member even with high master");
+            Apply(null,50,false);await Until(()=>a.Volume==30 && b.Volume==20);
+            Apply(null,39,false);await Until(()=>a.Volume==39 && b.Volume==39);
+            Ensure(mixer.Master==39,"below the original minimum both receivers merge");
+            MiPlay.Guard(false,60);
+            Apply(null,100,false,false);
+            await Until(()=>a.Volume==100 && b.Volume==100);
+            Ensure(asks==4,"guard off allows 100 percent on both loopback endpoints");
+            Apply(null,0,false,false);await Until(()=>a.Volume==0 && b.Volume==0);
+            Apply(null,45,false,false);await Until(()=>a.Volume==45 && b.Volume==45);
+            Ensure(mixer.Master==45,"master sends exact value to every member");
+            await SystemVolumeCheck.Run(a,b,stream,mixer,Ensure);
+            MiPlay.Guard(true,60);
+            Ensure(stream.Volume(b.Ip,100,false)==60,"native guard clamp");
+            await Until(()=>b.Volume==60);
+            stream.Adjust(b.Ip,160);await Until(()=>b.Offsets.Last()-a.Offsets.Last()==220000);
+            int before=a.Packets.Count;
+            stream.Leave(b.Ip);
+            await Until(()=>stream.Stats().Receivers.Length==1);
+            await Task.Delay(400);
+            stream.Join(b.Ip);
+            await Until(()=>b.Sessions==2 && stream.Stats().Receivers.Count(x=>x.Streaming)==2,12500);
+            Ensure(a.Sessions==1 && a.Packets.Count>before && b.Offsets.Last()-a.Offsets.Last()==220000,"hot leave and join retain offset; A never reconnected");
+            b.Drop();
+            await Until(()=>b.Sessions>=3 && stream.Stats().Receivers.Count(x=>x.Streaming)==2,14500);
+            Ensure(a.Sessions==1 && b.Offsets.Last()-a.Offsets.Last()==220000,"recovery after dropped B connection retains offset");
+            return 0;
+        } catch(Exception ex){
+            Console.Error.WriteLine(ex);
+            Console.Error.WriteLine($"A {a.Problem}, B {b.Problem} sessions {a.Sessions}/{b.Sessions}, packets {a.Packets.Count}/{b.Packets.Count}, levels {a.Volume}/{b.Volume}");
+            return 1;
+        }
+    }
+}

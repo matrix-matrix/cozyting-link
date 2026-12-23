@@ -1,0 +1,59 @@
+# CozyTing Windows 0.7.15
+
+本地构建基于 JasirVoriya/cozyting 的 a0e3357。Windows 客户端和安装脚本位于 windows 目录。单台设备的延迟补偿需要本地配套的 Rust C ABI 扩展和对应的动态库。主程序与安装程序共用 windows/Cozy.ico，由 Android Link 浅蓝色自适应图标渲染为多种尺寸后打包。上游代码和本地修改沿用 AGPL-3.0-only。NAudio 的许可见 NAudio-LICENSE.txt。
+
+## 编译
+
+Windows 源码包内含可直接编译的 Cozy.ico。若在完整仓库中修改了手机图标，请先按照 docs/link/build.md 运行 Android 的 :app:testStandardDebugUnitTest，再回到仓库根目录执行 .\windows\Pack-LinkIcon.ps1。脚本将 DesktopLinkAppearanceTest 导出的 10 种尺寸的 PNG 封装到同一个图标文件。普通 Windows 构建无需 Android 环境。
+
+在干净的 Windows x64 环境安装 Rust 稳定版及配套的本机链接器、.NET 8 SDK 和 Inno Setup 6.7.4。MSVC 工具链需要 Visual Studio 的 C++ 桌面开发工具和 Windows SDK。GNU 工具链需可用的 MinGW 链接器和 dlltool。将 cargo、dotnet、ISCC.exe 加入 PATH，或传入 -Dotnet 与 -Iscc 的完整路径。在源码根目录运行以下 PowerShell 命令。
+
+    .\windows\Build.ps1
+
+首次构建从 Cargo、NuGet 以及 Inno Setup 的版本固定资源获取依赖。构建脚本会校验中文语言包的 SHA-256，执行 Rust 测试，生成 .local\published 目录和 .local\setup 下的安装包。请勿将其他文件放进发布目录。驱动需通过 VB-Audio 独立安装，使用说明包含下载入口。
+
+## 验证
+
+先编译核心，再在源码根目录运行以下本机测试。两台模拟接收端使用回环地址，不会把测试音或 100% 音量指令发给真实音箱。布局测试使用独立的临时配置。
+
+    dotnet restore .\windows\Tests\GroupTests.csproj --locked-mode
+    dotnet run --project .\windows\Tests\GroupTests.csproj -c Release --no-restore
+    dotnet run --project .\windows\Tests\GroupTests.csproj -c Release --no-build -- --layout
+    dotnet run --project .\windows\Tests\GroupTests.csproj -c Release --no-build -- --peer
+    dotnet run --project .\windows\Tests\GroupTests.csproj -c Release --no-build -- --mix
+    dotnet run --project .\windows\Tests\GroupTests.csproj -c Release --no-build -- --cable
+
+安装向导检测驱动卸载项及播放设备，只有缺少 VB-CABLE 且用户选择安装时才请求下载。程序按 SHA-256 核对官方 Pack46 压缩包和 x64 安装器，通过后由用户操作原厂界面。若原厂更换版本，需先独立复核完整包和 x64 安装器再更新 DriverSetup.cs。可运行 dotnet run --project .\windows\Tests\GroupTests.csproj -c Release -- --vendor-check 执行下载和双重校验，不会运行安装器。覆盖更新保留配置，普通安装默认选中 rename 和 hide16。应用单独记录本次安装的播放设备、实际改名和隐藏的端点。
+
+--cable 用模拟播放端点验证原先已禁用、重复安装、恢复失败、设备标识变化及同名设备等情况，不修改系统音频配置。安装任务 hide16 默认勾选。安装程序使用 Windows 音频策略接口单独更改 CABLE In 16ch 的可见状态，并在修改前记录端点标识。恢复时要求设备标识、驱动、名称和播放方向都与目标匹配。
+
+双接收端测试通过模拟系统音量设备验证接管、系统静音、阈值保护、分房间独立调节及停投还原。模拟测试不会调整真实系统音量。协同测试使用独立的临时目录。--peer 覆盖配对码、连接校验、双向状态、立体声数据、重启重连和解除配对。--layout 检查在主窗口并排显示音箱与手机协同，以及窄屏换行和矮屏滚动。--mix 检查四种播放去向的切换、退出混音后的电脑投送、断线重入、接管提示、手机固定缓冲和短包恢复、音源增益、限幅、自动压低、逐路延迟及手机发现回应。配套 Android 0.7.15。先打开手机「电脑协同」页面，再从电脑搜索手机。实际配对需要用户核对指纹及防火墙授权。业务连接使用 TCP 49761，局域网搜索向 UDP 49762 发送请求。
+
+单台真实设备还可用 --check --silence --timing --to 加已发现的音箱地址，在静音会话内测试补偿 +60 毫秒和恢复 0 毫秒，核对两次 RTSP 应答。
+
+以普通用户安装，确认已安装的应用、开始菜单和桌面快捷方式。退出托盘进程后，可从安装目录执行下列有界测试。仅命令行测试写入 %LOCALAPPDATA%\CozyTing.Windows\check.log。使用 --trace 会额外写入本机网络诊断日志。
+
+    .\CozyTing.exe --check --list
+    .\CozyTing.exe --check --loop --cable
+    .\CozyTing.exe --check --route --cable --to <发现的家庭屏局域网IPv4地址>
+
+最后一条会真实切换默认媒体输出并通过局域网播放两组提示音。先停止其他投送。结束时核对音频帧数、计时请求、心跳与重连次数，并检查默认输出已恢复。独立复测时，由另一进程播放到系统默认设备，验证 Win + Ctrl + V 切换虚拟声卡后自动投送、切回后自动停止。通过已安装的应用卸载，确认应用文件、注册项、快捷方式与用户配置的清理。共享驱动需用户确认后在原厂维护工具中单独移除。
+
+## Windows 手动更新
+
+运行下列第一条命令执行本地测试。第二条读取正式版更新清单并从公开 GitHub 下载包进行校验，不会运行安装器。加上本地清单路径和安装包路径可改为离线验证。
+
+    dotnet run --project .\windows\Tests\GroupTests.csproj -c Release -- --update
+    dotnet run --project .\windows\Tests\GroupTests.csproj -c Release -- --verify-release
+
+稳定版清单的顶层 `windows` 对象独立于 Android 的 `channels.stable`。Windows 只在用户打开「检查更新」时请求 GitHub 最新发行版的 `update.json`，网络不可用或缺少 Windows 记录时尝试 `main` 分支的清单。只发布 Android 时，原样保留上次的 Windows 记录及其下载链接。仅发布 Windows 时，同样保留 Android 原有标签、版本和下载链接。
+
+新 Windows 安装包编译完成后，先用 PowerShell 7.5 及以上执行签名脚本。发布专用的 P-256 密钥由签名用户在本机用 Windows DPAPI 保护。签名覆盖目标仓库、标签、平台、版本、文件名、下载地址、字节数、哈希和更新说明。客户端只内置公钥，校验采用 ECDSA/SHA-256。此签名用于应用内更新清单，安装包没有商业 Authenticode 证书。发布密钥不随源码分发。
+
+    .\windows\New-WindowsUpdate.ps1 -Installer .\.local\setup\CozyTing-Windows-0.7.15-x64-Setup.exe -Manifest .\update.json -SigningKey $keyPath -Notes 'Windows 手动检查更新'
+
+发布时将相同的清单放到仓库根目录和 Release 附件，重新生成 SHA256SUMS.txt。发布新 Windows 二进制时必须使用更高的三段版本号。其他 Fork 需改为自己的仓库标识、公钥和签名密钥。
+
+## 房间和传输诊断
+
+--mix 覆盖两端选房顺序、未知地址拒绝、私有网络规则覆盖、短包恢复和固定缓冲。--peer 用配对测试连接模拟超过原读取期限的交接。--layout 检查音量加减键和边界、手机音源名称及去向、长名称截断、卡片间距和 2、4、5、12 台设备时的滚动范围。日志只输出计数与时间。captureMax 为手机上行采集最大间隔，txSkip 为手机发送队列跳过的包数，arrivalMax 和 mixMax 为最近统计窗口内最大收包与混音间隔，单位为毫秒。under 统计输入队列耗尽或不足一个可恢复块的次数，包括静音期间。连续调节音量时，uiWaitMax 和 applyMax 分别表示该轮指令在电脑界面队列中的最长等待时间和最长处理时间，单位为毫秒。日志无法测量音箱实际出声时间。

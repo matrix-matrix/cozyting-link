@@ -8,9 +8,9 @@
 
 ## 维护范围
 
-优先核对 Android 和 Windows 各自的[最新正式版](https://github.com/matrix-matrix/cozyting/releases/latest)，版本号可能不同。该渠道由 Link 维护者管理，不代表上游项目、小米或第三方驱动厂商。
+优先核对 Android 和 Windows 各自的[最新正式版](https://github.com/matrix-matrix/cozyting-link/releases/latest)，版本号可能不同。该渠道由 Link 维护者管理，不代表上游项目、小米或第三方驱动厂商。
 
 - 配对前核对电脑指纹。只允许可信设备互相遥控。无感模式准备好后，已获授权的电脑可能在手机锁屏时发起投送。全局媒体可能包含其他应用的声音。
-- 在共享网络使用之前，请了解[授权范围与撤销](https://github.com/matrix-matrix/cozyting/blob/cozyting-link/docs/link/android.md)。只启用需要的功能。不要公开调试端口或把临时配对码提交到仓库。
-- 正式文件只从[源码仓库的 Releases](https://github.com/matrix-matrix/cozyting/releases) 获取。Windows 安装程序没有商业代码签名。查看[安装包哈希与 Android 签名核对方法](https://github.com/matrix-matrix/cozyting/blob/cozyting-link/docs/link/build.md)。
+- 在共享网络使用之前，请了解[授权范围与撤销](https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/android.md)。只启用需要的功能。不要公开调试端口或把临时配对码提交到仓库。
+- 正式文件只从[源码仓库的 Releases](https://github.com/matrix-matrix/cozyting-link/releases) 获取。Windows 安装程序没有商业代码签名。查看[安装包哈希与 Android 签名核对方法](https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/build.md)。
 - 项目介绍网站提供静态文档和本地交互示意，不连接家庭设备，不采集或上传音频。打开网站时，浏览器会读取源码仓库公开的 update.json 来刷新两端下载链接。此请求不携带 Cookie 或来源网址，失败时保留静态版本链接。GitHub Pages 和访问的外部站点按各自的隐私政策处理网络请求。

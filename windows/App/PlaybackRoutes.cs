@@ -1,0 +1,108 @@
+namespace CozyTing;
+
+// A source is local until its sender actually starts. Don't report the requested
+// destination as the current one while either endpoint is handing over.
+internal enum OutputChoice { Both, Computer, Phone, Local }
+internal enum RouteStep { None, InviteMix, InvitePhone, HandBack, YieldComputer,
+    StartComputer, DropPhone, StopPhone, StopComputer, StopBoth }
+
+internal static class RoutePolicy {
+    public static OutputChoice? Current(bool direct, bool relay, bool active, bool feeding) {
+        if (feeding || relay) return active && feeding && relay && !direct ? OutputChoice.Both : null;
+        if (direct && active) return null;
+        if (direct) return OutputChoice.Phone;
+        return active ? OutputChoice.Computer : OutputChoice.Local;
+    }
+
+    public static RouteStep Next(OutputChoice from, OutputChoice goal) => (from,goal) switch {
+        _ when from==goal => RouteStep.None,
+        (_,OutputChoice.Both) => RouteStep.InviteMix,
+        (OutputChoice.Both,OutputChoice.Phone) => RouteStep.HandBack,
+        (_,OutputChoice.Phone) => RouteStep.InvitePhone,
+        (OutputChoice.Phone,OutputChoice.Computer) => RouteStep.YieldComputer,
+        (OutputChoice.Both,OutputChoice.Computer) => RouteStep.DropPhone,
+        (_,OutputChoice.Computer) => RouteStep.StartComputer,
+        (OutputChoice.Both,OutputChoice.Local) => RouteStep.StopBoth,
+        (OutputChoice.Phone,OutputChoice.Local) => RouteStep.StopPhone,
+        (OutputChoice.Computer,OutputChoice.Local) => RouteStep.StopComputer,
+        _ => RouteStep.None
+    };
+
+    public static bool StopOnLeave(string next, bool canControl, bool startedForPhone, bool feeding, bool quiet) =>
+        feeding && (next=="local" && canControl || next!="pc" && startedForPhone && quiet);
+}
+
+internal sealed partial class MainForm {
+    OutputChoice? requestedOutput;
+    long outputDeadline;
+    internal OutputChoice? OutputNow => link.Online && Phone!=null ?
+        RoutePolicy.Current(Phone.Yes("direct"),Phone.Yes("relay"),session!=null && !testing,feeding) : null;
+    internal bool OutputBusy => busy || scanning || testing || closing || pendingJoin || awaitingYield || suspending;
+    internal bool AllowOutput(OutputChoice value) {
+        if (!link.Online || Phone==null || OutputBusy || OutputNow==null || phoneRequest!=0) return false;
+        if (value==OutputNow) return true;
+        var action=RoutePolicy.Next(OutputNow.Value,value);
+        return action switch {
+            RouteStep.InviteMix => config.Link.Control && config.Link.Accept &&
+                config.Link.Mode!=2 && Phone.Yes("control"),
+            RouteStep.InvitePhone => Phone.Yes("routes") && Phone.Yes("control") && config.Link.Control,
+            RouteStep.StartComputer or RouteStep.StopComputer => true,
+            _ => Phone.Yes("control")
+        };
+    }
+    internal string OutputHint {
+        get {
+            if(!link.Online || Phone==null) return "请先连接已配对的手机";
+            if(phoneRequest!=0) return phoneGoal==OutputChoice.Both?"正在连接手机混音…":"正在切换到手机投送…";
+            if(routeMessage!="" && Environment.TickCount64 < messageUntil) return routeMessage;
+            if(OutputBusy || OutputNow==null) return "正在同步播放状态…";
+            if(requestedOutput==OutputNow || Environment.TickCount64>outputDeadline) requestedOutput=null;
+            if(requestedOutput!=null) return "请在手机「电脑协同」确认播放去向";
+            if(!Phone.Yes("control") || !config.Link.Control) return "控制另一端需允许双向遥控";
+            if(config.Link.Mode==2 || !config.Link.Accept) return "双端投送需要允许混音并退出独占";
+            return config.Virtual?"本地沿用各自的播放设备":"系统回环时电脑可能同时出声";
+        }
+    }
+    internal async Task ChooseOutput(OutputChoice choice) {
+        if(!AllowOutput(choice) || OutputNow is not OutputChoice current)return;
+        var next=RoutePolicy.Next(current,choice);
+        routeMessage="";
+        requestedOutput=null;
+        if(next is RouteStep.StartComputer or RouteStep.YieldComputer && !Online) {
+            MessageBox.Show(this,"请先在电脑主页勾选在线的音箱。","播放去向");return;
+        }
+        switch(next) {
+            case RouteStep.InviteMix:
+            case RouteStep.InvitePhone:
+                if (Phone.Yes("directRoutes")) {
+                    StartPhoneRoute(current, choice);
+                    break;
+                }
+                // Older peers only handle invitations.
+                if(link.Send(new{op=next==RouteStep.InviteMix?"invite":"askPhone"})){
+                    requestedOutput=choice;outputDeadline=Environment.TickCount64+30000;
+                    tray.ShowBalloonTip(3000,"播放去向","请在手机的「电脑协同」里确认投送。",ToolTipIcon.Info);
+                }
+                break;
+            case RouteStep.HandBack:
+                await ReleaseHost(true);break;
+            case RouteStep.YieldComputer:
+                awaitingYield=link.Send(new{op="yield"});inviteExpiry=Environment.TickCount64+10000;
+                break;
+            case RouteStep.StartComputer:
+                await Connect();break;
+            case RouteStep.DropPhone:
+                // Preserve the live PC session even if both sources are currently quiet.
+                if(link.Send(new{op="stopPhone"})) {relayWindow.Clear();phoneStartedHost=false;feeding=false;}
+                break;
+            case RouteStep.StopBoth:
+                if(link.Send(new{op="stopPhone"}))await ReleaseHost(false);
+                break;
+            case RouteStep.StopPhone:
+                link.Send(new{op="stopPhone"});break;
+            case RouteStep.StopComputer:
+                await ReleaseHost(false);break;
+        }
+        Share();
+    }
+}

@@ -1,0 +1,17 @@
+# CozyTing Cloudflare Edge — Pages Advanced Mode（官网 + API 同源）
+# 项目：cozyting → https://cozyting.pages.dev
+# 构建产物目录由 CI 组装；此处 pages_build_output_dir 供本地 `wrangler pages deploy` 使用。
+name = "cozyting"
+compatibility_date = "2025-11-01"
+pages_build_output_dir = ".pages-site"
+
+[vars]
+# 公开真相源（只读）
+UPSTREAM_UPDATE_JSON = "https://raw.githubusercontent.com/JasirVoriya/cozyting/main/update.json"
+GITHUB_REPO = "JasirVoriya/cozyting"
+# R2 对象键前缀
+R2_ANDROID_PREFIX = "android"
+
+[[r2_buckets]]
+binding = "RELEASES"
+bucket_name = "cozyting-releases"

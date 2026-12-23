@@ -1,0 +1,166 @@
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace CozyTing;
+
+internal record Speaker(string Id, string Name, [property: JsonPropertyName("room_name")] string Room, bool Castable = true)
+{
+    public override string ToString() => string.IsNullOrWhiteSpace(Room) ? Name : $"{Room}  ·  {Name}";
+}
+internal record Remote(string Ip, string Phase, string? Error, string[]? Notifies,
+    [property: JsonPropertyName("volume_now")] int? Volume,
+    [property: JsonPropertyName("volume_original")] int? Original,
+    [property: JsonPropertyName("aus_written")] long Written,
+    [property: JsonPropertyName("heartbeat_acks")] long Acks,
+    [property: JsonPropertyName("timer_requests")] long Timers,
+    [property: JsonPropertyName("time_offset_us")] long? Offset,
+    [property: JsonPropertyName("runtime_time_offsets_acked")] int TimingAcks,
+    [property: JsonPropertyName("reconnects")] int Reconnects,
+    [property: JsonPropertyName("latency_e2e_est_ms")] int? Estimate=null,
+    [property: JsonPropertyName("latency_schedule_ahead_ms")] int? Ahead=null)
+{
+    public bool Streaming => Phase=="streaming";
+}
+internal record Report(Remote[] Receivers, string? Error)
+{
+    public Remote? First => Receivers?.FirstOrDefault();
+}
+internal sealed class MiPlay : IDisposable
+{
+    const string Lib = "cozyting_core.dll";
+    const CallingConvention C = CallingConvention.Cdecl;
+    const UnmanagedType U = UnmanagedType.LPUTF8Str;
+    [DllImport(Lib,CallingConvention=C)] static extern void cozyting_string_free(nint p);
+    [DllImport(Lib,CallingConvention=C)] static extern void cozyting_init_log_file([MarshalAs(U)] string path, ulong size,int offset);
+    internal static void Diagnostics() => cozyting_init_log_file(Path.Combine(Settings.Folder,"core.log"),262144,0);
+    [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_discover_json([MarshalAs(U)] string ip,int ms,[MarshalAs(U)] string cache);
+    [DllImport(Lib,CallingConvention=C)] static extern long cozyting_engine_create([MarshalAs(UnmanagedType.I1)] bool silent);
+    [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_engine_connect(long h,[MarshalAs(U)] string ips, int delay, int premute, int after, [MarshalAs(U)] string mode,[MarshalAs(U)] string source);
+    [DllImport(Lib,CallingConvention=C)] static extern int cozyting_engine_push_aac(long h, byte[] data,nuint len);
+    [DllImport(Lib,CallingConvention=C)] static extern int cozyting_startup_runway_aus(int delay);
+    [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_engine_stats_json(long h);
+    [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_engine_add_receiver(long h,[MarshalAs(U)] string ip);
+    [DllImport(Lib,CallingConvention=C)]
+    [return:MarshalAs(UnmanagedType.I1)]
+    static extern bool cozyting_engine_remove_receiver(long h,[MarshalAs(U)] string ip);
+    [DllImport(Lib,CallingConvention=C)] static extern void cozyting_set_volume_guard_policy([MarshalAs(UnmanagedType.I1)] bool enabled,int limit);
+    [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_volume_guard_evaluate_json([MarshalAs(UnmanagedType.I1)] bool enabled,int limit,int current,int target);
+    [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_engine_set_volume_checked(long h,[MarshalAs(U)] string ip, int value, [MarshalAs(UnmanagedType.I1)] bool confirmed);
+    [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_engine_set_playback_delay(long h, int delay);
+    [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_engine_set_receiver_adjustment(long h,[MarshalAs(U)] string ip,int ms);
+    [DllImport(Lib,CallingConvention=C)] static extern void cozyting_engine_stop(long h);
+    static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
+    static string Take(nint p)
+    {
+        if(p==0) throw new InvalidOperationException("投送核心未返回数据");
+        try { return Marshal.PtrToStringUTF8(p) ?? ""; }
+        finally { cozyting_string_free(p); }
+    }
+    static Report Read(nint p)
+    {
+        var r = JsonSerializer.Deserialize<Report>(Take(p), Json)!;
+        if (!string.IsNullOrEmpty(r.Error)) throw new InvalidOperationException(r.Error);
+        return r;
+    }
+    public static bool Local(string? address)
+    {
+        if(!IPAddress.TryParse(address, out var ip) || ip.AddressFamily != AddressFamily.InterNetwork || ip.ToString()!=address) return false;
+#if GROUP_TEST
+        if(IPAddress.IsLoopback(ip)) return true;
+#endif
+        var b=ip.GetAddressBytes();
+        return b[0]==10 || b[0]==172 && b[1] is >=16 and <32 || b[0]==192 && b[1]==168;
+    }
+    static IEnumerable<string> Interfaces()
+    {
+        foreach(var nic in NetworkInterface.GetAllNetworkInterfaces()
+            .Where(n=>n.OperationalStatus==OperationalStatus.Up && n.NetworkInterfaceType is NetworkInterfaceType.Wireless80211 or NetworkInterfaceType.Ethernet)
+            .OrderByDescending(n=>n.NetworkInterfaceType==NetworkInterfaceType.Wireless80211)) {
+            var props=nic.GetIPProperties();
+            if(!props.GatewayAddresses.Any(a=>a.Address.AddressFamily==AddressFamily.InterNetwork)) continue;
+            foreach(var uni in props.UnicastAddresses)
+                if(Local(uni.Address.ToString())) yield return uni.Address.ToString();
+        }
+    }
+    public static List<Speaker> Discover()
+    {
+        var list = new List<Speaker>();
+        foreach(var address in Interfaces().Distinct().Take(4)) {
+            using var doc = JsonDocument.Parse(Take(cozyting_discover_json(address,2200,"[]")));
+            if(!doc.RootElement.TryGetProperty("rows", out var rows)) continue;
+            foreach(var row in rows.EnumerateArray()){
+                var d = row.GetProperty("device").Deserialize<Speaker>(Json)!;
+                if(d.Castable && Local(d.Id) && list.All(x=>x.Id!=d.Id)) list.Add(d);
+            }
+        }
+        return list;
+    }
+    long handle;
+    int dropped;
+    public int Dropped => Volatile.Read(ref dropped);
+    public MiPlay(int delay)
+    {
+        handle = cozyting_engine_create(false);
+        if(handle<=0) throw new InvalidOperationException("无法创建投送会话");
+        byte[] silence = [0x21,0x10,0x04,0x60,0x8c,0x1c];
+        for(int i=0;i<cozyting_startup_runway_aus(delay);i++) Send(silence,silence.Length);
+    }
+    public const int Capacity=63;
+    public static string[] Members(IEnumerable<string> ips)
+    {
+        var members=ips.Distinct().ToArray();
+        if(members.Length is <1 or >Capacity || members.Any(ip=>!Local(ip)))
+            throw new ArgumentException("请选择家庭网络内的音箱");
+        return members;
+    }
+    public Report Connect(IEnumerable<string> ips,int delay)
+    {
+        var members=Members(ips);
+        return Read(cozyting_engine_connect(handle,string.Join(",",members),delay,-1,-1,
+            members.Length>1?"multi_room":"single_room","CozyTing Windows"));
+    }
+    public void Join(string ip)
+    {
+        if(!Local(ip)) throw new ArgumentException("音箱地址无效");
+        Read(cozyting_engine_add_receiver(handle,ip));
+    }
+    public void Leave(string ip)
+    {
+        if(!Local(ip) || !cozyting_engine_remove_receiver(handle,ip)) throw new InvalidOperationException("未能移除音箱");
+    }
+    public void Send(byte[] data,int len)
+    {
+        int result=cozyting_engine_push_aac(handle,data,(nuint)len);
+        if(result==-4) Interlocked.Increment(ref dropped);
+        else if(result!=0) throw new InvalidOperationException($"音频队列已关闭 ({result})");
+    }
+    public Report Stats() => Read(cozyting_engine_stats_json(handle));
+    public static void Guard(bool enabled,int limit) => cozyting_set_volume_guard_policy(enabled,limit);
+    public static bool NeedsConfirmation(bool enabled,int limit,int current,int target)
+    {
+        using var doc=JsonDocument.Parse(Take(cozyting_volume_guard_evaluate_json(enabled,limit,current,target)));
+        return doc.RootElement.GetProperty("decision").GetString()=="require_confirm";
+    }
+    public int Volume(string ip,int value,bool confirmed)
+    {
+        if(ip.Length!=0 && !Local(ip)) throw new ArgumentException("音箱地址无效");
+        using var doc=JsonDocument.Parse(Take(cozyting_engine_set_volume_checked(handle,ip,Math.Clamp(value,0,100),confirmed)));
+        if(!doc.RootElement.TryGetProperty("volume",out var applied)) throw new InvalidOperationException("音量调节失败");
+        return applied.GetInt32();
+    }
+    public void Delay(int delay) => Read(cozyting_engine_set_playback_delay(handle,delay));
+    public void Adjust(string ip,int ms)
+    {
+        if(!Local(ip)) throw new ArgumentException("音箱地址无效");
+        Read(cozyting_engine_set_receiver_adjustment(handle,ip,ms));
+    }
+    public void Dispose()
+    {
+        long prev=Interlocked.Exchange(ref handle,0);
+        if(prev>0) cozyting_engine_stop(prev);
+    }
+}

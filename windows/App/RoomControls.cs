@@ -1,0 +1,174 @@
+using static CozyTing.Theme;
+namespace CozyTing;
+
+internal sealed class Fader:Panel
+{
+    readonly TrackBar track;
+    readonly Label percent;
+    readonly ActionButton minus,plus;
+    readonly System.Windows.Forms.Timer quiet=new(){Interval=70};
+    bool editing;
+    public bool Editing=>editing;
+    public int Value=>track.Value;
+    public event Action<int>? Preview;
+    public event Action<int>? Committed;
+    public Fader(string title,int width)
+    {
+        Size=new(width,34);
+        BackColor=White;
+        track=new TrackBar {Minimum=0,Maximum=100,SmallChange=1,LargeChange=5,TickStyle=TickStyle.None,
+            BackColor=White,AutoSize=false,AccessibleName=title,Cursor=Cursors.Hand};
+        percent=new Label {Font=Face(9.5f,true),TextAlign=ContentAlignment.MiddleRight,ForeColor=Blue,Text="—"};
+        ActionButton Step(string text,int delta,int x) {
+            var button=new ActionButton {Text=text,Font=Face(11,true),
+                AccessibleName=title+(delta<0?" 减 1%":" 加 1%")};
+            button.SetBounds(x,1,27,29);
+            button.Style(Soft,Blue,Soft);
+            button.Click+=(_,_)=>{
+                if(!track.Enabled)return;
+                int next=Math.Clamp(track.Value+delta,track.Minimum,track.Maximum);
+                if(next==track.Value)return;
+                track.Value=next;
+                percent.Text=$"{next}%";
+                editing=true;
+                Commit();
+            };
+            return button;
+        }
+        minus=Step("−",-1,0);
+        plus=Step("+",1,width-73);
+        track.SetBounds(27,4,width-100,29);
+        percent.SetBounds(width-45,0,45,30);
+        Controls.AddRange([minus,track,plus,percent]);
+        track.Scroll+=(_,_)=>{
+            editing=true;
+            percent.Text=$"{track.Value}%";
+            Preview?.Invoke(track.Value);
+            quiet.Stop();quiet.Start();
+        };
+        track.MouseUp+=(_,_)=>{if(editing) Commit();};
+        quiet.Tick+=(_,_)=>{if(!track.Capture)Commit();};
+    }
+    public void Display(int? level,bool enabled,int? threshold)
+    {
+        if((editing || track.Capture) && enabled) return;
+        editing=false;
+        quiet.Stop();
+        minus.Enabled=plus.Enabled=track.Enabled=enabled;
+        track.Value=Math.Clamp(level??0,0,100);
+        percent.Text=level==null?"—":$"{level}%";
+        percent.ForeColor=!enabled?Muted:level>threshold?Danger:Blue;
+    }
+    void Commit()
+    {
+        quiet.Stop();
+        if(!editing) return;
+        editing=false;
+        if(track.Enabled) Committed?.Invoke(track.Value);
+    }
+    protected override void Dispose(bool disposing){if(disposing) quiet.Dispose();base.Dispose(disposing);}
+}
+
+internal sealed class SpeakerLine:Panel
+{
+    public readonly Speaker Device;
+    public readonly CheckBox Pick;
+    public readonly ActionButton Timing;
+    public readonly Label State;
+    public readonly Fader Gain;
+    public SpeakerLine(Speaker d,bool selected)
+    {
+        Device=d;
+        Size=new(548,65);
+        BackColor=White;
+        Pick=new CheckBox{Text=d.ToString(),Checked=selected,Font=Face(9.7f,true),AutoEllipsis=true,
+            UseMnemonic=false,ForeColor=Primary,AccessibleName=d.ToString(),Cursor=Cursors.Hand};
+        Pick.SetBounds(3,5,215,29);
+        State=new Label{Font=Face(8.7f),ForeColor=Muted,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true};
+        State.SetBounds(20,31,197,23);
+        Gain=new Fader($"{d} 音量",207){Location=new Point(218,14)};
+        Timing=new ActionButton {Font=Face(9,true),AccessibleName=$"{d} 延迟补偿"};
+        Timing.SetBounds(435,12,109,36);
+        Controls.AddRange([Pick,State,Gain,Timing]);
+        DoubleBuffered=true;
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        using var pen=new Pen(Edge);
+        e.Graphics.DrawLine(pen,0,Height-1,Width,Height-1);
+    }
+}
+
+internal sealed class TimingDialog:Form
+{
+    public TimingDialog(Speaker speaker,int group,int initial,Action<int> apply,Func<Task>? test)
+    {
+        SuspendLayout();
+        Text="单台延迟补偿";
+        BackColor=Canvas;
+        Font=Face();
+        FormBorderStyle=FormBorderStyle.FixedDialog;
+        MinimizeBox=MaximizeBox=ShowInTaskbar=false;
+        StartPosition=FormStartPosition.CenterParent;
+        AutoScaleDimensions=new SizeF(96,96); AutoScaleMode=AutoScaleMode.Dpi;
+        ClientSize=new(422,283);
+        Label LabelAt(string t,int y,float pt,bool bold=false)
+        {
+            var label=new Label{Text=t,ForeColor=bold?Primary:Secondary,Font=Face(pt,bold),AutoEllipsis=true,UseMnemonic=false,
+                TextAlign=ContentAlignment.MiddleLeft};
+            label.SetBounds(23,y,378,30);
+            Controls.Add(label);return label;
+        }
+        ActionButton ButtonAt(string text,int x,int y,int width)
+        {
+            var b=new ActionButton{Text=text,Font=Face(10,true)};
+            b.SetBounds(x,y,width,37);Controls.Add(b);return b;
+        }
+        LabelAt(speaker.ToString(),14,12,true);
+        LabelAt("这台先响就增加补偿，后响就减少。",49,10);
+        var minus=ButtonAt("− 10",23,91,75);
+        var input=new NumericUpDown{Minimum=50-group,Maximum=5000-group,Value=initial,Increment=10,
+            Font=Face(12,true),TextAlign=HorizontalAlignment.Center,AccessibleName="延迟补偿毫秒"};
+        input.SetBounds(107,94,116,33);Controls.Add(input);
+        var plus=ButtonAt("＋ 10",232,91,75);
+        var clear=ButtonAt("归零",316,91,82);
+        var total=LabelAt("",137,10,true);
+        var bounds=LabelAt($"可输入 {50-group} 到 {5000-group} 毫秒，修改后自动保存。",171,9.1f);
+        var tone=ButtonAt("播放测试音",23,222,150);
+        var close=ButtonAt("完成",242,222,156);
+        close.Style(Blue,White,Blue);
+        AcceptButton=close;CancelButton=close;
+        int saved=initial;
+        var timer=new System.Windows.Forms.Timer{Interval=300};
+        void ShowValue(){
+            int v=(int)input.Value;
+            total.Text=$"全组 {group} ms   {(v>=0?"+":"−")}   {Math.Abs(v)} ms    =    {group+v} ms";
+            minus.Enabled=input.Value>input.Minimum;plus.Enabled=input.Value<input.Maximum;
+            clear.Enabled=v!=0;
+        }
+        bool Commit(){
+            timer.Stop();
+            int value=(int)input.Value;
+            if(value==saved)return true;
+            try{apply(value);saved=value;return true;}
+            catch(Exception ex){MessageBox.Show(this,ex.Message,"未能更新补偿");input.Value=saved;return false;}
+        }
+        input.ValueChanged+=(_,_)=>{ShowValue();timer.Stop();timer.Start();};
+        plus.Click+=(_,_)=>input.Value=Math.Min(input.Value+10,input.Maximum);
+        minus.Click+=(_,_)=>input.Value=Math.Max(input.Value-10,input.Minimum);
+        clear.Click+=(_,_)=>input.Value=0;
+        timer.Tick+=(_,_)=>Commit();
+        tone.Enabled=test!=null;
+        tone.Click+=async(_,_)=>{
+            if(!Commit()||test==null)return;
+            tone.Enabled=false;
+            try {await test();} catch(Exception ex){if(!IsDisposed)MessageBox.Show(this,ex.Message,"测试音");}
+            finally {if(!IsDisposed)tone.Enabled=true;}
+        };
+        close.Click+=(_,_)=>Close();
+        FormClosing+=(_,_)=>{ValidateChildren();Commit();};
+        FormClosed+=(_,_)=>timer.Dispose();
+        ShowValue();ResumeLayout(true);
+    }
+}

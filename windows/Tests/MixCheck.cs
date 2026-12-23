@@ -1,0 +1,198 @@
+using System.Net;
+using System.Runtime.InteropServices;
+using System.Text;
+namespace CozyTing;
+
+internal static class MixCheck
+{
+    static void Check(bool ok,string name){
+        if(!ok)throw new Exception(name);
+        Console.WriteLine($"PASS {name}");
+    }
+    public static int Run(){
+        var once = new Remote("test","streaming",null,["123ms seize=2"],40,40,140,20,10,1,0,0);
+        var guard = new StreamHealth();
+        Check(guard.Observe(once,100)==Ownership.Checking,"one seize is not a disconnect");
+        Check(guard.Observe(once with {Written=190,Timers=15},1650)==Ownership.Continuing,"advancing clock and media retain session");
+        Check(guard.Observe(once with {Written=250,Timers=21},4600)==Ownership.Normal,"history cannot trigger the same event again");
+        Check(guard.Observe(once with {Notifies=["700ms seize=2"]},5000)==Ownership.Checking,"new seize has a new window");
+        Check(guard.Observe(once with {Notifies=["700ms seize=2"],Phase="reconnecting"},5400)==Ownership.Released,"stop before reconnecting into a takeover");
+        var noClock=new StreamHealth();
+        noClock.Observe(once,0);
+        Check(noClock.Observe(once with {Written=400},3000)==Ownership.Released,"writes alone cannot prove a live receiver");
+        var slow=new StreamHealth();
+        slow.Observe(once with {Timers=0},0);
+        Check(slow.Observe(once with {Timers=0,Written=321},4100)==Ownership.Checking,"allow a heartbeat on a non-timer speaker");
+        Check(slow.Observe(once with {Timers=0,Written=385,Acks=21},5300)==Ownership.Continuing,"heartbeats can confirm continued playback");
+        var clear=new StreamHealth();clear.Observe(once,0);
+        Check(clear.Observe(once with {Notifies=["123ms seize=2","510ms seize=0"]},2800)==Ownership.Normal,"new clear supersedes stale indication");
+        var relay=new RelayWindow();
+        relay.Join();var token=relay.Session;
+        relay.Lost(0);
+        Check(!relay.Resume("another",1200,true,true),"stale mix cannot attach");
+        Check(!relay.Resume(token,2200,false,true),"stopped host cannot be restarted by a reconnect");
+        Check(!relay.Resume(token,2600,true,false),"revoked permission refuses reconnect");
+        Check(relay.Resume(token,6000,true,true),"existing mix survives a six second gap");
+        Check(!relay.Resume(token,6500,true,true),"resume is one-shot");
+        relay.Lost(8000);
+        Check(!relay.Resume(token,24500,true,true),"expired mix cannot be revived");
+        relay.Clear();Check(!relay.Resume(token,8500,true,true),"handoff clears the resume window");
+        for(int i=0;i<4;i++)Check(PlaybackDelay.Preset(PlaybackDelay.Value(i))==i,"preset round trip "+i);
+        Check(PlaybackDelay.Value(3)==150 && PlaybackDelay.Preset(50)==4 && PlaybackDelay.Blocks(150)==2,"ultra low delay and custom range");
+        Check(LinkedRoutes.CanRelease(8,8,OutputChoice.Computer,OutputChoice.Phone,true,false),"matching phone release");
+        Check(!LinkedRoutes.CanRelease(8,7,OutputChoice.Computer,OutputChoice.Phone,true,false),"stale release");
+        Check(!LinkedRoutes.CanRelease(0,0,OutputChoice.Computer,OutputChoice.Phone,true,false),"no transaction");
+        Check(!LinkedRoutes.CanRelease(8,8,OutputChoice.Computer,OutputChoice.Both,true,false),"mix never releases PC");
+        Check(!LinkedRoutes.CanRelease(8,8,OutputChoice.Computer,OutputChoice.Phone,false,false),"revoked release");
+        Check(!LinkedRoutes.CanRelease(8,8,OutputChoice.Computer,OutputChoice.Phone,true,true),"busy release");
+        Check(LinkedRoutes.Failure("projection")!=null && LinkedRoutes.Failure("ok")==null,"projection consent feedback");
+        Check(RoutePolicy.Current(false,false,false,false)==OutputChoice.Local,"local output");
+        Check(RoutePolicy.Current(true,false,false,false)==OutputChoice.Phone,"phone output");
+        Check(RoutePolicy.Current(false,false,true,false)==OutputChoice.Computer,"PC output");
+        Check(RoutePolicy.Current(false,true,true,true)==OutputChoice.Both,"dual output");
+        Check(RoutePolicy.Current(false,true,true,false)==null,"pending mix not shown as active");
+        Check(!RoutePolicy.StopOnLeave("pc",true,true,true,true),"silent PC kept after explicit switch");
+        Check(RoutePolicy.StopOnLeave("local",true,false,true,false),"both local stops even a non-silent PC");
+        Check(!RoutePolicy.StopOnLeave("local",false,false,true,false),"denied host control respected");
+        Check(RoutePolicy.StopOnLeave("",true,true,true,true),"legacy quiet host cleanup");
+        var choices=new[]{OutputChoice.Both,OutputChoice.Computer,OutputChoice.Phone,OutputChoice.Local};
+        var expected=new RouteStep[,]{
+            { RouteStep.None,RouteStep.DropPhone,RouteStep.HandBack,RouteStep.StopBoth },
+            { RouteStep.InviteMix,RouteStep.None,RouteStep.InvitePhone,RouteStep.StopComputer },
+            { RouteStep.InviteMix,RouteStep.YieldComputer,RouteStep.None,RouteStep.StopPhone },
+            { RouteStep.InviteMix,RouteStep.StartComputer,RouteStep.InvitePhone,RouteStep.None }
+        };
+        for(int i=0;i<4;i++)for(int k=0;k<4;k++)
+            Check(RoutePolicy.Next(choices[i],choices[k])==expected[i,k],$"route {choices[i]} to {choices[k]}");
+        var shared=new RoomSync();
+        var living=new Speaker("127.0.0.2","screen","a");
+        var bedroom=new Speaker("127.0.0.3","screen","b");
+        var rooms=new System.Text.Json.Nodes.JsonArray(
+            new System.Text.Json.Nodes.JsonObject{["id"]=living.Id,["on"]=true},
+            new System.Text.Json.Nodes.JsonObject{["id"]=bedroom.Id,["on"]=true});
+        Check(!shared.Next(2),"no unnegotiated room writes");
+        shared.Begin();shared.Publish([living.Id,bedroom.Id]);int rev=shared.Revision;
+        shared.Publish([bedroom.Id,living.Id]);
+        Check(rev==shared.Revision && shared.Next(2) && !shared.Next(1),"stable room order and acknowledgement");
+        Check(RoomSync.Match(rooms,[bedroom,living],true)?.Count==2,"phone group matches independently discovered PC devices");
+        Check(RoomSync.Match(rooms,[living],true)==null,"unknown room cannot silently replace the active group");
+        rooms[1]!["on"]=false;
+        Check(RoomSync.Match(rooms,[living],true)?.Count==1,"known active subset accepted");
+        shared.Reset();Check(shared.Ack==0 && !shared.Ready,"discard old connection edit acknowledgements");
+        const string exe="app.exe";
+        string Rule(int proto,string ip)=>$"v2.33|Action=Allow|Active=TRUE|Dir=In|Protocol={proto}|Profile=Private|App={exe}|RA4={ip}|";
+        var tcp=Rule(6,living.Id);var udp=Rule(17,living.Id);
+        var ids=new[]{living.Id,bedroom.Id};
+        Check(SpeakerFirewall.Missing(ids,exe,tcp,udp).SequenceEqual([bedroom.Id]),"detect missing bedroom");
+        tcp+="RA4="+bedroom.Id+"|";
+        Check(SpeakerFirewall.Missing(ids,exe,tcp,udp).SequenceEqual([bedroom.Id]),"UDP coverage also required");
+        udp+="RA4="+bedroom.Id+"|";
+        Check(SpeakerFirewall.Missing(ids,exe,tcp,udp).Length==0,"existing pair needs no authorization");
+        Check(SpeakerFirewall.Missing(ids,"other",tcp,udp).Length==2 &&
+            SpeakerFirewall.Missing(ids,exe,tcp,udp.Replace("Private","Public")).Length==2,"ignore unrelated and public rules");
+        Check(SpeakerFirewall.Missing(["127.0.0.4"],exe,tcp,udp).Length==1,"DHCP changes invalidate coverage");
+        var recover=new RelayWindow();var refId=Guid.NewGuid().ToString("N");
+        recover.Join(refId);recover.Lost(100);
+        Check(recover.Interrupted && !recover.Resume("other",200,true,true) &&
+            recover.Resume(refId,200,true,true),"same pending mix can resume after lost first acknowledgement");
+        var balance=new RoomMix(50);
+        balance.Load([("a",30),("b",50)]);
+        int Change(string? room,int value) {
+            int count=0;
+            balance.Apply(room,value,false,60,_=>true,(id,v,c)=>{count++;return v;});
+            return count;
+        }
+        bool Pair(int a,int b)=>balance.Levels["a"]==a && balance.Levels["b"]==b;
+        Check(Change(null,55)==2 && Pair(35,55),"master 50 -> 55 preserves initial room delta");
+        balance.Load([("a",30),("b",50)]);
+        Check(Pair(35,55),"out-of-order pre-edit echo ignored");
+        for(int i=54;i>=30;--i)Change(null,i);
+        Check(Pair(10,30),"equal to baseline minimum remains relative");
+        Change(null,25);
+        Check(Pair(25,25),"strictly below original 30 merges at 25");
+        Change(null,31);Check(Pair(31,31),"raise after merge stays together");
+        Change("a",20);Change(null,36);Check(Pair(25,36),"single edit captures new baseline");
+        Change(null,0);Change(null,50);Check(Pair(50,50),"zero clears balance");
+        Change("a",85);Change(null,90);Check(Pair(100,90),"upper clip");
+        Change(null,50);Check(Pair(85,50),"upper clipping is reversible");
+        Change("a",30);
+        for(int i=0;i<50;i++){Change(null,56);Change(null,41);Change(null,55);}
+        Check(Pair(35,55),"fast alternating commits have no cumulative drift");
+        var restored=new RoomMix(55,balance.Origin);
+        restored.Load([("a",35),("b",55)]);
+        Check(restored.Preview(33).Select(g=>g.To).SequenceEqual([13,33]),"handoff preserves original merge point");
+        var net=new NetworkAudio();
+        var f=new float[Aac.Samples];
+        var pcm=new short[Aac.Samples];
+        Array.Fill(pcm,(short)16384);
+        byte[] frame=MemoryMarshal.AsBytes(pcm.AsSpan()).ToArray();
+        var fast=new NetworkAudio();fast.Tune(150);
+        fast.Push(frame);fast.Read(f);
+        Check(f.All(v=>v==0),"ultra waits for a second block");
+        fast.Push(frame);fast.Read(f);
+        Check(f.All(v=>Math.Abs(v-.5f)<.001f),"ultra starts with two blocks");
+        fast.Tune(250);
+        Check(fast.Buffered>0 && fast.TargetMs==64,"retune retains queued audio");
+        fast.Read(f);
+        Check(f.All(v=>Math.Abs(v-.5f)<.001f),"no forced silent block when changing preset");
+        fast.Read(f);
+        Check(fast.Underruns==1 && fast.TargetMs==64 && fast.WaitMs==-1,"starvation leaves the latency budget unchanged");
+        for(int i=0;i<2;i++)fast.Push(frame);
+        fast.Read(f);
+        Check(fast.TargetMs==64 && f.All(v=>Math.Abs(v-.5f)<.001f),"short burst resumes one block early");
+        fast.Push(frame);fast.Read(f);
+        Check(f.All(v=>Math.Abs(v-.5f)<.001f),"speech resumes after jitter");
+        for(int i=0;i<2200;i++){fast.Push(frame);fast.Read(f);}
+        Check(fast.TargetMs==64 && fast.Underruns==1,"stable audio stays at the baseline");
+        for(int i=0;i<6;i++){
+            for(int k=0;k<7;k++)fast.Push(frame);
+            for(int k=0;k<14;k++)fast.Read(f);
+        }
+        Check(fast.TargetMs==64,"jitter never increases the 250 ms preset queue");
+        fast.Clear();Check(fast.Buffered==0 && fast.WaitMs<0 && fast.TargetMs==64,"new session resets adaptive buffer");
+        fast.Tune(150);
+        fast.Push(frame);fast.Push(frame);fast.Read(f);fast.Read(f);
+        long prior=fast.Underruns;
+        fast.Push(frame.AsSpan(0,frame.Length-144));fast.Read(f);
+        Check(fast.Underruns==prior && f.All(v=>Math.Abs(v-.5f)<.001f),"short clock-adjusted block still plays");
+        Check(fast.ShortBlocks>0,"sub-millisecond deficit corrected at the same target");
+        fast.Push(frame.AsSpan(0,frame.Length/2));fast.Read(f);
+        Check(fast.TargetMs==42 && f[80]>.4f && f[^1]==0 && f[1000]<f[800],"real loss preserves valid tail with stereo fade");
+        net.Push(frame);net.Read(f);
+        Check(f.All(v=>v==0) && net.Buffered==21,"network prebuffer");
+        for(int i=0;i<25;i++)net.Push(frame);
+        Check(net.Buffered<=342 && net.Trims>0,"bounded jitter queue");
+        net.Read(f);Check(f.All(v=>Math.Abs(v-.5f)<.001f),"network stereo decode");
+        net.Clear();
+        var m=new AudioMix{Enabled=true};
+        var options=new LinkSettings{Pc=50,Phone=70,Limit=true};
+        m.Set(options);
+        for(int i=0;i<4;i++)m.Incoming.Push(frame);
+        Array.Fill(f,.2f);m.Process(f);
+        Check(Math.Abs(f[100]-.45f)<.0001f && m.Both==1,"two source gain sum");
+        options.Pc=100;options.Phone=100;
+        m.Set(options);
+        Array.Fill(f,1f);m.Process(f);
+        Check(f.All(v=>v<=.961f && v>.9f),"sum limiter");
+        options.Duck=true;m.Set(options);
+        for(int i=0;i<48;i++){
+            m.Incoming.Push(frame);Array.Fill(f,.03f);m.Process(f);
+        }
+        Check(m.BackgroundGain is >.31f and <.33f,"automatic background reduction");
+        for(int i=0;i<120;i++){Array.Fill(f,.03f);m.Process(f);}
+        Check(m.BackgroundGain>.99f,"smooth recovery from ducking");
+        m.Clear();options.Duck=false;options.PcDelay=15;options.PhoneDelay=0;m.Set(options);
+        Array.Clear(f);f[0]=.25f;m.Process(f);
+        Check(f[0]==0 && f[1440]==.25f,"15ms PC offset");
+        m.Clear();options.PcDelay=0;options.PhoneDelay=10;m.Set(options);
+        for(int i=0;i<4;i++)m.Incoming.Push(frame);
+        Array.Clear(f);f[0]=.2f;m.Process(f);
+        Check(f[0]==.2f && f[959]==0 && f[960]==.5f,"10ms independent phone offset");
+        string challenge=new('A',24);
+        byte[] reply=Encoding.UTF8.GetBytes($"CozyTingPhone/1 {challenge} Test handset");
+        Check(FindPhone.Parse(reply,challenge,IPAddress.Parse("10.1.2.3"))?.Name=="Test handset","matching discovery response");
+        Check(FindPhone.Parse(reply,"other",IPAddress.Parse("10.1.2.3"))==null,"stale discovery response ignored");
+        Check(FindPhone.Parse(reply,challenge,IPAddress.Parse("192.0.2.2"))==null,"non-private peer excluded");
+        return 0;
+    }
+}

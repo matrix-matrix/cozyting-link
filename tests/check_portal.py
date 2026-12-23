@@ -9,8 +9,8 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-CODE = "https://github.com/matrix-matrix/cozyting"
-PORTAL = CODE + "-link"
+CODE = "https://github.com/matrix-matrix/cozyting-link"
+PORTAL = CODE
 
 
 class Markup(HTMLParser):
@@ -136,7 +136,7 @@ class Portal(unittest.TestCase):
         self.assertTrue((forms / "04-device.yml").exists())
 
     def test_markdown_links(self):
-        for file in ROOT.glob("*.md"):
+        for file in (ROOT / name for name in ("README.md", "INSTALL.md", "COMPATIBILITY.md", "CONTRIBUTING.md", "SECURITY.md", "README_EN.md", "README_JA.md")):
             for href in re.findall(r'(?:\]\(|src=")([^)" ]+)', file.read_text(encoding="utf8")):
                 url = urlsplit(href)
                 if not url.netloc and url.path:

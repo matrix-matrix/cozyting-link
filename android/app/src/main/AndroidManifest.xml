@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Local development build. PC grant for the manual wireless debugging
+         toggle and restoring an opted-in, user-initiated cast's prior state. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- RECORD_AUDIO：仅用于 AudioPlaybackCapture（播放捕获投送），不采集麦克风；FGS 类型为 mediaProjection，不是 microphone -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 可选电池优化入口：不等于跨品牌保活保证；不依赖 OEM 私有权限/root/adb -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- 仅用于应用内下载并完成 SHA-256 + 签名证书双重校验后调起系统安装器升级 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- 包可见性：仅声明可启动 MAIN/LAUNCHER；不申请 QUERY_ALL_PACKAGES -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@style/Theme.CozyTing"
+        android:localeConfig="@xml/locales_config"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true"
+        tools:targetApi="33">
+        <activity android:name=".link.DeskActivity" android:exported="false" android:launchMode="singleTop" />
+        <receiver android:name=".cast.RouteReceiver" android:exported="false" />
+        <service android:name=".link.DeskService" android:foregroundServiceType="connectedDevice" android:exported="false" />
+        <service android:name=".link.DeskTileService" android:exported="true"
+            android:icon="@drawable/ic_stat_miplay" android:label="@string/desktop_link"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+        </service>
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- 长按系统控制中心快捷磁贴时直达窝爱听首页，不再兜底跳入系统应用信息页 -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".AppPickerActivity"
+            android:exported="false"
+            android:label="@string/title_app_picker" />
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="@string/title_settings" />
+        <activity
+            android:name=".AboutActivity"
+            android:exported="false"
+            android:label="@string/title_about" />
+        <activity
+            android:name=".capture.shell.WirelessDebugGuideActivity"
+            android:exported="false"
+            android:label="@string/title_wireless_guide" />
+        <activity
+            android:name=".diag.LogViewerActivity"
+            android:exported="false"
+            android:label="@string/title_log_viewer" />
+        <activity
+            android:name=".QuickCastPanelActivity"
+            android:theme="@style/Theme.CozyTing.QuickPanel"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:label="@string/qs_tile_label" />
+        <service
+            android:name=".CastTileService"
+            android:label="@string/qs_tile_label"
+            android:icon="@drawable/ic_stat_miplay"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".CastService"
+            android:foregroundServiceType="mediaProjection|mediaPlayback"
+            android:exported="false" />
+        <receiver
+            android:name=".capture.shell.WirelessPairingReceiver"
+            android:exported="false" />
+        <service
+            android:name=".capture.shell.WirelessPairingAccessibilityService"
+            android:label="@string/wireless_pairing_accessibility_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/wireless_pairing_accessibility_service" />
+        </service>
+        <service
+            android:name=".cast.VolumeKeyAccessibilityService"
+            android:label="@string/cast_key_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/cast_volume_keys" />
+        </service>
+        <service
+            android:name=".NowPlayingNotificationListener"
+            android:label="@string/notification_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.update.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_file_paths" />
+        </provider>
+    </application>
+</manifest>

@@ -1,0 +1,146 @@
+package com.cozyting.app.ui
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import com.cozyting.app.CastService
+import com.cozyting.app.MainActivity
+import com.cozyting.app.R
+import com.cozyting.app.capture.FavoriteAudioSource
+import com.cozyting.app.capture.LaunchableApp
+import com.cozyting.app.cast.CastProtocol
+import com.cozyting.app.cast.CastRouteSelection.Device
+import com.cozyting.app.cast.CastRouteSelection.Kind
+import com.cozyting.app.cast.NowPlayingInfo
+import com.cozyting.app.link.DeskLink
+import com.cozyting.app.link.DeskService
+import com.cozyting.app.link.TransmitQueue
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "zh-rCN-w392dp-h954dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class LinkedHomePreviewTest {
+    @Test fun homeReplacesLocalRowOnlyWhenComputerIsControllable() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java, Intent().putExtra("ui_preview",true)).setup()
+        val activity = controller.get()
+        try {
+            val devices = listOf(
+                Device("this","本机播放",Kind.THIS_DEVICE,true),
+                Device("192.0.2.10","小米智能家庭屏 10",Kind.SPEAKER,true,true,protocol=CastProtocol.MIPLAY,roomName="客厅"),
+                Device("192.0.2.11","小米智能家庭屏 11",Kind.SPEAKER,true,true,protocol=CastProtocol.MIPLAY,roomName="书房")
+            )
+            val rooms = devices.drop(1)
+            val levels = rooms.mapIndexed { i,d -> d.id to (42 - i*8) }.toMap()
+            val stats = JSONObject().put("receivers",JSONArray().apply {
+                for (d in rooms) put(JSONObject().put("ip",d.id).put("phase","streaming")
+                    .put("ui_state","streaming").put("volume_now",levels[d.id]).put("display_latency_ms",510))
+            })
+            val apps = listOf(LaunchableApp("com.example.read","番茄小说",true),LaunchableApp("com.example.music","QQ音乐",true))
+            // Connect the real controls to an in-memory transmission queue.
+            // Do not start a socket, foreground service or native network scan.
+            val queue=TransmitQueue()
+            val server=Robolectric.buildService(DeskService::class.java).get()
+            DeskService::class.java.getDeclaredField("queue").apply{isAccessible=true}.set(server,queue)
+            val discovering=MainActivity::class.java.getDeclaredField("discovering").apply{isAccessible=true}
+            val outputs=JSONArray()
+            rooms.forEach{d->outputs.put(JSONObject().put("id",d.id).put("on",true).put("volume",levels[d.id]))}
+            for (dark in listOf(false, true)) {
+                DeskLink.online = true
+                DeskLink.relay = true
+                DeskLink.state = JSONObject().put("control",true).put("accept",true).put("active",true).put("receiving",true)
+                    .put("master",42).put("rooms",outputs).put("delay",250)
+                activity.applyUiPreviewStateForTest(dark,
+                    NowPlayingInfo("山间来信 · 第十二章","番茄小说",1260000,396000,true,null,"com.example.read",true,""),
+                    devices, levels.keys, apps, apps.map { FavoriteAudioSource(it.packageName, true) },
+                    "com.example.read","番茄小说",true,42,levels,true,stats)
+                // Render the settled service state, after the initial start request.
+                controller.pause().resume()
+                val root = activity.findViewById<View>(android.R.id.content)
+                fun exact(n: Int) = View.MeasureSpec.makeMeasureSpec(n,View.MeasureSpec.EXACTLY)
+                root.measure(exact(784),exact(1908))
+                root.layout(0,0,784,1908)
+                fun selected(title: Int): Boolean {
+                    val matches = ArrayList<View>()
+                    root.findViewsWithText(matches,activity.getString(title),View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+                    assertTrue(matches.single().isEnabled)
+                    return matches.single().isSelected
+                }
+                DeskLink.service=server
+                val refresh=ArrayList<View>()
+                root.findViewsWithText(refresh,activity.getString(R.string.main_refresh_devices_desc),
+                    View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+                discovering.setBoolean(activity,true)
+                assertTrue(refresh.single().performClick())
+                discovering.setBoolean(activity,false)
+                assertEquals("discover",JSONObject(String(queue.next()!!.bytes)).getString("op"))
+                for (room in rooms) {
+                    val labels=ArrayList<View>()
+                    root.findViewsWithText(labels,activity.getString(R.string.link_room_trim,room.roomName),
+                        View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+                    val key=labels.single()
+                    assertTrue(key.isClickable && key.width>0 && key.height>0)
+                    assertTrue(key.performClick())
+                    org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                    val dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+                    assertTrue(dialog.isShowing)
+                    val buttons=ArrayList<View>()
+                    dialog.window!!.decorView.findViewsWithText(buttons,"+10",View.FIND_VIEWS_WITH_TEXT)
+                    buttons.single().performClick()
+                    val edits=ArrayList<View>()
+                    dialog.window!!.decorView.findViewsWithText(edits,activity.getString(R.string.link_trim_input),
+                        View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+                    assertEquals("10",(edits.single() as android.widget.EditText).text.toString())
+                    if(dark){
+                        assertTrue(DeskLink.relay && DeskLink.canControl)
+                        assertTrue(dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick())
+                        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                        val edit=JSONObject(String(queue.next()!!.bytes))
+                        assertEquals("trim",edit.getString("op"))
+                        assertEquals(room.id,edit.getString("id"))
+                        assertEquals(10,edit.getInt("v"))
+                        // The simulated PC acknowledges a reset to zero.
+                        MainActivity::class.java.getDeclaredMethod("updateTrimLabels").apply {
+                            isAccessible=true
+                        }.invoke(activity)
+                    }else dialog.cancel()
+                    assertEquals(0,DeskLink.roomTrim(activity,room.id))
+                }
+                DeskLink.service=null
+                assertTrue(selected(R.string.route_mix))
+                assertFalse(selected(R.string.route_phone))
+                val screen = Bitmap.createBitmap(root.width,root.height,Bitmap.Config.ARGB_8888)
+                root.draw(Canvas(screen))
+                val dir = File("build/ui-previews").apply { mkdirs() }
+                File(dir, if (dark) "home-night.png" else "home-day.png").outputStream().use {
+                    screen.compress(Bitmap.CompressFormat.PNG,100,it)
+                }
+                DeskLink.online = false
+                DeskLink.relay = false
+                controller.pause().resume()
+                val local = ArrayList<View>()
+                root.findViewsWithText(local,activity.getString(R.string.main_this_device_name),View.FIND_VIEWS_WITH_TEXT)
+                assertTrue(local.any { it.isShown })
+            }
+        } finally {
+            DeskLink.service=null
+            DeskLink.online=false
+            DeskLink.relay=false
+            DeskLink.state=JSONObject()
+            CastService.running.set(false)
+            CastService.lastStats=""
+            CastService.setActiveReceiverIps(emptySet())
+            controller.pause().stop().destroy()
+        }
+    }
+}

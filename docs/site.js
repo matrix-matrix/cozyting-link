@@ -29,8 +29,8 @@ document.documentElement.classList.add('enhanced');
 // Keep the verified static links if the latest published metadata cannot be read.
 // Accept only the two known GitHub release paths. No arbitrary feed URLs or HTML.
 async function refreshVersions() {
-  const repo = 'matrix-matrix/cozyting';
-  const res = await fetch('https://raw.githubusercontent.com/' + repo + '/cozyting-link/update.json',
+  const repo = 'matrix-matrix/cozyting-link';
+  const res = await fetch('https://raw.githubusercontent.com/' + repo + '/main/update.json',
     {credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(5000)});
   if (!res.ok) return;
   const data = await res.json();

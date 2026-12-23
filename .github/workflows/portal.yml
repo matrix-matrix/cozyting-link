@@ -21,10 +21,15 @@ jobs:
           persist-credentials: false
       - run: python3 tests/check_portal.py
       - run: node --check docs/site.js
+      - name: Stage the Link website only
+        run: |
+          mkdir -p _site/assets
+          cp docs/{index.html,site.js,site.css,sitemap.xml,robots.txt,.nojekyll} _site/
+          cp docs/assets/{link.ico,rooms.svg,playback.svg,playback-mobile.svg,home-day.png,home-night.png,windows-rooms.png,windows-source.png,mix-global.png,signal.svg} _site/assets/
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
-          path: docs
+          path: _site
   publish:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: check

@@ -1,0 +1,4 @@
+module CozyTingCore {
+    header "cozyting_core.h"
+    export *
+}

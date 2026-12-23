@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="notice_headline">#F2F6FF</color>
+    <color name="route_fill">#293955</color>
+    <color name="route_text">#F3F7FF</color>
+    <color name="route_unavailable">#C2CEE2</color>
+</resources>
