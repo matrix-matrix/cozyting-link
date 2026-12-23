@@ -2279,17 +2279,32 @@ mod tests {
         assert!(barrier.current().is_none());
     }
 
+    // Exercise the same sequential frame invariant as production. Changing
+    // only the send counter would leave the presentation timeline at frame 0.
+    fn warm_audio_clock(clock: &mut MediaClock, base: Instant) -> (Instant, i64) {
+        let origin = 1_000_000;
+        for n in 0..60 {
+            let elapsed = crate::timeline::encoder_pts_us(n);
+            let frame = clock.stamp_and_pace(origin + elapsed, base + Duration::from_micros(elapsed as u64));
+            assert_eq!(frame.pts_us, elapsed);
+        }
+        assert_eq!(clock.sent, 60);
+        let elapsed = crate::timeline::encoder_pts_us(clock.sent);
+        let now = base + Duration::from_micros(elapsed as u64);
+        clock.timeline.reanchor(clock.sent, origin + elapsed);
+        clock.reanchor_pacer(clock.sent, now);
+        (now, origin + elapsed)
+    }
+
     #[test]
     fn short_direct_stall_preserves_pts_only_when_the_earliest_room_has_lead() {
         for (ahead, late, correct) in [(145_000, 45, false), (75_000, 45, true), (200_000, 205, true)] {
-            let mut c = MediaClock::new(Instant::now());
-            c.sent = 60;
-            let now = Instant::now();
-            c.timeline.reanchor(60, 1_000_000);
-            c.reanchor_pacer(60, now);
+            let base = Instant::now();
+            let mut c = MediaClock::new(base);
+            let (now, now_us) = warm_audio_clock(&mut c, base);
             let arrival = now + Duration::from_millis(late);
             c.allow_short_catchup(ahead, 0, arrival);
-            let st = c.stamp_and_pace(1_000_000 + late as i64 * 1000, arrival);
+            let st = c.stamp_and_pace(now_us + late as i64 * 1000, arrival);
             assert_eq!(st.correction_delta_us > 0, correct);
             if !correct { assert_eq!(st.pts_us, crate::timeline::encoder_pts_us(60)); }
         }
@@ -2330,24 +2345,22 @@ mod tests {
 
     #[test]
     fn mix_wait_borrows_lead_without_delaying_the_timeline() {
-        let start = Instant::now();
-        let mut c = MediaClock::new(start);
-        assert_eq!(c.mix_budget(300_000, 70, start), 0);
-        c.sent = 60;
-        c.timeline.reanchor(60, 2_000_000);
-        c.reanchor_pacer(60, start);
+        let base = Instant::now();
+        let mut c = MediaClock::new(base);
+        assert_eq!(c.mix_budget(300_000, 70, base), 0);
+        let (start, start_us) = warm_audio_clock(&mut c, base);
         assert_eq!(c.mix_budget(120_000, 80, start), 0);
         assert_eq!(c.mix_budget(153_000, 80, start), 13);
         assert_eq!(c.mix_budget(285_000, 150, start), 76);
         let first_due = c.due_at(61);
         let late = start + Duration::from_millis(62);
         for n in 60..63 {
-            let st = c.stamp_and_pace(2_062_000, late);
+            let st = c.stamp_and_pace(start_us + 62_000, late);
             assert_eq!(st.correction_delta_us, 0);
             assert_eq!(st.pts_us, crate::timeline::encoder_pts_us(n));
             if n==60 { assert_eq!(st.next_due, first_due); }
         }
-        let st = c.stamp_and_pace(2_710_000, start + Duration::from_millis(710));
+        let st = c.stamp_and_pace(start_us + 710_000, start + Duration::from_millis(710));
         assert!(st.correction_delta_us > 600_000);
         assert!(c.mix_window.is_none());
         assert!(MediaClock::should_flush_backlog_after_correction(st.correction_delta_us));
