@@ -166,11 +166,18 @@ internal sealed class Streamer : IDisposable
             var data=new short[pcm.Length];
             var timer=Stopwatch.StartNew();
             Action<byte[],int> send=player.Send;
+            Func<int,int> reserve=player.MixWait;
             double next=65;
             ready.TrySetResult();
             while(!end.IsCancellationRequested) {
                 while(next-timer.Elapsed.TotalMilliseconds>1) {
                     if(end.Token.WaitHandle.WaitOne(Math.Max(1,(int)(next-timer.Elapsed.TotalMilliseconds)))) return;
+                }
+                // Borrow only available receiver lead for a missing phone
+                // block. "next" remains on the original absolute clock.
+                if(mixer is { Enabled:true } && !silentTest) {
+                    var late=(int)Math.Max(0,timer.Elapsed.TotalMilliseconds-next);
+                    if(late<76)mixer.Incoming.TryFill(76-late,reserve,end.Token);
                 }
                 if(input!=null) input.Read(pcm);
                 else {

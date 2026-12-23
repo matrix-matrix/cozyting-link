@@ -53,9 +53,18 @@ internal sealed class NetworkAudio
     public long SoundPackets {get;private set;}
     public long Trims {get;private set;}
     public long Underruns {get;private set;}
+    public long ActiveUnderruns {get;private set;}
+    public long Waits {get;private set;}
+    public long Recovered {get;private set;}
+    public int LongestWaitMs {get;private set;}
+    bool waiting;
+    int recentSound;
+    float lastLeft,lastRight;
     public int Buffered {get{lock(gate)return count/48;}}
     public void Clear(){
-        lock(gate){primed=briefGap=false;head=count=arrivalGap=readGap=0;lastRead=0;Array.Clear(ring);last=0;WaitMs=-1;}
+        lock(gate){primed=briefGap=false;head=count=arrivalGap=readGap=0;lastRead=0;Array.Clear(ring);last=0;WaitMs=-1;
+            recentSound=0;lastLeft=lastRight=0;
+            if(waiting)Monitor.PulseAll(gate);}
     }
     public void Push(ReadOnlySpan<byte> bytes)
     {
@@ -80,7 +89,31 @@ internal sealed class NetworkAudio
             values[..(2*first)].CopyTo(ring.AsSpan(at*2));
             values[(2*first)..].CopyTo(ring);
             count+=frames;Packets++;
+            if(waiting)Monitor.Pulse(gate);
             foreach(short v in values)if(v is >50 or < -50){SoundPackets++;break;}
+        }
+    }
+    // Never delay a complete block, a new stream, or an empty peer link.
+    // Monitor.Wait releases the queue lock while the two receiver tasks run.
+    public void TryFill(int limitMs,Func<int,int> reserve,CancellationToken cancel)
+    {
+        lock(gate) {
+            if(limitMs<=0 || !primed || count>=Aac.Frames-96 || cancel.IsCancellationRequested)return;
+            long start=System.Diagnostics.Stopwatch.GetTimestamp();
+            int grant=Math.Min(limitMs,reserve(limitMs));
+            if(grant<=0)return;
+            waiting=true;Waits++;
+            try {
+                while(primed && count<Aac.Frames-96 && !cancel.IsCancellationRequested) {
+                    var left=grant-System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                    if(left<1)break;
+                    Monitor.Wait(gate,(int)left);
+                }
+                if(primed && count>=Aac.Frames-96)Recovered++;
+            } finally {
+                waiting=false;
+                LongestWaitMs=Math.Max(LongestWaitMs,(int)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+            }
         }
     }
     public void Read(Span<float> dest)
@@ -101,13 +134,21 @@ internal sealed class NetworkAudio
             // Correct small packet/clock jitter within the existing budget.
             // For a genuine loss play the valid tail once and fade toward zero;
             // do not repeat stale words or grow the input queue after a stall.
-            if(count<Aac.Frames-48){
+            if(count<Aac.Frames-96){
                 int fade=Math.Min(144,count);
-                if(count>48)for(int i=0;i<count;i++){
+                if(recentSound>0)ActiveUnderruns++;
+                if(count>0)for(int i=0;i<count;i++){
                     float gain=Math.Min(1f,(count-1-i)/(float)fade)/32768f;
                     int index=((head+i)%Slots)*2;
                     dest[i*2]=ring[index]*gain;dest[i*2+1]=ring[index+1]*gain;
+                } else {
+                    // Only de-click the edge. Never replay a block of speech.
+                    for(int i=0;i<96;i++){
+                        float gain=(95-i)/96f;
+                        dest[2*i]=lastLeft*gain;dest[2*i+1]=lastRight*gain;
+                    }
                 }
+                recentSound=0;lastLeft=lastRight=0;
                 head=count=0;primed=false;briefGap=true;Underruns++;WaitMs=-1;
                 return;
             }
@@ -125,6 +166,9 @@ internal sealed class NetworkAudio
                 dest[2*i+1]=(ring[a+1]*(1-f)+ring[b+1]*f)/32768f;
             }
             count-=take;head=(head+take)%Slots;
+            lastLeft=dest[Aac.Samples-2];lastRight=dest[Aac.Samples-1];
+            if(recentSound>0)recentSound--;
+            foreach(var value in dest)if(Math.Abs(value)>50f/32768){recentSound=3;break;}
             if(count>prime+6*Aac.Frames){head=(head+count-prime)%Slots;count=prime;Trims++;}
         }
     }

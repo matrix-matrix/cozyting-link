@@ -144,6 +144,7 @@ class MediaProjectionBackend(
         onEvent(status)
 
         captureThread = Thread({
+            runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO) }
             val buf = ByteArray(chunk)
             while (active.get() && isSessionRunning() && captureGen.get() == myGen) {
                 var off = 0

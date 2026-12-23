@@ -46,12 +46,18 @@ impl SharedTimeline {
 
     /// 同 [`Self::stamp`]，并额外返回本次新增的前向时间线修正量（µs；未触发修正时为 0）。
     pub fn stamp_with_correction(&mut self, au_index: u64, output_now_us: i64) -> (OutputTimestamp, i64) {
+        self.stamp_with_tolerance(au_index, output_now_us, FIX_THRESHOLD_US)
+    }
+
+    // A live mixer may deliver a few frames just in time for an already
+    // scheduled presentation. Keep the PCR real and preserve the original PTS.
+    pub(crate) fn stamp_with_tolerance(&mut self, au_index: u64, output_now_us: i64, tolerance_us: i64) -> (OutputTimestamp, i64) {
         debug_assert!(self.last_index.map_or(au_index == 0, |l| au_index == l + 1));
         let first = *self.first_output_us.get_or_insert(output_now_us);
         let mut pts = encoder_pts_us(au_index) + self.correction_us;
         let behind = (output_now_us - first) - pts;
         let mut delta_us = 0;
-        if behind > FIX_THRESHOLD_US {
+        if behind > tolerance_us {
             self.correction_us += behind;
             pts += behind;
             self.corrections += 1;

@@ -297,6 +297,8 @@ pub struct ReceiverStats {
     pub heartbeat_acks: u64,
     pub notifies: Vec<String>,
     pub aus_written: u64,
+    pub max_send_gap_ms: u64,
+    pub max_write_ms: u64,
     pub bytes_written: u64,
     pub runtime_time_offsets_sent: u64,
     pub runtime_time_offsets_acked: u64,
@@ -346,10 +348,10 @@ impl ReceiverStats {
             self.error.as_deref(),
         );
         format!(
-            "{{\"ip\":{},\"auth\":{:?},\"device_channel\":{},\"phase\":{},\"ui_state\":{},\"display_latency_ms\":{},\"volume_original\":{},\"volume_premute_ack\":{},\"volume_now\":{},\"mirror_mode\":{},\"state\":{},\"setup_transport\":{},\"time_offset_us\":{},\"timer_requests\":{},\"video_latency_msgs\":{},\"rtsp_runtime_requests\":{},\"heartbeat_acks\":{},\"aus_written\":{},\"bytes_written\":{},\"runtime_time_offsets_sent\":{},\"runtime_time_offsets_acked\":{},\"pauses_acked\":{},\"resumes_acked\":{},\"volume_after_play_ack\":{},\"reconnects\":{},\"joined_late\":{},\"aus_blackholed\":{},\"channel_ack\":{},\"latency_e2e_est_ms\":{},\"latency_schedule_ahead_ms\":{},\"notifies\":[{}],\"error\":{}}}",
+            "{{\"ip\":{},\"auth\":{:?},\"device_channel\":{},\"phase\":{},\"ui_state\":{},\"display_latency_ms\":{},\"volume_original\":{},\"volume_premute_ack\":{},\"volume_now\":{},\"mirror_mode\":{},\"state\":{},\"setup_transport\":{},\"time_offset_us\":{},\"timer_requests\":{},\"video_latency_msgs\":{},\"rtsp_runtime_requests\":{},\"heartbeat_acks\":{},\"aus_written\":{},\"max_send_gap_ms\":{},\"max_write_ms\":{},\"bytes_written\":{},\"runtime_time_offsets_sent\":{},\"runtime_time_offsets_acked\":{},\"pauses_acked\":{},\"resumes_acked\":{},\"volume_after_play_ack\":{},\"reconnects\":{},\"joined_late\":{},\"aus_blackholed\":{},\"channel_ack\":{},\"latency_e2e_est_ms\":{},\"latency_schedule_ahead_ms\":{},\"notifies\":[{}],\"error\":{}}}",
             json_str(&self.ip), self.auth, self.device_channel.as_ref().map(|c| json_str(c)).unwrap_or("null".into()), json_str(&self.phase), json_str(ui_state.as_str()), opt(&display_latency_ms), opt(&self.volume_original), opt(&self.volume_premute_ack), opt(&self.volume_now),
             opt(&self.mirror_mode), opt(&self.state), json_str(&self.setup_transport), opt(&self.time_offset_us), self.timer_requests,
-            self.video_latency_msgs, self.rtsp_runtime_requests, self.heartbeat_acks, self.aus_written, self.bytes_written,
+            self.video_latency_msgs, self.rtsp_runtime_requests, self.heartbeat_acks, self.aus_written, self.max_send_gap_ms, self.max_write_ms, self.bytes_written,
             self.runtime_time_offsets_sent, self.runtime_time_offsets_acked, self.pauses_acked, self.resumes_acked,
             opt(&self.volume_after_play_ack), self.reconnects, self.joined_late, self.aus_blackholed,
             self.channel_ack.as_deref().map(json_str).unwrap_or_else(|| "null".into()),
@@ -628,6 +630,7 @@ struct PacedStamp {
 /// 媒体时钟：共享时间线 + 已发送 AU 数 + 发送节奏锚点。暂停/恢复或显著停顿修正时重新锚定。
 struct MediaClock {
     timeline: SharedTimeline,
+    mix_window: Option<(Instant, i64)>,
     sent: u64,
     started: Instant,
     /// 锚点时刻对应的 `due_after_us` 偏移（µs）；避免在刚开机系统上用 `Instant::checked_sub` 减大时长下溢。
@@ -638,6 +641,7 @@ impl MediaClock {
     fn new(started: Instant) -> Self {
         Self {
             timeline: SharedTimeline::default(),
+            mix_window: None,
             sent: 0,
             started,
             anchor_due_us: 0,
@@ -650,8 +654,34 @@ impl MediaClock {
 
     /// 将节拍锚点重置到 `(sent, now_inst)`，使 `due_at(sent) == now_inst`、`due_at(sent + 1) == now_inst + AU_MS`。
     fn reanchor_pacer(&mut self, sent: u64, now_inst: Instant) {
+        self.mix_window = None;
         self.started = now_inst;
         self.anchor_due_us = due_after_us(sent);
+    }
+
+    // The earliest speaker must retain 120 ms of lead, plus 20 ms for
+    // scheduler wake-up and encoding. No new time is added to TIME_OFFSET.
+    fn mix_budget(&mut self, ahead_us: i64, requested_ms: i32, now: Instant) -> i32 {
+        if self.sent < 48 || requested_ms <= 0 { return 0; }
+        let budget = (ahead_us.saturating_sub(140_000) / 1000).clamp(0, 76) as i32;
+        let grant = requested_ms.min(budget);
+        if grant > 0 {
+            let max_late = (grant as i64 + 20) * 1000;
+            self.mix_window = Some((now + Duration::from_millis(grant as u64 + 20), max_late));
+        }
+        grant
+    }
+
+    // A late encoder callback can deliver several units at once. When the
+    // earliest room still has sufficient lead, send the pending units on the
+    // original timestamps instead of making all rooms skip ahead together.
+    fn allow_short_catchup(&mut self, ahead_us: i64, now: Instant) {
+        if self.sent < 48 || ahead_us < 120_000 ||
+            now.saturating_duration_since(self.due_at(self.sent)) > Duration::from_millis(96) {
+            self.mix_window = None;
+            return;
+        }
+        self.mix_window = Some((now, 96_000));
     }
 
     /// 为当前 AU（`self.sent`）生成共享时间戳并计算下一帧发送截止时刻。
@@ -661,7 +691,11 @@ impl MediaClock {
     /// 防止停顿恢复后不等待连续冲刷积压帧把 `encoder_pts_us` 与 `correction_us` 双倍叠加。
     fn stamp_and_pace(&mut self, output_now_us: i64, now_inst: Instant) -> PacedStamp {
         let idx = self.sent;
-        let (ts, correction_delta_us) = self.timeline.stamp_with_correction(idx, output_now_us);
+        let (ts, correction_delta_us) = match self.mix_window {
+            Some((until, grace)) if now_inst <= until =>
+                self.timeline.stamp_with_tolerance(idx, output_now_us, grace),
+            _ => self.timeline.stamp_with_correction(idx, output_now_us),
+        };
         let pts_us = self.timeline.next_pts_us(idx);
         let next_sent = idx + 1;
         let raw_next_due = self.due_at(next_sent);
@@ -1104,10 +1138,12 @@ fn connect_receiver(
     let bh4 = blackhole_until.clone();
     std::thread::Builder::new().name(format!("media-{ip}")).spawn(move || {
         let mut pk = Packetizer::new(PacketizerState::default());
+        let mut previous = None;
         while let Ok(au) = media_rx.recv() {
             let frames = pk.packetize(&au.aac, &au.ts);
             if now_us() < bh4.load(Ordering::Relaxed) { st4.lock().unwrap().aus_blackholed += 1; continue }
             let mut n = 0;
+            let write_start = Instant::now();
             for f in &frames {
                 if let Err(e) = audio_w.write_all(f) {
                     if al.load(Ordering::Relaxed) { st4.lock().unwrap().error.get_or_insert_with(|| format!("audio write: {e}")); }
@@ -1115,7 +1151,13 @@ fn connect_receiver(
                 }
                 n += f.len();
             }
+            let written = Instant::now();
             let mut s = st4.lock().unwrap();
+            s.max_write_ms = s.max_write_ms.max(written.duration_since(write_start).as_millis() as u64);
+            if let Some(last) = previous {
+                s.max_send_gap_ms = s.max_send_gap_ms.max(written.duration_since(last).as_millis() as u64);
+            }
+            previous = Some(written);
             s.aus_written += 1;
             s.bytes_written += n as u64;
             s.timer_requests = timer_count.load(Ordering::Relaxed);
@@ -1353,7 +1395,19 @@ impl CastSession {
                 if i2.paused.load(Ordering::SeqCst) { continue }
                 let (due, correction_delta_us, corrections) = {
                     let mut ck = i2.clock.lock().unwrap();
-                    let stamped = ck.stamp_and_pace(now_us(), Instant::now());
+                    let output_us = now_us();
+                    let instant = Instant::now();
+                    let delay = i2.playback_delay_us.load(Ordering::SeqCst);
+                    if delay >= 150_000 && ck.sent >= 48 &&
+                        instant.saturating_duration_since(ck.due_at(ck.sent)) >= Duration::from_millis(3) {
+                        if let Ok(trims) = i2.receiver_adjustments.try_lock() {
+                            let trim = trims.values().copied().min().unwrap_or(0).min(0);
+                            let base = i2.offset.load(Ordering::SeqCst);
+                            let ahead = receiver_offset(base, delay, trim) + ck.timeline.next_pts_us(ck.sent) - output_us;
+                            ck.allow_short_catchup(ahead, instant);
+                        }
+                    }
+                    let stamped = ck.stamp_and_pace(output_us, instant);
                     i2.timeline_corrections.store(stamped.corrections, Ordering::Relaxed);
                     let shared = Arc::new(SharedAu {
                         ts: stamped.ts,
@@ -1540,6 +1594,22 @@ impl CastSession {
         }
         self.inner.receiver_adjustments.lock().unwrap().insert(ip, adjustment_us);
         Ok(offset - base)
+    }
+
+    /// Only called for an imminent mixer underrun. Never block on a device
+    /// change or grant time reserved for a room with negative compensation.
+    pub(crate) fn mix_wait_ms(&self, requested_ms: i32) -> i32 {
+        let i = &self.inner;
+        if i.paused.load(Ordering::SeqCst) || i.stop.load(Ordering::Relaxed) { return 0; }
+        let Ok(_control) = i.control_lock.try_lock() else { return 0 };
+        let Ok(mut ck) = i.clock.try_lock() else { return 0 };
+        let Ok(trims) = i.receiver_adjustments.try_lock() else { return 0 };
+        let delay = i.playback_delay_us.load(Ordering::SeqCst);
+        let trim = trims.values().copied().min().unwrap_or(0).min(0);
+        if delay.saturating_add(trim) < 150_000 { return 0; }
+        let earliest = receiver_offset(i.offset.load(Ordering::SeqCst), delay, trim);
+        let ahead = earliest + ck.timeline.next_pts_us(ck.sent) - now_us();
+        ck.mix_budget(ahead, requested_ms, Instant::now())
     }
 
     /// 运行期热更新播放缓冲延迟（µs）：无需断开重连，清缓冲并向全部存活成员重锚广播 RTSP `TIME_OFFSET`。
@@ -2202,6 +2272,47 @@ mod tests {
             other => panic!("expected source ended during prewarm error, got {other:?}"),
         }
         assert!(barrier.current().is_none());
+    }
+
+    #[test]
+    fn short_direct_stall_preserves_pts_only_when_the_earliest_room_has_lead() {
+        for (ahead, late, correct) in [(145_000, 45, false), (75_000, 45, true), (200_000, 205, true)] {
+            let mut c = MediaClock::new(Instant::now());
+            c.sent = 60;
+            let now = Instant::now();
+            c.timeline.reanchor(60, 1_000_000);
+            c.reanchor_pacer(60, now);
+            let arrival = now + Duration::from_millis(late);
+            c.allow_short_catchup(ahead, arrival);
+            let st = c.stamp_and_pace(1_000_000 + late as i64 * 1000, arrival);
+            assert_eq!(st.correction_delta_us > 0, correct);
+            if !correct { assert_eq!(st.pts_us, crate::timeline::encoder_pts_us(60)); }
+        }
+    }
+
+    #[test]
+    fn mix_wait_borrows_lead_without_delaying_the_timeline() {
+        let start = Instant::now();
+        let mut c = MediaClock::new(start);
+        assert_eq!(c.mix_budget(300_000, 70, start), 0);
+        c.sent = 60;
+        c.timeline.reanchor(60, 2_000_000);
+        c.reanchor_pacer(60, start);
+        assert_eq!(c.mix_budget(120_000, 80, start), 0);
+        assert_eq!(c.mix_budget(153_000, 80, start), 13);
+        assert_eq!(c.mix_budget(285_000, 150, start), 76);
+        let first_due = c.due_at(61);
+        let late = start + Duration::from_millis(62);
+        for n in 60..63 {
+            let st = c.stamp_and_pace(2_062_000, late);
+            assert_eq!(st.correction_delta_us, 0);
+            assert_eq!(st.pts_us, crate::timeline::encoder_pts_us(n));
+            if n==60 { assert_eq!(st.next_due, first_due); }
+        }
+        let st = c.stamp_and_pace(2_710_000, start + Duration::from_millis(710));
+        assert!(st.correction_delta_us > 600_000);
+        assert!(c.mix_window.is_none());
+        assert!(MediaClock::should_flush_backlog_after_correction(st.correction_delta_us));
     }
 
     #[test]

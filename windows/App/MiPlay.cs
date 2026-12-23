@@ -27,11 +27,15 @@ internal record Remote(string Ip, string Phase, string? Error, string[]? Notifie
     [property: JsonPropertyName("runtime_time_offsets_acked")] int TimingAcks,
     [property: JsonPropertyName("reconnects")] int Reconnects,
     [property: JsonPropertyName("latency_e2e_est_ms")] int? Estimate=null,
-    [property: JsonPropertyName("latency_schedule_ahead_ms")] int? Ahead=null)
+    [property: JsonPropertyName("latency_schedule_ahead_ms")] int? Ahead=null,
+    [property: JsonPropertyName("max_send_gap_ms")] long MaxGap=0,
+    [property: JsonPropertyName("max_write_ms")] long MaxWrite=0)
 {
     public bool Streaming => Phase=="streaming";
 }
-internal record Report(Remote[] Receivers, string? Error)
+internal record Report(Remote[] Receivers, string? Error,
+    [property: JsonPropertyName("playback_delay_us")] long? DelayUs=null,
+    [property: JsonPropertyName("timeline_corrections")] long Corrections=0)
 {
     public Remote? First => Receivers?.FirstOrDefault();
 }
@@ -47,6 +51,8 @@ internal sealed class MiPlay : IDisposable
     [DllImport(Lib,CallingConvention=C)] static extern long cozyting_engine_create([MarshalAs(UnmanagedType.I1)] bool silent);
     [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_engine_connect(long h,[MarshalAs(U)] string ips, int delay, int premute, int after, [MarshalAs(U)] string mode,[MarshalAs(U)] string source);
     [DllImport(Lib,CallingConvention=C)] static extern int cozyting_engine_push_aac(long h, byte[] data,nuint len);
+    [DllImport(Lib,CallingConvention=C)] static extern int cozyting_engine_mix_wait_ms(long h,int requested);
+    public int MixWait(int requested)=>cozyting_engine_mix_wait_ms(handle,requested);
     [DllImport(Lib,CallingConvention=C)] static extern int cozyting_startup_runway_aus(int delay);
     [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_engine_stats_json(long h);
     [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_engine_add_receiver(long h,[MarshalAs(U)] string ip);

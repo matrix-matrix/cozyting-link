@@ -10,6 +10,7 @@ internal static class MixCheck
         Console.WriteLine($"PASS {name}");
     }
     public static int Run(){
+        LivePcmCheck.Run();
         var once = new Remote("test","streaming",null,["123ms seize=2"],40,40,140,20,10,1,0,0);
         var guard = new StreamHealth();
         Check(guard.Observe(once,100)==Ownership.Checking,"one seize is not a disconnect");

@@ -227,6 +227,7 @@ object ShellAudioHelperMain {
         val myGen = captureGen.incrementAndGet()
         handle.record.startRecording()
         captureThread = Thread({
+            runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO) }
             val chunk = AudioCaptureBackend.BYTES_PER_FRAME
             val buf = ByteArray(chunk)
             val out = pcmOut

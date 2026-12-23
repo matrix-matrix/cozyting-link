@@ -77,7 +77,7 @@ internal object LinkWire {
         return JSONObject(String(ByteArray(n).also{ input.readFully(it) },Charsets.UTF_8))
     }
     fun write(out:DataOutputStream,body:ByteArray,audio:Boolean=false){
-        require(if(audio) body.size in 4..16384 && body.size%4==0 else body.size in 1..65536)
+        require(if(audio) body.size in 4..(16384 + LivePcm.HEADER) && body.size%4==0 else body.size in 1..65536)
         out.writeInt(if(audio) -body.size else body.size)
         out.write(body);out.flush()
     }
@@ -103,12 +103,22 @@ internal object LinkWire {
     fun erase(){runCatching{KeyStore.getInstance("AndroidKeyStore").apply{load(null)}.deleteEntry(KEY)}}
 }
 
-internal class TransmitQueue {
-    data class Packet(val bytes:ByteArray,val pcm:Boolean=false,val time:Long=System.nanoTime())
+internal class TransmitQueue(private val numbered: Boolean = false) {
+    data class Packet(val bytes:ByteArray,val pcm:Boolean=false,val time:Long=System.nanoTime(),val generation:Long=0)
     private val guard = ReentrantLock()
     private val available = guard.newCondition()
     private val controls = ArrayDeque<Packet>()
     private val frames = ArrayDeque<Packet>()
+    private val copies = ArrayDeque<Packet>()
+    private var sequence = 0L
+    private var copyActive = false
+    @Volatile private var generation = 0L
+    @Volatile var txPeak = 0
+        private set
+    @Volatile var copyPeak = 0
+        private set
+    @Volatile var copySkip = 0
+        private set
     @Volatile var skipped = 0
         private set
     @Volatile var captureGapMs = 0
@@ -120,33 +130,63 @@ internal class TransmitQueue {
         return guard.withLock {
             if (controls.size >= 32) return false
             controls.addLast(packet)
-            available.signal()
+            available.signalAll()
             true
         }
     }
     fun push(buffer:ByteArray,n:Int){
         if(n !in 4..minOf(buffer.size,16384) || n%4!=0)return
-        val p=Packet(buffer.copyOf(n),true)
+        val now = System.nanoTime()
         guard.withLock {
+            val bytes=if(numbered)LivePcm.frame(buffer,n,++sequence,now) else buffer.copyOf(n)
+            val p=Packet(bytes,true,now,generation)
             if (lastNanos!=0L) captureGapMs=maxOf(captureGapMs,((p.time-lastNanos)/1_000_000L).coerceAtMost(9999).toInt())
             lastNanos=p.time
             if(frames.size>=7){frames.removeFirst();skipped++}
             frames.addLast(p)
-            available.signal()
+            if(copyActive) {
+                if(copies.size>=4){copies.removeFirst();copySkip++}
+                copies.addLast(p)
+            }
+            available.signalAll()
         }
     }
     fun clearAudio()=guard.withLock {
         frames.clear()
+        copies.clear()
+        generation++
         lastNanos=0L
         captureGapMs=0
         skipped=0
+        txPeak=0
+        copyPeak=0
+        copySkip=0
+    }
+    fun activateCopy(active:Boolean)=guard.withLock {
+        copies.clear()
+        copyActive=active && numbered
+        available.signalAll()
+    }
+    fun current(p:Packet) = p.generation==generation && System.nanoTime()-p.time<100_000_000L
+    fun sent(p:Packet, copy:Boolean){
+        val ms=((System.nanoTime()-p.time)/1_000_000L).coerceIn(0,9999).toInt()
+        if(copy)copyPeak=maxOf(copyPeak,ms) else txPeak=maxOf(txPeak,ms)
+    }
+    fun nextCopy():Packet? = guard.withLock {
+        if(copies.isEmpty() && copyActive)available.await(500,TimeUnit.MILLISECONDS)
+        while(copies.isNotEmpty()) {
+            val frame=copies.removeFirst()
+            if(current(frame))return frame
+            copySkip++
+        }
+        null
     }
     fun next():Packet? = guard.withLock {
         if (controls.isEmpty() && frames.isEmpty()) available.await(500,TimeUnit.MILLISECONDS)
         if (controls.isNotEmpty()) return controls.removeFirst()
         while (frames.isNotEmpty()) {
             val frame=frames.removeFirst()
-            if(System.nanoTime()-frame.time<210_000_000L) return frame
+            if(if(numbered)current(frame) else System.nanoTime()-frame.time<210_000_000L) return frame
             skipped++
         }
         null

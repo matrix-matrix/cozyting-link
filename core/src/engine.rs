@@ -349,6 +349,11 @@ pub fn connect(
     )
 }
 
+fn requested_delay_us(ms: i32) -> i64 {
+    // Match the UI and runtime adjustment path, including the 150 ms preset.
+    crate::session::clamp_playback_delay_us(i64::from(ms.min(3000)) * 1000)
+}
+
 pub fn connect_with_volume_confirmed(
     handle: i64,
     ips_raw: &str,
@@ -374,7 +379,7 @@ pub fn connect_with_volume_confirmed(
         id.source_name = sn.to_string();
     }
     let (delay_us, freq) = if delay_ms > 0 {
-        (delay_ms.clamp(200, 3000) as i64 * 1000, None)
+        (requested_delay_us(delay_ms), None)
     } else {
         crate::netinfo::auto_playback_delay_us()
     };
@@ -877,6 +882,10 @@ pub fn set_playback_delay(handle: i64, delay_ms: i32) -> String {
     }
 }
 
+pub fn mix_wait_ms(handle: i64, requested_ms: i32) -> i32 {
+    session(handle).map_or(0, |s| s.mix_wait_ms(requested_ms))
+}
+
 pub fn debug_drop(handle: i64, ip_raw: &str) -> bool {
     match (session(handle), ip_raw.trim().parse::<Ipv4Addr>()) {
         (Some(s), Ok(ip)) => s.debug_drop_connection(ip),
@@ -965,6 +974,15 @@ pub fn stop(handle: i64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cold_start_matches_live_presets() {
+        for ms in [50, 100, 150, 250, 400, 800, 1000, 3000] {
+            assert_eq!(requested_delay_us(ms), i64::from(ms)*1000);
+        }
+        assert_eq!(requested_delay_us(1), 50_000);
+        assert_eq!(requested_delay_us(4000), 3_000_000);
+    }
 
     #[test]
     fn coord_prioritizes_remove_then_add_then_volumes() {

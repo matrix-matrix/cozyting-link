@@ -442,6 +442,7 @@ class ShellCaptureBackend(
         onFatalError: (String) -> Unit,
     ) {
         pcmThread = Thread({
+            runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO) }
             val chunk = AudioCaptureBackend.BYTES_PER_FRAME
             val buf = ByteArray(chunk)
             val dis = DataInputStream(pcm.inputStream)

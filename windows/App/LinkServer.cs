@@ -23,14 +23,14 @@ internal static class Wire
         j?[key] is JsonValue n && n.TryGetValue<bool>(out var v) && v;
     public static JsonObject Parse(byte[] data) =>
         JsonNode.Parse(data,null,new JsonDocumentOptions{MaxDepth=10}) as JsonObject ?? throw new InvalidDataException();
-    public static async Task<(bool audio,byte[] data)> Read(Stream io,CancellationToken token)
+    public static async Task<(bool audio,byte[] data)> Read(Stream io,CancellationToken token,bool numbered=false)
     {
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(6500);
         byte[] h=new byte[4];
         await io.ReadExactlyAsync(h,deadline.Token);
         int n=BinaryPrimitives.ReadInt32BigEndian(h);
-        if(n==0 || n>65536 || n< -16384 || (n<0 && n%4!=0)) throw new InvalidDataException();
+        if(n==0 || n>65536 || n< (numbered ? -16408 : -16384) || (n<0 && n%4!=0)) throw new InvalidDataException();
         byte[] bytes=new byte[Math.Abs(n)];
         await io.ReadExactlyAsync(bytes,deadline.Token);
         return(n<0,bytes);
@@ -86,10 +86,18 @@ internal sealed class LinkServer : IDisposable
     {
         public readonly Channel<byte[]> Tx=Channel.CreateBounded<byte[]>(32);
         public readonly TcpClient Tcp;
+        public LivePcm? Audio;
+        public volatile bool CopyReady;
         public Client(TcpClient tcp){Tcp=tcp;}
         public void Dispose(){Tx.Writer.TryComplete();Tcp.Dispose();}
     }
     volatile Client? active;
+    internal string SampleAudio() {
+        var client=active;
+        if(client?.Audio is not LivePcm stream)return "lanes=1";
+        var s=stream.Sample();
+        return $"lanes={(client.CopyReady?2:1)} mainGap={s.MainGap} copyGap={s.CopyGap} mainFirst={s.Primary} copyFirst={s.Alternate} mainLate={s.Saved} seqLost={s.Missing} expired={s.Old}";
+    }
     internal event Action<string>? Diagnostic;
     static readonly byte[] Heartbeat=JsonSerializer.SerializeToUtf8Bytes(new{op="ping"});
     static async Task KeepAlive(Client client,CancellationToken token){
@@ -185,7 +193,7 @@ internal sealed class LinkServer : IDisposable
                         if(await Task.WhenAny(accepting,Task.Delay(1650,ct))==accepting){
                             var socket=await accepting;
                             if(((IPEndPoint)socket.Client.RemoteEndPoint!).Address.Equals(dst.Address) && !Online)
-                                await Serve(socket,ct);
+                                await Serve(socket,tcp,ct);
                             else socket.Dispose();
                             accepting=tcp.AcceptTcpClientAsync(ct).AsTask();
                         }
@@ -195,7 +203,48 @@ internal sealed class LinkServer : IDisposable
             }
         });
     }
-    async Task Serve(TcpClient tcp,CancellationToken ct)
+    // A second, audio-only TLS connection to the existing listener. An
+    // ephemeral credential is issued only after successful primary login.
+    // This reader can never pair, send commands or replace the primary.
+    async Task ServeCopies(TcpListener listener, Client owner, IPAddress peerIp, string ticket, CancellationToken ct)
+    {
+        while(!ct.IsCancellationRequested && active==owner) {
+            try {
+                using var sock=await listener.AcceptTcpClientAsync(ct);
+                if(!((IPEndPoint)sock.Client.RemoteEndPoint!).Address.Equals(peerIp))continue;
+                sock.NoDelay=true;
+                using var limit=CancellationTokenSource.CreateLinkedTokenSource(ct);
+                limit.CancelAfter(4500);
+                using var io=new SslStream(sock.GetStream());
+                await io.AuthenticateAsServerAsync(new SslServerAuthenticationOptions{ServerCertificate=identity.Value},limit.Token);
+                var packet=await Wire.Read(io,limit.Token);
+                if(packet.audio)continue;
+                var login=Wire.Parse(packet.data);
+                if(login.Text("op")!="audioLane" || !CryptographicOperations.FixedTimeEquals(
+                    Encoding.UTF8.GetBytes(ticket),Encoding.UTF8.GetBytes(login.Text("ticket"))))continue;
+                if(active!=owner || ct.IsCancellationRequested)return;
+                await Wire.Write(io,JsonSerializer.SerializeToUtf8Bytes(new{op="laneReady"}),limit.Token);
+                limit.CancelAfter(Timeout.Infinite);
+                owner.CopyReady=true;
+                long start=Environment.TickCount64;
+                int count=0,bytes=0;
+                while(active==owner && !ct.IsCancellationRequested) {
+                    var frame=await Wire.Read(io,ct,true);
+                    long now=Environment.TickCount64;
+                    if(now-start>=1000){start=now;count=bytes=0;}
+                    bytes+=frame.data.Length;
+                    if(++count>300 || bytes>900000)break;
+                    if(frame.audio)owner.Audio!.Receive(frame.data,true,now);
+                    else if(frame.data.Length>64 || Wire.Parse(frame.data).Text("op")!="idle")break;
+                }
+            } catch(Exception ex) {
+                if(ct.IsCancellationRequested)return;
+                Diagnostic?.Invoke("copy="+ex.GetType().Name);
+                if(ex is ObjectDisposedException)return;
+            } finally {owner.CopyReady=false;}
+        }
+    }
+    async Task Serve(TcpClient tcp,TcpListener listener,CancellationToken ct)
     {
         using var client=new Client(tcp);
         using var life=CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -226,12 +275,17 @@ internal sealed class LinkServer : IDisposable
                 if(!enrolling && (peer==null || login.Text("op")!="hello" ||
                     !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(login.Text("token")),Encoding.UTF8.GetBytes(peer.Secret))))return;
             }
-            await Wire.Write(io,JsonSerializer.SerializeToUtf8Bytes(new{op="ok",token=issued}),life.Token);
+            var ticket=login.Number("audio")==2 ? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) : null;
+            if(ticket!=null)client.Audio=new LivePcm(data=>{
+                if(active==client && !life.IsCancellationRequested)Pcm?.Invoke(data);
+            });
+            await Wire.Write(io,JsonSerializer.SerializeToUtf8Bytes(new{op="ok",token=issued,audio=ticket==null?1:2,audioTicket=ticket}),life.Token);
             life.CancelAfter(Timeout.Infinite);
             lock(gate){if(ct.IsCancellationRequested)return; active=client;}
             error="";Connection?.Invoke(true);
             bool supportsPing=false;
             Task heartbeat=Task.CompletedTask;
+            var copy=ticket==null?Task.CompletedTask:ServeCopies(listener,client,((IPEndPoint)tcp.Client.RemoteEndPoint!).Address,ticket,life.Token);
             var writer=Task.Run(async()=>{
                 try{await foreach(var data in client.Tx.Reader.ReadAllAsync(life.Token))await Wire.Write(io,data,life.Token);}
                 catch(Exception ex){
@@ -242,11 +296,14 @@ internal sealed class LinkServer : IDisposable
             try{
                 var clock=Environment.TickCount64;int count=0,bytes=0;
                 while(!ct.IsCancellationRequested){
-                    var frame=await Wire.Read(io,life.Token);
+                    var frame=await Wire.Read(io,life.Token,client.Audio!=null);
                     if(Environment.TickCount64-clock>1000){clock=Environment.TickCount64;count=bytes=0;}
                     bytes+=frame.data.Length;
                     if(++count>300 || bytes>900000){Diagnostic?.Invoke("frame-limit");break;}
-                    if(frame.audio)Pcm?.Invoke(frame.data);
+                    if(frame.audio) {
+                        if(client.Audio is LivePcm a)a.Receive(frame.data,false,Environment.TickCount64);
+                        else Pcm?.Invoke(frame.data);
+                    }
                     else {
                         var message=Wire.Parse(frame.data);
                         if(message.Text("op")=="pong")continue;
@@ -257,7 +314,7 @@ internal sealed class LinkServer : IDisposable
                         Message?.Invoke(message);
                     }
                 }
-            }finally{life.Cancel();client.Dispose();await writer;await heartbeat;}
+            }finally{life.Cancel();client.Dispose();await Task.WhenAll(writer,heartbeat,copy);}
         }catch(Exception ex){
             if(!ct.IsCancellationRequested && active==client)Diagnostic?.Invoke("rx="+ex.GetType().Name);
             if(!ct.IsCancellationRequested && !Paired && attempts>0 && attempts<5)error="请核对配对码后重试";}

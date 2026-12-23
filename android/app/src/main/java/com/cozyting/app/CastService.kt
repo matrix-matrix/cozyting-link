@@ -1125,6 +1125,9 @@ class CastService : Service() {
                     if (!running.get() || handle != h) return@bg
                     lastStats = rawStats
                     AppLog.i(TAG, "STATS pushed=$pushed dropped=$dropped " + lastStats)
+                    if(!DeskLink.relay)encoder?.let { enc ->
+                        AppLog.i(TAG, "DIRECT captureMax=${enc.peakCaptureMs} encodeMax=${enc.peakOutputMs} inputLost=${enc.lostInput} inputRecovered=${enc.recoveredInput}")
+                    }
                     runCatching {
                         val stats = JSONObject(rawStats)
                         main.post { updateRemoteVolume(h,stats) }
@@ -1664,6 +1667,7 @@ class CastService : Service() {
             pcmPeak = 0
         }
         if(DeskLink.relay){
+            enc.resetTiming()
             DeskLink.audio(buf,len)
             pushed++
         }else enc.encode(buf, len)

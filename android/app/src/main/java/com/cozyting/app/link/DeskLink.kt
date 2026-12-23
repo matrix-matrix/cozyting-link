@@ -260,7 +260,7 @@ internal class DeskService:Service(){
                     val out=DataOutputStream(BufferedOutputStream(s.outputStream))
                     val hello=if(code!=null)packet("pair","code" to code,"name" to Build.MODEL.take(32))
                         else packet("hello","token" to LinkWire.recover(prefs.getString("secret","")!!))
-                    LinkWire.write(out,hello.put("version",1).toString().toByteArray())
+                    LinkWire.write(out,hello.put("version",1).put("audio",2).toString().toByteArray())
                     val welcome=LinkWire.read(input)
                     check(welcome.optString("op")=="ok")
                     if(!live)return@use
@@ -270,14 +270,23 @@ internal class DeskService:Service(){
                         check(prefs.edit().putString("fingerprint",host.fingerprint).putString("secret",LinkWire.protect(secret)).putBoolean("enabled",true).commit())
                     }
                     prefs.edit().putString("address",host.address).apply()
-                    val tx=TransmitQueue()
+                    val ticket=welcome.optString("audioTicket","")
+                    val dual=welcome.optInt("audio")==2 && ticket.length==44
+                    val tx=TransmitQueue(dual)
                     queue=tx;DeskLink.host=host;DeskLink.online=true;DeskLink.status="已连接";DeskLink.receivedAt=SystemClock.elapsedRealtime()
+                    fun canSendPcm()=live && queue===tx && DeskLink.relay && !DeskLink.suspended &&
+                        DeskLink.state.optBoolean("receiving")
+                    val copy=if(dual)AudioLane(this,host,tx,ticket,::canSendPcm) else null
                     val writer=thread(name="cozy-audio-tx"){
                         runCatching{
                             runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO) }
                             while(live && queue===tx && !s.isClosed){
                                 val p=tx.next()?:continue
-                                if(!p.pcm || (DeskLink.relay && !DeskLink.suspended))LinkWire.write(out,p.bytes,p.pcm)
+                                if(!p.pcm)LinkWire.write(out,p.bytes)
+                                else if(canSendPcm() && (!dual || tx.current(p))){
+                                    LinkWire.write(out,p.bytes,true)
+                                    tx.sent(p,false)
+                                }
                             }
                         }
                             .onFailure { if(live && !s.isClosed) android.util.Log.i("CozyLink","tx "+it.javaClass.simpleName) }
@@ -295,7 +304,7 @@ internal class DeskService:Service(){
                             }
                             main.post {if(live && queue===tx) handle(msg)}
                         }
-                    }finally{writer.interrupt()}
+                    }finally{writer.interrupt();copy?.close();tx.clearAudio()}
                 }
             }catch(e:Exception){
                 if(live){
@@ -355,6 +364,7 @@ internal class DeskService:Service(){
             }
         }
         return packet("state","volumeAck" to phoneVolumeAck,"captureGap" to (queue?.captureGapMs?:0),"txSkip" to (queue?.skipped?:0),
+            "txPeak" to (queue?.txPeak?:0),"copyPeak" to (queue?.copyPeak?:0),"copySkip" to (queue?.copySkip?:0),
             "roomSync" to 1,"routes" to true,"directRoutes" to true,"direct" to direct,"relay" to DeskLink.relay,"suspended" to DeskLink.suspended,
             "paused" to CastService.paused,"control" to control,"rooms" to rooms,"sources" to sources,
             "singleApp" to (control && CastService.running.get() && CastService.activeScopeMode==CaptureScopeMode.SINGLE_APP),

@@ -80,6 +80,8 @@ char *cozyting_engine_connect_ex(
 
 /* 推入一帧 48kHz 立体声裸 AAC AU（不含 ADTS 头）。返回 0 成功，负数为错误码。 */
 int32_t cozyting_engine_push_aac(int64_t handle, const uint8_t *data, size_t len);
+/* Optional live mixer: bounded late input allowance from existing playout lead. */
+int32_t cozyting_engine_mix_wait_ms(int64_t handle, int32_t requested_ms);
 
 /* 协调式增删接收端与调音量（支持在首台建连期间排队并自动 reconcile）。 */
 char *cozyting_engine_add_receiver(int64_t handle, const char *ip);

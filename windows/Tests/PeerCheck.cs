@@ -64,8 +64,36 @@ internal static class PeerCheck
         await Task.Delay(400,ct);
         Assert(next.Paired && next.Fingerprint==fingerprint,"Windows user-bound credentials survive restart");
         using(var io=await Dial()){
-            await Send(io,new{version=1,op="hello",token});
-            Assert(Wire.Parse((await Wire.Read(io,ct)).data).Text("op")=="ok","authenticated reconnect");
+            await Send(io,new{version=1,op="hello",token,audio=2});
+            var hello=Wire.Parse((await Wire.Read(io,ct)).data);
+            string ticket=hello.Text("audioTicket");
+            Assert(hello.Text("op")=="ok" && ticket.Length==44,"authenticated reconnect with session-bound spare");
+            using(var invalid=await Dial()){
+                await Send(invalid,new{op="audioLane",ticket="invalid"});
+                try{await Wire.Read(invalid,ct);throw new Exception("unexpected lane");}catch(IOException){}
+            }
+            Assert(next.Online,"bad spare does not interrupt the authenticated control link");
+            var received=new System.Collections.Concurrent.ConcurrentQueue<byte[]>();
+            next.Pcm+=received.Enqueue;
+            async Task SendAudio(SslStream stream,int n) {
+                var data=LivePcmCheck.Packet(n,20*n);
+                var frame=new byte[data.Length+4];
+                System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(frame,-data.Length);
+                data.CopyTo(frame,4);await stream.WriteAsync(frame,ct);
+            }
+            using(var copy=await Dial()){
+                await Send(copy,new{op="audioLane",ticket});
+                Assert(Wire.Parse((await Wire.Read(copy,ct)).data).Text("op")=="laneReady","spare established on the same port");
+                await SendAudio(copy,1);
+                while(received.Count!=1)await Task.Delay(5,ct);
+                await SendAudio(io,1);
+                await SendAudio(io,2);
+                while(received.Count<2)await Task.Delay(5,ct);
+                Assert(received.Count==2 && received.All(v=>v.Length==4096),"first copy delivered once over real TLS connections");
+            }
+            await SendAudio(io,3);
+            while(received.Count<3)await Task.Delay(5,ct);
+            Assert(received.Count==3 && next.Online,"loss of spare keeps the primary running");
         }
         next.Forget();
         Assert(!next.Paired && !next.Online,"unpair terminates credentials");

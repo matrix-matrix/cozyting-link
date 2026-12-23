@@ -82,7 +82,7 @@ internal sealed partial class MainForm
         } catch(IOException) {} catch(UnauthorizedAccessException) {}
     }
 
-    void ObservePlayback(Remote[] live){
+    void ObservePlayback(Remote[] live,Report report){
         if(live.Length==0 || session==null || testing)return;
         var r=live[0];
         var now=Environment.TickCount64;
@@ -92,7 +92,10 @@ internal sealed partial class MainForm
             var q=mixer.Incoming;
             var peaks=q.SamplePeaks();
             int captureGap=Phone.Number("captureGap"),txSkip=Phone.Number("txSkip");
-            TraceRoute($"sample group={config.Delay} linked={feeding} rooms={live.Length} written={r.Written} timers={r.Timers} reconnect={r.Reconnects} drop={session.Dropped} delayAck={r.TimingAcks} estimate={r.Estimate} ahead={r.Ahead} ingress={q.Buffered} phoneWait={q.WaitMs} packets={q.Packets} sound={q.SoundPackets} under={q.Underruns} trim={q.Trims} pcExtra={config.Link.PcDelay} phoneExtra={config.Link.PhoneDelay} target={q.TargetMs} captureMax={captureGap} txSkip={txSkip} arrivalMax={peaks.Arrival} mixMax={peaks.Read} stretched={q.ShortBlocks} audibleFrames={session.Active} muted={session.OutputMuted}");
+            var timing=link.SampleAudio()+$" waits={q.Waits} filled={q.Recovered} maxWait={q.LongestWaitMs}";
+            timing+=$" appliedMs={report.DelayUs/1000} corrections={report.Corrections} speakerGap={live.Max(s=>s.MaxGap)} writeMax={live.Max(s=>s.MaxWrite)}";
+            int txPeak=Phone.Number("txPeak"),copyPeak=Phone.Number("copyPeak"),copySkip=Phone.Number("copySkip");
+            TraceRoute($"sample group={config.Delay} linked={feeding} rooms={live.Length} written={r.Written} timers={r.Timers} reconnect={r.Reconnects} drop={session.Dropped} delayAck={r.TimingAcks} estimate={r.Estimate} ahead={r.Ahead} ingress={q.Buffered} phoneWait={q.WaitMs} packets={q.Packets} sound={q.SoundPackets} under={q.Underruns} trim={q.Trims} pcExtra={config.Link.PcDelay} phoneExtra={config.Link.PhoneDelay} target={q.TargetMs} captureMax={captureGap} txSkip={txSkip} arrivalMax={peaks.Arrival} mixMax={peaks.Read} stretched={q.ShortBlocks} audibleFrames={session.Active} muted={session.OutputMuted} {timing} txPeak={txPeak} copyPeak={copyPeak} copySkip={copySkip} underActive={q.ActiveUnderruns}");
         }
         var estimate=r.Estimate is int ms ? $"发送端估算 {ms} ms" : "等待时间戳";
         if(config.Delay<150)estimate="实验值 · 断音请调高";

@@ -255,6 +255,11 @@ pub extern "C" fn cozyting_engine_switch_source(handle: i64) -> *mut c_char {
 }
 
 #[no_mangle]
+pub extern "C" fn cozyting_engine_mix_wait_ms(handle: i64, requested_ms: i32) -> i32 {
+    engine::mix_wait_ms(handle, requested_ms)
+}
+
+#[no_mangle]
 pub extern "C" fn cozyting_engine_set_playback_delay(handle: i64, delay_ms: i32) -> *mut c_char {
     into_c_string(engine::set_playback_delay(handle, delay_ms))
 }

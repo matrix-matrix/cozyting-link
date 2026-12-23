@@ -719,7 +719,7 @@ internal sealed partial class MainForm : Form
         if(playing.Length==0 && reports.Count>0 && reports.Values.All(r=>r.Phase=="failed"))
             throw new InvalidOperationException("所有音箱均已断开，请在高级设置中修复音箱连接。");
         if(before!=playing.Length) UpdateUi();else RenderLevels();
-        ObservePlayback(playing);
+        ObservePlayback(playing,report);
         levelText.Text=$"48 kHz   ·   AAC   ·   {(session.Level>.0003?"有声音":"静音")}";
         if(!testing && failed==null) {
             info.Text=playing.Length<joined.Count
