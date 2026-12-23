@@ -4,7 +4,7 @@
 
 **Windows / Android 小米妙播（MiPlay）多房间投音、双端混音与遥控**
 
-手机播番茄小说，电脑放背景音乐。让客厅和卧室听到同一段声音，再分别调整音量。
+手机读小说，电脑放音乐，两路声音还可以合并。小米音箱/小米家庭屏同时播放来自手机和电脑的声音，每个房间的音量都能单独调节。
 
 [**进入项目网站**](https://matrix-matrix.github.io/cozyting-link/)　·　[下载安装包](https://github.com/matrix-matrix/cozyting/releases/latest)　·　[兼容性](COMPATIBILITY.md)　·　[提交问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)　·　[使用交流](https://github.com/matrix-matrix/cozyting-link/discussions)
 
