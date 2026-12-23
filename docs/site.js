@@ -5,14 +5,14 @@ const routes = {
   phone: ['手机听书', '两个房间播放手机小说，电脑在本地播放。', '仅手机亮屏，两台家庭屏播放手机小说'],
   local: ['各自播放', '手机和电脑各自播放，两个房间的音箱停止播放。', '手机和笔记本亮屏并各自播放，两台家庭屏熄屏，停止投送']
 };
-function buttons(attribute, update) {
+function buttons(attribute, update, initial) {
   const controls = [...document.querySelectorAll('button[data-' + attribute + ']')];
   function select(btn) {
     for (const c of controls) c.setAttribute('aria-pressed', String(c === btn));
     update(btn.dataset[attribute]);
   }
   for (const c of controls) c.addEventListener('click', () => select(c));
-  select(controls[0]);
+  select(controls.find(btn => btn.dataset[attribute] === initial) || controls[0]);
 }
 buttons('route', key => {
   document.querySelector('.demo').dataset.mode = key;
@@ -20,7 +20,7 @@ buttons('route', key => {
   document.getElementById('track').textContent = track;
   document.getElementById('where').textContent = caption;
   document.querySelector('.soundscape').setAttribute('aria-label', scene);
-});
+}, new URLSearchParams(location.search).get('mode'));
 buttons('tab', key => {
   for (const p of document.querySelectorAll('.guide')) p.hidden = p.id !== key;
 });

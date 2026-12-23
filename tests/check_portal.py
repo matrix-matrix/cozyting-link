@@ -2,6 +2,7 @@
 from html.parser import HTMLParser
 from pathlib import Path
 import re
+import subprocess
 import unittest
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
@@ -75,6 +76,28 @@ class Portal(unittest.TestCase):
         preview = next(attrs for tag, attrs in self.page.elements
                        if tag == "img" and attrs["src"] == "assets/mix-global.png")
         self.assertIn("全局媒体", preview["alt"])
+
+    def test_readme_preview(self):
+        # SVG image documents cannot rely on JavaScript or external artwork.
+        subprocess.run(["node", "scripts/build-demo.cjs", "--check"], cwd=ROOT, check=True)
+        readme = (ROOT / "README.md").read_text(encoding="utf8")
+        for filename in ("playback.svg", "playback-mobile.svg"):
+            self.assertIn("docs/assets/" + filename, readme)
+            svg = (DOCS / "assets" / filename).read_text(encoding="utf8")
+            root = ElementTree.fromstring(svg)
+            ids = [el.get("id") for el in root.iter() if el.get("id")]
+            self.assertEqual(len(ids), len(set(ids)))
+            for el in root.iter():
+                self.assertNotIn(el.tag.rsplit("}", 1)[-1], {"script", "image", "foreignObject"})
+                if "href" in el.attrib:
+                    self.assertTrue(el.get("href").startswith("#"))
+                    self.assertIn(el.get("href")[1:], ids)
+            self.assertIn("prefers-reduced-motion", svg)
+            for step in range(4):
+                self.assertIn(f'@keyframes step{step}', svg)
+        self.assertIn("demo", self.ids)
+        routes = {a["data-route"] for _, a in self.page.elements if "data-route" in a}
+        self.assertEqual(set(re.findall(r'\?mode=(\w+)#demo', readme)), routes)
 
     def test_model_lists(self):
         # Keep the upstream device codes in sync between the public site and guide.

@@ -10,7 +10,17 @@
 
 </div>
 
-![手机与电脑混合两路声音，再发送到支持 MiPlay 的家庭屏或智能音箱](docs/assets/signal.svg)
+<p align="center">
+  <a href="https://matrix-matrix.github.io/cozyting-link/#demo">
+    <picture>
+      <source media="(max-width: 660px)" srcset="https://raw.githubusercontent.com/matrix-matrix/cozyting-link/main/docs/assets/playback-mobile.svg">
+      <img src="docs/assets/playback.svg" width="100%" alt="窝爱听 Link 播放去向动画，展示双端投送、仅电脑、仅手机和各自本地。点击进入互动演示。">
+    </picture>
+  </a>
+</p>
+<p align="center">
+  <a href="https://matrix-matrix.github.io/cozyting-link/?mode=both#demo">双端投送</a>　·　<a href="https://matrix-matrix.github.io/cozyting-link/?mode=pc#demo">仅电脑</a>　·　<a href="https://matrix-matrix.github.io/cozyting-link/?mode=phone#demo">仅手机</a>　·　<a href="https://matrix-matrix.github.io/cozyting-link/?mode=local#demo">各自本地</a>
+</p>
 
 [![网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml/badge.svg)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) [![双端自动测试](https://github.com/matrix-matrix/cozyting/actions/workflows/link-ci.yml/badge.svg?branch=cozyting-link)](https://github.com/matrix-matrix/cozyting/actions/workflows/link-ci.yml)
 
