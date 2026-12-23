@@ -107,6 +107,12 @@ import java.util.UUID
  */
 class MainActivity : Activity() {
     companion object {
+        /** Reuse the app task without opening a separate panel or changing the live route. */
+        internal fun homeIntent(context: Context): Intent =
+            Intent(context, MainActivity::class.java).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            )
+
         private const val HOME_ACTION_HEIGHT_DP = 32
         private const val REQ_PERMS = 1
         private const val REQ_PROJECTION = 42
@@ -712,10 +718,6 @@ class MainActivity : Activity() {
             message = message,
             primaryLabel = getString(R.string.settings_qs_tile_guide_ok),
             onPrimary = {},
-            secondaryLabel = getString(R.string.settings_qs_tile_preview_btn),
-            onSecondary = {
-                startActivity(QuickCastPanelActivity.createLaunchIntent(this))
-            },
             onDismissed = { quickTileDialog = null },
         )
     }
@@ -1033,7 +1035,7 @@ class MainActivity : Activity() {
         // —— 主面板容器 ——
         val mainCard = UiComponents.panelCard(this, palette, padDp = 16)
 
-        // —— 2. 正在播放区（共享组件，与悬浮快捷控制卡复用同一 UI 与走时逻辑） ——
+        // —— 2. 正在播放区 ——
         nowPlayingCard = NowPlayingCardController(
             context = this,
             palette = palette,

@@ -21,8 +21,8 @@ import com.cozyting.app.ui.PrefsCastSettingsStore
 import com.cozyting.app.ui.VolumeSafetyGuard
 import org.json.JSONObject
 
-/** Both the quick panel and an explicit notification tap use the same cast options.
- * Only the panel can collect MediaProjection consent. */
+/** Background shortcuts can only reuse a permitted capture path.
+ * MediaProjection consent is collected from the main activity. */
 internal object CastStartRequest {
     fun create(
         ctx: Context, settings: PrefsCastSettingsStore, ids: Set<String>,

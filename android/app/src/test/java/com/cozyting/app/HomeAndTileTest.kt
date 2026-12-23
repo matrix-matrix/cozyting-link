@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class QuickCastPanelAndTileTest {
+class HomeAndTileTest {
 
     @Test
     fun quickSettingsTileCompat_gatesRequestAddTileToApi33Plus() {
@@ -30,15 +30,7 @@ class QuickCastPanelAndTileTest {
     }
 
     @Test
-    fun quickSettingsTileCompat_gatesWindowBlurToApi31Plus() {
-        assertFalse(QuickSettingsTileCompat.supportsWindowBlurBehind(29))
-        assertFalse(QuickSettingsTileCompat.supportsWindowBlurBehind(30))
-        assertTrue(QuickSettingsTileCompat.supportsWindowBlurBehind(31))
-        assertTrue(QuickSettingsTileCompat.supportsWindowBlurBehind(36))
-    }
-
-    @Test
-    fun quickTileAndPanelStringsLocalizedInZhEnJa() {
+    fun quickTileStringsLocalizedInZhEnJa() {
         val app = RuntimeEnvironment.getApplication()
         val labels = mutableSetOf<String>()
         val actions = mutableSetOf<String>()
@@ -51,8 +43,6 @@ class QuickCastPanelAndTileTest {
             assertTrue(ctx.getString(R.string.qs_tile_sub_idle).isNotBlank())
             assertTrue(ctx.getString(R.string.qs_tile_sub_casting_fmt, 2, 40).contains("40%"))
             assertTrue(ctx.getString(R.string.qs_tile_sub_paused_fmt, 2).contains("2"))
-            assertTrue(ctx.getString(R.string.quick_panel_open_app).isNotBlank())
-            assertTrue(ctx.getString(R.string.quick_panel_done).isNotBlank())
             assertTrue(ctx.getString(R.string.settings_qs_tile_guide_msg).isNotBlank())
             assertTrue(ctx.getString(R.string.settings_qs_tile_added_badge).isNotBlank())
             assertTrue(ctx.getString(R.string.main_qs_tile_tip_title).isNotBlank())
@@ -71,21 +61,17 @@ class QuickCastPanelAndTileTest {
     }
 
     @Test
-    fun quickCastPanelActivity_rendersWithoutCrashInPreviewMode() {
-        val intent = QuickCastPanelActivity.createLaunchIntent(RuntimeEnvironment.getApplication())
-            .putExtra("ui_preview", true)
-        val controller = Robolectric.buildActivity(QuickCastPanelActivity::class.java, intent)
-            .setup()
-        val activity = controller.get()
-        assertNotNull(activity.window.decorView)
-        val openAppMatches = ArrayList<android.view.View>()
-        activity.window.decorView.findViewsWithText(
-            openAppMatches,
-            activity.getString(R.string.quick_panel_open_app),
-            android.view.View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION,
-        )
-        assertEquals(1, openAppMatches.size)
-        controller.pause().stop().destroy()
+    fun homeIntentReturnsToOneExistingTaskWithoutTriggeringAnOutputChange() {
+        val app = RuntimeEnvironment.getApplication()
+        val home = MainActivity.homeIntent(app)
+        assertEquals(MainActivity::class.java.name, home.component?.className)
+        assertEquals(app.packageName, home.component?.packageName)
+        assertTrue(home.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+        assertTrue(home.flags and Intent.FLAG_ACTIVITY_SINGLE_TOP != 0)
+        assertTrue(home.flags and Intent.FLAG_ACTIVITY_CLEAR_TOP != 0)
+        assertEquals(0, home.flags and (Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK))
+        assertTrue(home.extras == null && home.action == null)
+        assertNotNull(home.resolveActivity(app.packageManager))
     }
 
     @Test

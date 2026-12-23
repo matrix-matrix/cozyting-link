@@ -150,7 +150,7 @@ internal data class RouteControls(
                     val stopped = ctx.startService(Intent(ctx, CastService::class.java)
                         .setAction(CastService.ACTION_STOP)
                         .putExtra(CastService.EXTRA_STOP_SOURCE, if (keepShortcut)
-                            CastService.STOP_SOURCE_NOTIFICATION else CastService.STOP_SOURCE_QUICK_PANEL)) != null
+                            CastService.STOP_SOURCE_NOTIFICATION else CastService.STOP_SOURCE_MAIN_UI)) != null
                     if (stopped && keepShortcut && !now.linked) SessionNotice.shared.keepPhoneShortcut()
                     stopped
                 }

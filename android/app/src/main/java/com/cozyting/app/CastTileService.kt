@@ -1,6 +1,5 @@
 package com.cozyting.app
 
-import android.content.Intent
 import android.graphics.drawable.Icon
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -12,7 +11,7 @@ import com.cozyting.app.ui.PrefsCastSettingsStore
 /**
  * 系统控制中心快捷设置磁贴（Quick Settings Tile）：
  * - 空闲时暗显；投送中亮起并同步副标题（如 `2 台 · 45%` 或 `2 台 · 已暂停`）；
- * - 点击后收起系统栏并在当前应用上方弹出轻量悬浮控制卡 [QuickCastPanelActivity]。
+ * - 点击后收起控制中心，直接打开 [MainActivity]。
  */
 class CastTileService : TileService() {
 
@@ -35,9 +34,9 @@ class CastTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        val panelIntent = QuickCastPanelActivity.createLaunchIntent(this)
+        val home = MainActivity.homeIntent(this)
         val launch = {
-            QuickSettingsTileCompat.startActivityAndCollapse(this, panelIntent)
+            QuickSettingsTileCompat.startActivityAndCollapse(this, home)
         }
         if (isLocked) {
             unlockAndRun(launch)

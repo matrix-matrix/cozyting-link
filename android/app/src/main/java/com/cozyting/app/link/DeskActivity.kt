@@ -128,7 +128,7 @@ class DeskActivity:Activity() {
         val host=DeskLink.host
         val paired=DeskLink.paired(this)
         val s=DeskLink.state
-        // Routing belongs to the home screen and quick panel. Only show
+        // Routing belongs to the home screen. Only show
         // the confirmed state here so the mixer stays within reach.
         val current = if (paired && DeskLink.online) {
             val selected = selectedOutput()

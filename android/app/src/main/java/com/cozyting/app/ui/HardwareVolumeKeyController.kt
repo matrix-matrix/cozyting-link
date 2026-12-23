@@ -5,7 +5,7 @@ import android.os.Looper
 import android.view.KeyEvent
 
 /**
- * 主界面与悬浮控制卡共用的物理音量键拦截控制器：
+ * 主界面的物理音量键拦截控制器：
  * - 仅在已选音箱/投送中（[shouldIntercept] 返回 true）时拦截 `KEYCODE_VOLUME_UP` / `KEYCODE_VOLUME_DOWN`；
  * - 同时消费 `ACTION_DOWN` 与 `ACTION_UP`，防止弹出系统媒体音量条；
  * - 单次按压步进 ±[stepPercent]%（默认 5%），连按/长按期间即时更新 UI 预览并做 [commitDebounceMs] 合并防抖，

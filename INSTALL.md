@@ -6,19 +6,25 @@
 
 先确认音箱支持小米妙播，将要使用的设备接入能互访的家庭网络。从较低音量开始。只用手机或电脑时，不需要安装另一端。
 
+## 从 0.7.15 升级到 1.0.0
+
+1. Windows 打开「设置 → 关于」，点「检查更新」，找到 1.0.0 后下载并安装。
+2. Android 打开「设置 → 关于窝爱听 → 检查更新」。下载完成后，在系统安装界面确认更新。如果系统要求允许该来源安装应用，请先核对来源为窝爱听 Link，升级后可在系统设置中撤销。
+3. 更新会短暂中断投送。升级后两端重新连接，确认房间和音量，再选择「双端投送」。手机上点通知标题或控制中心的「窝爱听 Link」磁贴可直接返回首页。
+
 ## Windows
 
 1. 在 Windows 10 2004 或更新的 x64 系统安装 [Microsoft .NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)。下载名称以 `CozyTing-Windows-` 开头、以 `-x64-Setup.exe` 结尾的安装程序。
 2. 安装程序没有商业代码签名。可在 PowerShell 中运行 `Get-FileHash -Algorithm SHA256 .\文件名.exe` 并与同一 Release 的 `SHA256SUMS.txt` 核对。如不一致，请勿运行。
 3. 想让电脑本身保持安静时，可以选择安装原厂 VB-CABLE。按原厂向导完成安装，按提示重启。默认将标准播放端点改名为「小米妙播」，并隐藏额外的 CABLE In 16ch。其他软件使用 16 声道时请取消勾选。也可以选择系统回环，声音可能同时从电脑播放。
-4. 打开窝爱听，刷新并勾选音箱，选择电脑投送。家庭屏需要回连电脑，新地址缺少规则时请核对地址和专用网络提示。不要为此关闭防火墙。
+4. 先在 Windows 任务栏打开系统声音输出设备列表，选择「小米妙播」。再打开窝爱听 Link，在「输出设备」勾选需要投送的音箱，开始投送。首次使用某个房间时，请核对音箱回连的地址和专用网络提示。
 5. 用「测试音」确认听得到再播放媒体。更新入口在「设置 → 关于 → 检查更新」。[安装、驱动归属及卸载说明](https://github.com/matrix-matrix/cozyting-link/blob/main/windows/使用说明.txt)
 
 ## Android
 
 1. 在 Android 10 及以上的 64 位 ARM 手机安装名称以 `CozyTing-Link-Android-` 开头、以 `-arm64-v8a.apk` 结尾的文件。第一次安装请核对[发布证书与哈希](https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/build.md)。
-2. 要快速试用，可选「兼容模式」并按系统提示确认投送。此模式仅支持全局媒体，其他应用允许共享的声音也可能被投出。
-3. 要使用无感模式，请在受信任的网络按 App 指引完成无线调试配对。只投一个应用时，在支持的系统中选择「单 App 隔离」，再选择番茄小说等音源。[单 App 模式的电脑遥控界面](docs/assets/windows-source.png)
+2. **全局模式**　选择「全局媒体」，手机上所有可共享的媒体声音都会投送到指定音箱。
+3. **单 App 模式**　在支持的 Android 13 及以上设备上按引导完成无线调试配对，选择「单 App 隔离」。仅指定 App 的声音投送到音箱，其他声音仍在手机本地播放。[单 App 模式示例](docs/assets/windows-source.png)
 4. 在首页刷新、选中音箱后播放。只有需要后台控制或自动化时再考虑通知使用权、音量键辅助或写入系统设置授权。[手动及自动路径、权限范围和撤销方法](https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/android.md)
 
 ## 手机与电脑一起听

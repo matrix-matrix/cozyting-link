@@ -1,24 +1,24 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-23T12:55:10Z",
+  "generated_at": "2026-12-23T13:45:29Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v0.7.15",
-      "version": "0.7.15",
+      "tag": "v1.0.0",
+      "version": "1.0.0",
       "prerelease": false,
-      "published_at": "2026-12-23T12:55:09Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v0.7.15",
-      "notes": "窝爱听 Link 已迁至 matrix-matrix/cozyting-link。覆盖安装此版本，保留设置和配对，后续更新从新主仓库获取。",
+      "published_at": "2026-12-23T13:45:28Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.0",
+      "notes": "1.0.0 正式版。点通知标题或控制中心的「窝爱听 Link」磁贴直接打开首页。手机、电脑开关仍可在通知中独立切换播放去向。更新时会短暂停投，保留配对、房间与音量。",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-0.7.15-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v0.7.15/CozyTing-Link-Android-0.7.15-arm64-v8a.apk",
-            "size_bytes": 2986941,
-            "sha256": "1f28172e07e555e7fa4307deeea67ba2483438525d1e2d4b833a635d916cfc2b",
+            "name": "CozyTing-Link-Android-1.0.0-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.0/CozyTing-Link-Android-1.0.0-arm64-v8a.apk",
+            "size_bytes": 2969345,
+            "sha256": "2cc5df4f0f1029c64d78492a07796ebd065dc5c2f228e6b28280dbc9aedb5782",
             "signed": true
           }
         ]
@@ -26,14 +26,14 @@
     }
   },
   "windows": {
-    "version": "0.7.15",
-    "tag": "v0.7.15",
+    "version": "1.0.0",
+    "tag": "v1.0.0",
     "arch": "x64",
-    "name": "CozyTing-Windows-0.7.15-x64-Setup.exe",
-    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v0.7.15/CozyTing-Windows-0.7.15-x64-Setup.exe",
-    "size_bytes": 3156353,
-    "sha256": "47688133377961d468007588f4ad6e8e8f13136578c9e0e551c8ca0e8844fdd1",
-    "notes": "窝爱听 Link 已迁至 matrix-matrix/cozyting-link。覆盖升级保留音量、房间、声卡设置和配对。后续请从新主仓库检查更新。",
-    "signature": "stto1CSRqT7pns5s0zLTrdf1IFO92e0ArTMaKP0xBTBxRuQFwCFOclln11bbq3DWLkVitJvzhJ618txibtPD6A=="
+    "name": "CozyTing-Windows-1.0.0-x64-Setup.exe",
+    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.0/CozyTing-Windows-1.0.0-x64-Setup.exe",
+    "size_bytes": 3156348,
+    "sha256": "f9fa71aacb12168ca3895a05f6b2dd586bcc571078b3ee2a0cc785cf5635d841",
+    "notes": "窝爱听 Link 1.0.0 正式版。继续使用主仓库的 Windows 独立更新渠道。安装会短暂退出应用，配对、已选音箱、音量和声卡配置保留。",
+    "signature": "rM/MHEqFJ1AS9O6zhoafdVa7WSsXWcI3xYcDZV0LhANLNzbc/K0iYShvDw4u2FZh119UB9RoKu9VSeUJlubDcw=="
   }
 }

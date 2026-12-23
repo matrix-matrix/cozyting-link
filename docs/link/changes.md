@@ -1,5 +1,11 @@
 # 双端协同版变更记录
 
+## [v1.0.0](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.0) · 2026-12-23
+
+- 点 Android 常驻通知的标题或控制中心「窝爱听 Link」磁贴，直接打开应用首页。已打开首页时会复用该页面。
+- 移除重复的悬浮控制卡和预览入口。通知里的手机、电脑开关仍可直接切换投送和本地播放。
+- 两端从 0.7.15 使用「检查更新」即可升级。Windows 独立判断桌面版本，Android 独立判断手机版本。安装后保留配对、房间和音量设置。
+
 ## [v0.7.15](https://github.com/matrix-matrix/cozyting-link/releases/tag/v0.7.15) · 2026-12-23
 
 - Windows 和 Android 一起切换到独立主仓库。原 Fork 提供过渡更新。

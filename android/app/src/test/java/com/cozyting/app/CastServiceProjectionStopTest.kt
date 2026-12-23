@@ -199,9 +199,9 @@ class CastServiceProjectionStopTest {
     }
 
     @Test
-    fun actionStop_distinguishesQuickPanelNotificationAutomationAndUnspecifiedSources() {
+    fun actionStop_distinguishesMainNotificationAutomationAndUnspecifiedSources() {
         val cases = listOf(
-            CastService.STOP_SOURCE_QUICK_PANEL to "quick_panel",
+            CastService.STOP_SOURCE_MAIN_UI to "main_ui",
             CastService.STOP_SOURCE_NOTIFICATION to "notification",
             CastService.STOP_SOURCE_AUTOMATION to "automation",
             null to "unspecified",

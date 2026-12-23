@@ -99,7 +99,7 @@ class MediaProjectionLifecycleGuardTest {
     @Test
     fun stopDiagnostics_normalizesSourcesAndFormatsExplicitTriggers() {
         assertEquals("main_ui", CastStopDiagnostics.normalizeActionStopSource("main_ui"))
-        assertEquals("quick_panel", CastStopDiagnostics.normalizeActionStopSource(" quick_panel "))
+        assertEquals("main_ui", CastStopDiagnostics.normalizeActionStopSource(" main_ui "))
         assertEquals("notification", CastStopDiagnostics.normalizeActionStopSource("notification"))
         assertEquals("automation", CastStopDiagnostics.normalizeActionStopSource("automation"))
         assertEquals("unspecified", CastStopDiagnostics.normalizeActionStopSource(null))
@@ -110,7 +110,7 @@ class MediaProjectionLifecycleGuardTest {
         assertTrue(stopEvent.contains("trigger=action_stop"))
         assertTrue(stopEvent.contains("source=notification"))
         assertTrue(stopEvent.contains("running=true"))
-        assertEquals("action_stop:quick_panel", CastStopDiagnostics.actionStopTriggerLabel("quick_panel"))
+        assertEquals("action_stop:main_ui", CastStopDiagnostics.actionStopTriggerLabel("main_ui"))
         assertTrue(CastStopDiagnostics.onDestroyActiveEvent().contains("trigger=on_destroy"))
         assertTrue(CastStopDiagnostics.externalRevocationEvent().contains("trigger=media_projection_revoked"))
         assertTrue(CastStopDiagnostics.stopCleanupEvent("on_destroy").contains("trigger=on_destroy"))

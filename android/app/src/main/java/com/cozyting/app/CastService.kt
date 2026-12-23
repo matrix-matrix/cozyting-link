@@ -114,7 +114,6 @@ class CastService : Service() {
         const val EXTRA_CAPTURE_SCOPE = "capture_scope" // "single_app" | "global_media"
         const val EXTRA_STOP_SOURCE = "stop_source"
         const val STOP_SOURCE_MAIN_UI = CastStopDiagnostics.SOURCE_MAIN_UI
-        const val STOP_SOURCE_QUICK_PANEL = CastStopDiagnostics.SOURCE_QUICK_PANEL
         const val STOP_SOURCE_NOTIFICATION = CastStopDiagnostics.SOURCE_NOTIFICATION
         const val STOP_SOURCE_AUTOMATION = CastStopDiagnostics.SOURCE_AUTOMATION
         const val STOP_SOURCE_UNSPECIFIED = CastStopDiagnostics.SOURCE_UNSPECIFIED

@@ -604,28 +604,25 @@
     <string name="shared_uid_consent_allow">キャストを許可</string>
     <string name="status_banner_dismiss_cd">通知を閉じる</string>
 
-    <!-- Quick Settings tile & floating Quick Cast panel -->
+    <!-- Quick Settings tile -->
     <string name="qs_tile_label">CozyTing Link</string>
     <string name="qs_tile_sub_idle">タップしてスピーカー選択</string>
     <string name="qs_tile_sub_casting_fmt">%1$d 台 · %2$d%%</string>
     <string name="qs_tile_sub_paused_fmt">%1$d 台 · 一時停止</string>
     <string name="cast_action_devices_volume">機器と音量</string>
-    <string name="quick_panel_open_app">アプリを開く ↗</string>
-    <string name="quick_panel_done">完了</string>
     <string name="settings_qs_tile_title">クイック設定タイル</string>
-    <string name="settings_qs_tile_sub">タップでフローティングカード、長押しでホームを直接開く</string>
+    <string name="settings_qs_tile_sub">タイルをタップするとホーム画面が開きます</string>
     <string name="settings_qs_tile_add_btn">ワンタップ追加</string>
     <string name="settings_qs_tile_added_badge">追加済み</string>
     <string name="settings_qs_tile_guide_btn">追加ガイド</string>
     <string name="main_qs_tile_tip_title">クイック設定に追加</string>
-    <string name="main_qs_tile_tip_sub">スワイプで機器切替・音量調整、長押しでホームへ</string>
+    <string name="main_qs_tile_tip_sub">下にスワイプしてタイルをタップするとホーム画面が開きます</string>
     <string name="main_qs_tile_tip_dismiss_cd">クイック設定ヒントを閉じる</string>
-    <string name="settings_qs_tile_added">クイック設定に「CozyTing」タイルを追加しました。上からスワイプしていつでも開けます。</string>
+    <string name="settings_qs_tile_added">「CozyTing Link」を追加しました。タイルをタップするとホーム画面が開きます。</string>
     <string name="settings_qs_tile_already_added">「CozyTing」タイルはすでにクイック設定に追加されています。そのままタップして使えます。</string>
     <string name="settings_qs_tile_guide_title">クイック設定への追加方法</string>
-    <string name="settings_qs_tile_guide_msg">1. 画面上から下にスワイプしてコントロールセンターを開きます。\n2. 編集ボタンをタップします。\n3. 下のタイル一覧から「CozyTing」をドラッグして追加すると、タップでフローティングカードが開けます。</string>
+    <string name="settings_qs_tile_guide_msg">1. 下にスワイプしてクイック設定を開きます。\n2. 編集をタップします。\n3.「CozyTing Link」を追加します。タイルをタップするとホーム画面が開きます。</string>
     <string name="settings_qs_tile_guide_ok">OK</string>
-    <string name="settings_qs_tile_preview_btn">カードを今すぐ試す</string>
     <string name="smart_strategy">消音方法 · %1$s</string>
     <string name="smart_mode">自動</string>
     <string name="smart_native">アプリのみ</string>
@@ -730,7 +727,7 @@
     <string name="route_pc_no_sink">PC でオンラインのスピーカーを選択してください。</string>
     <string name="route_failed">切り替えできません。接続と権限を確認してください。</string>
     <string name="route_paused">スマホの配信を再開してください。</string>
-    <string name="desk_transfer_suspended">スマホ音声は一時停止中です。通知パネルから再開できます。</string>
+    <string name="desk_transfer_suspended">スマホ音声の送信を一時停止しました。ホーム画面で出力先を選んでください。</string>
     <string name="route_selected">✓ %1$s</string>
     <string name="notice_phone_route">スマホ配信</string>
     <string name="notice_local_route">端末で再生</string>

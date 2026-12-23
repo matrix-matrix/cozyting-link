@@ -10,7 +10,6 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.cozyting.app.MainActivity
-import com.cozyting.app.QuickCastPanelActivity
 import com.cozyting.app.R
 import com.cozyting.app.link.DeskActivity
 import com.cozyting.app.link.DeskLink
@@ -82,7 +81,6 @@ class DesktopLinkAppearanceTest {
     }
 
     @Test fun homeHasSettingsAndGap() = checkEntry(MainActivity::class.java)
-    @Test fun quickPanelHasSettingsAndGap() = checkEntry(QuickCastPanelActivity::class.java)
 
     private fun <T : Activity> checkEntry(type: Class<T>) {
         val controller = Robolectric.buildActivity(type, Intent().putExtra("ui_preview", true)).setup()

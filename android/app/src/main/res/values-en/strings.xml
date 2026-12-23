@@ -604,28 +604,25 @@
     <string name="shared_uid_consent_allow">Allow casting</string>
     <string name="status_banner_dismiss_cd">Dismiss notice</string>
 
-    <!-- Quick Settings tile & floating Quick Cast panel -->
+    <!-- Quick Settings tile -->
     <string name="qs_tile_label">CozyTing Link</string>
     <string name="qs_tile_sub_idle">Tap to pick speakers</string>
     <string name="qs_tile_sub_casting_fmt">%1$d spk · %2$d%%</string>
     <string name="qs_tile_sub_paused_fmt">%1$d spk · Paused</string>
     <string name="cast_action_devices_volume">Speakers &amp; Vol</string>
-    <string name="quick_panel_open_app">Open full app ↗</string>
-    <string name="quick_panel_done">Done</string>
     <string name="settings_qs_tile_title">Quick Settings tile</string>
-    <string name="settings_qs_tile_sub">Tap from Quick Settings for floating controls; long-press to open home</string>
+    <string name="settings_qs_tile_sub">Tap the tile to open CozyTing Link directly</string>
     <string name="settings_qs_tile_add_btn">Add tile</string>
     <string name="settings_qs_tile_added_badge">Added</string>
     <string name="settings_qs_tile_guide_btn">How to add</string>
     <string name="main_qs_tile_tip_title">Add to Quick Settings</string>
-    <string name="main_qs_tile_tip_sub">Swipe down to switch speakers; long-press to open home</string>
+    <string name="main_qs_tile_tip_sub">Swipe down and tap the tile to open the home screen</string>
     <string name="main_qs_tile_tip_dismiss_cd">Dismiss Quick Settings tip</string>
-    <string name="settings_qs_tile_added">CozyTing has been added to Quick Settings. Swipe down from the top and tap the tile anytime.</string>
+    <string name="settings_qs_tile_added">CozyTing Link added. Tap the tile to open the home screen.</string>
     <string name="settings_qs_tile_already_added">CozyTing is already in your Quick Settings panel. Swipe down and tap it anytime.</string>
     <string name="settings_qs_tile_guide_title">Add to Quick Settings</string>
-    <string name="settings_qs_tile_guide_msg">1. Swipe down from the top to open Quick Settings;\n2. Tap the Edit (pencil) button;\n3. Drag \"CozyTing\" from the available tiles into your active panel, then tap it anytime to open the floating cast card.</string>
+    <string name="settings_qs_tile_guide_msg">1. Swipe down to open Quick Settings.\n2. Tap Edit.\n3. Add CozyTing Link to the active tiles. Tap the tile to open the home screen.</string>
     <string name="settings_qs_tile_guide_ok">Got it</string>
-    <string name="settings_qs_tile_preview_btn">Preview floating card</string>
     <string name="smart_strategy">Mute mode · %1$s</string>
     <string name="smart_mode">Smart</string>
     <string name="smart_native">App only</string>
@@ -730,7 +727,7 @@
     <string name="route_pc_no_sink">Select an online speaker on your PC first.</string>
     <string name="route_failed">Could not switch. Check the devices and permissions.</string>
     <string name="route_paused">Resume casting from your phone before mixing.</string>
-    <string name="desk_transfer_suspended">Phone audio paused. Resume it from the notification panel.</string>
+    <string name="desk_transfer_suspended">Phone audio is paused. Choose an output on the home screen.</string>
     <string name="route_selected">✓ %1$s</string>
     <string name="notice_phone_route">Cast phone</string>
     <string name="notice_local_route">Play locally</string>

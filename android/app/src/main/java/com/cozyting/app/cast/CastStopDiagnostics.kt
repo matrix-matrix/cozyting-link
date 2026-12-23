@@ -4,14 +4,13 @@ package com.cozyting.app.cast
  * 投送停投触发源常量与诊断日志格式化。
  *
  * 用于在 `cast_ops.log` / `runtime.log` 中明确区分：
- * - 用户/调用方主动停投（`ACTION_STOP`：主界面 / 快捷控制卡 / 通知栏 / 自动化 / 未指定）
+ * - 用户/调用方主动停投（`ACTION_STOP`：主界面 / 通知栏 / 自动化 / 未指定）
  * - 系统销毁前台服务（`onDestroy`）
  * - 系统外部撤销 `MediaProjection`（`MediaProjection.Callback.onStop`）
  * - 内部失败或定时结束停投
  */
 object CastStopDiagnostics {
     const val SOURCE_MAIN_UI = "main_ui"
-    const val SOURCE_QUICK_PANEL = "quick_panel"
     const val SOURCE_NOTIFICATION = "notification"
     const val SOURCE_AUTOMATION = "automation"
     const val SOURCE_UNSPECIFIED = "unspecified"
@@ -27,7 +26,6 @@ object CastStopDiagnostics {
 
     private val KNOWN_ACTION_STOP_SOURCES = setOf(
         SOURCE_MAIN_UI,
-        SOURCE_QUICK_PANEL,
         SOURCE_NOTIFICATION,
         SOURCE_AUTOMATION,
         SOURCE_UNSPECIFIED,

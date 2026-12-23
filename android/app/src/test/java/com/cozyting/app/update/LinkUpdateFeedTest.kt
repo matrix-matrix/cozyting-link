@@ -76,6 +76,15 @@ class LinkUpdateFeedTest {
             assertTrue(runCatching { releases("[$raw]") }.isFailure)
         }
     }
+    @Test fun stableMajorReleaseRecognizesOnlyTheMatchingSignedAsset() {
+        val stable = item.replace("link-v0.7.4", "v1.0.0").replace("0.7.4", "1.0.0")
+        val release = releases("[$stable]").getJSONObject(0)
+        assertEquals("1.0.0", release.getString("version"))
+        assertFalse(release.getBoolean("prerelease"))
+        val mismatched = stable.replace("Android-1.0.0-", "Android-0.7.15-")
+        assertTrue(runCatching { releases("[$mismatched]") }.isFailure)
+    }
+
     @Test fun rejectsWrongRepositoryAndMismatchedAssetLocations() {
         assertTrue(runCatching { LinkUpdateFeed.prepare(manifest.replace("matrix-matrix/","foreign/")) }.isFailure)
         for (entry in listOf(item.replace("/download/","/other/"),item.replace("sha256:$sum",""),item.replace("arm64-v8a","unsigned"))) {

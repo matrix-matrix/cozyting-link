@@ -17,7 +17,7 @@ import com.cozyting.app.R
 import com.cozyting.app.cast.NowPlayingInfo
 
 /**
- * 跨页面共享的「正在播放」UI 组件（供 [com.cozyting.app.MainActivity] 与 [com.cozyting.app.QuickCastPanelActivity] 共用）：
+ * [com.cozyting.app.MainActivity] 使用的「正在播放」UI 组件：
  * 严格对齐 `design/UI_SPEC.md` 第 2.2 节：
  * - 左侧 96dp 圆角封面 + 右下角 26dp 音源 App Logo 角标（点击跳转音源 App）；
  * - 右侧 96dp 齐平列（左距 16dp），歌名 / 歌手 / 宽间距播控按钮沿中轴居中；
@@ -34,7 +34,6 @@ class NowPlayingCardController(
     private val onSeekTo: (Long) -> Unit,
     private val onOpenNotifSettings: () -> Unit,
     private val onArtworkChanged: ((Bitmap?) -> Unit)? = null,
-    private val compact: Boolean = false,
 ) {
     val rootView: LinearLayout
     val fullBox: LinearLayout
@@ -72,8 +71,8 @@ class NowPlayingCardController(
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val artSize = dp(if (compact) 70 else 96)
-        val artRadius = dpf(if (compact) 14f else 16f)
+        val artSize = dp(96)
+        val artRadius = dpf(16f)
         albumArt = UiComponents.roundedImageView(context, artRadius).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = UiComponents.roundedDrawable(palette.controlSurface, artRadius)
@@ -84,8 +83,8 @@ class NowPlayingCardController(
             setImageResource(R.drawable.ic_ui_music_note)
             setColorFilter(palette.textSecondary)
         }
-        val badgeSize = dp(if (compact) 20 else 26)
-        val badgePad = dp(if (compact) 1 else 2)
+        val badgeSize = dp(26)
+        val badgePad = dp(2)
         albumAppBadgeIcon = UiComponents.roundedImageView(context, (badgeSize - badgePad * 2) / 2f).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             layoutParams = FrameLayout.LayoutParams(
@@ -93,7 +92,7 @@ class NowPlayingCardController(
                 ViewGroup.LayoutParams.MATCH_PARENT,
             )
         }
-        val badgeInset = dp(if (compact) 4 else 6)
+        val badgeInset = dp(6)
         albumAppBadgeWrap = FrameLayout(context).apply {
             layoutParams = FrameLayout.LayoutParams(badgeSize, badgeSize, Gravity.BOTTOM or Gravity.END).apply {
                 marginEnd = badgeInset
@@ -128,23 +127,19 @@ class NowPlayingCardController(
             minimumHeight = artSize
             layoutParams = LinearLayout.LayoutParams(
                 0,
-                if (compact) ViewGroup.LayoutParams.WRAP_CONTENT else artSize,
+                artSize,
                 1f,
             ).apply {
-                marginStart = dp(if (compact) 8 else 16)
-                if (compact) {
-                    // 为悬浮卡右上角 28dp 主界面圆钮预留独立右侧安全列，同时整体左移贴近封面
-                    marginEnd = dp(34)
-                }
+                marginStart = dp(16)
             }
         }
         titleView = TextView(context).apply {
             text = context.getString(R.string.main_unknown_title)
             setTextColor(palette.textPrimary)
-            textSize = if (compact) 14.5f else 17.5f
+            textSize = 17.5f
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER_HORIZONTAL
-            maxLines = if (compact) 2 else 1
+            maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -154,11 +149,11 @@ class NowPlayingCardController(
         artistView = TextView(context).apply {
             text = context.getString(R.string.main_no_now_playing_sub)
             setTextColor(palette.textSecondary)
-            textSize = if (compact) 11.5f else 12.5f
+            textSize = 12.5f
             gravity = Gravity.CENTER_HORIZONTAL
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            setPadding(0, dp(if (compact) 2 else 3), 0, 0)
+            setPadding(0, dp(3), 0, 0)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -174,13 +169,13 @@ class NowPlayingCardController(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply {
-                topMargin = dp(if (compact) 6 else 10)
+                topMargin = dp(10)
             }
         }
         controls.addView(transportBtn(R.drawable.ic_ui_skip_prev, context.getString(R.string.main_prev_track_desc), onSkipPrevious))
-        val playWrapSize = dp(if (compact) 36 else 42)
-        val playIconSize = dp(if (compact) 17 else 20)
-        val playMarginH = dp(if (compact) 18 else 26)
+        val playWrapSize = dp(42)
+        val playIconSize = dp(20)
+        val playMarginH = dp(26)
         playBtnIcon = ImageView(context).apply {
             setImageResource(R.drawable.ic_ui_play)
             setColorFilter(if (palette.isDark) palette.bgCanvas else Color.WHITE)
@@ -212,24 +207,20 @@ class NowPlayingCardController(
 
         val progressCol = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(if (compact) 6 else 10), 0, dp(if (compact) 0 else 2))
+            setPadding(0, dp(10), 0, dp(2))
         }
         posView = TextView(context).apply {
             setTextColor(palette.textTertiary)
-            textSize = if (compact) 10.5f else 11f
+            textSize = 11f
             text = "—:—"
         }
         durView = TextView(context).apply {
             setTextColor(palette.textTertiary)
-            textSize = if (compact) 10.5f else 11f
+            textSize = 11f
             text = "—:—"
             gravity = Gravity.END
         }
-        val progThumbStroke = if (compact) {
-            if (palette.isDark) Color.rgb(24, 30, 40) else Color.WHITE
-        } else {
-            palette.panelBg
-        }
+        val progThumbStroke = palette.panelBg
         progressBar = UiComponents.styledSeekBar(
             context = context,
             activeColor = palette.textPrimary,
@@ -266,7 +257,7 @@ class NowPlayingCardController(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ).apply {
-                topMargin = dp(if (compact) 0 else 2)
+                topMargin = dp(2)
             }
             addView(posView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(durView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -407,8 +398,8 @@ class NowPlayingCardController(
     }
 
     private fun transportBtn(res: Int, desc: String, onClick: () -> Unit): FrameLayout {
-        val sz = dp(if (compact) 32 else 38)
-        val iconSz = dp(if (compact) 16 else 19)
+        val sz = dp(38)
+        val iconSz = dp(19)
         return FrameLayout(context).apply {
             layoutParams = LinearLayout.LayoutParams(sz, sz)
             background = UiComponents.rippleSurface(

@@ -6,7 +6,7 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
-import com.cozyting.app.QuickCastPanelActivity
+import com.cozyting.app.MainActivity
 import android.view.View
 import android.widget.TextView
 import android.widget.FrameLayout
@@ -164,7 +164,7 @@ class SessionNoticeTest {
         assertTrue(manager.activeNotifications.isEmpty())
     }
 
-    @Test fun everyOutputTapIsABroadcastAndOnlyTheHeaderOpensThePanel() {
+    @Test fun everyOutputTapIsABroadcastAndOnlyTheHeaderOpensHome() {
         for (route in OutputChoice.entries) {
             val state = RouteControls(true, route, false, true, true, false, route.pc)
             for (key in state.keys) {
@@ -180,10 +180,16 @@ class SessionNoticeTest {
         startCast()
         val n = one()
         @Suppress("DEPRECATION")
-        val row = n.contentView.apply(phone, FrameLayout(phone))
+        val layouts = listOf(n.contentView, n.bigContentView)
         assertNull(n.contentIntent)
-        assertTrue(row.findViewById<View>(R.id.notice_heading).performClick())
-        assertEquals(QuickCastPanelActivity::class.java.name, shadowOf(phone.application).nextStartedActivity.component?.className)
+        for (layout in layouts) {
+            val row = layout.apply(phone, FrameLayout(phone))
+            assertTrue(row.findViewById<View>(R.id.notice_heading).performClick())
+            val intent = shadowOf(phone.application).nextStartedActivity
+            assertEquals(MainActivity::class.java.name, intent.component?.className)
+            assertEquals(MainActivity.homeIntent(phone).flags, intent.flags)
+            assertNull(RouteControls.read(intent))
+        }
         hub.finish(phone)
     }
 

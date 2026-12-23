@@ -62,10 +62,10 @@ internal object NoticeRoutes {
         return PendingIntent.getBroadcast(ctx, code, intent, flags)
     }
 
-    fun view(ctx: Context, controls: RouteControls, quick: PendingIntent, heading: String): RemoteViews {
+    fun view(ctx: Context, controls: RouteControls, home: PendingIntent, heading: String): RemoteViews {
         return RemoteViews(ctx.packageName, R.layout.link_notice_routes).apply {
             setTextViewText(R.id.notice_heading, heading)
-            setOnClickPendingIntent(R.id.notice_heading, quick)
+            setOnClickPendingIntent(R.id.notice_heading, home)
             if (Build.VERSION.SDK_INT >= 31) setColor(R.id.notice_heading, "setTextColor", R.color.notice_headline)
             else setTextColor(R.id.notice_heading, ctx.getColor(R.color.notice_headline))
             controls.keys.forEachIndexed { i, key ->
@@ -86,7 +86,7 @@ internal object NoticeRoutes {
                 if (Build.VERSION.SDK_INT >= 31) setColor(id, "setTextColor", color)
                 else setTextColor(id, ctx.getColor(color))
                 // Even an unavailable or already-selected switch must consume its
-                // own tap so it cannot inherit the control panel action.
+                // own tap so it cannot inherit the header action.
                 setOnClickPendingIntent(id, shortcut(ctx, controls, target))
             }
         }

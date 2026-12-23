@@ -12,7 +12,7 @@ import android.os.Looper
 import android.os.SystemClock
 import java.lang.ref.WeakReference
 import com.cozyting.app.CastService
-import com.cozyting.app.QuickCastPanelActivity
+import com.cozyting.app.MainActivity
 import com.cozyting.app.R
 import com.cozyting.app.link.RouteControls
 import com.cozyting.app.link.OutputChoice
@@ -171,7 +171,7 @@ internal class SessionNotice {
     internal fun build(context: Context, cast: Cast?, desk: Desktop?): Notification {
         val ctx = AppLocaleManager.localizedContext(context)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        val quick = PendingIntent.getActivity(context, 9, QuickCastPanelActivity.createLaunchIntent(context), flags)
+        val home = PendingIntent.getActivity(context, 9, MainActivity.homeIntent(context), flags)
         val controls = RouteControls.state(
             cast != null, cast?.paused == true, desk?.online == true, desk?.canControl == true,
             desk?.pcLive == true, desk?.mixing == true, desk?.receiving == true,
@@ -199,8 +199,8 @@ internal class SessionNotice {
             .setContentText(desk?.invitation?.takeIf { it.isNotBlank() } ?: text)
             .setSubText(if (cast?.paused == true) ctx.getString(R.string.notice_route_paused, status) else status)
             .setStyle(Notification.DecoratedCustomViewStyle())
-            .setCustomContentView(NoticeRoutes.view(ctx, controls, quick, title))
-            .setCustomBigContentView(NoticeRoutes.view(ctx, controls, quick, title))
+            .setCustomContentView(NoticeRoutes.view(ctx, controls, home, title))
+            .setCustomBigContentView(NoticeRoutes.view(ctx, controls, home, title))
             .apply {
                 if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             }.build()

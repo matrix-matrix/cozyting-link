@@ -1016,10 +1016,6 @@ class SettingsActivity : Activity() {
             message = message,
             primaryLabel = getString(R.string.settings_qs_tile_guide_ok),
             onPrimary = {},
-            secondaryLabel = getString(R.string.settings_qs_tile_preview_btn),
-            onSecondary = {
-                startActivity(QuickCastPanelActivity.createLaunchIntent(this))
-            },
             onDismissed = { quickTileDialog = null },
         )
     }

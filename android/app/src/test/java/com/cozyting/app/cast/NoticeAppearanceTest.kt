@@ -7,7 +7,7 @@ import android.graphics.Color
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
-import com.cozyting.app.QuickCastPanelActivity
+import com.cozyting.app.MainActivity
 import com.cozyting.app.R
 import com.cozyting.app.link.RouteControls
 import java.io.File
@@ -28,12 +28,12 @@ class NoticeAppearanceTest {
 
     private fun render(linked: Boolean) {
         val ctx = RuntimeEnvironment.getApplication()
-        val quick = PendingIntent.getActivity(ctx, 9, QuickCastPanelActivity.createLaunchIntent(ctx), PendingIntent.FLAG_IMMUTABLE)
+        val home = PendingIntent.getActivity(ctx, 9, MainActivity.homeIntent(ctx), PendingIntent.FLAG_IMMUTABLE)
         val label = ctx.getString(R.string.notice_heading_device,
             ctx.getString(R.string.cast_notif_title_casting, ctx.getString(R.string.cast_notif_global_media)),
             "客厅 · Xiaomi 智能家庭屏 10")
         val mode = RouteControls.state(true, false, linked, linked, linked, linked, linked, false, linked, true)
-        val view = NoticeRoutes.view(ctx, mode, quick, label).apply(ctx, FrameLayout(ctx))
+        val view = NoticeRoutes.view(ctx, mode, home, label).apply(ctx, FrameLayout(ctx))
         val scale = ctx.resources.displayMetrics.density
         fun dp(v: Int) = (v * scale).toInt()
         view.measure(View.MeasureSpec.makeMeasureSpec(dp(288), View.MeasureSpec.EXACTLY),

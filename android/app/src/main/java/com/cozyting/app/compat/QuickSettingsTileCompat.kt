@@ -1,7 +1,6 @@
 package com.cozyting.app.compat
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.app.PendingIntent
 import android.app.StatusBarManager
 import android.content.ComponentName
@@ -10,17 +9,12 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.TileService
-import android.view.Window
-import android.view.WindowManager
 import androidx.annotation.RequiresApi
 import com.cozyting.app.CastTileService
 import com.cozyting.app.R
 import java.util.concurrent.Executor
 
-/**
- * 隔离快捷设置磁贴（API 33 `requestAddTileService`、API 34 `startActivityAndCollapse(PendingIntent)`）
- * 及悬浮弹窗背景模糊（API 31 `blurBehindRadius`）的高版本 API，确保 `minSdk = 29` 与 Lint `NewApi` 零告警。
- */
+/** Compatibility for adding the Quick Settings tile and opening the Link home screen. */
 object QuickSettingsTileCompat {
     const val ADD_RESULT_ADDED = 2
     const val ADD_RESULT_ALREADY_ADDED = 1
@@ -60,48 +54,11 @@ object QuickSettingsTileCompat {
         }
     }
 
-    fun supportsWindowBlurBehind(sdkInt: Int = Build.VERSION.SDK_INT): Boolean = sdkInt >= Build.VERSION_CODES.S
-
-    fun applyWindowBlurBehind(window: Window, blurRadiusPx: Int) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurRadiusPx > 0) {
-            Api31.applyBlurBehind(window, blurRadiusPx)
-        }
-    }
-
-    /**
-     * 禁用系统默认的 Activity 进出场切换动画，交由悬浮卡片自身执行细腻的渐显/缩放/位移缓动，
-     * 避免系统默认 Dialog 动画生硬跳切。
-     */
-    fun disableActivityTransition(activity: Activity) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            Api34.disableTransition(activity)
-        } else {
-            Api29.disableTransition(activity)
-        }
-    }
-
     private object Api29 {
         @SuppressLint("StartActivityAndCollapseDeprecated")
         @Suppress("DEPRECATION")
         fun startActivityAndCollapse(service: TileService, intent: Intent) {
             service.startActivityAndCollapse(intent)
-        }
-
-        @Suppress("DEPRECATION")
-        fun disableTransition(activity: Activity) {
-            activity.overridePendingTransition(0, 0)
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.S)
-    private object Api31 {
-        fun applyBlurBehind(window: Window, blurRadiusPx: Int) {
-            runCatching {
-                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                window.attributes = window.attributes.apply {
-                    blurBehindRadius = blurRadiusPx
-                }
-            }
         }
     }
 
@@ -146,11 +103,6 @@ object QuickSettingsTileCompat {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             service.startActivityAndCollapse(pi)
-        }
-
-        fun disableTransition(activity: Activity) {
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0)
         }
     }
 }

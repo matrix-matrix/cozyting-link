@@ -30,6 +30,15 @@ class Portal(unittest.TestCase):
         cls.ids = [attrs["id"] for tag, attrs in cls.page.elements if "id" in attrs]
         cls.urls = [attrs["href"] for tag, attrs in cls.page.elements if tag == "a"]
 
+    def test_source_and_room_instructions(self):
+        html = (DOCS / "index.html").read_text(encoding="utf8")
+        win, rest = html.split('id="win">', 1)[1].split('id="mobile">', 1)
+        mobile = rest.split('id="mix">', 1)[0]
+        self.assertLess(win.index("「小米妙播」"), win.index("勾选"))
+        for phrase in ("全局模式", "单 App 模式", "手机本地播放"):
+            self.assertIn(phrase, mobile)
+        self.assertNotIn("兼容模式", mobile)
+
     def test_local_assets_and_anchors(self):
         self.assertEqual(len(set(self.ids)), len(self.ids))
         for tag, attrs in self.page.elements:

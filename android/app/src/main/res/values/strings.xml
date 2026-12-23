@@ -604,28 +604,25 @@
     <string name="shared_uid_consent_allow">允许投送</string>
     <string name="status_banner_dismiss_cd">关闭提示</string>
 
-    <!-- Quick Settings tile & floating Quick Cast panel -->
+    <!-- Quick Settings tile -->
     <string name="qs_tile_label">窝爱听 Link</string>
     <string name="qs_tile_sub_idle">点击选择音箱</string>
     <string name="qs_tile_sub_casting_fmt">%1$d 台 · %2$d%%</string>
     <string name="qs_tile_sub_paused_fmt">%1$d 台 · 已暂停</string>
     <string name="cast_action_devices_volume">设备与音量</string>
-    <string name="quick_panel_open_app">打开完整应用 ↗</string>
-    <string name="quick_panel_done">完成</string>
     <string name="settings_qs_tile_title">控制中心快捷磁贴</string>
-    <string name="settings_qs_tile_sub">从系统控制中心点击弹悬浮卡，长按直达首页</string>
+    <string name="settings_qs_tile_sub">点按磁贴直接打开窝爱听 Link 首页</string>
     <string name="settings_qs_tile_add_btn">一键添加</string>
     <string name="settings_qs_tile_added_badge">已添加</string>
     <string name="settings_qs_tile_guide_btn">添加引导</string>
     <string name="main_qs_tile_tip_title">添加到控制中心</string>
-    <string name="main_qs_tile_tip_sub">下拉一键切音箱调音量，长按直达首页</string>
+    <string name="main_qs_tile_tip_sub">下拉控制中心，轻点磁贴即可打开首页</string>
     <string name="main_qs_tile_tip_dismiss_cd">关闭控制中心磁贴提示</string>
-    <string name="settings_qs_tile_added">已将「窝爱听」磁贴添加到控制中心。下拉控制中心点击即可随时呼出悬浮控制卡。</string>
+    <string name="settings_qs_tile_added">已添加「窝爱听 Link」磁贴。点按磁贴即可打开首页。</string>
     <string name="settings_qs_tile_already_added">控制中心里已经添加过「窝爱听」磁贴了，下拉控制中心即可直接使用。</string>
     <string name="settings_qs_tile_guide_title">如何添加到控制中心</string>
-    <string name="settings_qs_tile_guide_msg">1. 从屏幕顶部下拉打开系统控制中心（快捷开关面板）；\n2. 点击右上角或底部的「编辑」按钮；\n3. 在下方可用磁贴中找到「窝爱听」并拖入常用区，之后点一下即可直接弹出悬浮控制卡。</string>
+    <string name="settings_qs_tile_guide_msg">1. 下拉打开控制中心。\n2. 点击「编辑」。\n3. 将「窝爱听 Link」拖入常用区，点按即可打开首页。</string>
     <string name="settings_qs_tile_guide_ok">知道了</string>
-    <string name="settings_qs_tile_preview_btn">立即试弹悬浮卡</string>
     <string name="smart_strategy">静音策略 · %1$s</string>
     <string name="smart_mode">智能</string>
     <string name="smart_native">仅单 App</string>
@@ -730,7 +727,7 @@
     <string name="route_pc_no_sink">请先在电脑选择在线的音箱。</string>
     <string name="route_failed">未能完成切换。请检查设备连接和投送权限。</string>
     <string name="route_paused">请先恢复手机投送再加入混音。</string>
-    <string name="desk_transfer_suspended">手机音频传输已暂停，可在通知控制卡恢复。</string>
+    <string name="desk_transfer_suspended">手机音频传输已暂停，请在首页选择播放去向。</string>
     <string name="route_selected">✓ %1$s</string>
     <string name="notice_phone_route">手机投送</string>
     <string name="notice_local_route">手机本地</string>
