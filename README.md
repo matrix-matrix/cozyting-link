@@ -12,6 +12,8 @@
 
 ![手机与电脑混合两路声音，再发送到支持 MiPlay 的家庭屏或智能音箱](docs/assets/signal.svg)
 
+[![网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml/badge.svg)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) [![双端自动测试](https://github.com/matrix-matrix/cozyting/actions/workflows/link-ci.yml/badge.svg?branch=cozyting-link)](https://github.com/matrix-matrix/cozyting/actions/workflows/link-ci.yml)
+
 ## 先看看能否使用
 
 - **接收端**需要支持局域网 MiPlay。已用两台小米智能家庭屏 10 验证。小爱音箱 Play 增强版不支持本项目的妙播投送。蓝牙配对或米家可见不能证明支持妙播。
