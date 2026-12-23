@@ -4,11 +4,11 @@
 
 [紹介サイト](https://matrix-matrix.github.io/cozyting-link/) · [対応機器](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [不具合の報告](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [質問](https://github.com/matrix-matrix/cozyting-link/discussions) · [セキュリティ報告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.1) · [ビルド手順](docs/link/build.md)
+[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.2) · [ビルド手順](docs/link/build.md)
 
 スマートフォンで朗読を、PC で音楽を再生。CozyTing Link は二つの音声を Windows でミックスし、家庭内 LAN を通じて各部屋の MiPlay 対応スピーカーやスマートディスプレイに配信できます。
 
-[Windows 1.0.0 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.0/CozyTing-Windows-1.0.0-x64-Setup.exe) · [Android 1.0.1 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.1/CozyTing-Link-Android-1.0.1-arm64-v8a.apk) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.1/SHA256SUMS.txt)
+[Windows 1.0.2 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Windows-1.0.2-x64-Setup.exe) · [Android 1.0.2 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Link-Android-1.0.2-arm64-v8a.apk) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/SHA256SUMS.txt)
 
 **録音範囲の切り替え**　ホーム画面には同じ幅のボタンが 2 つ並びます。左は PC 連携、右は現在の録音範囲です。Android 13 以降のワイヤレスモードでは右のボタンで切り替えられます。音源選択と自動検出は単一アプリのときだけ表示し、全体メディアでも再生操作は使えます。設定では左が全体メディア、右が単一アプリです。互換モードで「全体メディア」をタップすると説明が表示されます。「設定を開く」で録音方式の項目に移動できます。Android 13 以降で単一アプリを選ぶ場合は、サイレントモードに切り替えてください。
 
@@ -22,7 +22,7 @@ Windows インストーラーは未署名です。インストールする前に
 
 PC がオンラインでスマホからのリモート操作を許可しているときは、ホーム画面の出力先に 4 つのボタンが表示されます。両方、PC のみ、スマホのみ、各端末での再生から選べます。PC を切断すると端末再生の行に戻ります。更新は「設定」のアプリ情報から確認できます。[matrix-matrix/cozyting-link のリリース](https://github.com/matrix-matrix/cozyting-link/releases)が対象です。
 
-Android の通知では、PC との連携時に「スマホ」と「PC」の配信先を個別に切り替えられます。青いチェックは配信中を示します。ペア設定済みのワイヤレス デバッグで配信する場合は、通知を開いたまま切り替えられます。新たに画面共有の許可が必要な場合は通知タイトルから操作します。通知のタイトルや余白、またはクイック設定のタイルをタップすると、ホーム画面が直接開きます。通知内の二つのスイッチは再生先の切り替え専用です。PC と連携していないときは「スマホ配信」「端末で再生」の二択です。ホーム画面で、歯車をタップすると PC 連携の設定を開けます。[画面例](docs/link/android.md#图标和电脑协同入口)
+Android の通知では、PC との連携時に「スマホ」と「PC」の配信先を個別に切り替えられます。青いボタンが配信中の音源です。複数の部屋に配信すると、音源と台数の間で機器名がスクロールします。両アプリとも「部屋名·機器名」の順に表示し、機器が通知した名前をそのまま使います。ペア設定済みのワイヤレス デバッグで配信する場合は、通知を開いたまま切り替えられます。新たに画面共有の許可が必要な場合は通知タイトルから操作します。通知のタイトルや余白、またはクイック設定のタイルをタップすると、ホーム画面が直接開きます。通知内の二つのスイッチは再生先の切り替え専用です。PC と連携していないときは「スマホ配信」「端末で再生」の二択です。ホーム画面で、歯車をタップすると PC 連携の設定を開けます。[画面例](docs/link/android.md#图标和电脑协同入口)
 
 **部屋の選択と音量**　両方で同じスピーカーを検出し、双方向のリモコン操作を許可してください。片方で部屋を選ぶともう一方にも反映されます。再生先は別に指定できます。− / + ボタンで音量を 1 ポイントずつ調整できます。PC のみで配信するときは、スマートフォンの画面でスピーカー全体と各部屋の音量を操作できます。本体の音量キーはスマートフォン側に作用します。新しいスピーカーのアドレスを許可するときは Windows で管理者の確認が必要です。
 

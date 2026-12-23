@@ -2113,6 +2113,7 @@ class MainActivity : Activity() {
 
     private fun deviceRow(d: CastRouteSelection.Device, isLast: Boolean = false): View {
         val selected = if (d.isCastSink) displayedRoomIds?.contains(d.id) ?: d.selected else d.selected
+        val showVolume = d.isCastSink && selected && d.castable && (displayedRoomIds == null || displayedRoomCasting)
         val rowPalette = palette.forSpeakerRows()
         val bgColor = if (selected) rowPalette.rowSelectedBg else rowPalette.rowIdleBg
         val borderColor = if (selected) rowPalette.rowSelectedBorder else rowPalette.rowIdleBorder
@@ -2134,7 +2135,9 @@ class MainActivity : Activity() {
                 strokeColor = borderColor,
                 strokeWidthPx = borderW,
             )
-            setPadding(dp(14), dp(11), dp(14), dp(11))
+            // The bottom 8dp of each step target is transparent. Use that space
+            // to separate the check mark from the timing control without growing the card.
+            setPadding(dp(14), dp(11), dp(14), dp(if (showVolume) 4 else 11))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -2164,7 +2167,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(20)
-            setPadding(0, dp(1), 0, 0)
+            setPadding(0, if (selected && d.castable) dp(8) else dp(1), 0, 0)
         }
         val displayName = if (d.kind == Kind.THIS_DEVICE) getString(R.string.main_this_device_name) else speakerLabel(d)
         val name = TextView(this).apply {
@@ -2294,7 +2297,7 @@ class MainActivity : Activity() {
         box.addView(row)
         box.addView(meta)
 
-        if (d.isCastSink && selected && d.castable && (displayedRoomIds == null || displayedRoomCasting)) {
+        if (showVolume) {
             val initialVol = speakerVolume[d.id] ?: masterVolume
             val policy = settingsStore.volumeGuardPolicy()
             val warning = VolumeSafetyGuard.isInHighVolumeZone(policy, initialVol)

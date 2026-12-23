@@ -96,6 +96,20 @@ class LinkedHomePreviewTest {
                         View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
                     val key=labels.single()
                     assertTrue(key.isClickable && key.width>0 && key.height>0)
+                    val titleRow = heading.parent as android.widget.LinearLayout
+                    val check = titleRow.getChildAt(titleRow.childCount - 1)
+                    val checkPos = IntArray(2).also { check.getLocationInWindow(it) }
+                    val trimPos = IntArray(2).also { key.getLocationInWindow(it) }
+                    val density = activity.resources.displayMetrics.density
+                    assertTrue(trimPos[1] - checkPos[1] - check.height >= 8 * density - 1)
+                    assertEquals(24 * density, key.height.toFloat(), 1f)
+                    val card = titleRow.parent as android.widget.LinearLayout
+                    val gain = card.getChildAt(2) as android.widget.LinearLayout
+                    val step = gain.getChildAt(0)
+                    assertEquals(40 * density, step.height.toFloat(), 1f)
+                    val bg = step.background as android.graphics.drawable.InsetDrawable
+                    val padding = android.graphics.Rect().also { bg.getPadding(it) }
+                    assertEquals(key.height, step.height - padding.top - padding.bottom)
                     assertTrue(key.performClick())
                     org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
                     val dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()

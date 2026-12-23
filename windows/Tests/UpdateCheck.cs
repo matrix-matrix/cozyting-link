@@ -48,6 +48,9 @@ internal static class UpdateCheck
         var firstStable=test with {Version="1.0.0"};
         Check(firstStable.NewerThan(new Version(0,7,15,0)),"0.7.15 upgrades to 1.0.0");
         Check(!firstStable.NewerThan(new Version(1,0,0,0)),"1.0.0 does not prompt a second time");
+        var pairedRelease=test with {Version="1.0.2"};
+        Check(pairedRelease.NewerThan(new Version(1,0,0,0)),"Windows 1.0.0 upgrades to 1.0.2");
+        Check(!pairedRelease.NewerThan(new Version(1,0,2,0)),"Windows 1.0.2 is up to date");
         var input=Record(test);
         var r=WindowsRelease.ParseSigned(input,key)!;
         Check(!r.NewerThan(new(0,7,7,0)),"Android-only v0.7.8 does not prompt Windows 0.7.7");

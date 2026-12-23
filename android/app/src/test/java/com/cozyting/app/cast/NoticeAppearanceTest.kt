@@ -25,6 +25,8 @@ import org.robolectric.annotation.GraphicsMode
 class NoticeAppearanceTest {
     @Test fun pairedSwitches() = render(true)
     @Test fun phoneButtons() = render(false)
+    @Test fun exampleWithShortRoomLabels() = render(true, example = true)
+    @Test fun phoneWithShortRoomLabels() = render(false, example = true)
 
     @Test
     @Config(sdk = [34], qualifiers = "zh-rCN-w360dp-h800dp-notnight-xxhdpi")
@@ -97,13 +99,15 @@ class NoticeAppearanceTest {
         assertEquals("音乐 · 书房", banner.findViewById<TextView>(R.id.notice_heading).text)
     }
 
-    private fun render(linked: Boolean, night: Boolean = true, local: Boolean = false) {
+    private fun render(linked: Boolean, night: Boolean = true, local: Boolean = false, example: Boolean = false) {
         val ctx = RuntimeEnvironment.getApplication()
         val home = PendingIntent.getActivity(ctx, 9, MainActivity.homeIntent(ctx), PendingIntent.FLAG_IMMUTABLE)
+        val demoNames = if (example) listOf("客厅·家庭屏", "卧室·音箱")
+            else listOf("客厅·Xiaomi 智能家庭屏 10", "卧室·Xiaomi 智能家庭屏 10")
         val line = if (local) DeviceLine(ctx.getString(R.string.link_notice_local_connected))
             else DeviceLine.compose(ctx,
                 ctx.getString(R.string.cast_notif_title_casting, ctx.getString(R.string.cast_notif_global_media)),
-                listOf("客厅·Xiaomi 智能家庭屏 10", "卧室·Xiaomi 智能家庭屏 10"))
+                demoNames)
         val mode = RouteControls.state(!local, false, linked, linked, linked && !local, linked && !local, linked && !local, false, linked, true)
         val view = NoticeRoutes.view(ctx, mode, home, line).apply(ctx, FrameLayout(ctx))
         val scale = ctx.resources.displayMetrics.density
@@ -121,7 +125,7 @@ class NoticeAppearanceTest {
         assertEquals(line.fixed, heading.text)
         if (!local) {
             val roll = view.findViewById<android.widget.ViewFlipper>(R.id.notice_roll)
-            assertEquals(listOf("客厅·Xiaomi 智能家庭屏 10", "卧室·Xiaomi 智能家庭屏 10"), line.pages)
+            assertEquals(demoNames, line.pages)
             assertEquals(2, roll.childCount)
             assertNotNull(roll.inAnimation)
             assertEquals(5200L, roll.inAnimation.duration)
@@ -181,6 +185,7 @@ class NoticeAppearanceTest {
         view.draw(canvas)
         val dir = File("build/ui-previews").apply { mkdirs() }
         val name = when {
+            example -> if (linked) "notification-example.png" else "notification-phone-example.png"
             local -> if (night) "notification-local-dark.png" else "notification-local-day.png"
             !night -> "notification-day.png"
             linked -> "notification-dark.png"

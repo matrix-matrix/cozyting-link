@@ -1,24 +1,24 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-23T14:11:51Z",
+  "generated_at": "2026-12-23T15:35:50Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.0.1",
-      "version": "1.0.1",
+      "tag": "v1.0.2",
+      "version": "1.0.2",
       "prerelease": false,
-      "published_at": "2026-12-23T14:11:51Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.1",
-      "notes": "各自本地时显示「已连接电脑」。点通知标题或空白处可直接回到首页。下方两个开关仍只切换播放去向。此次仅更新 Android，Windows 保持 1.0.0。",
+      "published_at": "2026-12-23T15:35:50Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.2",
+      "notes": "两端统一显示「房间·设备名」。手机首页设备名独占一行，深色卡片适配夜间使用。分音量按钮与延迟框等高，通知固定音源和总数，自动滚动设备名。手机、电脑开关可独立切换播放去向。",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.0.1-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.1/CozyTing-Link-Android-1.0.1-arm64-v8a.apk",
-            "size_bytes": 2969513,
-            "sha256": "5cdc28f53e2c7d3b4b5e9f8bc3e76f373823c1e46fd6e800cc044b97c5f4e0fd",
+            "name": "CozyTing-Link-Android-1.0.2-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Link-Android-1.0.2-arm64-v8a.apk",
+            "size_bytes": 2971821,
+            "sha256": "26b3fb6398d370788e148c8e99abf1006bc43b0737104071601da9333e2bb74e",
             "signed": true
           }
         ]
@@ -26,14 +26,14 @@
     }
   },
   "windows": {
-    "version": "1.0.0",
-    "tag": "v1.0.0",
+    "version": "1.0.2",
+    "tag": "v1.0.2",
     "arch": "x64",
-    "name": "CozyTing-Windows-1.0.0-x64-Setup.exe",
-    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.0/CozyTing-Windows-1.0.0-x64-Setup.exe",
-    "size_bytes": 3156348,
-    "sha256": "f9fa71aacb12168ca3895a05f6b2dd586bcc571078b3ee2a0cc785cf5635d841",
-    "notes": "窝爱听 Link 1.0.0 正式版。继续使用主仓库的 Windows 独立更新渠道。安装会短暂退出应用，配对、已选音箱、音量和声卡配置保留。",
-    "signature": "rM/MHEqFJ1AS9O6zhoafdVa7WSsXWcI3xYcDZV0LhANLNzbc/K0iYShvDw4u2FZh119UB9RoKu9VSeUJlubDcw=="
+    "name": "CozyTing-Windows-1.0.2-x64-Setup.exe",
+    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Windows-1.0.2-x64-Setup.exe",
+    "size_bytes": 3156688,
+    "sha256": "ece98101a89487e88a86fc944ab51603a62469afde3fbf1aae3cca698239a963",
+    "notes": "两端统一按「房间·设备名」展示实际设备，区分同型号音箱。设备列表、音量按钮与延迟补偿使用一致的房间名称。覆盖安装保留配对、房间、声卡与音量设置。",
+    "signature": "A2zjPoKfIMcnQW9AjKuKiEosV74mUoxNrthI1N1HvxFpkhEChhEGIJytgW0G6MDLZY1DAnPcy6k0hPrYSH+IDA=="
   }
 }

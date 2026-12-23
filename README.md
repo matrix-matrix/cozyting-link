@@ -28,9 +28,9 @@
 
 | 平台 | 安装文件 | 运行条件 |
 | --- | --- | --- |
-| Windows | [下载 1.0.0 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.0/CozyTing-Windows-1.0.0-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| Android | [下载 1.0.1 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.1/CozyTing-Link-Android-1.0.1-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
-| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.0/CozyTing-Windows-1.0.0-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.1/CozyTing-Android-1.0.1-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.1) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.1/SHA256SUMS.txt) |
+| Windows | [下载 1.0.2 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Windows-1.0.2-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| Android | [下载 1.0.2 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Link-Android-1.0.2-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
+| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Windows-1.0.2-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Android-1.0.2-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.2) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/SHA256SUMS.txt) |
 
 Windows 安装程序未经商业代码签名，请先核对文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
 
@@ -55,7 +55,9 @@ Windows 安装程序未经商业代码签名，请先核对文件哈希。使用
 
 也可以在设置的「捕获范围」里切换，左边为全局，右边为单 App。[切换时的行为和系统要求](docs/link/android.md#采集范围)
 
-在「输出设备」下选择播放去向。蓝色对勾标出当前选择。总音量控制所有选中房间，单个音箱卡片里的滑块只调这一台。手机和电脑都可以拖动滑块，或点两侧的 **− / +** 每次微调 1 个百分点。
+在「输出设备」下选择播放去向，蓝色对勾标出当前选择。两端的设备列表统一显示 **房间·设备名**，例如「客厅·Xiaomi 智能家庭屏 10」。名称取自设备，保留原有品牌、型号和空格。没有设置房间时，只显示设备名。
+
+手机上每台音箱的第一行显示名称和选择状态。第二行显示连接状态，点右侧的延迟与补偿框可以微调这台音箱。第三行是分音量，拖动滑块或点 **− / +** 每次微调 1 个百分点。首页上方的总音量控制所有选中的房间。
 
 <p align="center">
   <a href="docs/link/home-day.png"><img src="docs/link/home-day.png" width="285" alt="窝爱听 Link 手机首页，浅色模式"></a>
@@ -222,15 +224,15 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 3. **单 App 模式**　选「单 App 隔离」，只投送指定 App，其他应用的声音仍在手机本地播放。例如在支持的 Android 13 及以上设备上完成无感模式配对后，选「番茄免费小说」作为音源。
 4. 在桌面、锁屏或其他应用中按音量键，先试「后台音量键控制音箱」。部分系统优先调手机，可另开「投送音量键辅助」。**侧键调当前音箱组总音量，单个房间用分音量滑块。**
 
-**怎样在通知栏切换播放和调音量**
+**如何从通知栏切换播放去向**
 
-两端各自本地播放时，第一行显示「已连接电脑」。开始投送后，第一行显示投送状态、音源和接收设备。**点通知标题、图标旁的文字或空白处，直接打开窝爱听 Link 首页。下方两个开关只切换播放去向。** 系统的展开箭头和长按菜单仍按原方式操作。 在已配对的无感模式下，可以留在通知栏连续操作。
+手机投送与电脑协同共用一条通知。两端各自本地播放时，标题显示「已连接电脑」。投送到多个房间时，设备名从右向左匀速滚动，左侧音源和右侧「等 2 台」保持不动。短名称能放下时静止显示。
 
-<p><img src="docs/link/notification-dark.png" width="350" alt="连接电脑时，手机和电脑各有一个切换开关"></p>
+<p><img src="docs/link/notification-dark.png" width="365" alt="手机和电脑都在投送，标题显示音源、房间和设备数量"> <img src="docs/link/notification-local.png" width="365" alt="手机和电脑各自本地播放，电脑仍保持连接"></p>
 
-点通知主体或控制中心的「窝爱听 Link」磁贴，都能直接回到首页调总音量、分房间音量和播放去向。也可使用[手机音量键](docs/link/android.md#手动路径)。
+**点通知主体返回首页**，可选择音箱、调整音量和延迟。点下方开关只切换对应音源，不弹出页面。展开箭头、滑动和长按仍由系统处理。也可用[手机音量键](docs/link/android.md#手动路径)调节音量。
 
-- **已连接电脑并允许遥控**　通知只有「手机」和「电脑」两个开关。蓝色加对勾表示该端正在投送。想让电脑留在音箱、手机恢复本地播放，点「手机 · 投送」即可。再点「手机 · 本地」可重新混音。
+- **连接电脑并允许遥控后**　蓝色按钮表示对应音源正在投送。想让电脑继续投送、手机改回本地播放，点「手机·投送中」。再点「手机·本地」即可重新加入混音。电脑按钮的操作相同。
 - **手机单独使用**　通知显示「手机投送」和「手机本地」。从通知切回本地后，采音停止，快捷通知可以划掉。
 - **需要系统授权时**　通知按钮会显示提示。请点第一行标题，在首页选择去向并按系统提示授权。
 - **返回首页**　点通知主体返回首页后，可调节设备音量或选择播放去向。点「电脑协同」进入协同设置。[查看手机界面](docs/link/android.md#图标和电脑协同入口) · [通知栏操作](docs/link/android.md#通知栏怎么用)

@@ -347,17 +347,17 @@ object UiComponents {
             val control = TextView(ctx).apply {
                 text = if (delta < 0) "−" else "+"
                 gravity = Gravity.CENTER
-                textSize = if (compact) 17f else 20f
+                textSize = if (compact) 16f else 20f
                 if (compact) includeFontPadding = false
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(tint)
                 isFocusable = true
                 contentDescription = ctx.getString(if (delta < 0) R.string.link_volume_down else R.string.link_volume_up, label)
                 val surface = rippleSurface((tint and 0xffffff) or 0x16000000,
-                    dpf(ctx, if (compact) 8f else 12f),
+                    dpf(ctx, if (compact) 6f else 12f),
                     if (selected) palette.rippleOnSelected else palette.ripple)
-                // Paint a 30dp square while keeping the full 40dp target for each step.
-                background = if (compact) InsetDrawable(surface, dp(ctx, 5)) else surface
+                // Paint a 24dp square while keeping the full 40dp target for each step.
+                background = if (compact) InsetDrawable(surface, dp(ctx, 8)) else surface
                 if (compact) setPadding(0, 0, 0, 0)
                 setOnClickListener {
                     if (!bar.isEnabled) return@setOnClickListener
