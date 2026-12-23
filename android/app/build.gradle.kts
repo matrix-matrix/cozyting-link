@@ -36,7 +36,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = 72
-        versionName = "1.0.2-audio.2"
+        versionName = "1.0.2-audio.3"
         ndk { abiFilters += listOf("arm64-v8a") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "IS_ACCEPTANCE", "false")

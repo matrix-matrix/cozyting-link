@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Version>1.0.2</Version>
-    <InformationalVersion>1.0.2-audio.2</InformationalVersion>
+    <InformationalVersion>1.0.2-audio.3</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <AssemblyTitle>窝爱听</AssemblyTitle>
     <Product>窝爱听</Product>

@@ -675,13 +675,17 @@ impl MediaClock {
     // A late encoder callback can deliver several units at once. When the
     // earliest room still has sufficient lead, send the pending units on the
     // original timestamps instead of making all rooms skip ahead together.
-    fn allow_short_catchup(&mut self, ahead_us: i64, now: Instant) {
-        if self.sent < 48 || ahead_us < 120_000 ||
-            now.saturating_duration_since(self.due_at(self.sent)) > Duration::from_millis(96) {
+    fn allow_short_catchup(&mut self, ahead_us: i64, queued_us: i64, now: Instant) {
+        // due_at includes an accelerated startup burst. It may be far behind
+        // the live source even when every capture and PTS is on time. Judge
+        // the frame by its actual age and earliest presentation deadline.
+        let queued = queued_us >= 35_000;
+        let lead_floor = if queued { 65_000 } else { 120_000 };
+        if self.sent < 48 || ahead_us < lead_floor || queued_us > 150_000 {
             self.mix_window = None;
             return;
         }
-        self.mix_window = Some((now, 96_000));
+        self.mix_window = Some((now, if queued { 125_000 } else { 96_000 }));
     }
 
     /// 为当前 AU（`self.sent`）生成共享时间戳并计算下一帧发送截止时刻。
@@ -1404,7 +1408,8 @@ impl CastSession {
                             let trim = trims.values().copied().min().unwrap_or(0).min(0);
                             let base = i2.offset.load(Ordering::SeqCst);
                             let ahead = receiver_offset(base, delay, trim) + ck.timeline.next_pts_us(ck.sent) - output_us;
-                            ck.allow_short_catchup(ahead, instant);
+                            let age = if capture_us > 0 { output_us.saturating_sub(capture_us) } else { 0 };
+                            ck.allow_short_catchup(ahead, age, instant);
                         }
                     }
                     let stamped = ck.stamp_and_pace(output_us, instant);
@@ -2283,10 +2288,43 @@ mod tests {
             c.timeline.reanchor(60, 1_000_000);
             c.reanchor_pacer(60, now);
             let arrival = now + Duration::from_millis(late);
-            c.allow_short_catchup(ahead, arrival);
+            c.allow_short_catchup(ahead, 0, arrival);
             let st = c.stamp_and_pace(1_000_000 + late as i64 * 1000, arrival);
             assert_eq!(st.correction_delta_us > 0, correct);
             if !correct { assert_eq!(st.pts_us, crate::timeline::encoder_pts_us(60)); }
+        }
+    }
+
+    #[test]
+    fn queued_143ms_gap_at_150_does_not_raise_steady_playout_latency() {
+        let base = Instant::now();
+        let start_us = 3_000_000;
+        let mut clock = MediaClock::new(base);
+        let offset = start_us + 150_000;
+        let ideal = |i| crate::timeline::encoder_pts_us(i);
+        let mut before = 0;
+        let mut last_pts = -1;
+        // 3-unit pre-roll. The capture task continues producing while the
+        // media-clock thread misses about six consecutive output slots.
+        let mut released = 0;
+        for idx in 0..150_u64 {
+            let capture = start_us + ideal(idx) - ideal(2);
+            let mut send = capture.max(start_us);
+            if idx == 70 { released = send - 21_333 + 143_000; }
+            send = send.max(released);
+            let now = base + Duration::from_micros((send-start_us) as u64);
+            if idx >= 48 && now.saturating_duration_since(clock.due_at(idx)) >= Duration::from_millis(3) {
+                let ahead = offset + clock.timeline.next_pts_us(idx) - send;
+                clock.allow_short_catchup(ahead, send - capture, now);
+            }
+            let t = clock.stamp_and_pace(send, now);
+            assert!(t.pts_us > last_pts);
+            last_pts = t.pts_us;
+            if idx == 69 { before = offset + t.pts_us - capture; }
+            if idx == 149 {
+                let after = offset + t.pts_us - capture;
+                assert_eq!(before, after, "a single late batch shifted the entire group's PTS");
+            }
         }
     }
 
