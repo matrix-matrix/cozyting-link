@@ -1,9 +1,9 @@
 'use strict';
 const routes = {
-  both: ['听书 + 音乐', '小米音箱/小米家庭屏同步播放小说和音乐。'],
-  pc: ['电脑音乐', '两个房间播放电脑音乐，小说留在手机。'],
-  phone: ['手机听书', '两个房间播放手机小说，电脑在本地播放。'],
-  local: ['音箱已停投', '手机和电脑各自在本地播放，配对保留。']
+  both: ['听书 + 音乐', '小米音箱/小米家庭屏同步播放小说和音乐。', '手机和笔记本亮屏，客厅和卧室的家庭屏同时播放两路声音'],
+  pc: ['电脑音乐', '两个房间播放电脑音乐，小说留在手机。', '仅笔记本亮屏，两台家庭屏播放电脑音乐'],
+  phone: ['手机听书', '两个房间播放手机小说，电脑在本地播放。', '仅手机亮屏，两台家庭屏播放手机小说'],
+  local: ['各自播放', '手机和电脑各自播放，两个房间的音箱停止播放。', '手机和笔记本亮屏并各自播放，两台家庭屏熄屏，停止投送']
 };
 function buttons(attribute, update) {
   const controls = [...document.querySelectorAll('button[data-' + attribute + ']')];
@@ -16,8 +16,10 @@ function buttons(attribute, update) {
 }
 buttons('route', key => {
   document.querySelector('.demo').dataset.mode = key;
-  document.getElementById('track').textContent = routes[key][0];
-  document.getElementById('where').textContent = routes[key][1];
+  const [track, caption, scene] = routes[key];
+  document.getElementById('track').textContent = track;
+  document.getElementById('where').textContent = caption;
+  document.querySelector('.soundscape').setAttribute('aria-label', scene);
 });
 buttons('tab', key => {
   for (const p of document.querySelectorAll('.guide')) p.hidden = p.id !== key;

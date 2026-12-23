@@ -62,6 +62,41 @@ class Portal(unittest.TestCase):
             if "data-tab" in attrs or "data-route" in attrs:
                 self.assertIn(attrs.get("aria-pressed"), ("true", "false"))
 
+    def test_demo_and_global_preview(self):
+        source = (DOCS / "index.html").read_text(encoding="utf8")
+        art = re.search(r'<svg class="soundscape".*?</svg>', source, re.S).group()
+        scene = ElementTree.fromstring(art)
+        self.assertEqual(len(scene.findall('.//*[@href="#speaker-on"]')), 2)
+        for device in ("phone", "pc"):
+            body = scene.find(f'.//*[@class="device {device}"]')
+            self.assertIsNotNone(body.find('.//*[@class="lit"]'))
+            self.assertIsNotNone(scene.find(f'.//*[@class="from-{device}"]'))
+        self.assertIn("assets/mix-global.png", self.urls)
+        preview = next(attrs for tag, attrs in self.page.elements
+                       if tag == "img" and attrs["src"] == "assets/mix-global.png")
+        self.assertIn("全局媒体", preview["alt"])
+
+    def test_model_lists(self):
+        # Keep the upstream device codes in sync between the public site and guide.
+        html = (DOCS / "index.html").read_text(encoding="utf8")
+        guide = (ROOT / "COMPATIBILITY.md").read_text(encoding="utf8")
+        models = html.split('<section id="devices"', 1)[1].split("</section>", 1)[0]
+        listed, excluded = models.split('<div class="more-models unsupported">', 1)
+        supported = {"X10A", "L17A", "LX06", "L15A", "L16A", "M03A", "16B", "L06A",
+                     "OH2", "OH2P", "X08C", "X08E", "X08A", "X6A", "X8F"}
+        unsupported = {"S12", "S12A", "L05B", "L05C", "LX05", "L07A", "L7A", "LX01", "LX04", "L04M"}
+
+        def codes(block):
+            return {item for row in re.findall(r"<code>(.*?)</code>", block)
+                    for item in row.split(" / ")}
+        self.assertTrue(supported <= codes(listed))
+        self.assertTrue(unsupported <= codes(excluded))
+        self.assertFalse(codes(listed) & codes(excluded))
+        for item in supported | unsupported:
+            self.assertIn(f"`{item}`", guide)
+        for source in ("COMPATIBILITY.md", "MIPLAY_SPEAKERS.md"):
+            self.assertIn(f"https://github.com/JasirVoriya/cozyting/blob/main/docs/{source}", self.urls)
+
     def test_release_links_and_feedback(self):
         self.assertIn(CODE + "/releases/latest", self.urls)
         downloads = {a["data-os"]: a["href"] for _, a in self.page.elements if "data-os" in a}

@@ -14,8 +14,8 @@
 <meta property="og:image" content="https://matrix-matrix.github.io/cozyting-link/assets/windows-rooms.png">
 <link rel="canonical" href="https://matrix-matrix.github.io/cozyting-link/">
 <link rel="icon" href="assets/link.ico">
-<link rel="stylesheet" href="site.css?v=2">
-<script defer src="site.js?v=2"></script>
+<link rel="stylesheet" href="site.css?v=3">
+<script defer src="site.js?v=3"></script>
 </head>
 <body>
 <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
@@ -45,8 +45,67 @@
 <div class="demo" data-mode="both" role="group" aria-label="播放去向演示，仅在本页切换">
 <div class="scene">
 <div class="sceneHead"><span><i></i>播放去向演示</span><span id="track">听书 + 音乐</span></div>
-<img src="assets/rooms.svg" alt="客厅的沙发和卧室的床边各有一台家庭屏。两台可以一起播放同一个节目。" width="640" height="317">
-<div class="roomNames" aria-hidden="true"><span>客厅 <svg><use href="#wave"/></svg></span><span>卧室 <svg><use href="#wave"/></svg></span></div>
+<svg class="soundscape" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 436" role="img" aria-label="手机听书和电脑音乐一起投到客厅、卧室的两台家庭屏">
+  <defs>
+    <linearGradient id="book-screen" x2=".35" y2="1"><stop stop-color="#c6fff8"/><stop offset="1" stop-color="#4adac8"/></linearGradient>
+    <linearGradient id="music-screen" x2="1" y2="1"><stop stop-color="#ffe49b"/><stop offset="1" stop-color="#ff9773"/></linearGradient>
+    <radialGradient id="book-light"><stop stop-color="#61ffe3" stop-opacity=".48"/><stop offset="1" stop-color="#61ffe3" stop-opacity="0"/></radialGradient>
+    <radialGradient id="music-light"><stop stop-color="#ffc987" stop-opacity=".42"/><stop offset="1" stop-color="#ffc987" stop-opacity="0"/></radialGradient>
+    <g id="speaker-on" stroke-linecap="round">
+      <ellipse cy="-12" rx="49" ry="33" fill="url(#book-light)"/>
+      <rect x="-29" y="-27" width="58" height="33" rx="6" stroke="#cffffc" stroke-width="2"/>
+      <rect x="-25" y="-23" width="50" height="22" rx="3" fill="#155578"/>
+      <g stroke="#9bffed" stroke-width="3">
+        <path class="meter" d="M-16-15v6m10-4v3M4-17v10m10-9v8"/>
+        <path class="meter beat" d="M-11-17v10m10-14v18m10-11v4"/>
+      </g>
+      <circle cy="2.5" r="1.45" fill="#d0fffd"/>
+      <g stroke="#98ffea" stroke-width="2.7">
+        <path class="ripple" d="M-37-18q-5 6 0 12m74-12q5 6 0 12"/>
+        <path class="ripple far" d="M-43-22q-8 10 0 20m86-20q8 10 0 20"/>
+      </g>
+    </g>
+    <g id="melody"><path d="M0 0v-19l13-3v17h-2v-12l-9 2V0z"/><ellipse cx="-2" cy="0" rx="4.5" ry="3.3" transform="rotate(-18)"/><ellipse cx="9" cy="-5" rx="4.5" ry="3.3"/></g>
+    <path id="uplink" d="M320 381V336Q320 319 302 319H285Q270 319 270 304V291M320 336Q320 319 338 319H351Q366 319 366 304V291"/>
+  </defs>
+  <image href="assets/rooms.svg?v=3" width="640" height="317"/>
+  <g class="rooms-on">
+    <use href="#speaker-on" x="270" y="205"/><use href="#speaker-on" x="366" y="205"/>
+    <g class="notes" fill="#9effef"><use href="#melody" transform="translate(219 168) rotate(-8) scale(.83)"/><use href="#melody" transform="translate(386 156) rotate(8) scale(.79)"/></g>
+  </g>
+  <g class="room-labels" fill="#eef5ff" text-anchor="middle"><text x="157" y="324">客厅</text><text x="483" y="324">卧室</text></g>
+  <g class="rooms-on" stroke-linecap="round">
+    <g opacity=".3" stroke-width="3"><use href="#uplink" stroke="#b9f2ff"/><path class="from-phone" stroke="#9ffff1" d="M218 381H320"/><path class="from-pc" stroke="#ffd798" d="M405 381H320"/></g>
+    <g class="flow" stroke-width="5"><use href="#uplink" stroke="#aefff4"/><path class="from-phone" stroke="#97ffea" d="M218 381H320"/><path class="from-pc" stroke="#ffda91" d="M405 381H320"/></g>
+    <g fill="#aefff4"><circle cx="270" cy="291" r="4"/><circle cx="366" cy="291" r="4"/></g>
+    <circle cx="320" cy="381" r="16" fill="#2a478e" stroke="#baefff" stroke-width="2.5"/>
+    <path d="m313 383 7-7 7 7" stroke="#d7fff9" stroke-linejoin="round" stroke-width="3.5"/>
+  </g>
+  <g class="device phone">
+    <text x="118" y="389" text-anchor="end">手机</text>
+    <ellipse class="lit" cx="180" cy="381" rx="82" ry="70" fill="url(#book-light)"/>
+    <rect class="frame" x="149" y="334" width="57" height="93" rx="12" stroke-width="3.5"/>
+    <g class="lit">
+      <rect x="154" y="339" width="47" height="83" rx="8" fill="url(#book-screen)"/>
+      <path d="M158 376q9-6 20 1v21q-10-7-20-1zM198 376q-9-6-17 1v21q8-7 17-1z" fill="#104d6a" transform="translate(1 -4)"/>
+      <path d="M166 377l6 1m-6 5 6 1m14-6 6-1m-6 7 6-1" stroke="#82ede1" stroke-linecap="round" stroke-width="1.6"/>
+      <path d="M171 343h13" stroke="#152958" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M168 416h19" stroke="#144f70" stroke-width="2.7" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g class="device pc">
+    <text x="550" y="389">电脑</text>
+    <ellipse class="lit" cx="467" cy="382" rx="105" ry="75" fill="url(#music-light)"/>
+    <rect class="frame" x="416" y="344" width="102" height="68" rx="8" stroke-width="3.5"/>
+    <g class="lit">
+      <rect x="421" y="349" width="92" height="58" rx="4" fill="url(#music-screen)"/>
+      <use href="#melody" transform="translate(461 394) scale(1.6)" fill="#703257"/>
+      <circle cx="467" cy="347" r="1.3" fill="#172358"/>
+    </g>
+    <path class="base" d="M403 412h128l-3 7q-2 4-11 4H417q-9 0-11-4z"/>
+    <path d="M451 413h32l-3 4h-26z" fill="#344785"/>
+  </g>
+</svg>
 </div>
 <div class="routeKeys" data-js role="group" aria-label="试着切换声音去向">
 <button data-route="both" aria-pressed="true">双端投送</button>
@@ -69,17 +128,66 @@
 <div><h3>只把番茄小说投给音箱</h3><ol><li><strong>选择采集方式</strong>Android 10 及以上的 ARM64 手机可先用兼容模式试播全局媒体。</li><li><strong>切换到单 App</strong>在支持的 Android 13 及以上设备上，按指引完成无感模式配对，选「单 App 隔离」。</li><li><strong>从音源卡选择播放器</strong>支持国内版和 Google Play 版番茄小说。其他应用的声音可继续在手机播放。</li></ol><a class="more" href="https://github.com/matrix-matrix/cozyting/blob/cozyting-link/docs/link/android.md">查看权限、配对和撤销方法 ↗</a></div>
 </div>
 <div class="guide" id="mix">
-<a class="screen mixshot" href="assets/windows-source.png"><img loading="lazy" src="assets/windows-source.png" alt="双端投送时，电脑显示番茄小说正在混音"></a>
-<div><h3>听书时，加一点背景音乐</h3><ol><li><strong>在同一家庭网络配对</strong>手机打开「电脑协同」，在电脑搜索手机，核对指纹后输入临时配对码。</li><li><strong>确认遥控和混音权限</strong>两端允许遥控，电脑勾选「允许接收手机声音」。只对自己信任的设备开启。</li><li><strong>选择双端投送</strong>分别启动两个播放器，在电脑或手机调两路音量。选「各自本地」可停止投送。</li></ol><a class="more" href="https://github.com/matrix-matrix/cozyting#一起播放">查看完整配对说明 ↗</a></div>
+<a class="screen mixshot" href="assets/mix-global.png" aria-label="放大全局媒体双端混音示例"><img loading="lazy" src="assets/mix-global.png" width="846" height="669" alt="已选双端投送，电脑和手机音量分别可调，遥控手机显示全局媒体 · 混音中"></a>
+<div><h3>听书时，加一点背景音乐</h3><ol><li><strong>在同一家庭网络配对</strong>手机打开「电脑协同」，在电脑搜索手机。核对指纹后，在手机输入临时配对码。</li><li><strong>手机选「全局媒体」</strong>两端允许遥控，电脑勾选「允许接收手机声音」。手机上其他允许共享的媒体声音也会投出。</li><li><strong>选择「双端投送」</strong>手机读小说，电脑放音乐。在「音源混音」里调低电脑音量，让人声更清楚。</li></ol><a class="more" href="https://github.com/matrix-matrix/cozyting#一起播放">查看完整配对说明 ↗</a></div>
 </div>
 <p class="caption">界面来自测试环境，点击可查看大图。Windows 安装程序没有商业代码签名，请核对发布页的 SHA-256。</p>
 </div></section>
 <section id="devices" class="wrap section"><div class="sectionHead"><div><span class="eyebrow">设备兼容性</span><h2>你的音箱能用吗？</h2></div><a class="more" href="https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md">完整兼容表 ↗</a></div>
-<p>接收端需要支持局域网 MiPlay。能用蓝牙或在米家中看到设备，不能保证可以投送。</p>
-<ul class="devices"><li><strong>小米智能家庭屏 10</strong><span class="ok">已实测</span><p>两台一起验证了手机直投、电脑投送、双端混音及分房间调节。</p></li>
-<li><strong>小米智能家庭屏 11</strong><span>待实测</span><p>暂时没有 Link 的真机结论。欢迎提供单台和混合组网的测试结果。</p></li>
-<li><strong>小爱音箱 Play 增强版</strong><span>不支持</span><p>L05C 无法通过本项目使用的妙播方式接收声音。</p></li></ul>
-<a class="more" href="https://github.com/matrix-matrix/cozyting-link/issues/new?template=04-device.yml">提交我的设备实测 ↗</a>
+<p>先看设备型号，再看实测范围。支持局域网妙播（MiPlay）是投送的前提，蓝牙配对或米家可见不能保证兼容。</p>
+<ul class="devices">
+<li><strong>小米智能家庭屏 10 <code>X10A</code></strong><span class="ok">Link 实测</span><p>两台同时播放，已验证手机直投、电脑投送、双端混音和分房间音量调节。</p></li>
+<li><strong>Xiaomi Sound Pro <code>L17A</code></strong><span class="upstream">原版实测</span><p>原版已通过单台投送测试。多台同步和 Link 双端混音仍待验证。</p></li>
+<li><strong>小爱音箱 Pro <code>LX06</code></strong><span class="limited">原版受限</span><p>原版可以发现，单台投送有条件限制。播放中途加入音箱组可能失败。</p></li>
+<li><strong>小米智能家庭屏 11</strong><span>待实测</span><p>欢迎提供单独使用或与家庭屏 10 一起播放的结果。</p></li>
+</ul>
+<div class="more-models">
+<h3>其他支持妙播的机型</h3>
+<p>以下型号来自<a href="https://github.com/JasirVoriya/cozyting/blob/main/docs/MIPLAY_SPEAKERS.md">原版窝爱听的硬件清单</a>，尚待 Link 实测。</p>
+<div class="families">
+<div><h4>家庭屏与触屏音箱</h4><ul>
+<li>小米智能家庭屏 6 <code>X6A</code></li>
+<li>小米智能家庭屏 Pro 8 <code>X8F</code></li>
+<li>小米小爱触屏音箱 Pro 8 <code>X08A</code></li>
+<li>Redmi 小爱触屏音箱 8 <code>X08C</code></li>
+<li>Redmi 小爱触屏音箱 Pro 8 <code>X08E</code></li>
+</ul></div>
+<div><h4>小爱音箱与智能音箱</h4><ul>
+<li>小爱音箱 <code>L06A</code></li>
+<li>小米 AI 音箱（第二代） <code>L15A</code></li>
+<li>Xiaomi 智能音箱 <code>OH2</code></li>
+<li>Xiaomi 智能音箱 Pro <code>OH2P</code></li>
+</ul></div>
+<div><h4>Xiaomi Sound 系列</h4><ul>
+<li>Xiaomi Sound <code>L16A</code></li>
+<li>Xiaomi Sound（2023） <code>16B</code></li>
+<li>Xiaomi Sound Move <code>M03A</code></li>
+</ul></div>
+</div>
+</div>
+<div class="more-models unsupported">
+<h3>不支持妙播的机型</h3>
+<p>原版硬件清单明确列出以下 7 款。即使能连蓝牙或使用米家控制，也无法通过 Link 的妙播方式投音。</p>
+<div class="families">
+<div><h4>小爱音箱 Play 系列</h4><ul>
+<li>小爱音箱 Play <code>L05B</code></li>
+<li>小爱音箱 Play 增强版 <code>L05C</code></li>
+<li>小爱音箱 Play（2019） <code>LX05</code></li>
+<li>Redmi 小爱音箱 Play <code>L07A / L7A</code></li>
+</ul></div>
+<div><h4>其他音箱与触屏设备</h4><ul>
+<li>小米 AI 音箱（第一代） <code>S12 / S12A</code></li>
+<li>小爱音箱 mini <code>LX01</code></li>
+<li>小爱触屏音箱（约 4 英寸） <code>LX04 / L04M</code></li>
+</ul></div>
+</div>
+</div>
+<details class="pending"><summary>哪些机型还没有明确结论？</summary>
+<p><strong>推定支持</strong>　Xiaomi Sound 2 Max（OH1M）、Sound 2 Pro（OH1P）。原版依据产品发布时间推断，仍需单独确认。</p>
+<p><strong>尚未确认</strong>　小爱音箱 Art（L09A）、Art 电池版（L09B）、万能遥控版（LX5A）、小米智能家庭屏 Mini（X4B / ASX4B）。可先用单台设备低音量试播。</p>
+<p><strong>仅支持蓝牙的设备</strong>　没有局域网妙播接收功能，无法用于 Link 投送。</p>
+</details>
+<div class="inline device-links"><a href="https://github.com/JasirVoriya/cozyting/blob/main/docs/COMPATIBILITY.md">原版实测记录 ↗</a><a href="https://github.com/matrix-matrix/cozyting-link/issues/new?template=04-device.yml">提交我的设备实测 ↗</a></div>
 </section>
 <section id="help" class="wrap section help"><div><span class="eyebrow">常见问题</span><h2>使用中遇到问题？</h2><p>提交前请去除账号、地址、配对码和私人信息。</p><div class="inline"><a href="https://github.com/matrix-matrix/cozyting-link/issues/new/choose">提交问题</a><span></span><a href="https://github.com/matrix-matrix/cozyting-link/discussions">使用交流</a><span></span><a href="https://github.com/matrix-matrix/cozyting-link/security/advisories/new">私密报告</a></div></div>
 <div class="faq">

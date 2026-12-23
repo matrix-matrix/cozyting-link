@@ -9,13 +9,9 @@
  <radialGradient id="glow"><stop stop-color="#ffcc73" stop-opacity=".55"/><stop offset="1" stop-color="#ffc472" stop-opacity="0"/></radialGradient>
  <g id="monitor">
  <path d="M-18 1h36l6 8h-48z" fill="#14215d"/>
- <rect x="-29" y="-27" width="58" height="33" rx="6" fill="#101c54" stroke="#9edfff" stroke-width="1.6"/>
- <rect x="-25" y="-23" width="50" height="22" rx="3" fill="#232f78"/>
- <path stroke="#7cfff6" stroke-width="2.5" stroke-linecap="round" d="M-16-13v3m5-6v8m5-6v4m5-10v15m5-12v9m5-5v3m5-6v8"/>
- <circle cy="2.5" r="1" fill="#bdfff8"/>
- <g stroke="#7cfce4" stroke-width="2.2" stroke-linecap="round" opacity=".93"><path d="M-37-17q-5 6 0 12m74-12q5 6 0 12"/><path d="M-43-21q-8 10 0 20m86-20q8 10 0 20" opacity=".56"/></g>
+ <rect x="-29" y="-27" width="58" height="33" rx="6" fill="#111c45" stroke="#879bca" stroke-width="1.7"/>
+ <rect x="-25" y="-23" width="50" height="22" rx="3" fill="#11193c"/>
  </g>
- <g id="note" fill="#96ffed"><path d="M0 0v-19l13-3v17h-2v-12l-9 2V0z"/><ellipse cx="-2" cy="0" rx="4.5" ry="3.3" transform="rotate(-18)"/><ellipse cx="9" cy="-5" rx="4.5" ry="3.3"/></g>
  <g id="star" fill="#ffe7ac"><path d="M0-6Q0 0 5 0Q0 0 0 6Q0 0-5 0Q0 0 0-6"/></g>
 </defs>
 <path d="M17 96L165 19l154 76 147-76 157 79v184H17z" fill="#263983"/>
@@ -53,7 +49,7 @@
 <path d="M239 218h61v46h-61z" fill="#8f5e62"/><path d="M235 217h69" stroke="#ffc27e" stroke-width="7" stroke-linecap="round"/>
 <path d="M244 225h51v21h-51z" fill="#dc8a65"/><path d="M266 234h7" stroke="#764c65" stroke-width="3" stroke-linecap="round"/>
 <use href="#monitor" x="270" y="205"/>
-<use href="#note" transform="translate(219 168) rotate(-8) scale(.81)"/>
+
 <path d="M572 56v-2m-16-26v-1" stroke="#a7ceff" stroke-width="4" stroke-linecap="round"/>
 <rect x="412" y="90" width="99" height="79" rx="39" fill="#243473" stroke="#adadf4" stroke-width="5"/>
 <path d="M477 108a20 20 0 1 0 15 28q-14 4-21-5t6-23z" fill="#ffdc8e"/>
@@ -71,7 +67,7 @@
 <rect x="339" y="218" width="54" height="47" rx="3" fill="#c07c6a"/>
 <path d="M336 217h60" stroke="#ffd08a" stroke-width="7" stroke-linecap="round"/>
 <path d="M346 226h40v24h-40z" fill="#623f6a"/><path d="M352 230v20m7-16v16m8-19v19m6-15 6 13" stroke="#96b4fc" stroke-width="5"/>
-<use href="#monitor" x="366" y="205"/><use href="#note" transform="translate(386 156) rotate(8) scale(.74)"/>
+<use href="#monitor" x="366" y="205"/>
 <path d="M518 100h35v27h-35z" fill="#90a7dc" stroke="#f7c28f" stroke-width="4"/>
 <path d="m520 125 14-16 7 8 4-2 7 10" fill="#4353a3"/>
 <use href="#star" x="62" y="42"/><use href="#star" x="341" y="37"/><use href="#star" x="602" y="60"/>
