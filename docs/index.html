@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f9fc">
+<title>窝爱听 Link · Windows 与 Android 小米妙播 | CozyTing Link</title>
+<meta name="description" content="把手机、电脑的声音通过局域网投到小米家庭屏和支持 MiPlay 的小爱音箱。支持 Windows 全局投音、Android 单 App、双端混音、多房间同步、遥控和分房间延迟。查看安装指南、已测设备与下载。">
+<meta property="og:title" content="窝爱听 Link · 手机和电脑，一起投到全屋">
+<meta property="og:description" content="Windows 与 Android 小米妙播。两路声音在电脑混合，客厅和卧室同步播放。">
+<meta property="og:url" content="https://matrix-matrix.github.io/cozyting-link/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://matrix-matrix.github.io/cozyting-link/assets/windows-rooms.png">
+<link rel="canonical" href="https://matrix-matrix.github.io/cozyting-link/">
+<link rel="icon" href="assets/link.ico">
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+<symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" d="M2 3.9 10 2.8V11H2zM11.6 2.6 22 1v10H11.6zM2 12.6h8v8.5L2 20zM11.6 12.6H22V23l-10.4-1.6z"/></symbol>
+<symbol id="android" viewBox="0 0 24 24"><path fill="currentColor" d="M5.3 4.9a.6.6 0 0 1 1-.6l1.9 3A10.8 10.8 0 0 1 12 6.6c1.4 0 2.6.2 3.8.7l1.9-3a.6.6 0 0 1 1 .6l-1.8 3a11 11 0 0 1 6 9.2H1.1a11 11 0 0 1 6-9.2zM7 11a1.1 1.1 0 1 0 0 2.2A1.1 1.1 0 0 0 7 11zm10 0a1.1 1.1 0 1 0 0 2.2A1.1 1.1 0 0 0 17 11z" fill-rule="evenodd"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18 18 6M6 6h12v12"/></symbol>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M2 10v4m5-8v12m5-16v20m5-15v10m5-7v4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></symbol>
+</svg>
+<a class="skip" href="#start">跳到正文</a>
+<header><div class="wrap top">
+<a class="brand" href="./"><img src="assets/link.ico" alt="" width="36" height="36">窝爱听 <b>Link</b></a>
+<nav aria-label="主要导航"><a href="#tour">使用方式</a><a href="#devices">兼容设备</a><a href="#help">常见问题</a></nav>
+<a class="git" href="https://github.com/matrix-matrix/cozyting-link">GitHub <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+</div></header>
+<main id="start">
+<section class="wrap hero">
+<div class="pitch">
+<p class="kicker"><svg aria-hidden="true"><use href="#wave"/></svg>小米妙播<span>MiPlay</span></p>
+<h1>手机和电脑，<br>一起投到<span>全屋<span class="period">。</span></span></h1>
+<p class="lead">手机读小说，电脑放音乐。两路声音在电脑上混合，通过家里的 Wi-Fi 送到客厅和卧室，每个房间都能单独调音量。</p>
+<div class="downloads">
+<a data-os="windows" href="https://github.com/matrix-matrix/cozyting/releases/download/v0.7.14/CozyTing-Windows-0.7.14-x64-Setup.exe"><svg aria-hidden="true"><use href="#windows"/></svg><span>下载 Windows 版<small>0.7.14 · x64</small></span></a>
+<a data-os="android" href="https://github.com/matrix-matrix/cozyting/releases/download/v0.7.13/CozyTing-Link-Android-0.7.13-arm64-v8a.apk"><svg aria-hidden="true"><use href="#android"/></svg><span>下载 Android 版<small>0.7.13 · ARM64</small></span></a>
+</div>
+<div class="inline"><a href="https://github.com/matrix-matrix/cozyting-link/blob/main/INSTALL.md">安装指南</a><span></span><a href="https://github.com/matrix-matrix/cozyting/releases/latest">版本说明与文件校验 <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+</div>
+<div class="demo" data-mode="both" role="group" aria-label="播放去向演示，仅在本页切换">
+<div class="scene">
+<div class="sceneHead"><span><i></i>播放去向演示</span><span id="track">听书 + 音乐</span></div>
+<img src="assets/rooms.svg" alt="客厅的沙发和卧室的床边各有一台家庭屏。两台可以一起播放同一个节目。" width="640" height="317">
+<div class="roomNames" aria-hidden="true"><span>客厅 <svg><use href="#wave"/></svg></span><span>卧室 <svg><use href="#wave"/></svg></span></div>
+</div>
+<div class="routeKeys" data-js role="group" aria-label="试着切换声音去向">
+<button data-route="both" aria-pressed="true">双端投送</button>
+<button data-route="pc" aria-pressed="false">仅电脑</button>
+<button data-route="phone" aria-pressed="false">仅手机</button>
+<button data-route="local" aria-pressed="false">各自本地</button>
+</div>
+<p id="where" aria-live="polite">两路声音在电脑混合，两个房间一起播放。</p>
+</div>
+</section>
+<section id="tour" class="band"><div class="wrap">
+<div class="sectionHead"><div><span class="eyebrow">使用方式</span><h2>先选音源，再选房间</h2></div>
+<div class="tabs" data-js role="group" aria-label="选择要预览的客户端"><button aria-pressed="true" data-tab="win">Windows</button><button aria-pressed="false" data-tab="mobile">Android</button><button aria-pressed="false" data-tab="mix">双端混音</button></div></div>
+<div class="guide" id="win">
+<a class="screen" href="assets/windows-rooms.png" aria-label="放大 Windows 端测试界面"><img src="assets/windows-rooms.png" loading="lazy" alt="Windows 主页，左侧选房间，右侧控制手机和电脑混音" width="1861" height="1186"></a>
+<div><h3>把全电脑的声音投出去</h3><ol><li><strong>安装桌面版</strong>Windows 10 2004 及以上 x64 电脑需要 .NET 8 桌面运行时。</li><li><strong>选择输出</strong>安装 VB-CABLE 后可以选择「小米妙播」。使用系统回环时电脑也可能发声。</li><li><strong>勾选房间，低音量试播</strong>用 Windows 音量键调全组，在设备旁调单个房间的音量和延迟。</li></ol><a class="more" href="https://github.com/matrix-matrix/cozyting-link/blob/main/INSTALL.md#windows">查看 Windows 安装步骤 ↗</a></div>
+</div>
+<div class="guide" id="mobile">
+<div class="screen phones"><a href="assets/home-day.png"><img src="assets/home-day.png" loading="lazy" alt="Android 浅色首页，点击放大"></a><a href="assets/home-night.png"><img src="assets/home-night.png" loading="lazy" alt="Android 深色首页，点击放大"></a></div>
+<div><h3>只把番茄小说投给音箱</h3><ol><li><strong>选择采集方式</strong>Android 10 及以上的 ARM64 手机可先用兼容模式试播全局媒体。</li><li><strong>切换到单 App</strong>在支持的 Android 13 及以上设备上，按指引完成无感模式配对，选「单 App 隔离」。</li><li><strong>从音源卡选择播放器</strong>支持国内版和 Google Play 版番茄小说。其他应用的声音可继续在手机播放。</li></ol><a class="more" href="https://github.com/matrix-matrix/cozyting/blob/cozyting-link/docs/link/android.md">查看权限、配对和撤销方法 ↗</a></div>
+</div>
+<div class="guide" id="mix">
+<a class="screen mixshot" href="assets/windows-source.png"><img loading="lazy" src="assets/windows-source.png" alt="双端投送时，电脑显示番茄小说正在混音"></a>
+<div><h3>听书时，加一点背景音乐</h3><ol><li><strong>在同一家庭网络配对</strong>手机打开「电脑协同」，在电脑搜索手机，核对指纹后输入临时配对码。</li><li><strong>确认遥控和混音权限</strong>两端允许遥控，电脑勾选「允许接收手机声音」。只对自己信任的设备开启。</li><li><strong>选择双端投送</strong>分别启动两个播放器，在电脑或手机调两路音量。选「各自本地」可停止投送。</li></ol><a class="more" href="https://github.com/matrix-matrix/cozyting#一起播放">查看完整配对说明 ↗</a></div>
+</div>
+<p class="caption">界面来自测试环境，点击可查看大图。Windows 安装程序没有商业代码签名，请核对发布页的 SHA-256。</p>
+</div></section>
+<section id="devices" class="wrap section"><div class="sectionHead"><div><span class="eyebrow">设备兼容性</span><h2>你的音箱能用吗？</h2></div><a class="more" href="https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md">完整兼容表 ↗</a></div>
+<p>接收端需要支持局域网 MiPlay。能用蓝牙或在米家中看到设备，不能保证可以投送。</p>
+<ul class="devices"><li><strong>小米智能家庭屏 10</strong><span class="ok">已实测</span><p>两台一起验证了手机直投、电脑投送、双端混音及分房间调节。</p></li>
+<li><strong>小米智能家庭屏 11</strong><span>待实测</span><p>暂时没有 Link 的真机结论。欢迎提供单台和混合组网的测试结果。</p></li>
+<li><strong>小爱音箱 Play 增强版</strong><span>不支持</span><p>L05C 无法通过本项目使用的妙播方式接收声音。</p></li></ul>
+<a class="more" href="https://github.com/matrix-matrix/cozyting-link/issues/new?template=04-device.yml">提交我的设备实测 ↗</a>
+</section>
+<section id="help" class="wrap section help"><div><span class="eyebrow">常见问题</span><h2>使用中遇到问题？</h2><p>提交前请去除账号、地址、配对码和私人信息。</p><div class="inline"><a href="https://github.com/matrix-matrix/cozyting-link/issues/new/choose">提交问题</a><span></span><a href="https://github.com/matrix-matrix/cozyting-link/discussions">使用交流</a><span></span><a href="https://github.com/matrix-matrix/cozyting-link/security/advisories/new">私密报告</a></div></div>
+<div class="faq">
+<details><summary>能只装手机端或电脑端吗？</summary><p>可以。单端选中音箱即可投送。只有双端混音、互相遥控时才需要安装并配对两端。</p></details>
+<details><summary>为什么发现了音箱却连不上？</summary><p>确认设备能互访，排除访客隔离、固件升级和其他设备抢占。Windows 可能需要允许已选音箱在专用网络回连。不要关闭整个防火墙。</p></details>
+<details><summary>两个房间有回声，怎么调？</summary><p>听书可从 250 毫秒档试起。给先响的房间增加 10 毫秒补偿，等几秒再听。网络卡顿时可以试 400 毫秒。缓冲档位不等于实际出声延迟。</p></details>
+<details><summary>多房间能当作 5.1 环绕声吗？</summary><p>各房间同步播放同一份立体声节目。当前不支持把左右声道或环绕声分配到不同设备。</p></details>
+<details><summary>会传送手机里其他应用的声音吗？</summary><p>全局媒体会包含允许共享的其他媒体声音。需要隔离时请选单 App。音频经局域网投送，远程启动和自动化权限请按需开启。<a href="https://github.com/matrix-matrix/cozyting/blob/cozyting-link/docs/link/android.md">了解权限范围</a></p></details>
+</div>
+</section>
+</main>
+<footer><div class="wrap"><a class="brand" href="./"><img src="assets/link.ico" width="32" height="32" alt="">窝爱听 <b>Link</b></a><div class="footlinks"><a href="https://github.com/matrix-matrix/cozyting">应用源码</a><a href="https://github.com/matrix-matrix/cozyting/releases">历史版本</a><a href="https://github.com/matrix-matrix/cozyting/actions/workflows/link-ci.yml">自动测试</a><a href="https://github.com/matrix-matrix/cozyting-link">门户仓库</a></div>
+<p>基于 <a href="https://github.com/JasirVoriya/cozyting">JasirVoriya/cozyting</a> 的非官方衍生项目，由 matrix-matrix 独立维护，与小米官方无隶属关系。<a href="https://github.com/matrix-matrix/cozyting-link/blob/main/LICENSE">AGPL-3.0-only</a></p></div></footer>
+</body></html>
