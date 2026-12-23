@@ -45,7 +45,7 @@
 <div class="demo" data-mode="both" role="group" aria-label="播放去向演示，仅在本页切换">
 <div class="scene">
 <div class="sceneHead"><span><i></i>播放去向演示</span><span id="track">听书 + 音乐</span></div>
-<svg class="soundscape" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 436" role="img" aria-label="手机听书和电脑音乐一起投到客厅、卧室的两台家庭屏">
+<svg class="soundscape" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 458" role="img" aria-label="手机听书和电脑音乐一起投到客厅、卧室的两台家庭屏">
   <defs>
     <linearGradient id="book-screen" x2=".35" y2="1"><stop stop-color="#c6fff8"/><stop offset="1" stop-color="#4adac8"/></linearGradient>
     <linearGradient id="music-screen" x2="1" y2="1"><stop stop-color="#ffe49b"/><stop offset="1" stop-color="#ff9773"/></linearGradient>
@@ -66,7 +66,7 @@
       </g>
     </g>
     <g id="melody"><path d="M0 0v-19l13-3v17h-2v-12l-9 2V0z"/><ellipse cx="-2" cy="0" rx="4.5" ry="3.3" transform="rotate(-18)"/><ellipse cx="9" cy="-5" rx="4.5" ry="3.3"/></g>
-    <path id="uplink" d="M320 381V336Q320 319 302 319H285Q270 319 270 304V291M320 336Q320 319 338 319H351Q366 319 366 304V291"/>
+    <path id="uplink" d="M320 403V336Q320 319 302 319H285Q270 319 270 304V291M320 336Q320 319 338 319H351Q366 319 366 304V291"/>
   </defs>
   <image href="assets/rooms.svg?v=3" width="640" height="317"/>
   <g class="rooms-on">
@@ -75,13 +75,13 @@
   </g>
   <g class="room-labels" fill="#eef5ff" text-anchor="middle"><text x="157" y="324">客厅</text><text x="483" y="324">卧室</text></g>
   <g class="rooms-on" stroke-linecap="round">
-    <g opacity=".3" stroke-width="3"><use href="#uplink" stroke="#b9f2ff"/><path class="from-phone" stroke="#9ffff1" d="M218 381H320"/><path class="from-pc" stroke="#ffd798" d="M405 381H320"/></g>
-    <g class="flow" stroke-width="5"><use href="#uplink" stroke="#aefff4"/><path class="from-phone" stroke="#97ffea" d="M218 381H320"/><path class="from-pc" stroke="#ffda91" d="M405 381H320"/></g>
+    <g opacity=".3" stroke-width="3"><use href="#uplink" stroke="#b9f2ff"/><path class="from-phone" stroke="#9ffff1" d="M218 403H320"/><path class="from-pc" stroke="#ffd798" d="M405 403H320"/></g>
+    <g class="flow" stroke-width="5"><use href="#uplink" stroke="#aefff4"/><path class="from-phone" stroke="#97ffea" d="M218 403H320"/><path class="from-pc" stroke="#ffda91" d="M405 403H320"/></g>
     <g fill="#aefff4"><circle cx="270" cy="291" r="4"/><circle cx="366" cy="291" r="4"/></g>
-    <circle cx="320" cy="381" r="16" fill="#2a478e" stroke="#baefff" stroke-width="2.5"/>
-    <path d="m313 383 7-7 7 7" stroke="#d7fff9" stroke-linejoin="round" stroke-width="3.5"/>
+    <circle cx="320" cy="403" r="16" fill="#2a478e" stroke="#baefff" stroke-width="2.5"/>
+    <path d="m313 405 7-7 7 7" stroke="#d7fff9" stroke-linejoin="round" stroke-width="3.5"/>
   </g>
-  <g class="device phone">
+  <g class="device phone" transform="translate(0 22)">
     <text x="118" y="389" text-anchor="end">手机</text>
     <ellipse class="lit" cx="180" cy="381" rx="82" ry="70" fill="url(#book-light)"/>
     <rect class="frame" x="149" y="334" width="57" height="93" rx="12" stroke-width="3.5"/>
@@ -93,7 +93,7 @@
       <path d="M168 416h19" stroke="#144f70" stroke-width="2.7" stroke-linecap="round"/>
     </g>
   </g>
-  <g class="device pc">
+  <g class="device pc" transform="translate(0 22)">
     <text x="550" y="389">电脑</text>
     <ellipse class="lit" cx="467" cy="382" rx="105" ry="75" fill="url(#music-light)"/>
     <rect class="frame" x="416" y="344" width="102" height="68" rx="8" stroke-width="3.5"/>
