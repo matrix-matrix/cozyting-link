@@ -28,9 +28,9 @@
 
 | 平台 | 安装文件 | 运行条件 |
 | --- | --- | --- |
-| Windows | [下载 1.0.2 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Windows-1.0.2-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| Android | [下载 1.0.2 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Link-Android-1.0.2-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
-| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Windows-1.0.2-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Android-1.0.2-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.2) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/SHA256SUMS.txt) |
+| Windows | [下载 1.0.3 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/CozyTing-Windows-1.0.3-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| Android | [下载 1.0.3 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/CozyTing-Link-Android-1.0.3-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
+| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/CozyTing-Windows-1.0.3-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/CozyTing-Android-1.0.3-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.3) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/SHA256SUMS.txt) |
 
 Windows 安装程序未经商业代码签名，请先核对文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
 
@@ -161,17 +161,19 @@ Windows 安装程序未经商业代码签名，请先核对文件哈希。使用
 
 **听书建议从「低延迟」250 毫秒开始。** 如果出现卡顿或无声，先切到「均衡」400 毫秒。Windows 主窗口左侧「电脑输出」下方可选档位，也能输入毫秒数后按回车。
 
-| 档位 | Windows 全组缓冲 | 适用场景 |
+| 档位 | 全组缓冲 | 适用场景 |
 | --- | ---: | --- |
 | 标准 | 800 毫秒 | 网络波动较大。也可手动设为 1000 毫秒 |
 | 均衡 | 400 毫秒 | 默认设置，多房间播放可先用这档 |
 | 低延迟 | 250 毫秒 | 在稳定的家庭网络中听书或听音乐 |
-| 极速 | 150 毫秒 | 单台音箱、网络稳定时试用 |
+| 极速 | 150 毫秒 | 网络稳定时试用，已用两台家庭屏 10 联测 |
 | 自定义 | 50–3000 毫秒 | 低于 150 毫秒为实验设置，部分音箱会断音或无声 |
 
 **双端投送只设置一次。** 手机把音频发往电脑，电脑混合两路声音，统一编码后投到音箱。手机在混音中调整档位，改的也是电脑的全组缓冲。双端混音与仅手机投送直接交接时沿用当前缓冲。停播后各端仍可单独使用。
 
-Windows 显示的发送端估算是从编码后的音频入队到计划播放的时间。首次连接需要预读，数值可能高于设置值。手机采集、无线传输、混音排队和音箱内部处理还会增加等待时间。250 毫秒档的手机输入缓冲目标为 64 毫秒。短时缺包不会逐步加大目标。实际排队和出声时间仍会随网络波动。手机采集和网络完全中断时，无法恢复未到达的声音。只想消除房间之间的回声时，给先响的房间增加单台补偿。[查看实测和估算范围](docs/link/build.md#版本核对)
+**遇到卡顿时**　先确认手机、电脑都已更新。双端投送时，手机通过两条加密连接传输同一段音频，电脑用先到的一份。这样可以减少单条连接变慢造成的间断，会额外占用部分带宽和电量。两路共用同一个 Wi-Fi 网络，网络整体停顿时仍可能断音。仅手机或仅电脑投送时，声音由对应设备直接发给音箱。
+
+Windows 显示的发送端估算是从编码后的音频入队到计划播放的时间。首次连接需要预读，数值可能高于设置值。手机采集、无线传输、混音排队和音箱内部处理还会增加等待时间。混音时，极速、低延迟、均衡档的手机输入缓冲目标分别约为 42、64、85 毫秒。短时缺包不会逐步加大目标。实际排队和出声时间仍会随网络波动。手机采集和网络完全中断时，无法恢复未到达的声音。只想消除房间之间的回声时，给先响的房间增加单台补偿。[查看实测和估算范围](docs/link/build.md#版本核对)
 
 ### 用 Windows 音量控制音箱
 

@@ -4,11 +4,11 @@
 
 [紹介サイト](https://matrix-matrix.github.io/cozyting-link/) · [対応機器](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [不具合の報告](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [質問](https://github.com/matrix-matrix/cozyting-link/discussions) · [セキュリティ報告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.2) · [ビルド手順](docs/link/build.md)
+[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.3) · [ビルド手順](docs/link/build.md)
 
 スマートフォンで朗読を、PC で音楽を再生。CozyTing Link は二つの音声を Windows でミックスし、家庭内 LAN を通じて各部屋の MiPlay 対応スピーカーやスマートディスプレイに配信できます。
 
-[Windows 1.0.2 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Windows-1.0.2-x64-Setup.exe) · [Android 1.0.2 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Link-Android-1.0.2-arm64-v8a.apk) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/SHA256SUMS.txt)
+[Windows 1.0.3 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/CozyTing-Windows-1.0.3-x64-Setup.exe) · [Android 1.0.3 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/CozyTing-Link-Android-1.0.3-arm64-v8a.apk) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/SHA256SUMS.txt)
 
 **録音範囲の切り替え**　ホーム画面には同じ幅のボタンが 2 つ並びます。左は PC 連携、右は現在の録音範囲です。Android 13 以降のワイヤレスモードでは右のボタンで切り替えられます。音源選択と自動検出は単一アプリのときだけ表示し、全体メディアでも再生操作は使えます。設定では左が全体メディア、右が単一アプリです。互換モードで「全体メディア」をタップすると説明が表示されます。「設定を開く」で録音方式の項目に移動できます。Android 13 以降で単一アプリを選ぶ場合は、サイレントモードに切り替えてください。
 
@@ -33,6 +33,8 @@ Android の通知では、PC との連携時に「スマホ」と「PC」の配�
 **VB-CABLE の再生デバイス**　Windows のインストーラーでは CABLE In 16ch を非表示にする設定が初めから選択されています。この端子は他のアプリでも使用できなくなるため、必要な場合はチェックを外してください。通常の入力と CABLE Output は引き続き使えます。再インストール時にチェックを外すか、アンインストールすると、アプリが無効にした端子が復元されます。元から無効だった場合は変更しません。
 
 **遅延の設定**　朗読には「低延迟」（250 ミリ秒）がおすすめです。音が途切れたら「均衡」（既定の 400 ミリ秒）または「标准」（800 ミリ秒）をお試しください。「极速」（150 ミリ秒）は安定した回線で 1 台のスピーカーを使う場合に適しています。150 ミリ秒未満は実験用です。両端末から配信するときは、どちらで操作しても PC 側の共通バッファが変わります。両端末の配信とスマホ単独の配信を直接切り替えると、現在のグループ遅延を引き継ぎます。表示される推定値にはスマホからの転送、ミックス待ち、スピーカー内部の処理時間は含まれません。
+
+両方のアプリを更新すると、ミックス再生中にスマホが同じ音声を 2 本の暗号化された接続で送り、PC が先に届いた音声を使います。通信量と消費電力は増えます。どちらも同じ Wi-Fi を使うため、回線全体が長く途切れると音が切れることがあります。単独で再生する場合は、スマホまたは PC からスピーカーに直接送信します。
 
 **接続が切れたとき**　スマホは約 15 秒間、元のミックスへの復帰を試みます。自動でスマホの直接配信に切り替わることはありません。PC を終了する前に「スマホのみ配信」を選ぶと、スマホで再生を続けられます。スピーカーから切り替え通知が届いた場合、PC は送信状況と機器の応答を確認します。
 

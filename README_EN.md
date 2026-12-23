@@ -4,11 +4,11 @@ This is the main CozyTing Link repository. Upgrade in place to 0.7.15 or later. 
 
 [Project site](https://matrix-matrix.github.io/cozyting-link/) · [Device support](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [Report an issue](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [Discussions](https://github.com/matrix-matrix/cozyting-link/discussions) · [Private security report](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.2) · [Build instructions](docs/link/build.md)
+[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.3) · [Build instructions](docs/link/build.md)
 
 Play an audiobook on your phone and music on your computer. CozyTing Link can mix the two on Windows and send the same stereo program to every selected MiPlay speaker or smart display on your home network.
 
-[Windows 1.0.2 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Windows-1.0.2-x64-Setup.exe) · [Android 1.0.2 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/CozyTing-Link-Android-1.0.2-arm64-v8a.apk) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.2/SHA256SUMS.txt)
+[Windows 1.0.3 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/CozyTing-Windows-1.0.3-x64-Setup.exe) · [Android 1.0.3 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/CozyTing-Link-Android-1.0.3-arm64-v8a.apk) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/SHA256SUMS.txt)
 
 **Capture scope.** The home screen has two equal buttons. PC link opens the collaboration panel. Tap the scope on the right to switch between Global Media and Single App in wireless mode on Android 13 or later. Only Single App shows the source picker and automatic selection switch. Global Media keeps playback controls. In Settings, Global Media is on the left. In compatibility mode, tap Global Media to see why only global capture is available. Choose Open Settings to find the capture engine. On Android 13 or later, switch to Seamless mode to enable Single App.
 
@@ -33,6 +33,8 @@ With PC control connected, the Android notification has two switches. Tap **Phon
 **VB-CABLE device list.** The Windows installer hides the CABLE In 16ch playback endpoint by default. This disables that endpoint for other apps too. Clear the option if you use it. The regular cable input and CABLE Output stay available. Rerun setup with the option cleared or uninstall to restore a port hidden by CozyTing. A previously disabled port stays disabled.
 
 **Shared delay.** For audiobooks, start with 低延迟 (250 ms). If audio cuts out, try 均衡 (400 ms, default) or 标准 (800 ms). 极速 (150 ms) works best with one receiver on a stable network. Custom settings below 150 ms are experimental. During a mix, either device changes the same PC buffer. A direct handoff between a mixed cast and phone-only casting keeps the current group delay. The sender estimate excludes phone transport, mixing wait time and speaker processing.
+
+Update both clients to use redundant audio delivery. During a mix, the phone sends two copies over separate encrypted connections. The PC plays the first copy it receives. This uses extra bandwidth and power. Both connections share the same Wi-Fi network, so a long outage can still interrupt playback. Phone-only and PC-only casts send audio directly to the speakers.
 
 **If the link drops.** The PC keeps its speaker session while the phone tries to rejoin the same mix for about 15 seconds. The phone will not start a competing cast on its own. Choose Phone only before leaving the PC. A takeover notice is checked against audio transmission and receiver feedback.
 

@@ -2,6 +2,8 @@
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
+**[v1.0.3](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.3)**　修复新连接未使用 150 毫秒档位的问题。双端混音增加备用音频连接，手机直投改进 AAC 编码，三种投送方式都改进了短时积压后的播放节奏。
+
 **[v1.0.2](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.2)**　Windows 和 Android 统一显示房间与设备名。手机设备卡片适配深色模式，分音量按钮与延迟框等高，通知里的设备名可自动滚动。
 
 **[v1.0.1](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.1)**　Android 通知主体可点，保留两个独立播放开关。Windows 仍为 1.0.0。
