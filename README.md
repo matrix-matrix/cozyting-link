@@ -19,7 +19,7 @@
   </a>
 </p>
 <p align="center">
-  <a href="https://matrix-matrix.github.io/cozyting-link/?mode=both#demo">双端投送</a>　·　<a href="https://matrix-matrix.github.io/cozyting-link/?mode=pc#demo">仅电脑</a>　·　<a href="https://matrix-matrix.github.io/cozyting-link/?mode=phone#demo">仅手机</a>　·　<a href="https://matrix-matrix.github.io/cozyting-link/?mode=local#demo">各自本地</a>
+  <a href="https://matrix-matrix.github.io/cozyting-link/?mode=both#demo">双端投送</a> · <a href="https://matrix-matrix.github.io/cozyting-link/?mode=pc#demo">仅电脑</a> · <a href="https://matrix-matrix.github.io/cozyting-link/?mode=phone#demo">仅手机</a> · <a href="https://matrix-matrix.github.io/cozyting-link/?mode=local#demo">各自本地</a>
 </p>
 
 [![网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml/badge.svg)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) [![双端自动测试](https://github.com/matrix-matrix/cozyting/actions/workflows/link-ci.yml/badge.svg?branch=cozyting-link)](https://github.com/matrix-matrix/cozyting/actions/workflows/link-ci.yml)
