@@ -22,6 +22,13 @@ h1,h2,h3{font-weight:780;text-wrap:balance;line-height:1.23}h1{font-size:clamp(4
 .scene{background:radial-gradient(circle at 23% -13%,#536be2 0%,transparent 62%),linear-gradient(117deg,#182d72,#18276e 53%,#202d7b);border-radius:21px;color:#fff;padding:22px 22px 14px;overflow:hidden}
 .sceneHead{justify-content:space-between;font-size:13px;letter-spacing:.03em;color:#e3edff;font-weight:530}.sceneHead i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7ef5dc;margin-right:10px;box-shadow:0 0 0 4px #77fdc820}
 .soundscape{display:block;width:100%;height:auto;margin:1.3% 0 0;fill:none}
+.soundscape{--phone-signal:#97ffea;--pc-signal:#ffda91;--output-signal:#cbedbe}
+@supports (color:color-mix(in srgb,red,blue)){
+  .soundscape{--output-signal:color-mix(in srgb,var(--phone-signal) 50%,var(--pc-signal))}
+}
+.demo[data-mode=pc] .soundscape{--output-signal:var(--pc-signal)}
+.demo[data-mode=phone] .soundscape{--output-signal:var(--phone-signal)}
+.rooms-on{color:var(--output-signal)}
 .soundscape text{font-size:23px;font-weight:610;letter-spacing:.035em}
 .device{color:#e6f2ff}.device text,.device .base{fill:currentColor}.device .frame{stroke:currentColor;fill:#101c4b}
 .phone{color:#b1fff0}.pc{color:#ffe0b4}

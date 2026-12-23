@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://matrix-matrix.github.io/cozyting-link/assets/windows-rooms.png">
 <link rel="canonical" href="https://matrix-matrix.github.io/cozyting-link/">
 <link rel="icon" href="assets/link.ico">
-<link rel="stylesheet" href="site.css?v=4">
+<link rel="stylesheet" href="site.css?v=5">
 <script defer src="site.js?v=3"></script>
 </head>
 <body>
@@ -55,31 +55,43 @@
       <ellipse cy="-12" rx="49" ry="33" fill="url(#book-light)"/>
       <rect x="-29" y="-27" width="58" height="33" rx="6" stroke="#cffffc" stroke-width="2"/>
       <rect x="-25" y="-23" width="50" height="22" rx="3" fill="#155578"/>
-      <g stroke="#9bffed" stroke-width="3">
+      <g stroke="currentColor" stroke-width="3">
         <path class="meter" d="M-16-15v6m10-4v3M4-17v10m10-9v8"/>
         <path class="meter beat" d="M-11-17v10m10-14v18m10-11v4"/>
       </g>
       <circle cy="2.5" r="1.45" fill="#d0fffd"/>
-      <g stroke="#98ffea" stroke-width="2.7">
+      <g stroke="currentColor" stroke-width="2.7">
         <path class="ripple" d="M-37-18q-5 6 0 12m74-12q5 6 0 12"/>
         <path class="ripple far" d="M-43-22q-8 10 0 20m86-20q8 10 0 20"/>
       </g>
     </g>
     <g id="melody"><path d="M0 0v-19l13-3v17h-2v-12l-9 2V0z"/><ellipse cx="-2" cy="0" rx="4.5" ry="3.3" transform="rotate(-18)"/><ellipse cx="9" cy="-5" rx="4.5" ry="3.3"/></g>
-    <path id="uplink" d="M320 403V336Q320 319 302 319H285Q270 319 270 304V291M320 336Q320 319 338 319H351Q366 319 366 304V291"/>
+    <linearGradient id="phone-blend" x1="0" y1="1" x2="0" y2="0">
+      <stop stop-color="var(--phone-signal)"/><stop offset="1" stop-color="var(--output-signal)"/>
+    </linearGradient>
+    <linearGradient id="pc-blend" x1="0" y1="1" x2="0" y2="0">
+      <stop stop-color="var(--pc-signal)"/><stop offset="1" stop-color="var(--output-signal)"/>
+    </linearGradient>
+    <path id="phone-line" stroke="url(#phone-blend)" d="M219 403H300Q320 403 320 383"/>
+    <path id="pc-line" stroke="url(#pc-blend)" d="M405 403H340Q320 403 320 383"/>
+    <path id="uplink" d="M320 383V336Q320 319 302 319H285Q270 319 270 304V291M320 336Q320 319 338 319H351Q366 319 366 304V291"/>
   </defs>
   <image href="assets/rooms.svg?v=3" width="640" height="317"/>
   <g class="rooms-on">
     <use href="#speaker-on" x="270" y="205"/><use href="#speaker-on" x="366" y="205"/>
-    <g class="notes" fill="#9effef"><use href="#melody" transform="translate(219 168) rotate(-8) scale(.83)"/><use href="#melody" transform="translate(386 156) rotate(8) scale(.79)"/></g>
+    <g class="notes" fill="currentColor"><use href="#melody" transform="translate(219 168) rotate(-8) scale(.83)"/><use href="#melody" transform="translate(386 156) rotate(8) scale(.79)"/></g>
   </g>
   <g class="room-labels" fill="#eef5ff" text-anchor="middle"><text x="157" y="324">客厅</text><text x="483" y="324">卧室</text></g>
   <g class="rooms-on" stroke-linecap="round">
-    <g opacity=".3" stroke-width="3"><use href="#uplink" stroke="#b9f2ff"/><path class="from-phone" stroke="#9ffff1" d="M218 403H320"/><path class="from-pc" stroke="#ffd798" d="M405 403H320"/></g>
-    <g class="flow" stroke-width="5"><use href="#uplink" stroke="#aefff4"/><path class="from-phone" stroke="#97ffea" d="M218 403H320"/><path class="from-pc" stroke="#ffda91" d="M405 403H320"/></g>
-    <g fill="#aefff4"><circle cx="270" cy="291" r="4"/><circle cx="366" cy="291" r="4"/></g>
-    <circle cx="320" cy="403" r="16" fill="#2a478e" stroke="#baefff" stroke-width="2.5"/>
-    <path d="m313 405 7-7 7 7" stroke="#d7fff9" stroke-linejoin="round" stroke-width="3.5"/>
+    <g opacity=".38" stroke-width="3">
+      <use class="from-phone" href="#phone-line"/><use class="from-pc" href="#pc-line"/>
+      <use href="#uplink" stroke="currentColor"/>
+    </g>
+    <g class="flow" stroke-width="5">
+      <use class="from-phone" href="#phone-line"/><use class="from-pc" href="#pc-line"/>
+      <use href="#uplink" stroke="currentColor"/>
+    </g>
+    <g fill="currentColor"><circle cx="270" cy="291" r="4"/><circle cx="366" cy="291" r="4"/></g>
   </g>
   <g class="device phone" transform="translate(0 22)">
     <text x="118" y="389" text-anchor="end">手机</text>
