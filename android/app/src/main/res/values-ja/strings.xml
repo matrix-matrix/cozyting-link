@@ -2,7 +2,7 @@
 <resources>
     <!-- App & Manifest -->
     <string name="app_name">CozyTing Link</string>
-    <string name="app_brand_name">CozyTing</string>
+    <string name="app_brand_name">CozyTing Link</string>
     <string name="notification_listener_label">CozyTing Link · 再生中メディア取得</string>
     <string name="wireless_pairing_accessibility_label">CozyTing Link · ワイヤレスデバッグ自動ペアリング補助</string>
     <string name="wireless_pairing_accessibility_desc">初回のワイヤレスデバッグによるサイレントキャプチャ設定時のみ使用します。システムの「ワイヤレスデバッグ」画面上部に 6 桁ペアリングコード入力パッドを表示し、コードを読み取ってローカルペアリングを完了します。完了後は自動で休止し、個人データは収集しません。</string>
@@ -732,6 +732,8 @@
     <string name="route_selected">✓ %1$s</string>
     <string name="notice_phone_route">スマホ配信</string>
     <string name="notice_local_route">端末で再生</string>
+    <string name="home_phone_to_devices">選択した機器で再生</string>
+    <string name="home_play_on_phone">このスマホで再生</string>
     <string name="notice_pick_receiver">下のリストでスピーカーを選んでください。</string>
     <string name="notice_route_changed">接続または再生状態が変わりました。もう一度選んでください。</string>
     <string name="notice_route_paused">一時停止中 · %1$s</string>
@@ -780,4 +782,37 @@
     <string name="link_trim_reset">リセット</string>
     <string name="link_trim_hint">グループの遅延は %1$d ms です。この部屋の音が早い場合は値を増やし、遅い場合は減らします。範囲は %2$d～%3$d ms です。</string>
     <string name="link_trim_range">%1$d～%2$d ms で入力してください</string>
+    <string name="pc_link_code_hint">6 桁のペアリングコード</string>
+    <string name="pc_link_forget_online">接続とリモコン操作が終了します。再度使うにはペアリングコードが必要です。</string>
+    <string name="pc_link_forget_offline">スマホ側のペアリングを解除します。オフラインのパソコン側でも解除してから再度ペアリングしてください。</string>
+    <string name="pc_link_forget_title">パソコンとのペアリングを解除しますか？</string>
+    <string name="pc_link_forget_keep">スピーカー設定とワイヤレスデバッグのペアリングは維持されます。</string>
+    <string name="pc_link_forget">ペアリング解除</string>
+    <string name="pc_link_wifi">パソコンと同じ家庭内ネットワークの Wi-Fi に接続してください。</string>
+    <string name="pc_link_steps">パソコンの CozyTing Link でスマホを検索し、この端末を選んでペアリングを開始してください。</string>
+    <string name="pc_link_address">スマホの Wi-Fi アドレス</string>
+    <string name="pc_link_manual">スマホが見つからない場合は上のアドレスをパソコンに入力してください。この画面を開いたままにし、ローカルネットワークへの接続を許可します。</string>
+    <string name="pc_link_listen">パソコンを待つ</string>
+    <string name="pc_link_code_title">パソコンに表示された 6 桁のコードを入力</string>
+    <string name="pc_link_code_body">自分で開始した場合のみ入力してください。有効期限は 2 分です。</string>
+    <string name="pc_link_confirm">ペアリング</string>
+    <string name="pc_link_pair_scope">ペアリング後は相互操作とパソコンでのスマホ音声の受信が有効になります。パソコンから再生を操作し、無感モード設定後はロック中でも配信を開始できます。ペアリングだけでは配信は始まりません。権限は後から変更できます。</string>
+    <string name="pc_link_changed">接続が変わりました。パソコンでやり直してください。</string>
+    <string name="pc_link_six">パソコンの 6 桁のコードを入力してください</string>
+    <string name="pc_link_number">パソコンの識別番号</string>
+    <string name="pc_link_mismatch">番号が一致しない場合は中止してください。</string>
+    <string name="pc_link_verify">端末を確認（任意）</string>
+    <string name="pc_link_offline">ペアリング済み · オフライン</string>
+    <string name="pc_link_connect">パソコンに接続</string>
+    <string name="pc_link_new">未ペアリング</string>
+    <string name="pc_link_waiting">パソコンを待っています</string>
+    <string name="pc_link_disconnected">切断しました。ペアリングは維持されています。</string>
+    <string name="pc_link_reconnect">再接続</string>
+    <string name="pc_link_disconnect">切断</string>
+    <string name="pc_link_no_wifi">未接続</string>
+    <string name="pc_link_move">アドレス変更時はパソコンで検索してアドレスを更新できます。再ペアリングは不要です。</string>
+    <string name="pc_link_remote">リモコン操作</string>
+    <string name="pc_link_grant">パソコンからの再生操作を許可</string>
+    <string name="pc_link_network">接続情報</string>
+    <string name="pc_link_keys">パソコンのみの配信時はスマホの音量キーで端末音量を調節します。各スピーカーの音量はホーム画面で調節できます。</string>
 </resources>

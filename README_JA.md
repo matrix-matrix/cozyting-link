@@ -4,11 +4,11 @@
 
 [紹介サイト](https://matrix-matrix.github.io/cozyting-link/) · [対応機器](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [不具合の報告](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [質問](https://github.com/matrix-matrix/cozyting-link/discussions) · [セキュリティ報告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.3) · [ビルド手順](docs/link/build.md)
+[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.4) · [ビルド手順](docs/link/build.md)
 
 スマートフォンで朗読を、PC で音楽を再生。CozyTing Link は二つの音声を Windows でミックスし、家庭内 LAN を通じて複数の MiPlay 対応スピーカーやスマートディスプレイに配信できます。
 
-[Windows 1.0.3 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/CozyTing-Windows-1.0.3-x64-Setup.exe) · [Android 1.0.3 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/CozyTing-Link-Android-1.0.3-arm64-v8a.apk) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/SHA256SUMS.txt)
+[Windows 1.0.4 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.4/CozyTing-Windows-1.0.4-x64-Setup.exe) · [Android 1.0.4 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.4/CozyTing-Link-Android-1.0.4-arm64-v8a.apk) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.4/SHA256SUMS.txt)
 
 **録音範囲の切り替え**　ホーム画面には同じ幅のボタンが 2 つ並びます。左は PC 連携、右は現在の録音範囲です。Android 13 以降のワイヤレスモードでは右のボタンで切り替えられます。音源選択と自動検出は単一アプリのときだけ表示し、全体メディアでも再生操作は使えます。設定では左が全体メディア、右が単一アプリです。互換モードで「全体メディア」をタップすると説明が表示されます。「設定を開く」で録音方式の項目に移動できます。Android 13 以降で単一アプリを選ぶ場合は、サイレントモードに切り替えてください。
 
@@ -53,7 +53,7 @@ Android 11 以降の初期設定はワイヤレス方式とグローバルメデ
 
 1. PC、スマートフォン、MiPlay 対応機器を同じ家庭内 LAN に接続します。Windows 10 バージョン 2004 以降と [.NET 8 デスクトップ ランタイム x64](https://dotnet.microsoft.com/download/dotnet/8.0) が必要です。システムのループバックか、インストール時に選択した [VB-CABLE](https://vb-audio.com/Cable/) を使用します。
 2. Android 10 以降では、システムで画面共有を許可すると対象メディアの音声を送れます。Android 11 以降ではワイヤレス デバッグのペアリングが利用できます。アプリごとの分離は Android 13 以降に対応します。Google Play 版の番茄小説で切り替え前から再生中の音声を扱う処理も追加しました。
-3. スマートフォンで「电脑协同」を開きます。Windows のメイン画面右側に「手机协同」が表示されます。画面が狭い場合は下にスクロールしてください。両方の画面で指紋が一致することを確認し、一時コードをスマートフォンに入力します。リモコンと音声受信は別々に許可できます。信頼できる端末で相互のリモコン操作を許可すると、ロック中も PC からスマホの配信を開始できます。「両方を配信」には PC での音声受信の許可が必要です。リモート開始を止めるにはスマホで PC からの操作を無効にしてください。
+3. スマホのロックを解除して CozyTing Link のホーム画面を開き、Windows の「手机协同」で「搜索手机」を押します。スマホを選んで「开始配对」を押し、パソコンに表示される 6 桁のコードをスマホに入力します。画面が開かない場合はスマホの「电脑协同」を押してください。信頼できる端末だけをペアリングしてください。初回は相互のリモコン操作とスマホ音声の受信が有効になります。無感モードの設定後は、ロック中でもパソコンから配信を開始できます。ペアリングだけでは配信は始まりません。個別に無効にした設定は再接続後も維持されます。
 4. PC でミックスした同じステレオ音声を各機器に送ります。音源ごとの音量と、機器ごとの音量・遅延を調整できます。機器と音量はメイン画面で操作します。キャスト中の遅延と機器ごとの補正も両方のメイン画面から調整できます。リモコン操作を許可した状態でスマホから更新すると、PC でも再検索します。[Windows のリモコン](docs/link/windows-source.png) にキャプチャモード、アプリ名、配信先が表示されます。単一アプリで配信中は「选择投送音源App」で登録したアプリを切り替えられます。5 台以上のスピーカーがあるときは、主音量を表示したまま一覧を縦にスクロールできます。「PC のみ配信」ではスマートフォンでローカル再生し、「スマホのみ配信」ではスマートフォンから直接キャストします。「個別に再生」では接続を維持して配信を停止します。
 
 [![機器と音量の設定を左側、スマートフォンとの連携とミキサーを右側に表示](docs/link/windows-rooms.png)](docs/link/windows-rooms.png)

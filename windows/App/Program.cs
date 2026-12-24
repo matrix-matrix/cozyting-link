@@ -55,7 +55,7 @@ internal static class Program
                 try { restored=Devices.RenameCable(true); } catch { restored=false; }
                 try { restored=Devices.ConfigureCable16(false) && restored; } catch { restored=false; }
                 if(!restored && !args.Contains("--quiet"))
-                    MessageBox.Show("声卡配置未全部恢复。请在 Windows 声音设置中检查播放设备名称和 CABLE In 16ch。","窝爱听卸载");
+                    MessageBox.Show("声卡配置未全部恢复。请在 Windows 声音设置中检查播放设备名称和 CABLE In 16ch。","窝爱听·Link卸载");
                 if(!args.Contains("--quiet")) Maintenance.Uninstall();
             }
             return 0;
@@ -73,7 +73,7 @@ internal static class Program
                 return 0;
             } finally { MediaFoundationApi.Shutdown(); }
         } catch(Exception ex){
-            if(!diagnostic) MessageBox.Show(ex.Message,"窝爱听",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            if(!diagnostic) MessageBox.Show(ex.Message,"窝爱听·Link",MessageBoxButtons.OK,MessageBoxIcon.Error);
             return 1;
         }
     }

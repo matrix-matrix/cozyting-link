@@ -20,10 +20,14 @@ class DeskActivity:Activity() {
     private val discovery by lazy{PhoneDiscovery(this)}
     private var signature=""
     private var editing=false
+    private var editingHost:LinkWire.Host?=null
+    private var reveal=false
+    private var offered:LinkWire.Host?=null
+    private var waitAfterForget=false
     private var lastEdit=0L
     private val code by lazy { EditText(this).apply {
         inputType=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-        hint="6 位配对码";isSingleLine=true
+        hint=getString(R.string.pc_link_code_hint);isSingleLine=true
         setTextColor(palette.textPrimary);setHintTextColor(palette.textSecondary)
         filters=arrayOf(android.text.InputFilter.LengthFilter(6)); isSaveEnabled=false
         importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
@@ -31,7 +35,12 @@ class DeskActivity:Activity() {
     private val update=object:Runnable{
         override fun run(){
             val state=DeskLink.state
-            val sig=listOf(DeskLink.online,DeskLink.host,DeskLink.status,DeskLink.invitation,DeskLink.relay,
+            if(waitAfterForget && DeskLink.service==null && !DeskLink.paired(this@DeskActivity)){
+                waitAfterForget=false
+                DeskLink.start(this@DeskActivity,true)
+            }
+            val ip=if(DeskLink.paired(this@DeskActivity))"" else LinkWire.wifiIp(this@DeskActivity)
+            val sig=listOf(ip,DeskLink.online,DeskLink.host,DeskLink.status,DeskLink.invitation,DeskLink.relay,
                 DeskLink.suspended,DeskLink.recovering,CastService.running.get(),DeskLink.paired(this@DeskActivity),
                 state.optBoolean("accept"),
                 state.optBoolean("control"),state.optBoolean("active"),state.optBoolean("duck"),state.optBoolean("limit"),
@@ -45,6 +54,9 @@ class DeskActivity:Activity() {
     }
     override fun onCreate(bundle:Bundle?){
         super.onCreate(bundle)
+        val ip=intent.getStringExtra("offeredHost")
+        val fp=intent.getStringExtra("offeredIdentity")
+        if(ip!=null && fp!=null)offered=LinkWire.Host(ip,fp)
         val dark=PrefsCastSettingsStore(this).isDark(this)
         palette=UiPalette.forMode(dark)
         WindowInsetsApplyCompat.applyEdgeToEdge(this,dark)
@@ -118,6 +130,63 @@ class DeskActivity:Activity() {
         DeskLink.state.optBoolean("receiving")
     )
 
+    private fun confirmForget(){
+        val hint=if(DeskLink.online)getString(R.string.pc_link_forget_online)
+            else getString(R.string.pc_link_forget_offline)
+        AlertDialog.Builder(this).setTitle(getString(R.string.pc_link_forget_title))
+            .setMessage(hint+"\n"+getString(R.string.pc_link_forget_keep))
+            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(getString(R.string.pc_link_forget)){_,_->
+                DeskLink.service?.disconnect(true)?:DeskLink.forget(this)
+                waitAfterForget=true
+                signature=""
+                scroll.scrollTo(0,0)
+            }.show()
+    }
+
+    private fun pairing(panel:LinearLayout,host:LinkWire.Host?){
+        val fresh=host!=editingHost
+        if(fresh){code.text.clear();code.error=null;reveal=false;editingHost=host}
+        if(host==null){
+            val ip=LinkWire.wifiIp(this)
+            label(panel,if(ip.isEmpty())getString(R.string.pc_link_wifi)
+                else getString(R.string.pc_link_steps))
+            if(ip.isNotEmpty()){
+                label(panel,getString(R.string.pc_link_address)+"    "+ip,14f,true)
+                label(panel,getString(R.string.pc_link_manual),13f)
+            }
+            if(DeskLink.service==null)button(panel,getString(R.string.pc_link_listen),true){DeskLink.start(this,true)}
+            return
+        }
+        label(panel,getString(R.string.pc_link_code_title),16f,true)
+        label(panel,getString(R.string.pc_link_code_body),13f)
+        (code.parent as? ViewGroup)?.removeView(code)
+        panel.addView(code)
+        label(panel,getString(R.string.pc_link_pair_scope),13f)
+        button(panel,getString(R.string.pc_link_confirm),true){
+            val pin=code.text.toString()
+            if(host!=DeskLink.host || DeskLink.service==null)code.error=getString(R.string.pc_link_changed)
+            else if(!pin.matches(Regex("[0-9]{6}")))code.error=getString(R.string.pc_link_six)
+            else {code.text.clear();DeskLink.service?.pair(host,pin)}
+        }
+        val identity=label(panel,getString(R.string.pc_link_number)+"    "+host.fingerprint.take(12).chunked(4).joinToString("  ")+"\n"+getString(R.string.pc_link_mismatch),13f)
+        identity.visibility=if(reveal)View.VISIBLE else View.GONE
+        label(panel,getString(R.string.pc_link_verify),14f).apply {
+            minimumHeight=dp(44);gravity=Gravity.CENTER_VERTICAL
+            setTextColor(palette.accentBright)
+            setOnClickListener{
+                reveal=!reveal
+                identity.visibility=if(reveal)View.VISIBLE else View.GONE
+            }
+        }
+        if(fresh)code.post{
+            if(code.isAttachedToWindow && !isFinishing && host==DeskLink.host) {
+                code.requestFocus()
+                getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    ?.showSoftInput(code,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
+    }
+
     private fun render(){
         val pos=scroll.scrollY
         root.removeAllViews()
@@ -125,8 +194,14 @@ class DeskActivity:Activity() {
         top.gravity=Gravity.CENTER_VERTICAL
         top.addView(UiComponents.iconCircleButton(this,palette,R.drawable.ic_ui_back,getString(R.string.common_back)){finish()})
         label(top,"  "+getString(R.string.home_desktop_short),21f,true)
-        val host=DeskLink.host
         val paired=DeskLink.paired(this)
+        if(paired)offered=null
+        val host=DeskLink.host?.takeIf{paired || offered==null || it==offered}
+        if(paired && editingHost!=null){
+            editingHost=null;code.text.clear()
+            getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                ?.hideSoftInputFromWindow(root.windowToken,0)
+        }
         val s=DeskLink.state
         // Routing belongs to the home screen. Only show
         // the confirmed state here so the mixer stays within reach.
@@ -143,31 +218,29 @@ class DeskActivity:Activity() {
             }
             root
         } else {
-            card(getString(R.string.desk_connection)).also { panel ->
-                label(panel, DeskLink.status + (if (paired) "" else host?.let{"  ·  "+it.address}.orEmpty()),13f)
+            card(if(paired)getString(R.string.pc_link_offline) else if(host!=null)getString(R.string.pc_link_connect) else getString(R.string.pc_link_new)).also { panel ->
+                if(paired)label(panel,if(DeskLink.service!=null)getString(R.string.pc_link_waiting) else getString(R.string.pc_link_disconnected),13f)
+                else if(host!=null && DeskLink.status.contains("失败"))label(panel,DeskLink.status,13f)
             }
         }
         if(!paired) {
-            val ip=LinkWire.wifiIp(this)
-            label(current,"本机 Wi-Fi 地址    "+ip.ifBlank{"请接入家庭 Wi-Fi"},13f)
-            label(current,"保持此页打开，电脑「手机协同」会自动搜索并选择手机。核对两端指纹一致后输入电脑显示的配对码。找不到时可在电脑手动填写上方地址。")
-            if(host!=null){
-                label(current,"电脑指纹    "+host.fingerprint.take(12).chunked(4).joinToString("  "),15f,true)
-                (code.parent as? ViewGroup)?.removeView(code);current.addView(code)
-                button(current,"确认指纹一致并配对",true){
-                    val pin=code.text.toString()
-                    if(pin.length==6 && host==DeskLink.host){code.text.clear();DeskLink.service?.pair(host,pin)}
-                    else code.error="请输入电脑上的 6 位配对码"
-                }
-            }
-            if(DeskLink.service==null)button(current,"搜索电脑",true){DeskLink.start(this,true)}
+            pairing(current,host)
         }else{
-            if(!DeskLink.online && DeskLink.service==null)
-                button(current,"重新连接",true) {
-                    // Explicit reconnect reverses the existing "disconnect" preference.
+            val actions=row(current)
+            actions.layoutParams=LinearLayout.LayoutParams(-1,-2)
+            if(DeskLink.service==null)
+                button(actions,getString(R.string.pc_link_reconnect),true) {
                     prefs.edit().putBoolean("enabled",true).apply()
                     DeskLink.start(this,true)
                 }
+            else button(actions,getString(R.string.pc_link_disconnect)){DeskLink.service?.disconnect(false);signature=""}
+            button(actions,getString(R.string.pc_link_forget)){confirmForget()}
+            if(!DeskLink.online)label(current,getString(R.string.pc_link_address)+"    "+LinkWire.wifiIp(this).ifBlank{getString(R.string.pc_link_no_wifi)}+"\n"+getString(R.string.pc_link_move),13f)
+            val privacy=card(getString(R.string.pc_link_remote))
+            toggle(privacy,getString(R.string.pc_link_grant),prefs.getBoolean("control",false)){
+                prefs.edit().putBoolean("control",it).apply()
+            }
+            label(privacy,getString(R.string.link_control_scope),12f)
             if(DeskLink.invitation.isNotEmpty())label(current,DeskLink.invitation,15f,true)
             if(DeskLink.online && DeskLink.canControl){
                 if (DeskLink.relay && DeskLink.suspended) {
@@ -193,19 +266,10 @@ class DeskActivity:Activity() {
                 }
             }
             if (DeskLink.online && !DeskLink.canControl) label(current,getString(R.string.route_no_control),13f)
-            val privacy=card("授权与连接")
-            label(privacy,"Wi-Fi   "+LinkWire.wifiIp(this)+"   ·   PC   "+host?.address.orEmpty(),12f)
-            toggle(privacy,"允许电脑控制手机播放",prefs.getBoolean("control",false)){
-                prefs.edit().putBoolean("control",it).apply()
-            }
-            label(privacy,getString(R.string.link_control_scope),12f)
-            label(privacy,"仅电脑投送时，手机侧键调手机本地音量。各房间音量可在手机页面上调整。",12f)
-            if(DeskLink.service!=null)button(privacy,"断开协同"){DeskLink.service?.disconnect(false);signature=""}
-            button(privacy,"解除配对"){
-                AlertDialog.Builder(this).setTitle("解除此电脑的配对？").setNegativeButton("取消",null).setPositiveButton("解除"){_,_->
-                    DeskLink.service?.disconnect(true)?:run{prefs.edit().clear().apply();LinkWire.erase()}
-                    signature=""
-                }.show()
+            if(DeskLink.online){
+                val network=card(getString(R.string.pc_link_network))
+                label(network,"Wi-Fi   "+LinkWire.wifiIp(this)+"   ·   PC   "+host?.address.orEmpty(),12f)
+                label(network,getString(R.string.pc_link_keys),12f)
             }
         }
         scroll.post{scroll.scrollTo(0,pos)}

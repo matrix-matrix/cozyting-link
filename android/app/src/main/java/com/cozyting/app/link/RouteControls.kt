@@ -20,7 +20,10 @@ internal data class RouteControls(
 ) {
     val panelKeys: List<RouteKey> get() = if (linked) OutputChoice.entries.map {
         RouteKey(it.title, it.detail, it == selected, it)
-    } else keys
+    } else listOf(
+        RouteKey(R.string.notice_phone_route, R.string.home_phone_to_devices, selected == OutputChoice.PHONE, OutputChoice.PHONE),
+        RouteKey(R.string.notice_local_route, R.string.home_play_on_phone, selected == OutputChoice.LOCAL, OutputChoice.LOCAL),
+    )
 
     val keys: List<RouteKey> get() {
         val current = selected

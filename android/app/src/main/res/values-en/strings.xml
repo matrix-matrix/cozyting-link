@@ -2,7 +2,7 @@
 <resources>
     <!-- App & Manifest -->
     <string name="app_name">CozyTing Link</string>
-    <string name="app_brand_name">CozyTing</string>
+    <string name="app_brand_name">CozyTing Link</string>
     <string name="notification_listener_label">CozyTing Link · Now Playing</string>
     <string name="wireless_pairing_accessibility_label">CozyTing Link · Wireless Pairing Helper</string>
     <string name="wireless_pairing_accessibility_desc">Used only during first-time Wireless Debugging pairing: shows a floating 6-digit keypad over the system Wireless Debugging screen and automatically reads the pairing code dialog to complete local pairing. Sleeps automatically once paired and collects no personal data.</string>
@@ -732,6 +732,8 @@
     <string name="route_selected">✓ %1$s</string>
     <string name="notice_phone_route">Cast phone</string>
     <string name="notice_local_route">Play locally</string>
+    <string name="home_phone_to_devices">Play on selected devices</string>
+    <string name="home_play_on_phone">Play on this phone</string>
     <string name="notice_pick_receiver">Choose a speaker below.</string>
     <string name="notice_route_changed">Connection or playback changed. Choose again.</string>
     <string name="notice_route_paused">Paused · %1$s</string>
@@ -780,4 +782,37 @@
     <string name="link_trim_reset">Reset</string>
     <string name="link_trim_hint">Group buffer %1$d ms. Increase the offset if this speaker plays early. Decrease it if it plays late. Range %2$d to %3$d ms.</string>
     <string name="link_trim_range">Enter %1$d to %2$d ms</string>
+    <string name="pc_link_code_hint">6-digit pairing code</string>
+    <string name="pc_link_forget_online">Remote control will stop. Enter a new code to pair again.</string>
+    <string name="pc_link_forget_offline">This removes the pairing on this phone. Unpair on the offline PC as well before pairing again.</string>
+    <string name="pc_link_forget_title">Unpair this PC?</string>
+    <string name="pc_link_forget_keep">Speaker settings and wireless debugging pairing will be kept.</string>
+    <string name="pc_link_forget">Unpair</string>
+    <string name="pc_link_wifi">Connect to Wi-Fi on the same home network as the PC.</string>
+    <string name="pc_link_steps">On your PC, open CozyTing Link and search for phones. Choose this phone and start pairing.</string>
+    <string name="pc_link_address">Phone Wi-Fi address</string>
+    <string name="pc_link_manual">If the PC cannot find this phone, enter this address on the PC. Keep this page open and allow local network access.</string>
+    <string name="pc_link_listen">Wait for PC</string>
+    <string name="pc_link_code_title">Enter the 6 digits shown on your PC</string>
+    <string name="pc_link_code_body">Only enter a code if you started pairing. It expires after 2 minutes.</string>
+    <string name="pc_link_confirm">Pair</string>
+    <string name="pc_link_pair_scope">Pairing enables two-way remote control and allows this PC to receive phone audio. The PC can control playback and, with wireless capture configured, start casting while locked. Pairing alone does not start casting. You can turn off each permission later.</string>
+    <string name="pc_link_changed">Connection changed. Start pairing again on your PC.</string>
+    <string name="pc_link_six">Enter the 6-digit code from your PC</string>
+    <string name="pc_link_number">PC ID</string>
+    <string name="pc_link_mismatch">Cancel if the IDs do not match.</string>
+    <string name="pc_link_verify">Verify device (optional)</string>
+    <string name="pc_link_offline">Paired · PC offline</string>
+    <string name="pc_link_connect">Connect to PC</string>
+    <string name="pc_link_new">Not paired yet</string>
+    <string name="pc_link_waiting">Waiting for the PC</string>
+    <string name="pc_link_disconnected">Disconnected. Your PC remains paired.</string>
+    <string name="pc_link_reconnect">Reconnect</string>
+    <string name="pc_link_disconnect">Disconnect</string>
+    <string name="pc_link_no_wifi">Disconnected</string>
+    <string name="pc_link_move">If the address changed, search again and update the address on your PC. No new code is needed.</string>
+    <string name="pc_link_remote">Remote control</string>
+    <string name="pc_link_grant">Allow PC to control playback on this phone</string>
+    <string name="pc_link_network">Connection details</string>
+    <string name="pc_link_keys">When only the PC casts, phone keys control local volume. Adjust each speaker on the home screen.</string>
 </resources>

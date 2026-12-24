@@ -1,6 +1,6 @@
 # 设备兼容矩阵（Compatibility Matrix）
 
-> 窝爱听 Link 用户请优先查看 [Link 实测兼容表](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md)。以下是上游基线记录，不代表 Link 已验证。
+> 窝爱听·Link 用户请优先查看 [Link 实测兼容表](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md)。以下是上游基线记录，不代表 Link 已验证。
 
 > **诚实口径声明**：本表仅登记有真实设备或受控验证证据的记录，**编译通过 ≠ 全机型兼容，单箱可用 ≠ 多箱同步 / 静音 / 后台保活全通过**。详细未测缺口请先阅读 [docs/LIMITATIONS.md](LIMITATIONS.md)。
 

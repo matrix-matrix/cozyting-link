@@ -37,17 +37,17 @@ class AppLocaleAndI18nContractTest {
 
         AppLocaleManager.saveSelectedLanguage(app, AppLanguage.ZH_CN)
         val zhCtx = AppLocaleManager.wrapContext(app)
-        assertEquals("窝爱听", zhCtx.getString(R.string.app_brand_name))
+        assertEquals("窝爱听·Link", zhCtx.getString(R.string.app_brand_name))
         assertEquals("设置", zhCtx.getString(R.string.title_settings))
 
         AppLocaleManager.saveSelectedLanguage(app, AppLanguage.EN)
         val enCtx = AppLocaleManager.wrapContext(app)
-        assertEquals("CozyTing", enCtx.getString(R.string.app_brand_name))
+        assertEquals("CozyTing Link", enCtx.getString(R.string.app_brand_name))
         assertEquals("Settings", enCtx.getString(R.string.title_settings))
 
         AppLocaleManager.saveSelectedLanguage(app, AppLanguage.JA)
         val jaCtx = AppLocaleManager.wrapContext(app)
-        assertEquals("CozyTing", jaCtx.getString(R.string.app_brand_name))
+        assertEquals("CozyTing Link", jaCtx.getString(R.string.app_brand_name))
         assertEquals("設定", jaCtx.getString(R.string.title_settings))
 
         // 恢复默认避免影响后续单测

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="324" viewBox="0 0 1120 324" role="img" aria-labelledby="title desc">
-<title id="title">窝爱听 · 双端协同版</title>
+<title id="title">窝爱听·Link · 双端协同版</title>
 <desc id="desc">手机音频通过局域网送到 Windows，与电脑全局声音混合，再向客厅家庭屏和卧室音箱同步投送。手机和电脑可以相互遥控。</desc>
 <defs>
   <linearGradient id="back" x2="1" y2=".5"><stop stop-color="#0B1933"/><stop offset="1" stop-color="#132E50"/></linearGradient>
@@ -15,7 +15,7 @@
   </style>
 </defs>
 <rect width="1120" height="324" rx="24" fill="url(#back)"/><rect width="1120" height="324" rx="24" fill="url(#dots)"/>
-<text x="38" y="53" class="h" style="font-size:29px">窝爱听 <tspan fill="#8CA9DD" font-weight="400">·</tspan> 双端协同版</text>
+<text x="38" y="53" class="h" style="font-size:29px">窝爱听·Link <tspan fill="#8CA9DD" font-weight="400">·</tspan> 双端协同版</text>
 <text x="1080" y="50" text-anchor="end" class="k">ANDROID + WINDOWS   /   MiPlay</text>
 <rect x="38" y="108" width="244" height="140" rx="19" fill="#172F52" stroke="#41618E"/>
 <g class="icons"><rect x="62" y="135" width="31" height="52" rx="6"/><path d="M74 180h7"/></g>

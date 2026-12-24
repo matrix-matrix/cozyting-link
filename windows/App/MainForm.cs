@@ -77,7 +77,7 @@ internal sealed partial class MainForm : Form
     {
         this.stop=stop;this.open=open;this.hidden=hidden;
         SuspendLayout();
-        Text="窝爱听";
+        Text="窝爱听·Link";
         Font=Face();
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.CenterScreen;
@@ -98,7 +98,7 @@ internal sealed partial class MainForm : Form
         columns.Controls.Add(linkView);
         DoubleBuffered=true;
         At(desktop,new PictureBox {Image=new Icon(Icon!,64,64).ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom},22,16,44,44);
-        TextAt(desktop,"窝爱听 Link",76,10,203,35,16,true,Primary);
+        TextAt(desktop,"窝爱听·Link",76,10,203,35,16,true,Primary);
         TextAt(desktop,"Windows 全局投音",78,39,206,22,9,false,Muted);
         status=TextAt(desktop,"未连接",290,19,230,34,10,true,Secondary);
         status.TextAlign=ContentAlignment.MiddleRight;
@@ -163,7 +163,7 @@ internal sealed partial class MainForm : Form
         cast.Click+=async(_,_)=>await Toggle();
         info=TextAt(desktop,"",21,710,598,36,9,false,Secondary);
         info.TextAlign=ContentAlignment.MiddleCenter;
-        tray=new NotifyIcon {Icon=Icon,Text="窝爱听 · 未连接",ContextMenuStrip=menu,
+        tray=new NotifyIcon {Icon=Icon,Text="窝爱听·Link · 未连接",ContextMenuStrip=menu,
 #if GROUP_TEST
             Visible=false
 #else
@@ -407,7 +407,7 @@ internal sealed partial class MainForm : Form
         try {
             if(fromSystem && SystemVolume.SafeTarget(target,mix,config.Protect,config.Threshold)!=target){
                 target=SystemVolume.SafeTarget(target,mix,config.Protect,config.Threshold);
-                tray.ShowBalloonTip(2200,"高音量保护","请在窝爱听中确认更高音量。",ToolTipIcon.Info);
+                tray.ShowBalloonTip(2200,"高音量保护","请在窝爱听·Link中确认更高音量。",ToolTipIcon.Info);
             }
             bool sent=mix.Apply(ip,target,config.Protect,config.Threshold,Confirm,(device,value,confirmed)=>{
                 if(currentSession!=session || closing) throw new InvalidOperationException("投送已结束。");
@@ -547,7 +547,7 @@ internal sealed partial class MainForm : Form
         delay.Enabled=preset.Enabled=!busy && !testing;
         if(!live)DisplayPreset();
         if(!live){levelText.Text="等待投送";meter.Signal=0;meter.Invalidate();}
-        tray.Text=live?$"窝爱听 · {playing} 台播放中":"窝爱听 · 未连接";
+        tray.Text=live?$"窝爱听·Link · {playing} 台播放中":"窝爱听·Link · 未连接";
         info.ForeColor=failed==null?Secondary:Danger;
         info.Text=failed??(testing?"正在发送三声提示音…":busy?"正在更新音箱连接…":live?(config.CloseToTray?"关闭窗口后继续投送。可在系统托盘停止或退出。":"关闭主窗口将停止电脑投送并退出。"):
             config.Virtual?config.Follow?$"按 Win + Ctrl + V 选择「{CableName}」即可开始投送。":"选择房间后点击「开始投送」，停止时恢复电脑输出。":"全局投送包含系统提示音。测试音只发送三声提示音。");

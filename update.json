@@ -1,24 +1,24 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-23T17:29:37Z",
+  "generated_at": "2026-12-24T02:06:52Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.0.3",
-      "version": "1.0.3",
+      "tag": "v1.0.4",
+      "version": "1.0.4",
       "prerelease": false,
-      "published_at": "2026-12-23T17:23:49Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.3",
-      "notes": "修复极速档新建连接时实际使用 200 毫秒的问题。手机直投改进 AAC 编码，两端一起升级后，混音会用备用连接减轻短时卡顿。两条连接共用 Wi-Fi，长时间断流仍可能影响播放。",
+      "published_at": "2026-12-24T02:06:52Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.4",
+      "notes": "窝爱听·Link 支持在手机首页发现并打开配对页，直接输入电脑的 6 位配对码即可。新配对会开启双向遥控和电脑接收手机声音，可随时关闭。电脑离线时，首页保留手机投送和本机播放。",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.0.3-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/CozyTing-Link-Android-1.0.3-arm64-v8a.apk",
-            "size_bytes": 2974509,
-            "sha256": "c5b3d07cd1f947d7ae46c6ddbbe8bac4eaf71beff48a15449e8de2cc4d722021",
+            "name": "CozyTing-Link-Android-1.0.4-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.4/CozyTing-Link-Android-1.0.4-arm64-v8a.apk",
+            "size_bytes": 2999773,
+            "sha256": "cfda45f611cbf37e68f3f3cd50f548c8cd83078dba8be9f6534efa43ec4cd92b",
             "signed": true
           }
         ]
@@ -26,14 +26,14 @@
     }
   },
   "windows": {
-    "version": "1.0.3",
-    "tag": "v1.0.3",
+    "version": "1.0.4",
+    "tag": "v1.0.4",
     "arch": "x64",
-    "name": "CozyTing-Windows-1.0.3-x64-Setup.exe",
-    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.3/CozyTing-Windows-1.0.3-x64-Setup.exe",
-    "size_bytes": 3164476,
-    "sha256": "ff6c688e239493e5d3f97788506b7a75f7c65535b45bde10206ec47426425465",
-    "notes": "修复极速档新建连接的缓冲值。双端混音增加备用音频连接，电脑优先使用先到的数据。改善短时积压后整组延迟增加的问题。建议同时更新手机端。",
-    "signature": "ebacS9kvFFQ5Oqq36AGsXtLpus9glyCCXi2UO+ZLgrzV67hkM2wAITaA9Od5fcP2aLfCg3QTqN1vXAHnygYDNQ=="
+    "name": "CozyTing-Windows-1.0.4-x64-Setup.exe",
+    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.4/CozyTing-Windows-1.0.4-x64-Setup.exe",
+    "size_bytes": 3169484,
+    "sha256": "9fc5d32cbf7ba748e0b4df19e1f761326cff7bf960ded43df8510a5ee0c537ff",
+    "notes": "窝爱听·Link 增加手机搜索和配对引导，检查电脑网络类型。新配对自动允许手机遥控电脑和电脑接收手机声音，可单独关闭。重连和升级保留现有选择。",
+    "signature": "FJqz7wvzonM8j2vT3SigclIzxXaY++qrIGdm5wqQAlZNpiOVa53ImQ7O2aFc5OL8fLS432TF7/156x3htT4Fgg=="
   }
 }

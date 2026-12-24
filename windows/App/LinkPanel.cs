@@ -8,6 +8,10 @@ internal sealed class LinkSettings
     public LinkSettings Copy()=>(LinkSettings)MemberwiseClone();
     public bool Control {get;set;}
     public bool Accept {get;set;}
+    public void EnablePairedControls(){
+        Control=true;
+        Accept=true;
+    }
     public int Mode {get;set;}
     public int Pc {get;set;}=100;
     public int Phone {get;set;}=85;
@@ -32,7 +36,8 @@ internal sealed class LinkPanel: Panel
     readonly ComboBox address;
     readonly ActionButton scan;
     string discoveryHint="";
-    bool scanning,found;
+    bool scanning,found,automatic,guideOpen;
+    int scanEpoch;
     long nextScan;
     readonly ActionButton pair,drop;
     readonly ActionButton[] choices=new ActionButton[4];
@@ -76,7 +81,7 @@ internal sealed class LinkPanel: Panel
         AccessibleName="手机协同"; BackColor=Canvas;ForeColor=Primary;Font=Face();
         Size=new(608,753);
         TextAt(this,"手机协同",22,10,200,35,true,16);
-        TextAt(this,"在「输出设备」选房间、调音量和延迟",23,39,470,22,false,9).ForeColor=Muted;
+        TextAt(this,"在「输出设备」选择设备、调音量和延迟",23,39,470,22,false,9).ForeColor=Muted;
         summary=TextAt(this,"",239,12,344,32,true,10);
         summary.TextAlign=ContentAlignment.MiddleRight;
         const int cardGap=12;
@@ -87,7 +92,7 @@ internal sealed class LinkPanel: Panel
         var a=Add(this,new Card(),22,pairTop,564,738-pairTop);
         TextAt(a,"连接与权限",14,7,220,36,true,11);
         address=Add(a,new ComboBox{Text=link.Address,AccessibleName="自动发现的手机或手动输入 IP",Font=Face(9.6f),DropDownStyle=ComboBoxStyle.DropDown,DropDownWidth=340},16,55,234,30);
-        scan=ButtonAt(a,"搜索手机",257,51,94,async()=>await Search());
+        scan=ButtonAt(a,"搜索手机",257,51,94,async()=>await GuidedSearch());
         pair=ButtonAt(a,"开始配对",358,51,94,async()=>await Pair());
         drop=ButtonAt(a,"解除配对",459,51,90,async()=>await Forget());
         pairText=TextAt(a,"",13,92,537,29,true,10);
@@ -167,8 +172,8 @@ internal sealed class LinkPanel: Panel
         RefreshState();
         readTimer.Tick+=async(_,_)=>{
             RefreshState();
-            if(Visible && owner.WindowState!=FormWindowState.Minimized && !link.Online && !working && !scanning && link.Seconds==0 && !found && address.Text.Length==0 && !address.DroppedDown && Environment.TickCount64>nextScan)
-                await Search();
+            if(Visible && owner.WindowState!=FormWindowState.Minimized && !guideOpen && !link.Online && !working && !scanning && link.Seconds==0 && !found && address.Text.Length==0 && !address.DroppedDown && !address.Focused && Environment.TickCount64>nextScan)
+                await Search(true);
         };
         Disposed+=(_,_)=>{readTimer.Dispose();help.Dispose();gainMenu.Dispose();};
         ResumeLayout(true);
@@ -258,14 +263,15 @@ internal sealed class LinkPanel: Panel
             summary.ForeColor=link.Online?Green:Secondary;
             if (link.Online && !scanning && !address.DroppedDown)discoveryHint="";
             pair.Text=link.Paired?"更新地址":"开始配对";
-            pair.Enabled=!working && !scanning && !owner.Mixing;
-            scan.Enabled=!scanning && !working;
-            scan.Text=scanning?"搜索中…":"搜索手机";
+            pair.Enabled=!working && (!scanning || automatic) && !owner.Mixing;
+            scan.Enabled=(!scanning || automatic) && !working;
+            scan.Text=scanning && !automatic?"搜索中…":"搜索手机";
+            drop.Text=link.Paired?"解除配对":"清理规则";
             drop.Enabled=!working && (link.Paired || link.Address!="");
-            pairText.Text=link.Seconds>0?$"配对码   {link.Code}     ·     有效期 {link.Seconds} 秒":!string.IsNullOrEmpty(discoveryHint)?discoveryHint:link.Paired?$"已配对   {link.Name}":"打开手机窝爱听的「电脑协同」";
-            desc.Text=link.Error!=""?link.Error:link.Online?"手机地址变化时，重新搜索手机并更新地址。":link.Paired||link.Seconds>0?
-                $"本机 {link.LocalIp}     ·     核对指纹 {string.Join(" ",link.Fingerprint[..12].Chunk(4).Select(x=>new string(x)))}":
-                "手机打开「电脑协同」，选择手机并配对。核对指纹后，在手机输入配对码。";
+            pairText.Text=link.Seconds>0?"正在等待手机输入配对码":!string.IsNullOrEmpty(discoveryHint)?discoveryHint:link.Paired?$"已配对   {link.Name}":"打开手机窝爱听·Link，点「电脑协同」";
+            desc.Text=link.Error!=""?link.Error:link.Online?"手机地址变化时，重新搜索手机并更新地址。":link.Paired?
+                "手机打开「电脑协同」，断开后点「重新连接」。更换手机请先解除配对。":
+                "选中手机并点「开始配对」，在手机上输入电脑显示的 6 位配对码。";
             control.Checked=settings.Control;accept.Checked=settings.Accept;
             duck.Checked=settings.Duck;limit.Checked=settings.Limit;
             if(!mode.DroppedDown && mode.SelectedIndex!=settings.Mode)mode.SelectedIndex=settings.Mode;
@@ -288,44 +294,90 @@ internal sealed class LinkPanel: Panel
             RenderRemote(phone,link.Online);
         }finally{binding=false;}
     }
-    async Task Search(){
+    void BeginGesture(){
+        if(automatic){scanEpoch++;scanning=automatic=false;}
+        nextScan=Environment.TickCount64+4000;
+    }
+    async Task GuidedSearch(){
+        if(working || guideOpen)return;
+        BeginGesture();guideOpen=true;
+        try{
+            bool retry=false;
+            while(!IsDisposed){
+                using var guide=new PairingGuide(link.Paired,retry:retry);
+                var answer=guide.ShowDialog(owner);
+                if(answer==DialogResult.Retry){
+                    discoveryHint="填写手机「电脑协同」页的 Wi-Fi 地址";
+                    address.Focus();address.SelectAll();return;
+                }
+                if(answer!=DialogResult.OK)return;
+                await Search(false);
+                if(IsDisposed || !Visible || !owner.ContainsFocus || found || address.DroppedDown)return;
+                retry=true;
+            }
+        }finally{guideOpen=false;RefreshState();}
+    }
+    async Task Search(bool passive){
         if(scanning || working)return;
-        scanning=true;RefreshState();
+        var epoch=++scanEpoch;
+        automatic=passive;scanning=true;RefreshState();
         try{
             var before=address.Text;
             var devices=await Task.Run(FindPhone.Search);
-            if(IsDisposed || !Visible || address.Text!=before || address.DroppedDown)return;
+            if(IsDisposed || epoch!=scanEpoch || !Visible || address.Text!=before || address.DroppedDown || (passive && address.Focused))return;
             string original=address.SelectedItem is PhoneChoice old?old.Address:address.Text;
             address.Items.Clear();
             foreach(var item in devices)address.Items.Add(item);
             int match=Array.FindIndex(devices,d=>d.Address==original);
-            if(devices.Length==1 && (string.IsNullOrWhiteSpace(original) || link.Paired || original==devices[0].Address))address.SelectedIndex=0;
+            if(devices.Length==1 && (string.IsNullOrWhiteSpace(original) || original==link.Address || original==devices[0].Address))address.SelectedIndex=0;
             else if(match>=0)address.SelectedIndex=match;
             else address.Text=original;
             found=devices.Length>0;
             discoveryHint=devices.Length switch{
-                0=>"保持手机协同页打开，或手动填写 IP",
-                1 when address.SelectedIndex==0=>$"已自动选中   {devices[0].Name}",
+                0=>"未找到手机，请打开「电脑协同」或手动填写 Wi-Fi 地址",
+                1 when address.SelectedIndex==0=>$"已选中 {devices[0].Name}，请点「{pair.Text}」",
                 _=>$"发现 {devices.Length} 台手机，请在上方选择"
             };
-        }catch{discoveryHint="搜索失败，可手动填写手机地址。";}
-        finally{nextScan=Environment.TickCount64+4000;scanning=false;RefreshState();}
+            if(!passive && devices.Length>1 && owner.ContainsFocus)address.DroppedDown=true;
+        }catch{if(epoch==scanEpoch)discoveryHint="搜索失败，可手动填写手机地址。";}
+        finally{if(epoch==scanEpoch){nextScan=Environment.TickCount64+4000;scanning=automatic=false;RefreshState();}}
     }
     async Task Pair(){
+        if(working || guideOpen)return;
+        BeginGesture();
         var ip=address.SelectedItem is PhoneChoice selected?selected.Address:address.Text.Trim();
-        if(LinkServer.LocalFor(ip)==null){MessageBox.Show(this,"请填写与本机连接同一局域网的手机 Wi-Fi IPv4 地址。");return;}
-        if(!link.Paired && link.Address==ip){discoveryHint="";link.Enroll(ip);RefreshState();return;}
-        if(MessageBox.Show(this,$"只允许 {ip} 通过专用网络访问本程序的协同端口。需要确认 Windows 管理员请求。","手机连接",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return;
-        working=true;
+        if(ip.Length==0 && address.Items.Count>1){address.DroppedDown=true;return;}
+        if(ip.Length==0){await GuidedSearch();return;}
+        var local=LinkServer.LocalFor(ip);
+        if(local==null){
+            MessageBox.Show(owner,"请确认手机和电脑在同一局域网。打开手机窝爱听·Link → 电脑协同，填写页面上的 Wi-Fi 地址（IPv4），或点「搜索手机」。","检查手机地址");
+            address.Focus();address.SelectAll();return;
+        }
+        working=true;RefreshState();
         try{
-            if(!await Task.Run(()=>Maintenance.Network(ip,true)))throw new IOException("未能设置专用网络规则");
+            var profile=await PhoneNetwork.Profile(local);
+            if(IsDisposed || owner.Mixing)return;
+            var warning=PhoneNetwork.Warning(profile);
+            if(warning!=null){MessageBox.Show(owner,warning,"检查电脑网络");return;}
+            if(link.Paired || link.Address!=ip){
+                string hint=profile==null?"请确认当前为可信的专用网络。\n\n":"";
+                if(MessageBox.Show(owner,hint+$"请保持手机窝爱听·Link 首页或「电脑协同」打开。\n\nWindows 将请求管理员确认，只允许所选手机（{ip}）通过专用网络连接窝爱听·Link。"+
+                    (link.Paired?"":"\n\n完成后，在手机输入电脑显示的 6 位配对码。确认配对将开启双向遥控和电脑接收手机声音。可随时在两端关闭，配对不会自动投送。"),"允许这台手机连接",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return;
+                if(!await Task.Run(()=>Maintenance.Network(ip,true)))throw new IOException("未能设置专用网络规则，请确认管理员请求，或联系电脑管理员。");
+            }
             discoveryHint="";
-            if(link.Paired)link.Move(ip);else link.Enroll(ip);
+            if(link.Paired){link.Move(ip);return;}
+            do{
+                link.Enroll(ip);RefreshState();
+                using var guide=new PairingGuide(false,link);
+                if(guide.ShowDialog(owner)!=DialogResult.Retry)break;
+            }while(!link.Paired && !IsDisposed);
+            if(!link.Paired)discoveryHint="配对已结束。可重新开始配对，或清理已添加的网络规则。";
         }catch(Exception ex){MessageBox.Show(this,ex.Message,"连接设置");}
         finally{working=false;RefreshState();}
     }
     async Task Forget(){
-        if(MessageBox.Show(this,"要解除配对并清除此手机的防火墙规则吗？","解除配对",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
+        if(MessageBox.Show(this,link.Paired?"要解除配对并清除此手机的防火墙规则吗？":"要清理此次配对添加的手机防火墙规则吗？",drop.Text,MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
         working=true;
         try{link.Send(new{op="forget"});await Task.Delay(180);await owner.RevokePeer(true);}
         finally{working=false;RefreshState();}

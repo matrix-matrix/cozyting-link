@@ -31,7 +31,7 @@ import java.io.File
 @Config(sdk = [34], qualifiers = "zh-rCN-w392dp-h954dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LinkedHomePreviewTest {
-    @Test fun homeReplacesLocalRowOnlyWhenComputerIsControllable() {
+    @Test fun homeAdaptsBetweenFourDestinationsAndTwoPhoneButtons() {
         val controller = Robolectric.buildActivity(MainActivity::class.java, Intent().putExtra("ui_preview",true)).setup()
         val activity = controller.get()
         try {
@@ -148,9 +148,18 @@ class LinkedHomePreviewTest {
                 DeskLink.online = false
                 DeskLink.relay = false
                 controller.pause().resume()
-                val local = ArrayList<View>()
-                root.findViewsWithText(local,activity.getString(R.string.main_this_device_name),View.FIND_VIEWS_WITH_TEXT)
-                assertTrue(local.any { it.isShown })
+                root.measure(exact(784),exact(1908))
+                root.layout(0,0,784,1908)
+                assertTrue(selected(R.string.notice_phone_route))
+                assertFalse(selected(R.string.notice_local_route))
+                val offline = ArrayList<View>()
+                root.findViewsWithText(offline,activity.getString(R.string.route_mix),View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+                assertFalse(offline.any { it.isShown })
+                val alone = Bitmap.createBitmap(root.width,root.height,Bitmap.Config.ARGB_8888)
+                root.draw(Canvas(alone))
+                File(dir, if (dark) "offline-night.png" else "offline-day.png").outputStream().use {
+                    alone.compress(Bitmap.CompressFormat.PNG,100,it)
+                }
             }
         } finally {
             DeskLink.service=null

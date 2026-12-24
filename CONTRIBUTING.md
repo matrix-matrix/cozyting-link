@@ -1,4 +1,4 @@
-# 参与窝爱听 Link 开发
+# 参与窝爱听·Link 开发
 
 这里是 [matrix-matrix/cozyting-link](https://github.com/matrix-matrix/cozyting-link) 的主分支 **main**。基于 [JasirVoriya/cozyting](https://github.com/JasirVoriya/cozyting) 的 [a0e3357](https://github.com/JasirVoriya/cozyting/tree/a0e3357e9baa71d9eb1594a17f46366be7857fbb)。感谢上游贡献者。Link 的用户支持和代码评审由本项目自行管理。
 

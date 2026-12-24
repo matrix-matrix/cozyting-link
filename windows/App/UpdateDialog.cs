@@ -32,7 +32,7 @@ internal sealed class UpdateDialog:Form
     {
         current=installed;casting=active;ready=mayInstall;
         SuspendLayout();
-        Text="检查更新 · 窝爱听 Windows";
+        Text="检查更新 · 窝爱听·Link Windows";
         BackColor=Canvas;Font=Face();
         FormBorderStyle=FormBorderStyle.FixedDialog;
         MinimizeBox=MaximizeBox=ShowInTaskbar=false;
@@ -48,7 +48,7 @@ internal sealed class UpdateDialog:Form
             var b=new ActionButton{Text=text,Font=Face(10,true)};
             b.SetBounds(x,256,w,41);Controls.Add(b);return b;
         }
-        Line("窝爱听  ·  Windows",14,36,15,Primary,true);
+        Line("窝爱听·Link  ·  Windows",14,36,15,Primary,true);
         Line($"当前版本  v{installed.ToString(3)}     /     x64",53,24,9.5f,Secondary);
         statusLine=Line("正在检查 Windows 版本…",85,33,12,Blue,true);
         notes=Line("",119,66,9.5f,Secondary);
@@ -103,7 +103,7 @@ internal sealed class UpdateDialog:Form
             if(agreed && !ConfirmStop())return;
             progress.Value=0;progress.Visible=true;
             action.Text="下载中…";
-            State("正在下载 "+release.Tag,"下载完成后将校验安装包。安装时会关闭并重新打开窝爱听。",Blue);
+            State("正在下载 "+release.Tag,"下载完成后将校验安装包。安装时会关闭并重新打开窝爱听·Link。",Blue);
             var reporter=new Progress<int>(v=>{if(!IsDisposed && !token.IsCancellationRequested)progress.Value=v;});
             local=await service.DownloadAsync(release,reporter,token);
             token.ThrowIfCancellationRequested();
@@ -113,7 +113,7 @@ internal sealed class UpdateDialog:Form
             token.ThrowIfCancellationRequested();
             WindowsUpdates.Launch(local,release,current);
             installing=true;local=null;
-            State("已启动安装程序","请等待安装完成。安装后会重新打开窝爱听。",Green);
+            State("已启动安装程序","请等待安装完成。安装后会重新打开窝爱听·Link。",Green);
             Close();
         }catch(OperationCanceledException) when(token.IsCancellationRequested){}
         catch(Exception ex){

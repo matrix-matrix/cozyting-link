@@ -1,6 +1,8 @@
-# 窝爱听 Link 版本记录
+# 窝爱听·Link 版本记录
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
+
+**[v1.0.4](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.4)**　统一「窝爱听·Link」名称。Windows 增加分步引导，手机可自动打开配对页。新配对默认开启双向遥控和音频接收，手机离线时显示两种播放去向。[了解默认权限和关闭方法](docs/link/pairing.md)。
 
 **[v1.0.3](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.3)**　修复新连接未使用 150 毫秒档位的问题。双端混音增加备用音频连接，手机直投改进 AAC 编码，三种投送方式都改进了短时积压后的播放节奏。
 

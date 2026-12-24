@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App & Manifest -->
-    <string name="app_name">窝爱听 Link</string>
-    <string name="app_brand_name">窝爱听</string>
-    <string name="notification_listener_label">窝爱听 Link · 正在播放读取</string>
-    <string name="wireless_pairing_accessibility_label">窝爱听 Link · 无线调试自动配对助手</string>
+    <string name="app_name">窝爱听·Link</string>
+    <string name="app_brand_name">窝爱听·Link</string>
+    <string name="notification_listener_label">窝爱听·Link · 正在播放读取</string>
+    <string name="wireless_pairing_accessibility_label">窝爱听·Link · 无线调试自动配对助手</string>
     <string name="wireless_pairing_accessibility_desc">仅在首次开启无线调试无感采集配对期间使用：用于在系统「无线调试」页面顶部展示 6 位配对码浮动数字键盘，并自动读取配对码弹窗完成本机配对；配对完成后自动休眠，不收集任何个人数据。</string>
     <string name="title_app_picker">选择投送的 App</string>
     <string name="title_settings">设置</string>
@@ -238,7 +238,7 @@
     <string name="settings_local_probe_started">本地过滤验收已启动</string>
 
     <string name="settings_section_about">关于与更新</string>
-    <string name="title_about">关于窝爱听</string>
+    <string name="title_about">关于窝爱听·Link</string>
     <string name="about_check_updates_title">检查更新</string>
     <string name="about_beta_updates_title">接收测试版更新</string>
     <string name="about_beta_updates_sub">开启后将优先获取先行预览版（RC）以提前体验新功能</string>
@@ -343,7 +343,7 @@
     <string name="update_changelog_sec_removed">移除</string>
     <string name="update_changelog_sec_security">安全</string>
     <string name="update_fallback_empty_notes">本版本包含功能改进与稳定性修复，可前往 Release 页面查看完整变更记录。</string>
-    <string name="update_dialog_need_install_perm">请在系统设置中允许「窝爱听」安装未知应用，授权后返回再点「立即安装」。</string>
+    <string name="update_dialog_need_install_perm">请在系统设置中允许「窝爱听·Link」安装未知应用，授权后返回再点「立即安装」。</string>
     <string name="update_dialog_btn_install_after_perm">已授权，立即安装</string>
     <string name="update_dialog_err_open_installer">无法调起系统安装器，请点击下方「前往浏览器下载」。</string>
     <string name="update_dialog_btn_download_install">立即下载并安装</string>
@@ -397,8 +397,8 @@
     <string name="guide_manual_pin_hint">6位配对码</string>
     <string name="guide_manual_pair_btn">配对</string>
     <string name="guide_tips_title">常见问题与重启恢复说明</string>
-    <string name="guide_tip_1">• 为什么推荐无障碍而非悬浮窗：Android 12+ / HyperOS 会在系统「无线调试」与配对码页面自动屏蔽第三方普通悬浮窗；开启「窝爱听 · 无线调试自动配对助手」无障碍服务后，无需悬浮窗权限即可在 PIN 码页同屏显示顶部数字键盘，并自动读取屏幕上的 6 位配对码完成秒配。</string>
-    <string name="guide_tip_2">• 通知栏长按兜底：若未开启无障碍，点开系统「使用配对码配对设备」后，请下拉通知栏找到窝爱听通知并点「输入 6 位配对码」；若系统折叠了输入按钮，请直接【长按本条通知】（或单指下滑该通知）展开输入框。</string>
+    <string name="guide_tip_1">• 为什么推荐无障碍而非悬浮窗：Android 12+ / HyperOS 会在系统「无线调试」与配对码页面自动屏蔽第三方普通悬浮窗；开启「窝爱听·Link · 无线调试自动配对助手」无障碍服务后，无需悬浮窗权限即可在 PIN 码页同屏显示顶部数字键盘，并自动读取屏幕上的 6 位配对码完成秒配。</string>
+    <string name="guide_tip_2">• 通知栏长按兜底：若未开启无障碍，点开系统「使用配对码配对设备」后，请下拉通知栏找到窝爱听·Link通知并点「输入 6 位配对码」；若系统折叠了输入按钮，请直接【长按本条通知】（或单指下滑该通知）展开输入框。</string>
     <string name="guide_tip_3">• 手机重启后：Android 会自动关闭「无线调试」，只需重新点开「无线调试」开关即可恢复，无需重新输入 6 位配对码。</string>
     <string name="guide_tip_4">• 音箱听歌 + 手机刷视频互不打断：Android 13+ 独立单 App 无感投送会自动开启双区音频焦点隔离（仅投送期间生效，停止即自动还原），刷短视频不会暂停音箱音乐。</string>
     <string name="guide_tip_5">• 必须连接 Wi-Fi：无线调试与小米音箱局域网投送均需在同一 Wi-Fi 下使用。</string>
@@ -427,7 +427,7 @@
     <string name="onboard_step3_title">开启「无障碍自动配对」（推荐）</string>
     <string name="onboard_step3_detail_enabled">已开启无障碍自动配对：无需悬浮窗权限，在系统「无线调试」PIN 码页顶部直接显示悬浮数字键盘，并自动读取 6 位配对码完成秒配</string>
     <string name="onboard_step3_detail_skipped">已跳过无障碍，将使用「通知栏横幅」手动输入配对码（若未看到输入按钮，请长按通知展开输入框）；也可随时重新开启自动识别</string>
-    <string name="onboard_step3_detail_todo">无需开启悬浮窗权限！开启「窝爱听 · 无线调试自动配对助手」后，可在系统设置 PIN 码页同屏显示悬浮数字键盘（不被系统隐藏）并自动读取 6 位配对码秒配；配对完成后自动休眠</string>
+    <string name="onboard_step3_detail_todo">无需开启悬浮窗权限！开启「窝爱听·Link · 无线调试自动配对助手」后，可在系统设置 PIN 码页同屏显示悬浮数字键盘（不被系统隐藏）并自动读取 6 位配对码秒配；配对完成后自动休眠</string>
     <string name="onboard_step3_badge_recommended">推荐 · 免手输</string>
     <string name="onboard_step3_badge_skipped">已跳过</string>
     <string name="onboard_step3_action_enable">去开启无障碍（推荐）</string>
@@ -464,7 +464,7 @@
 
     <!-- Pairing Overlay & Notifications -->
     <string name="overlay_title_expanded">输入 6 位无线调试配对码</string>
-    <string name="overlay_title_collapsed">窝爱听 · 等待打开 6 位码弹窗</string>
+    <string name="overlay_title_collapsed">窝爱听·Link · 等待打开 6 位码弹窗</string>
     <string name="overlay_port_done">填完端口</string>
     <string name="overlay_port_locked">端口 %1$d</string>
     <string name="overlay_port_manual">手填端口</string>
@@ -483,7 +483,7 @@
     <string name="overlay_status_pin_incomplete">请先输入完整的 6 位数字配对码（当前已输 %1$d/6 位）</string>
     <string name="overlay_status_probing_port">正在探测本机无线调试配对端口…</string>
     <string name="overlay_status_no_port">未自动探测到端口：请先输入系统弹窗 IP 冒号后的 5 位端口号，再点「完成」</string>
-    <string name="overlay_status_success">✓ 配对成功！已保存证书，正在自动返回窝爱听…</string>
+    <string name="overlay_status_success">✓ 配对成功！已保存证书，正在自动返回窝爱听·Link…</string>
     <string name="overlay_status_fail_retry">%1$s（点数字可直接重输）</string>
     <string name="overlay_key_done">完成</string>
     <string name="overlay_key_pair">配对</string>
@@ -501,7 +501,7 @@
     <string name="pairing_notif_channel_active">无线调试配对码输入横幅</string>
     <string name="pairing_notif_channel_active_desc">检测到无线调试配对窗口时在顶部弹出 6 位配对码输入按钮</string>
     <string name="pairing_receiver_no_port">未发现无线调试配对端口，请保持「使用配对码配对设备」弹窗开启后重试</string>
-    <string name="pairing_receiver_saved">已保存本机配对证书，返回窝爱听即可启用无感采集</string>
+    <string name="pairing_receiver_saved">已保存本机配对证书，返回窝爱听·Link即可启用无感采集</string>
 
     <!-- Cast Service & Foreground Notification -->
     <string name="cast_channel_name">投送与电脑协同</string>
@@ -550,7 +550,7 @@
     <string name="shell_err_helper_handshake">无感采集 Helper 握手失败</string>
     <string name="shell_err_helper_no_response">无感采集 Helper 无响应</string>
     <string name="shell_err_helper_start_failed">无感采集引擎启动失败</string>
-    <string name="shell_err_helper_heartbeat_lost">无感采集 Helper 心跳断开，已安全停止投送（建议在系统设置中将窝爱听省电策略设为「无限制」）</string>
+    <string name="shell_err_helper_heartbeat_lost">无感采集 Helper 心跳断开，已安全停止投送（建议在系统设置中将窝爱听·Link省电策略设为「无限制」）</string>
     <string name="shell_err_pcm_stream_lost">无感采集音频流意外中断（%1$s），已安全停止投送（建议将系统省电策略设为「无限制」）</string>
     <string name="shell_event_helper_reconnecting">检测到无感采集 Helper 断开，正在尝试自动恢复…</string>
     <string name="shell_event_helper_recovered">无感采集 Helper 已自动恢复，投送继续</string>
@@ -605,23 +605,23 @@
     <string name="status_banner_dismiss_cd">关闭提示</string>
 
     <!-- Quick Settings tile -->
-    <string name="qs_tile_label">窝爱听 Link</string>
+    <string name="qs_tile_label">窝爱听·Link</string>
     <string name="qs_tile_sub_idle">点击选择音箱</string>
     <string name="qs_tile_sub_casting_fmt">%1$d 台 · %2$d%%</string>
     <string name="qs_tile_sub_paused_fmt">%1$d 台 · 已暂停</string>
     <string name="cast_action_devices_volume">设备与音量</string>
     <string name="settings_qs_tile_title">控制中心快捷磁贴</string>
-    <string name="settings_qs_tile_sub">点按磁贴直接打开窝爱听 Link 首页</string>
+    <string name="settings_qs_tile_sub">点按磁贴直接打开窝爱听·Link 首页</string>
     <string name="settings_qs_tile_add_btn">一键添加</string>
     <string name="settings_qs_tile_added_badge">已添加</string>
     <string name="settings_qs_tile_guide_btn">添加引导</string>
     <string name="main_qs_tile_tip_title">添加到控制中心</string>
     <string name="main_qs_tile_tip_sub">下拉控制中心，轻点磁贴即可打开首页</string>
     <string name="main_qs_tile_tip_dismiss_cd">关闭控制中心磁贴提示</string>
-    <string name="settings_qs_tile_added">已添加「窝爱听 Link」磁贴。点按磁贴即可打开首页。</string>
-    <string name="settings_qs_tile_already_added">控制中心里已经添加过「窝爱听」磁贴了，下拉控制中心即可直接使用。</string>
+    <string name="settings_qs_tile_added">已添加「窝爱听·Link」磁贴。点按磁贴即可打开首页。</string>
+    <string name="settings_qs_tile_already_added">控制中心里已经添加过「窝爱听·Link」磁贴了，下拉控制中心即可直接使用。</string>
     <string name="settings_qs_tile_guide_title">如何添加到控制中心</string>
-    <string name="settings_qs_tile_guide_msg">1. 下拉打开控制中心。\n2. 点击「编辑」。\n3. 将「窝爱听 Link」拖入常用区，点按即可打开首页。</string>
+    <string name="settings_qs_tile_guide_msg">1. 下拉打开控制中心。\n2. 点击「编辑」。\n3. 将「窝爱听·Link」拖入常用区，点按即可打开首页。</string>
     <string name="settings_qs_tile_guide_ok">知道了</string>
     <string name="smart_strategy">静音策略 · %1$s</string>
     <string name="smart_mode">智能</string>
@@ -634,7 +634,7 @@
     <string name="smart_retry_failed">未能切换到兼容方式，请检查音源</string>
     <string name="cast_remote_title">后台音量键控制音箱</string>
     <string name="cast_remote_help">投送时，在后台和锁屏下用音量键调节音箱。每次 5%，高音量保护开启时不越过上限。</string>
-    <string name="cast_key_service_label">窝爱听 Link · 投送音量键辅助</string>
+    <string name="cast_key_service_label">窝爱听·Link · 投送音量键辅助</string>
     <string name="cast_key_service_title">投送音量键辅助（可选）</string>
     <string name="cast_key_service_help">已关闭。打开此无障碍服务后，投送时可在其他应用中用音量键控制音箱。</string>
     <string name="cast_keys_on">已开启。投送时仅处理音量键，不读取屏幕内容。</string>
@@ -667,7 +667,7 @@
     <string name="cast_keys_on_demand_help">下次主动投送时，若已打开后台音量键控制，将临时开启辅助。停止后恢复原状，原本开启或手动改过的保持不变。</string>
     <string name="cast_keys_on_demand_grant">需要系统设置写入权限才能自动开关辅助。</string>
     <string name="cast_keys_auto_failed">未能开启音量键辅助，投送会继续。请检查辅助开关。</string>
-    <string name="cast_keys_restore_failed">未能恢复音量键辅助，请在窝爱听设置中检查。</string>
+    <string name="cast_keys_restore_failed">未能恢复音量键辅助，请在窝爱听·Link设置中检查。</string>
     <string name="desktop_link">电脑协同 · 遥控与混音</string>
     <string name="desktop_link_settings">电脑协同，遥控与混音设置</string>
     <string name="link_notice_local_connected">已连接电脑</string>
@@ -720,8 +720,8 @@
     <string name="route_wait">正在同步两端状态…</string>
     <string name="route_block">请先允许电脑接收手机声音，并退出「独占播放」。</string>
     <string name="route_no_control">请在电脑的手机协同页允许手机遥控电脑。</string>
-    <string name="route_invite_mix">电脑请求双端投送。请在窝爱听首页点「双端投送」确认发送手机声音。</string>
-    <string name="route_invite_phone">电脑请求手机接管。请在窝爱听首页点「仅手机投送」确认。</string>
+    <string name="route_invite_mix">电脑请求双端投送。请在窝爱听·Link首页点「双端投送」确认发送手机声音。</string>
+    <string name="route_invite_phone">电脑请求手机接管。请在窝爱听·Link首页点「仅手机投送」确认。</string>
     <string name="route_win_controls">电脑播放器</string>
     <string name="route_mix_controls">混音设置</string>
     <string name="route_policy">投送冲突时 · %1$s</string>
@@ -731,7 +731,9 @@
     <string name="desk_transfer_suspended">手机音频传输已暂停，请在首页选择播放去向。</string>
     <string name="route_selected">✓ %1$s</string>
     <string name="notice_phone_route">手机投送</string>
-    <string name="notice_local_route">手机本地</string>
+    <string name="notice_local_route">本机播放</string>
+    <string name="home_phone_to_devices">手机声音投到所选设备</string>
+    <string name="home_play_on_phone">声音在手机上播放</string>
     <string name="notice_pick_receiver">请在下方选择要投送的音箱</string>
     <string name="notice_route_changed">连接或播放状态已变化，请重新选择</string>
     <string name="notice_route_paused">已暂停 · %1$s</string>
@@ -780,4 +782,37 @@
     <string name="link_trim_reset">归零</string>
     <string name="link_trim_hint">全组缓冲 %1$d 毫秒。这台先响就增加补偿，后响就减少。可输入 %2$d 到 %3$d 毫秒。</string>
     <string name="link_trim_range">请输入 %1$d 到 %2$d 毫秒</string>
+    <string name="pc_link_code_hint">6 位配对码</string>
+    <string name="pc_link_forget_online">连接和遥控将停止。再次使用时需要重新输入配对码。</string>
+    <string name="pc_link_forget_offline">将移除手机上的配对。电脑当前离线，请在电脑端也点「解除配对」后再重新配对。</string>
+    <string name="pc_link_forget_title">解除与电脑的配对？</string>
+    <string name="pc_link_forget_keep">音箱设置和无感模式配对会保留。</string>
+    <string name="pc_link_forget">解除配对</string>
+    <string name="pc_link_wifi">先连接家庭 Wi-Fi，让手机和电脑在同一局域网。</string>
+    <string name="pc_link_steps">在电脑打开窝爱听·Link，在「手机协同」点「搜索手机」，选中这台手机后点「开始配对」。</string>
+    <string name="pc_link_address">本机 Wi-Fi 地址</string>
+    <string name="pc_link_manual">找不到手机时，在电脑的地址栏填入上面的地址。请保持此页打开，确认两台设备允许局域网通信。</string>
+    <string name="pc_link_listen">等待电脑配对</string>
+    <string name="pc_link_code_title">输入电脑显示的 6 位配对码</string>
+    <string name="pc_link_code_body">请只在自己发起配对时输入。配对码 2 分钟内有效。</string>
+    <string name="pc_link_confirm">确认配对</string>
+    <string name="pc_link_pair_scope">配对后自动开启双向遥控和电脑接收手机声音。电脑可控制手机播放，启用无感模式后也能在锁屏时发起投送。配对不会自动投送，权限可随时关闭。</string>
+    <string name="pc_link_changed">连接已变化，请在电脑重新开始配对</string>
+    <string name="pc_link_six">请输入电脑上的 6 位配对码</string>
+    <string name="pc_link_number">电脑编号</string>
+    <string name="pc_link_mismatch">如两端编号不同，请取消配对。</string>
+    <string name="pc_link_verify">核对设备（可选）</string>
+    <string name="pc_link_offline">已配对 · 电脑离线</string>
+    <string name="pc_link_connect">连接电脑</string>
+    <string name="pc_link_new">尚未配对</string>
+    <string name="pc_link_waiting">正在等待电脑连接</string>
+    <string name="pc_link_disconnected">已断开协同，配对仍然保留。</string>
+    <string name="pc_link_reconnect">重新连接</string>
+    <string name="pc_link_disconnect">断开协同</string>
+    <string name="pc_link_no_wifi">未连接</string>
+    <string name="pc_link_move">地址变化时，在电脑搜索手机并点「更新地址」，无需重新配对。</string>
+    <string name="pc_link_remote">遥控权限</string>
+    <string name="pc_link_grant">允许电脑控制手机播放</string>
+    <string name="pc_link_network">连接信息</string>
+    <string name="pc_link_keys">仅电脑投送时，手机侧键调节本机音量。在手机首页可以分别调整每台音箱的音量。</string>
 </resources>

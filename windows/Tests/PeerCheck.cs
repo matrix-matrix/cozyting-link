@@ -13,9 +13,32 @@ internal static class PeerCheck
     {
         using var limit=new CancellationTokenSource(25000);
         var ct=limit.Token;
+        Assert(PhoneNetwork.Warning("Public")!=null && PhoneNetwork.Warning("DomainAuthenticated")!=null &&
+            PhoneNetwork.Warning("Private")==null && PhoneNetwork.Warning(null)==null,"per-interface profile guidance");
+        bool Valid(byte last)=>LinkServer.ValidDestination([10,1,2,17],[255,255,255,0],[10,1,2,last],24);
+        Assert(Valid(23) && !Valid(0) && !Valid(255) && !Valid(17) &&
+            !LinkServer.ValidDestination([10,1,2,17],[255,255,255,0],[10,1,1,10],24),"local unicast only");
+        using var mockPhone=new UdpClient(new IPEndPoint(IPAddress.Loopback,FindPhone.Port));
         using var host=new LinkServer();
+        var permissions=new LinkSettings {Pc=63,Phone=42,Mode=1};
+        int enrollments=0;
+        void OnNewPairing(){
+            permissions.EnablePairedControls();
+            Interlocked.Increment(ref enrollments);
+        }
+        host.NewPairing+=OnNewPairing;
         host.Enroll("127.0.0.1");
         var fingerprint=host.Fingerprint;
+        var knock=await mockPhone.ReceiveAsync(ct);
+        var enrollment=System.Text.Encoding.ASCII.GetString(knock.Buffer).Split(' ');
+        Assert(enrollment.Length==2 && enrollment[0]=="CozyTingKnock/1" && enrollment[1].Length==24,"explicit pairing prompts the selected phone");
+        var nonce=new string('B',24);
+        var ready=System.Text.Encoding.ASCII.GetBytes($"CozyTingReady/1 {enrollment[1]} {nonce}");
+        await mockPhone.SendAsync(ready,knock.RemoteEndPoint,ct);
+        var show=await mockPhone.ReceiveAsync(ct);
+        Assert(show.RemoteEndPoint.Equals(knock.RemoteEndPoint) &&
+            System.Text.Encoding.ASCII.GetString(show.Buffer)==$"CozyTingShow/1 {enrollment[1]} {nonce} {fingerprint}" &&
+            !host.Paired && !host.Online,"request bound to this foreground offer, manual code still required");
         async Task<SslStream> Dial(){
             var socket=new TcpClient(AddressFamily.InterNetwork);
             await socket.ConnectAsync(IPAddress.Loopback,Wire.Port,ct);
@@ -31,6 +54,7 @@ internal static class PeerCheck
             try{await Wire.Read(wrong,ct);throw new Exception("Unexpected reply");}catch(IOException){}
         }
         Assert(!host.Paired && !host.Online,"wrong PIN denied");
+        Assert(!permissions.Control && !permissions.Accept && enrollments==0,"discovery and failed PIN grant nothing");
         using(var io=await Dial()){
             await Send(io,new{version=1,op="pair",code=host.Code,name="test"});
             var welcome=Wire.Parse((await Wire.Read(io,ct)).data);
@@ -40,6 +64,9 @@ internal static class PeerCheck
             host.Message+=j=>msg.TrySetResult(j.Text("op"));
             await Send(io,new{op="state"});
             Assert(await msg.Task.WaitAsync(ct)=="state","authenticated inbound status");
+            Assert(permissions.Control && permissions.Accept && enrollments==1 &&
+                permissions.Pc==63 && permissions.Phone==42 && permissions.Mode==1,"fresh PIN enables control and incoming audio only");
+            permissions.Control=permissions.Accept=false;
             Assert(host.Send(new{op="state",master=32}) && Wire.Parse((await Wire.Read(io,ct)).data).Number("master")==32,"duplex status");
             var pcm=new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
             host.Pcm+=b=>pcm.TrySetResult(b.Length);
@@ -60,6 +87,7 @@ internal static class PeerCheck
         host.Dispose();
         await Task.Delay(200,ct);
         using var next=new LinkServer();
+        next.NewPairing+=OnNewPairing;
         next.Restore();
         await Task.Delay(400,ct);
         Assert(next.Paired && next.Fingerprint==fingerprint,"Windows user-bound credentials survive restart");
@@ -96,6 +124,7 @@ internal static class PeerCheck
             Assert(received.Count==3 && next.Online,"loss of spare keeps the primary running");
         }
         next.Forget();
+        Assert(!permissions.Control && !permissions.Accept && enrollments==1,"reconnect and restart preserve both opt-outs");
         Assert(!next.Paired && !next.Online,"unpair terminates credentials");
         return 0;
     }

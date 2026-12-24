@@ -34,7 +34,7 @@ internal sealed partial class MainForm
             app=main;prefs=main.config;
             SuspendLayout();
             Icon=main.Icon;
-            Text="设置  ·  窝爱听 Link";
+            Text="设置  ·  窝爱听·Link";
             Font=Face();BackColor=Canvas;ShowInTaskbar=false;
             AutoScaleDimensions=new(96,96);AutoScaleMode=AutoScaleMode.Dpi;
             StartPosition=FormStartPosition.CenterParent;
@@ -124,7 +124,7 @@ internal sealed partial class MainForm
 
             var about=pages[4];
             var version=typeof(MainForm).Assembly.GetName().Version!.ToString(3);
-            TextAt(about,"窝爱听 Link",25,74,390,42,18,true,Primary);
+            TextAt(about,"窝爱听·Link",25,74,390,42,18,true,Primary);
             TextAt(about,$"Windows   ·   v{version}   ·   x64",26,122,445,28,10,false,Muted);
             var update=Btn(about,"检查更新",25,174,208,40);
             update.Style(Blue,White,Blue);
@@ -183,7 +183,7 @@ internal sealed partial class MainForm
             try{
                 var status=DriverSetup.Inspect();
                 driverStatus.Text=status.Present
-                    ? status.Managed?"已安装  ·  由窝爱听引导安装":"已安装  ·  现有共享驱动"
+                    ? status.Managed?"已安装  ·  由窝爱听·Link引导安装":"已安装  ·  现有共享驱动"
                     : "未检测到 VB-CABLE，自动模式可使用系统回环。";
                 portStatus.Text=status.Detail;
                 manage.Text=status.Present?"驱动维护":"安装虚拟声卡";

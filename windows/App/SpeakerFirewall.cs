@@ -85,11 +85,11 @@ internal sealed partial class MainForm
         networkPrompt=true;
         try{
             string details=string.Join("\n",members.Select(d=>$"{d}（{d.Id}）"+(missing.Contains(d.Id)?"  ·  待放行":"")));
-            string reason=missing.Length==0?"更新音箱连接规则？":$"有 {missing.Length} 台音箱不在窝爱听的防火墙放行列表中，可能无法连接。";
+            string reason=missing.Length==0?"更新音箱连接规则？":$"有 {missing.Length} 台音箱不在窝爱听·Link的防火墙放行列表中，可能无法连接。";
             if(!Visible) ShowApp();
             askedRules.UnionWith(missing);
             if(MessageBox.Show(this,$"{reason}\n\n{details}\n\n只允许以上设备在专用网络连接本程序，替换本程序原有的音箱列表。确认后需要 Windows 管理员授权。取消可保留现有规则。",
-                "音箱连接  ·  窝爱听",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return false;
+                "音箱连接  ·  窝爱听·Link",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return false;
             if(closing || !members.Select(d=>d.Id).ToHashSet().SetEquals(Available.Select(d=>d.Id)))return false;
             bool ok=await Task.Run(()=>Maintenance.Network(string.Join(",",members.Select(d=>d.Id))));
             if(ok)askedRules.Clear();

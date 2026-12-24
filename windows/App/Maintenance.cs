@@ -36,7 +36,7 @@ internal static class Maintenance
     {
         try {
             if(HasRules()) {
-                var yes=MessageBox.Show("要一并清理此程序的 Windows 防火墙规则吗？需要确认一次管理员请求。","窝爱听卸载",MessageBoxButtons.YesNo,MessageBoxIcon.Question);
+                var yes=MessageBox.Show("要一并清理此程序的 Windows 防火墙规则吗？需要确认一次管理员请求。","窝爱听·Link卸载",MessageBoxButtons.YesNo,MessageBoxIcon.Question);
                 if(yes==DialogResult.Yes && !Network(null)) MessageBox.Show("网络规则未清理，请在高级防火墙中检查 CozyTing 的规则。");
             }
         } catch { MessageBox.Show("网络规则可能保留，请在高级防火墙中检查 CozyTing 的规则。"); }

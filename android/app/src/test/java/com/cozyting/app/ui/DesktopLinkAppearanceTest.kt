@@ -89,6 +89,7 @@ class DesktopLinkAppearanceTest {
             assertFalse(has("让电脑重新搜索音箱"))
             assertFalse(has("Room B"))
             assertFalse(has("电脑输出设备"))
+            assertTrue(has(activity.getString(R.string.pc_link_forget)))
             assertFalse(has("设备音量"))
             assertFalse(has("总音量"))
         } finally {

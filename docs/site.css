@@ -6,7 +6,7 @@ a:hover{color:var(--blue)}button{border:0;background:transparent}
 .wrap{width:min(var(--w),90%);margin:auto}.defs,.js-only,[hidden]{display:none!important}html:not(.enhanced) [data-js]{display:none}
 .skip{position:absolute;left:-300px;background:white;padding:10px;z-index:5}.skip:focus{left:5px;top:8px}
 header{border-bottom:1px solid var(--edge)}.top,nav,.brand,.git,.inline,.inline a,.downloads,.downloads a,.kicker,.sectionHead,.sceneHead,.tabs,.footlinks{display:flex;align-items:center}
-.top{justify-content:space-between;min-height:82px}.brand{font-size:22px;font-weight:780;letter-spacing:-.035em;white-space:nowrap}.brand b{margin-left:6px;color:var(--blue);font-weight:750}.brand img{margin-right:10px;border-radius:26%;display:block}
+.top{justify-content:space-between;min-height:82px}.brand{font-size:22px;font-weight:780;letter-spacing:-.035em;white-space:nowrap}.brand b{margin-left:0;color:var(--blue);font-weight:750}.brand img{margin-right:10px;border-radius:26%;display:block}
 nav{gap:36px;font-size:15px;color:#344962;font-weight:560}.git{font-size:14px;gap:7px;background:white;border:1px solid #cfd9e8;padding:7px 15px;border-radius:25px;font-weight:650}.git svg,.inline svg{width:16px;height:16px}
 .hero{display:grid;grid-template-columns:1fr 1.09fr;gap:5%;align-items:center;padding:clamp(62px,7.2vw,106px) 0 clamp(65px,7.4vw,106px)}
 .kicker{font-size:15px;letter-spacing:.08em;color:#2258d4;font-weight:720;gap:10px}.kicker svg{width:26px;height:26px}.kicker span{font-size:16px;letter-spacing:.03em;font-weight:660}

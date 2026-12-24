@@ -119,6 +119,7 @@ internal sealed class LinkServer : IDisposable
     public string LocalIp=>LocalFor(address)?.ToString()??"等待局域网";
     public event Action<JsonObject>? Message;
     public event Action<bool>? Connection;
+    public event Action? NewPairing;
     public event Action<byte[]>? Pcm;
     public void Restore()
     {
@@ -140,10 +141,21 @@ internal sealed class LinkServer : IDisposable
                 n.NetworkInterfaceType is NetworkInterfaceType.Wireless80211 or NetworkInterfaceType.Ethernet))
             foreach(var a in n.GetIPProperties().UnicastAddresses.Where(x=>x.Address.AddressFamily==AddressFamily.InterNetwork)){
                 var ip=a.Address.GetAddressBytes();var mask=a.IPv4Mask.GetAddressBytes();
-                if(a.PrefixLength>=8 && !ip.SequenceEqual(target) && Enumerable.Range(0,4).All(i=>(target[i]&mask[i])==(ip[i]&mask[i])))return a.Address;
+                if(ValidDestination(ip,mask,target,a.PrefixLength))return a.Address;
             }
         }catch(NetworkInformationException){}
         return null;
+    }
+    internal static bool ValidDestination(byte[] ip,byte[] mask,byte[] target,int prefix)
+    {
+        if(prefix is <8 or >31 || ip.SequenceEqual(target))return false;
+        bool network=true,broadcast=true;
+        for(int i=0;i<4;i++){
+            if((ip[i]&mask[i])!=(target[i]&mask[i]))return false;
+            network&=(target[i]&~mask[i])==0;
+            broadcast&=(target[i]|mask[i])==255;
+        }
+        return prefix==31 || !(network || broadcast);
     }
     public void Enroll(string ip)
     {
@@ -154,7 +166,7 @@ internal sealed class LinkServer : IDisposable
             pin=RandomNumberGenerator.GetInt32(1000000).ToString("D6");
             attempts=0;Interlocked.Exchange(ref until,Environment.TickCount64+120000);
         }
-        Listen(ip);
+        Listen(ip,Convert.ToHexString(RandomNumberGenerator.GetBytes(12)));
     }
     public void Move(string ip)
     {
@@ -173,7 +185,7 @@ internal sealed class LinkServer : IDisposable
         var c=Interlocked.Exchange(ref active,null);
         if(c!=null){c.Dispose();Connection?.Invoke(false);}
     }
-    void Listen(string ip)
+    void Listen(string ip,string? request=null)
     {
         Stop();address=ip;error="";
         var life=lifetime=new CancellationTokenSource();
@@ -184,11 +196,14 @@ internal sealed class LinkServer : IDisposable
                     var host=LocalFor(ip)??throw new IOException("请检查局域网连接");
                     using var tcp=new TcpListener(host,Wire.Port);
                     tcp.Start(3);error="";
+                    using var inviting=CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    if(request!=null && !Paired)
+                        _=PromptPhone(host,IPAddress.Parse(ip),request,inviting.Token);
                     using var udp=new UdpClient(new IPEndPoint(host,0));
                     var dst=new IPEndPoint(IPAddress.Parse(ip),Wire.Port);
                     var beacon=Encoding.ASCII.GetBytes("CozyTing/1 "+Fingerprint);
                     var accepting=tcp.AcceptTcpClientAsync(ct).AsTask();
-                    while(!ct.IsCancellationRequested && (Paired || Seconds>0)){
+                    try{while(!ct.IsCancellationRequested && (Paired || Seconds>0)){
                         if(!Online) await udp.SendAsync(beacon,dst,ct);
                         if(await Task.WhenAny(accepting,Task.Delay(1650,ct))==accepting){
                             var socket=await accepting;
@@ -197,11 +212,38 @@ internal sealed class LinkServer : IDisposable
                             else socket.Dispose();
                             accepting=tcp.AcceptTcpClientAsync(ct).AsTask();
                         }
-                    }
+                    }}finally{inviting.Cancel();}
                 }catch(Exception){if(!ct.IsCancellationRequested)error="连接中断，正在检查网络";}
                 if(!ct.IsCancellationRequested)await Task.Delay(1500);
             }
         });
+    }
+    // Only an explicit enrollment may ask the selected phone to open its page.
+    // Discovery, saved-peer reconnects and address updates never do so.
+    async Task PromptPhone(IPAddress local,IPAddress remote,string request,CancellationToken ct)
+    {
+        try{
+            using var udp=new UdpClient(new IPEndPoint(local,0));
+            udp.Connect(remote,FindPhone.Port);
+            var knock=Encoding.ASCII.GetBytes("CozyTingKnock/1 "+request);
+            var expected="CozyTingReady/1 "+request+" ";
+            using var timer=new PeriodicTimer(TimeSpan.FromMilliseconds(1650));
+            do{
+                if(ct.IsCancellationRequested || Paired || Seconds==0)return;
+                using var limit=CancellationTokenSource.CreateLinkedTokenSource(ct);
+                limit.CancelAfter(1150);
+                try{
+                    await udp.SendAsync(knock,limit.Token);
+                    var reply=await udp.ReceiveAsync(limit.Token);
+                    if(reply.Buffer.Length!=expected.Length+24)continue;
+                    var line=Encoding.ASCII.GetString(reply.Buffer);
+                    if(!line.StartsWith(expected,StringComparison.Ordinal))continue;
+                    var nonce=line[expected.Length..];
+                    if(nonce.All(char.IsAsciiHexDigitUpper) && !Paired && Seconds>0 && !ct.IsCancellationRequested)
+                        await udp.SendAsync(Encoding.ASCII.GetBytes($"CozyTingShow/1 {request} {nonce} {Fingerprint}"),ct);
+                }catch(Exception e) when(e is OperationCanceledException or SocketException){}
+            }while(await timer.WaitForNextTickAsync(ct));
+        }catch(Exception e)when(e is OperationCanceledException or SocketException or ObjectDisposedException){}
     }
     // A second, audio-only TLS connection to the existing listener. An
     // ephemeral credential is issued only after successful primary login.
@@ -282,7 +324,9 @@ internal sealed class LinkServer : IDisposable
             await Wire.Write(io,JsonSerializer.SerializeToUtf8Bytes(new{op="ok",token=issued,audio=ticket==null?1:2,audioTicket=ticket}),life.Token);
             life.CancelAfter(Timeout.Infinite);
             lock(gate){if(ct.IsCancellationRequested)return; active=client;}
-            error="";Connection?.Invoke(true);
+            error="";
+            if(enrolling)NewPairing?.Invoke();
+            Connection?.Invoke(true);
             bool supportsPing=false;
             Task heartbeat=Task.CompletedTask;
             var copy=ticket==null?Task.CompletedTask:ServeCopies(listener,client,((IPEndPoint)tcp.Client.RemoteEndPoint!).Address,ticket,life.Token);

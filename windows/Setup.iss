@@ -1,11 +1,11 @@
 #define MyApp "CozyTing"
-#define MyVersion "1.0.3"
+#define MyVersion "1.0.4"
 #define Build "..\.local\published"
 [Setup]
 AppId=CozyTing.Windows
-AppName=窝爱听
+AppName=窝爱听·Link
 AppVersion={#MyVersion}
-AppVerName=窝爱听 Link {#MyVersion}
+AppVerName=窝爱听·Link {#MyVersion}
 AppPublisher=CozyTing 本地构建
 AppCopyright=CozyTing contributors, AGPL-3.0
 DefaultDirName={localappdata}\Programs\CozyTing
@@ -41,10 +41,10 @@ Source: "NAudio-LICENSE.txt"; DestDir: "{app}"
 Source: "Network.ps1"; DestDir: "{app}"
 Source: "使用说明.txt"; DestDir: "{app}"
 [Icons]
-Name: "{userprograms}\窝爱听 CozyTing"; Filename: "{app}\CozyTing.exe"; WorkingDir: "{app}"
-Name: "{userdesktop}\窝爱听 CozyTing"; Filename: "{app}\CozyTing.exe"; WorkingDir: "{app}"; Tasks: desktop
+Name: "{userprograms}\窝爱听·Link"; Filename: "{app}\CozyTing.exe"; WorkingDir: "{app}"
+Name: "{userdesktop}\窝爱听·Link"; Filename: "{app}\CozyTing.exe"; WorkingDir: "{app}"; Check: NeedDesktopLink
 [Run]
-Filename: "{app}\CozyTing.exe"; Description: "打开窝爱听"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\CozyTing.exe"; Description: "打开窝爱听·Link"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\CozyTing.exe"; Flags: nowait; Check: IsLinkUpdate
 [UninstallDelete]
 Type: files; Name: "{localappdata}\CozyTing.Windows\updates\Link-*.exe"
@@ -124,11 +124,47 @@ begin
   end;
   if not Result then SuppressibleMsgBox('请先安装微软 .NET 8 桌面运行时 x64，再重新运行安装程序。', mbError, MB_OK, IDOK);
 end;
+{ Only remove shortcuts from earlier installers if their target is still this
+  application and the replacement shortcut has been created successfully. }
+function IsOldLinkShortcut(OldFile: String): Boolean;
+var Target, Arguments: String;
+    Shell, OldShortcut: Variant;
+begin
+  Result := False;
+  if not FileExists(OldFile) then exit;
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    OldShortcut := Shell.CreateShortcut(OldFile);
+    Target := OldShortcut.TargetPath;
+    Arguments := OldShortcut.Arguments;
+    Result := (CompareText(Target, ExpandConstant('{app}\CozyTing.exe')) = 0) and (Arguments = '');
+  except
+    Log('Unable to identify previous program shortcut. No shortcut removed.');
+  end;
+end;
+function NeedDesktopLink: Boolean;
+begin
+  if IsLinkUpdate then
+    Result := IsOldLinkShortcut(ExpandConstant('{userdesktop}\窝爱听 CozyTing.lnk'))
+      and not FileExists(ExpandConstant('{userdesktop}\窝爱听·Link.lnk'))
+  else
+    Result := WizardIsTaskSelected('desktop');
+end;
+procedure RetireLinkShortcut(Folder: String);
+var OldFile: String;
+begin
+  OldFile := Folder + '\窝爱听 CozyTing.lnk';
+  if IsOldLinkShortcut(OldFile) and IsOldLinkShortcut(Folder + '\窝爱听·Link.lnk') then
+    if not DeleteFile(OldFile) then Log('Previous program shortcut retained');
+end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var Params: String;
     Code: Integer;
 begin
-  if (CurStep <> ssPostInstall) or IsLinkUpdate then exit;
+  if CurStep <> ssPostInstall then exit;
+  RetireLinkShortcut(ExpandConstant('{userprograms}'));
+  RetireLinkShortcut(ExpandConstant('{userdesktop}'));
+  if IsLinkUpdate then exit;
   Params := '--cable-setup';
   if (not WizardSilent) and WizardIsTaskSelected('vbcable') then
     Params := Params + ' --install-driver';
@@ -157,5 +193,5 @@ begin
   Exe := ExpandConstant('{app}\CozyTing.exe');
   if FileExists(Exe) then
     if (not Exec(Exe, '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code)) or (Code <> 0) then
-      Result := '请退出正在运行的窝爱听，再试一次。';
+      Result := '请退出正在运行的窝爱听·Link，再试一次。';
 end;

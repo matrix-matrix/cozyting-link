@@ -18,6 +18,18 @@ internal static class LayoutCheck
         config.SaveLevel(a,45);config.SaveLevel(b,30);
         config.SetTrim(b,120);
         config.Save();
+        foreach(var variant in new[]{"first","retry","move","code"}){
+            using var preview=new LinkServer();
+            using var guide=new PairingGuide(variant=="move",variant=="code"?preview:null,variant=="retry");
+            Realize(guide);guide.PerformLayout();
+            using var canvas=new Bitmap(guide.Width,guide.Height);
+            guide.DrawToBitmap(canvas,new Rectangle(Point.Empty,guide.Size));
+            canvas.Save(Path.Combine(Settings.Folder,$"pairing-{variant}.png"));
+            var panel=guide.Controls.OfType<Card>().Single();
+            foreach(Control c in panel.Controls)
+                if(!panel.ClientRectangle.Contains(c.Bounds))throw new InvalidOperationException("Guide overflow "+variant);
+        }
+        Console.WriteLine("PASS first pairing, retry, address update and code dialog layouts");
         using var form=new MainForm(stop,open,false);
         var hwnd=form.Handle;
         const BindingFlags hidden=BindingFlags.Instance|BindingFlags.NonPublic;

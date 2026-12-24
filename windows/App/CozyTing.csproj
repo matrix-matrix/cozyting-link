@@ -8,12 +8,13 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.0.3</Version>
+    <Version>1.0.4</Version>
+    <InformationalVersion>1.0.4</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <AssemblyTitle>窝爱听</AssemblyTitle>
-    <Product>窝爱听</Product>
+    <AssemblyTitle>窝爱听·Link</AssemblyTitle>
+    <Product>窝爱听·Link</Product>
     <Company>CozyTing</Company>
-    <Description>窝爱听 · 局域网音频投送</Description>
+    <Description>窝爱听·Link · 局域网音频投送</Description>
     <ApplicationIcon Condition="Exists('../Cozy.ico')">../Cozy.ico</ApplicationIcon>
     <DebugType>none</DebugType>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>

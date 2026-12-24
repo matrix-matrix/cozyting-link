@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        这里是 **窝爱听 Link** 的公开反馈区。先[搜索已有问题](https://github.com/matrix-matrix/cozyting-link/issues?q=is%3Aissue)。涉及越权、认证、隐私泄露等安全问题，请使用[私密报告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)。
+        这里是 **窝爱听·Link** 的公开反馈区。先[搜索已有问题](https://github.com/matrix-matrix/cozyting-link/issues?q=is%3Aissue)。涉及越权、认证、隐私泄露等安全问题，请使用[私密报告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)。
   - type: input
     id: environment
     attributes:

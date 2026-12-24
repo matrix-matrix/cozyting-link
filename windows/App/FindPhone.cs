@@ -11,6 +11,7 @@ internal record PhoneChoice(string Address,string Name)
 }
 internal static class FindPhone
 {
+    internal const int Port=49762;
     internal static PhoneChoice? Parse(ReadOnlySpan<byte> response,string challenge,IPAddress source)
     {
         if(!MiPlay.Local(source.ToString()) || response.Length is <42 or >200)return null;
@@ -24,9 +25,9 @@ internal static class FindPhone
     {
         var nics=NetworkInterface.GetAllNetworkInterfaces().Where(n=>n.OperationalStatus==OperationalStatus.Up &&
             n.NetworkInterfaceType is NetworkInterfaceType.Wireless80211 or NetworkInterfaceType.Ethernet)
-            .Select(n=>n.GetIPProperties()).Where(p=>p.GatewayAddresses.Any(g=>g.Address.AddressFamily==AddressFamily.InterNetwork))
+            .Select(n=>n.GetIPProperties()).OrderByDescending(p=>p.GatewayAddresses.Any(g=>g.Address.AddressFamily==AddressFamily.InterNetwork))
             .SelectMany(p=>p.UnicastAddresses).Where(a=>a.Address.AddressFamily==AddressFamily.InterNetwork &&
-                 a.PrefixLength is >=8 and <=30 && MiPlay.Local(a.Address.ToString())).Take(4);
+                 a.PrefixLength is >=8 and <=30 && MiPlay.Local(a.Address.ToString())).DistinctBy(a=>a.Address).Take(8);
         var batches=await Task.WhenAll(nics.Select(Probe));
         return batches.SelectMany(x=>x).DistinctBy(x=>x.Address).OrderBy(x=>x.Name).ToArray();
     }
@@ -35,7 +36,7 @@ internal static class FindPhone
         try{
             byte[] ip=a.Address.GetAddressBytes(),mask=a.IPv4Mask.GetAddressBytes();
             for(int i=0;i<4;i++)ip[i]|=(byte)~mask[i];
-            var destination=new IPEndPoint(new IPAddress(ip),49762);
+            var destination=new IPEndPoint(new IPAddress(ip),Port);
             using var udp=new UdpClient(new IPEndPoint(a.Address,0)){EnableBroadcast=true};
             var challenge=Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
             byte[] query=Encoding.ASCII.GetBytes("CozyTingFind/1 "+challenge);

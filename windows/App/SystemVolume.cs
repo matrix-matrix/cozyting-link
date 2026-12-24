@@ -201,7 +201,7 @@ internal sealed partial class MainForm
     void UpdateVolumeLabel()
     {
         if (session == null || testing) return;
-        if (volumeUnavailable) route.Text = "系统音量联动不可用，请用窝爱听总音量。";
+        if (volumeUnavailable) route.Text = "系统音量联动不可用，请用窝爱听·Link总音量。";
         else if (systemVolume != null) {
             var output = config.Virtual ? CableName : "系统回环 · 电脑也会出声";
             route.Text = systemVolume.Muted

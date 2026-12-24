@@ -29,6 +29,18 @@ internal fun JSONObject.rooms():List<JSONObject>{
 }
 internal fun Context.linkPrefs()=getSharedPreferences(LinkWire.PREF,Context.MODE_PRIVATE)
 
+// Only a successful, explicitly confirmed PIN exchange creates a new peer.
+// Reconnecting and refreshing an address must preserve a user opt-out.
+internal fun android.content.SharedPreferences.linkAccepted(host:LinkWire.Host,protectedToken:String?) {
+    val edit=edit().putString("address",host.address)
+    if(protectedToken==null){
+        edit.apply()
+    }else{
+        check(edit.putString("fingerprint",host.fingerprint).putString("secret",protectedToken)
+            .putBoolean("enabled",true).putBoolean("control",true).commit())
+    }
+}
+
 internal object DeskLink {
     @Volatile var service:DeskService?=null
     @Volatile var online=false
@@ -50,7 +62,21 @@ internal object DeskLink {
     var castAction:((String)->Unit)?=null
     var afterRelease:(()->Unit)?=null
     fun paired(c:Context)=c.linkPrefs().contains("secret")
-    fun open(c:Context){c.startActivity(Intent(c,DeskActivity::class.java))}
+    fun open(c:Context, offer:LinkWire.Host?=null){
+        c.startActivity(Intent(c,DeskActivity::class.java).apply {
+            if(offer!=null) {
+                putExtra("offeredHost",offer.address)
+                putExtra("offeredIdentity",offer.fingerprint)
+            }
+        })
+    }
+    fun forget(c:Context) {
+        // Device timing offsets belong to the phone, not the paired computer.
+        c.linkPrefs().edit().remove("secret").remove("fingerprint").remove("enabled")
+            .remove("address").remove("control").apply()
+        host=null
+        LinkWire.erase()
+    }
     fun start(c:Context,explicit:Boolean=false){
         if(service!=null || (!explicit && (!paired(c)||!c.linkPrefs().getBoolean("enabled",false))))return
         runCatching{c.startForegroundService(Intent(c,DeskService::class.java))}.onFailure{status="请在前台重新连接"}
@@ -211,12 +237,12 @@ internal class DeskService:Service(){
         SessionNotice.shared.updateDesktop(this, desktopNotice(), force, CastService.running.get())
     }
     fun pair(host:LinkWire.Host,code:String){
-        if(DeskLink.paired(this)||!code.matches(Regex("[0-9]{6}")))return
+        if(DeskLink.paired(this)||DeskLink.host!=host||!code.matches(Regex("[0-9]{6}")))return
         pairing=host to code;DeskLink.status="正在验证电脑…"
     }
     fun disconnect(forget:Boolean){
         if(forget)send(packet("forget"))
-        if(forget){prefs.edit().clear().apply();LinkWire.erase()}else prefs.edit().putBoolean("enabled",false).apply()
+        if(forget)DeskLink.forget(this) else prefs.edit().putBoolean("enabled",false).apply()
         DeskLink.invitation=""
         if(DeskLink.relay)DeskLink.castAction?.invoke("endRelay")
         main.postDelayed({stopSelf()},if(DeskLink.relay)2500 else 220)
@@ -237,18 +263,25 @@ internal class DeskService:Service(){
                 if(saved.isNotEmpty() && prefs.getString("address","").orEmpty().isNotBlank())
                     connection=LinkWire.Host(prefs.getString("address","")!!,saved)
                 if(connection==null){
+                    var seen=SystemClock.elapsedRealtime()
                     DatagramSocket(LinkWire.PORT).use{ d->
                         d.soTimeout=600
                         while(live && connection==null){
+                            if(saved.isEmpty() && DeskLink.host!=null && SystemClock.elapsedRealtime()-seen>6500){
+                                DeskLink.host=null
+                                DeskLink.status="等待电脑开始配对"
+                            }
                             val req=pairing
                             if(req!=null){connection=req.first;code=req.second;pairing=null;break}
                             val p=DatagramPacket(ByteArray(128),128)
                             try { d.receive(p) } catch(e:SocketTimeoutException){continue}
                             val host=LinkWire.readBeacon(p.data.copyOf(p.length),p.address)?:continue
                             if(saved.isNotBlank() && host.fingerprint!=saved)continue
+                            if(saved.isEmpty() && DeskLink.host!=null && DeskLink.host!=host)continue
+                            seen=SystemClock.elapsedRealtime()
                             DeskLink.host=host
                             if(saved.isNotEmpty())connection=host
-                            else if(!DeskLink.status.contains("失败"))DeskLink.status="发现电脑，请核对设备指纹"
+                            else if(!DeskLink.status.contains("失败"))DeskLink.status="等待输入配对码"
                         }
                     }
                 }
@@ -264,12 +297,12 @@ internal class DeskService:Service(){
                     val welcome=LinkWire.read(input)
                     check(welcome.optString("op")=="ok")
                     if(!live)return@use
-                    if(code!=null){
+                    val newToken=if(code!=null){
                         val secret=welcome.getString("token")
                         require(secret.length in 32..128)
-                        check(prefs.edit().putString("fingerprint",host.fingerprint).putString("secret",LinkWire.protect(secret)).putBoolean("enabled",true).commit())
-                    }
-                    prefs.edit().putString("address",host.address).apply()
+                        LinkWire.protect(secret)
+                    }else null
+                    prefs.linkAccepted(host,newToken)
                     val ticket=welcome.optString("audioTicket","")
                     val dual=welcome.optInt("audio")==2 && ticket.length==44
                     val tx=TransmitQueue(dual)
@@ -310,7 +343,7 @@ internal class DeskService:Service(){
                 if(live){
                     if(DeskLink.online) android.util.Log.i("CozyLink","rx "+e.javaClass.simpleName+
                         " idleMs="+(SystemClock.elapsedRealtime()-DeskLink.receivedAt))
-                    if(!DeskLink.paired(this))DeskLink.status="配对失败，请核对地址、指纹和配对码"
+                    if(!DeskLink.paired(this))DeskLink.status="配对失败，请检查配对码是否有效及电脑网络设置"
                     else{
                         DeskLink.status="正在等待电脑重新连接"
                         prefs.edit().remove("address").apply()
@@ -469,7 +502,7 @@ internal class DeskService:Service(){
                 if(DeskLink.relay) DeskLink.castAction?.invoke("endRelay")
                 return
             }
-            "forget"->{prefs.edit().clear().apply();LinkWire.erase();stopSelf();return}
+            "forget"->{DeskLink.forget(this);stopSelf();return}
         }
         if(!prefs.getBoolean("control",false))return
         val command=msg.optString("op")

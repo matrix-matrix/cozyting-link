@@ -63,6 +63,7 @@ import com.cozyting.app.cast.CastRouteSelection.Kind
 import com.cozyting.app.cast.InlineCast
 import com.cozyting.app.cast.NowPlayingInfo
 import com.cozyting.app.link.DeskLink
+import com.cozyting.app.link.PhoneDiscovery
 import com.cozyting.app.link.rooms
 import com.cozyting.app.link.packet
 import com.cozyting.app.link.OutputChoice
@@ -391,7 +392,20 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    private val homeDiscovery by lazy { PhoneDiscovery(this) { DeskLink.open(this, it) } }
+    private var homeForeground = false
+    private var discoverable = false
+
+    private fun syncDiscovery() {
+        val allowed = homeForeground && intent?.getBooleanExtra("ui_preview", false) != true && !DeskLink.paired(this)
+        if (allowed == discoverable) return
+        discoverable = allowed
+        if (allowed) homeDiscovery.start() else homeDiscovery.stop()
+    }
+
     override fun onPause() {
+        homeForeground = false
+        syncDiscovery()
         DeskLink.volumeObservers.remove(volumeObserver)
         com.cozyting.app.cast.VolumeKeyAccessibilityService.localControlsVisible(false)
         volumeKeyController.cancel()
@@ -469,6 +483,8 @@ class MainActivity : Activity() {
         DeskLink.volumeObservers.add(volumeObserver)
         super.onResume()
         DeskLink.start(this)
+        homeForeground = true
+        syncDiscovery()
         com.cozyting.app.cast.VolumeKeyAccessibilityService.localControlsVisible(true)
         if (!::settingsStore.isInitialized) return
         syncRemoteKeys()
@@ -846,7 +862,19 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(2), 0, dp(2), dp(12))
         }
-        val titleWrap = LinearLayout(this).apply {
+        val titleWrap = object:LinearLayout(this) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                if (childCount == 2 && View.MeasureSpec.getMode(widthMeasureSpec) != View.MeasureSpec.UNSPECIFIED) {
+                    val label = getChildAt(0) as TextView
+                    val available = View.MeasureSpec.getSize(widthMeasureSpec)
+                    val title = label.paint.measureText(label.text.toString())
+                    val status = headerStatusLabel.paint.measureText(headerStatusLabel.text.toString())
+                    // Keep the entire product name and status at large font sizes.
+                    orientation = if (title + status + dp(41) > available) VERTICAL else HORIZONTAL
+                }
+                super.onMeasure(widthMeasureSpec,heightMeasureSpec)
+            }
+        }.apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -854,7 +882,9 @@ class MainActivity : Activity() {
         titleWrap.addView(
             TextView(this).apply {
                 text = getString(R.string.app_brand_name)
-                textSize = 20f
+                textSize = 18f
+                maxLines = 1
+                setAutoSizeTextTypeUniformWithConfiguration(12,18,1,android.util.TypedValue.COMPLEX_UNIT_SP)
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(palette.textPrimary)
                 layoutParams = LinearLayout.LayoutParams(
@@ -1319,7 +1349,6 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
         mainCard.addView(homeRoutes, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
-        localPlaybackRow = null
         displayedRoutes = null
         refreshHomeRoutes()
 
@@ -2016,7 +2045,6 @@ class MainActivity : Activity() {
     private fun renderDevices() {
         if (!::deviceList.isInitialized) return
         pendingDeviceListRender = false
-        localPlaybackRow = null
         deviceList.removeAllViews()
         latencyIndicators.clear()
         trimLabels.clear()
@@ -2036,13 +2064,9 @@ class MainActivity : Activity() {
         } else {
             getString(R.string.main_multiroom_support)
         }
-        visible.forEachIndexed { idx, d ->
-            val row = deviceRow(d, isLast = idx == visible.lastIndex)
-            if (d.kind == Kind.THIS_DEVICE) {
-                localPlaybackRow = row
-                row.visibility = if (homeRoutes.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-            }
-            deviceList.addView(row)
+        val sinks = visible.filterNot { it.kind == Kind.THIS_DEVICE }
+        sinks.forEachIndexed { idx, d ->
+            deviceList.addView(deviceRow(d, isLast = idx == sinks.lastIndex))
         }
         suppressRoute = false
         val stats = runCatching { JSONObject(CastService.lastStats) }.getOrNull()
@@ -2435,7 +2459,6 @@ class MainActivity : Activity() {
 
     // Keep the local route in the device model and in its usual position in
     // the list. Only its presentation changes when a controllable PC connects.
-    private var localPlaybackRow: View? = null
     private lateinit var homeRoutes: LinearLayout
     private var displayedRoutes: Pair<RouteControls, Boolean>? = null
     private var awaitingRoute: OutputChoice? = null
@@ -2443,19 +2466,14 @@ class MainActivity : Activity() {
 
     private fun refreshHomeRoutes() {
         if (!::homeRoutes.isInitialized) return
+        syncDiscovery()
         if (::deviceList.isInitialized && (displayedRoomIds != DeskLink.sharedRooms ||
                 displayedLabels != currentSpeakerLabels() ||
                 displayedRoomCasting != (CastService.running.get() || DeskLink.desktopOnly))) {
             if (draggingSpeakerVolume) pendingDeviceListRender = true else renderDevices()
         }
         val controls = RouteControls.live()
-        localPlaybackRow?.visibility = if (controls.linked) View.GONE else View.VISIBLE
-        if (!controls.linked) {
-            homeRoutes.visibility = View.GONE
-            awaitingRoute = null
-            displayedRoutes = null
-            return
-        }
+        if (displayedRoutes?.first?.linked != controls.linked) awaitingRoute = null
         if (awaitingRoute == controls.selected) awaitingRoute = null
         if (awaitingRoute != null && android.os.SystemClock.elapsedRealtime() > routeDeadline) {
             awaitingRoute = null
@@ -2473,8 +2491,12 @@ class MainActivity : Activity() {
         if (!hasWindowFocus() || isFinishing || isDestroyed || awaitingRoute != null ||
             pendingStart != null || castRequested || stopRequested) return
         val controls = RouteControls.live()
-        if (!controls.linked || controls.selected == target) return
+        if (controls.selected == target) return
         controls.block(target)?.let { showActionAlert(getString(it)); return }
+        if (!controls.linked && target == OutputChoice.LOCAL) {
+            routeState.devices.firstOrNull { it.kind == Kind.THIS_DEVICE }?.let(::onDeviceClicked)
+            return
+        }
         val start = controls.startsPhone(target)
         val ids = if (start) InlineCast.destination(routeState.devices, lastSelectedSpeakerIds, controls) else emptySet()
         // Validate every selected room before asking a playing PC to release it.
@@ -2484,7 +2506,7 @@ class MainActivity : Activity() {
             return
         }
         val sent = RouteControls.choose(this, target) { mix ->
-            if (hasWindowFocus() && !isFinishing && !isDestroyed && DeskLink.canControl &&
+            if (hasWindowFocus() && !isFinishing && !isDestroyed && controls.linked == DeskLink.canControl &&
                 !CastService.running.get() && (!mix || DeskLink.canMix && DeskLink.mode != 2)) {
                 var next = CastRouteSelection.selectThisDevice(routeState).state
                 ids.forEach { next = CastRouteSelection.setSpeakerChecked(next, it, true).state }

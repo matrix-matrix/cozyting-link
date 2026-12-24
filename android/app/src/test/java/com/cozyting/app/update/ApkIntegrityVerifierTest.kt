@@ -51,6 +51,8 @@ class ApkIntegrityVerifierTest {
     fun updateChannelAndVersionSuffixNormalizationMatchContract() {
         assertEquals("0.9.7-rc.6", UpdateChannel.stripBuildSuffixes("0.9.7-rc.6-release"))
         assertEquals("0.9.14", UpdateChannel.stripBuildSuffixes("0.9.14+fanqie.2"))
+        assertEquals("1.0.3", UpdateChannel.stripBuildSuffixes("1.0.3+pair.2"))
+        assertEquals(UpdateChannel.STABLE, UpdateChannel.defaultForCurrentVersion("1.0.3+pair.2"))
         assertEquals(UpdateChannel.STABLE, UpdateChannel.defaultForCurrentVersion("0.9.14+fanqie.2"))
         assertEquals("0.9.7-rc.6", UpdateChannel.stripBuildSuffixes("v0.9.7-rc.6-acceptance"))
         assertEquals("0.9.6", UpdateChannel.stripBuildSuffixes("0.9.6-release"))

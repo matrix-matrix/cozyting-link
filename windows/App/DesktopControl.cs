@@ -42,6 +42,13 @@ internal sealed partial class MainForm
                 volumeWorkMax=Math.Max(volumeWorkMax,Environment.TickCount64-start);
             });
         };
+        // First pairing only. Reconnect, resume and IP changes must not reset
+        // permissions later disabled by the user.
+        link.NewPairing+=()=>OnUi(()=>{
+            if(!link.Paired)return;
+            config.Link.EnablePairedControls();
+            LinkChanged();
+        });
         link.Connection+=connected=>OnUi(()=>{
             if(!connected){
                 lastVolumeEdit=0;phoneVolumeEdit=0;shared.Reset();Phone=null;awaitingYield=false;requestedOutput=null;

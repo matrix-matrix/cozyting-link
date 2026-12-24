@@ -52,7 +52,7 @@ internal static class DriverSetup
     internal static string Unpack(byte[] bytes,string folder)
     {
         if(Convert.ToHexString(SHA256.HashData(bytes))!=PackageHash)
-            throw new InvalidDataException("原厂压缩包校验不通过，已停止。请检查窝爱听更新。");
+            throw new InvalidDataException("原厂压缩包校验不通过，已停止。请检查窝爱听·Link更新。");
         using var stream=new MemoryStream(bytes,false);
         ZipFile.ExtractToDirectory(stream,folder);
         var tool=Path.Combine(folder,Tool);
@@ -84,7 +84,7 @@ internal static class DriverSetup
     {
         string? temp=null;
         bool launched=false;
-        using var prompt=new Form{Text="VB-CABLE  ·  窝爱听 Link",Font=Theme.Face(),
+        using var prompt=new Form{Text="VB-CABLE  ·  窝爱听·Link",Font=Theme.Face(),
             FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterScreen,
             AutoScaleDimensions=new SizeF(96,96),AutoScaleMode=AutoScaleMode.Dpi,
             ControlBox=false,ClientSize=new Size(490,138)};
@@ -110,7 +110,7 @@ internal static class DriverSetup
                     return;
                 }
                 status.Text=remove?"请在原厂窗口点击 Remove Driver。\n确认其他程序不再需要使用此声卡。":
-                    "请在原厂窗口点击 Install Driver。\n建议先完成窝爱听安装，再按原厂提示重启。";
+                    "请在原厂窗口点击 Install Driver。\n建议先完成窝爱听·Link安装，再按原厂提示重启。";
                 status.Refresh();
                 using var child=Process.Start(new ProcessStartInfo(path){
                     UseShellExecute=true,Verb="runas",WorkingDirectory=Path.GetDirectoryName(path)!
@@ -195,7 +195,7 @@ internal static class DriverSetup
     {
         var state=Inspect();
         if(!state.Present)return;
-        string source=state.Managed?"此驱动由窝爱听引导安装。":"此驱动原已存在或归属未确认，建议保留。";
+        string source=state.Managed?"此驱动由窝爱听·Link引导安装。":"此驱动原已存在或归属未确认，建议保留。";
         string question=uninstall?"是否一并打开原厂工具卸载 VB-CABLE？":"要打开原厂工具移除 VB-CABLE 吗？";
         if(MessageBox.Show(owner,$"{source}\n\n{question}\n其他软件可能依赖该驱动。选择「否」将保留驱动。选择「是」后仍需在原厂窗口点击 Remove Driver。若本机缺少原厂工具，将从官网下载并校验。","共享虚拟声卡",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
         if(RunVendor(owner,true) && !Inspect().Present){
