@@ -29,13 +29,14 @@
 <div class="lang-links"><span aria-current="page">简体中文</span><a lang="en" hreflang="en" href="./en/privacy.html">English</a><a lang="ja" hreflang="ja" href="./ja/privacy.html">日本語</a></div>
 </div></header>
 <main class="wrap reading" id="start">
-<div class="kicker">窝爱听·Link · 1.0.8</div>
+<div class="kicker">窝爱听·Link · 1.0.9</div>
 <h1>隐私政策</h1>
 <p class="reading-lead">窝爱听·Link 在你的局域网内把 Android 或 Windows 正在播放的音频送到选中的 MiPlay 设备。双端投送时，手机先把音频发给配对的电脑，电脑混音后再发往音箱。投送无需登录，Link 不将音频上传到云端，也不保存录音。</p>
 <div class="reading-links"><a href="#network">哪些设备能收到数据？</a><a href="#permissions">权限用在哪里，怎样撤销？</a><a href="#storage">数据保留多久？</a><a href="#downloads">什么时候会访问互联网？</a><a href="#verify">如何核对安装包？</a><a href="#contact">联系维护者</a></div>
 <section id="network">
 <h2>哪些设备能收到数据？</h2>
 <p><strong>搜索和配对。</strong> 局域网发现使用设备名称、网络地址和端口。未配对的手机停留在首页或电脑协同页时，可以响应电脑搜索。只在可信网络使用，确认电脑身份后，在手机输入该电脑显示的六位码。不要公开配对码。</p>
+<p><strong>版本和功能。</strong> 手机和电脑在局域网内建立经过身份验证的连接时，交换 Link 版本号和支持的功能。两端据此显示对方版本，并判断是否支持投送总静音、备用音频补帧和投送设备同步。旧客户端可能不提供版本号。版本号不同不会让投送中断。</p>
 <p><strong>遥控和混音。</strong> 配对后，两端交换播放状态和延迟等信息。允许遥控时还会同步设备名称、房间、局域网地址、选择和音量。单 App 投送时，电脑可见当前音源和常用音源的应用名称与包名。手机与电脑之间的主连接使用 TLS，备用音频数据包使用 AES-GCM。音箱使用各自的 MiPlay 连接。</p>
 <p><strong>随时停止。</strong> 新配对默认开启双向遥控和电脑接收手机声音。配对本身不会开始采音。无感模式配置好后，获准的电脑可在手机锁屏时发起投送。选「各自本地」停止投送。在两端协同页关闭相应权限或解除配对。暂时断开会保留配对。</p>
 </section>
@@ -54,7 +55,7 @@
 </section>
 <section id="downloads">
 <h2>什么时候会访问互联网？</h2>
-<p><strong>检查更新。</strong> Android 启动时可自动检查，通常间隔 24 小时，也可手动检查。Windows 仅手动检查。客户端通过 HTTPS 读取 GitHub 发布信息，连接失败时可改用腾讯 CNB。下载和安装需用户操作。Android 的「安装未知应用」许可可在系统特殊应用权限中撤销。</p>
+<p><strong>检查更新。</strong> Android 启动时可自动检查，通常间隔 24 小时，也可手动检查。Windows 默认每 24 小时最多自动检查一次，只对 Windows 新版发出提醒。电脑本地会保存自动检查时间和可更新的版本号。可在「设置 → 关于」关闭自动检查，仍能随时手动检查。自动检查不会下载或安装程序。客户端通过 HTTPS 读取 GitHub 发布信息，连接失败时可改用腾讯 CNB。下载和安装需用户操作。Android 的「安装未知应用」许可可在系统特殊应用权限中撤销。</p>
 <p><strong>获取另一端。</strong> 主动打开配套下载功能后，Link 会查询 GitHub 和 CNB 的公开版本清单，验证配套版本记录的签名，并通过 HEAD 请求检查链接是否可达。必要时，Android 还会请求文件的第一个字节。二维码在本机生成，复制或分享的内容只有公开下载地址，不含配对码。扫码或打开链接后自行下载，所选浏览器和分享应用会处理该地址。</p>
 <p><strong>网站和第三方。</strong> 介绍网站托管在 GitHub Pages，中文首页会读取公开的更新清单。安装可选驱动会访问 VB-Audio。服务商可能按各自政策处理 IP 地址、请求时间和客户端信息。Link 未接入广告或行为分析服务。</p>
 </section>

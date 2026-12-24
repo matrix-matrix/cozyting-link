@@ -17,4 +17,10 @@
     <string name="link_no_handler">このリンクを開けるアプリがありません</string>
     <string name="link_privacy_title">プライバシーポリシー</string>
     <string name="link_privacy_hint">音声、ペア設定情報、権限の利用について</string>
+    <string name="pc_peer_version">Windows 版 %1$s</string>
+    <string name="pc_peer_hint">パソコン側は%1$sに対応していません。タップして最新の Windows 版を入手できます。</string>
+    <string name="pc_peer_separator">、</string>
+    <string name="pc_peer_mute">スピーカーの一括ミュート</string>
+    <string name="pc_peer_repair">音声データの補完</string>
+    <string name="pc_peer_targets">出力先の同期</string>
 </resources>

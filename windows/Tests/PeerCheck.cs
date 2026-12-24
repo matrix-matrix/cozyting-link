@@ -13,6 +13,31 @@ internal static class PeerCheck
     {
         using var limit=new CancellationTokenSource(25000);
         var ct=limit.Token;
+        static System.Text.Json.Nodes.JsonObject Json(object o)=>Wire.Parse(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(o));
+        var rich=new PeerCompatibility(Json(new {appVersion="1.3.0",features=new[]{"repairAudio","syncTargets","castMute","other"}}));
+        var old=new PeerCompatibility(Json(new {appVersion="0.9.0",features=PeerCompatibility.Advertised}));
+        Assert(rich.Version=="1.3.0" && rich.HintKey==null && old.HintKey==null,"no version-only warning");
+        foreach(var (feature,key) in new[]{("castMute","PeerMute"),("repairAudio","PeerRepair"),("syncTargets","PeerSync")}){
+            var f=new PeerCompatibility(Json(new {appVersion="1.2.3",features=PeerCompatibility.Advertised.Where(s=>s!=feature)}));
+            Assert(f.HintKey==key,"targeted hint "+feature);
+        }
+        var legacy=new PeerCompatibility(new());
+        var idle=Json(new {op="state",control=true,direct=false,master=30,delay=150,rooms=Array.Empty<object>()});
+        legacy.Observe(idle);
+        idle["direct"]=true;idle["control"]=false;
+        legacy.Observe(idle);
+        Assert(legacy.HintKey==null,"no idle or permission warning");
+        idle["control"]=true;
+        var partial=new PeerCompatibility(Json(new {features=new object[]{1},appVersion="invalid"}));
+        partial.Observe(idle);
+        Assert(partial.HintKey==null && partial.Version=="","unknown metadata ignored");
+        legacy.Observe(idle);
+        Assert(legacy.HintKey=="PeerMute","pre-mute legacy direct state");
+        var upgraded=new PeerCompatibility(new());
+        idle["muteSession"]="";idle["castMuted"]=false;
+        upgraded.Observe(idle);
+        Assert(upgraded.HintKey==null,"older compatible release does not need metadata");
+
         Assert(PhoneNetwork.Warning("Public")!=null && PhoneNetwork.Warning("DomainAuthenticated")!=null &&
             PhoneNetwork.Warning("Private")==null && PhoneNetwork.Warning(null)==null,"per-interface profile guidance");
         bool Valid(byte last)=>LinkServer.ValidDestination([10,1,2,17],[255,255,255,0],[10,1,2,last],24);
@@ -58,6 +83,8 @@ internal static class PeerCheck
         using(var io=await Dial()){
             await Send(io,new{version=1,op="pair",code=host.Code,name="test"});
             var welcome=Wire.Parse((await Wire.Read(io,ct)).data);
+            Assert(welcome.Text("appVersion")==PeerCompatibility.LocalVersion &&
+                new PeerCompatibility(welcome).HintKey==null && welcome["features"]!=null,"version and features only in authenticated welcome");
             token=welcome.Text("token");
             Assert(token.Length>30 && host.Paired && host.Code=="","pair and expire code");
             var msg=new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -94,9 +121,11 @@ internal static class PeerCheck
         using(var io=await Dial()){
             using var packets=new UdpClient(new IPEndPoint(IPAddress.Loopback,0));
             next.RepairEnabled=()=>true;
-            await Send(io,new{version=1,op="hello",token,audio=2,repairPort=((IPEndPoint)packets.Client.LocalEndPoint!).Port});
+            await Send(io,new{version=1,op="hello",token,audio=2,appVersion="1.1.0",features=PeerCompatibility.Advertised,repairPort=((IPEndPoint)packets.Client.LocalEndPoint!).Port});
             var hello=Wire.Parse((await Wire.Read(io,ct)).data);
             string ticket=hello.Text("audioTicket");
+            for(int i=0;i<100 && !next.Online;i++)await Task.Delay(10,ct);
+            Assert(next.Details is {Version:"1.1.0",HintKey:null},"different phone version negotiates normally on reconnect");
             Assert(hello.Text("op")=="ok" && ticket.Length==44,"authenticated reconnect with session-bound spare");
             var material=Convert.FromBase64String(hello.Text("repairKeys"));
             Assert(material.Length==64 && hello.Number("repairPort")>0,"repair parameters only sent on paired TLS");

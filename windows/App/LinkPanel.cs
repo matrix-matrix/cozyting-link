@@ -263,7 +263,9 @@ internal sealed class LinkPanel: Panel
         try {
             phone=owner.Phone;
             summary.Text=link.Online?Words.Get("ConnectedName", link.Name):link.Paired?Words.Get("PhonePending"):link.Seconds>0?Words.Get("PhoneConfirm"):Words.Get("NotPaired");
-            getAndroid.Visible=!link.Online && link.Seconds<=0;
+            var details=link.Details;
+            var hintKey=details?.HintKey;
+            getAndroid.Visible=link.Seconds<=0 && (!link.Online || hintKey!=null);
             summary.ForeColor=link.Online?Green:Secondary;
             if (link.Online && !scanning && !address.DroppedDown)discoveryHint="";
             pair.Text=link.Paired?Words.Get("NewAddress"):Words.Get("Pair");
@@ -276,6 +278,13 @@ internal sealed class LinkPanel: Panel
             desc.Text=link.Error!=""?link.Error:link.Online?Words.Get("ChangedAddress"):link.Paired?
                 Words.Get("ReconnectHint"):
                 Words.Get("PairHint");
+            if(details!=null && link.Seconds<=0 && string.IsNullOrEmpty(discoveryHint)){
+                if(details.Version.Length!=0)
+                    pairText.Text="Android v"+details.Version+"   ·   "+pairText.Text;
+                if(link.Error=="" && hintKey!=null)
+                    desc.Text=Words.Get(hintKey);
+            }
+            desc.ForeColor=hintKey!=null && link.Error=="" ? Blue : Secondary;
             control.Checked=settings.Control;accept.Checked=settings.Accept;
             duck.Checked=settings.Duck;limit.Checked=settings.Limit;
             if(!mode.DroppedDown && mode.SelectedIndex!=settings.Mode)mode.SelectedIndex=settings.Mode;

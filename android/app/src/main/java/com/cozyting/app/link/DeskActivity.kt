@@ -54,7 +54,7 @@ class DeskActivity:Activity() {
             val ip=if(DeskLink.paired(this@DeskActivity))"" else LinkWire.wifiIp(this@DeskActivity)
             val sig=listOf(ip,DeskLink.online,DeskLink.host,DeskLink.status,DeskLink.invitation,DeskLink.relay,
                 DeskLink.suspended,DeskLink.recovering,CastService.running.get(),DeskLink.paired(this@DeskActivity),
-                state.optBoolean("accept"),
+                DeskLink.pcPeer?.version,DeskLink.pcPeer?.missing,state.optBoolean("accept"),
                 state.optBoolean("control"),state.optBoolean("active"),state.optBoolean("duck"),state.optBoolean("limit"),
                 state.optBoolean("hasPc"),state.optBoolean("hasPhone"),state.optInt("mode"),state.optInt("pc"),
                 state.optBoolean("busy"),state.optBoolean("receiving"),state.optBoolean("ready"),state.optInt("mobile"),state.optInt("dpc"),state.optInt("dmobile"),state.optInt("idle"),DeskLink.service!=null).joinToString("/")
@@ -253,6 +253,18 @@ class DeskActivity:Activity() {
             pairing(current,host)
             button(current, getString(R.string.windows_get)) { windowsDownloads.show(palette) }
         }else{
+            val peer = DeskLink.pcPeer?.takeIf { DeskLink.online }
+            val missing = peer?.missing.orEmpty()
+            if (missing.isNotEmpty()) {
+                val names = missing.joinToString(getString(R.string.pc_peer_separator)) { getString(it.title) }
+                label(current, getString(R.string.pc_peer_hint, names), 13f).apply {
+                    minimumHeight = dp(48)
+                    gravity = Gravity.CENTER_VERTICAL
+                    setTextColor(palette.accentBright)
+                    isFocusable = true
+                    setOnClickListener { windowsDownloads.show(palette) }
+                }
+            }
             val actions=row(current)
             actions.layoutParams=LinearLayout.LayoutParams(-1,-2)
             if(DeskLink.service==null)
@@ -299,6 +311,7 @@ class DeskActivity:Activity() {
             if (DeskLink.online && !DeskLink.canControl) label(current,getString(R.string.route_no_control),13f)
             if(DeskLink.online){
                 val network=card(getString(R.string.pc_link_network))
+                peer?.version?.let { label(network, getString(R.string.pc_peer_version, it), 12f) }
                 label(network,"Wi-Fi   "+LinkWire.wifiIp(this)+"   ·   PC   "+host?.address.orEmpty(),12f)
                 label(network,getString(R.string.pc_link_keys),12f)
             }

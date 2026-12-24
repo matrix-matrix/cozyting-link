@@ -34,6 +34,7 @@ internal static class UpdateCheck
     }
     public static async Task<int> Run()
     {
+        await UpdatePollerCheck.Run();
         await CompanionCheck.Run();
         byte[] data=Encoding.UTF8.GetBytes("installer fixture");
         using var signer=ECDsa.Create(ECCurve.NamedCurves.nistP256);

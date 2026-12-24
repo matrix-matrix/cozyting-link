@@ -13,7 +13,7 @@ internal sealed partial class MainForm
         readonly List<ActionButton> nav=[];
         readonly List<Card> pages=[];
         readonly List<RadioButton> modes=[];
-        readonly Label audioStatus,driverStatus,portStatus,networkStatus;
+        readonly Label audioStatus,driverStatus,portStatus,networkStatus,updateStatus;
         readonly ActionButton manage,repair,firewall;
         readonly Panel content;
         bool repairing;
@@ -73,6 +73,7 @@ internal sealed partial class MainForm
                 Words.Refresh(this,translate);
                 language.Items[0]=Words.Get("System");
                 app.LanguageChanged(translate);
+                RefreshUpdateStatus();
                 RefreshAvailability();
                 if(pages[3].Visible)ReadDriver();
             };
@@ -144,7 +145,14 @@ internal sealed partial class MainForm
             var about=pages[4];
             var version=typeof(MainForm).Assembly.GetName().Version!.ToString(3);
             TextAt(about,Words.Get("Brand"),25,74,390,42,18,true,Primary);
-            TextAt(about,$"Windows   ·   v{version}   ·   x64",26,122,445,28,10,false,Muted);
+            TextAt(about,$"Windows   ·   v{version}   ·   x64",26,122,217,28,10,false,Muted);
+            updateStatus=TextAt(about,"",245,122,239,28,9.5f,true,Blue);
+            updateStatus.Name="AboutWindowsUpdate";
+            updateStatus.TextAlign=ContentAlignment.MiddleRight;
+            updateStatus.Cursor=Cursors.Hand;
+            updateStatus.AccessibleRole=AccessibleRole.Link;
+            updateStatus.Click+=(_,_)=>{Close();app.CheckWindowsUpdate();};
+            RefreshUpdateStatus();
             var update=Btn(about,Words.Get("CheckUpdates"),25,174,146,40);
             update.Style(Blue,White,Blue);
             update.Click+=(_,_)=>{Close();app.CheckWindowsUpdate();};
@@ -152,9 +160,13 @@ internal sealed partial class MainForm
             getAndroid.Name="AndroidDownload";
             getAndroid.Click+=(_,_)=>CompanionDialog.Open(this);
             Btn(about,Words.Get("UserGuide"),367,174,117,40).Click+=(_,_)=>OpenFile(Path.Combine(AppContext.BaseDirectory,Words.Get("GuideFile")));
-            Note(about,224,Words.Get("ManualUpdates"),44);
-            Rule(about,285);
-            Note(about,300,Words.Get("Credit"));
+            Option(about,226,Words.Get("AutoWindowsUpdates"),prefs.AutoWindowsUpdates,on=>{
+                app.SetUpdateChecks(on);
+                RefreshUpdateStatus();
+            }).Name="AutoWindowsUpdates";
+            Note(about,256,Words.Get("UpdatePolicy"),44);
+            Rule(about,305);
+            Note(about,313,Words.Get("Credit"));
             Btn(about,Words.Get("Github"),25,354,92,40).Click+=(_,_)=>OpenFile("https://github.com/matrix-matrix/cozyting-link");
             var privacy=Btn(about,Words.Get("PrivacyPolicy"),127,354,130,40);
             privacy.Name="AndroidPrivacy";
@@ -165,6 +177,13 @@ internal sealed partial class MainForm
             Btn(about,Words.Get("NAudio"),380,354,104,40).Click+=(_,_)=>OpenFile(Path.Combine(AppContext.BaseDirectory,"NAudio-LICENSE.txt"));
             Navigate(0);
             ResumeLayout(true);
+        }
+
+        internal void RefreshUpdateStatus()
+        {
+            var version=app.updatePoller.Available;
+            updateStatus.Text=version==null?"":Words.Get("WindowsAvailable",version);
+            updateStatus.Visible=version!=null;
         }
 
         void OpenFile(string path)

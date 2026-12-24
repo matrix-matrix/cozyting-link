@@ -11,7 +11,8 @@ internal sealed partial class MainForm
         ShowApp();
         if(updater is {IsDisposed:false}){updater.Activate();return;}
         var current=typeof(MainForm).Assembly.GetName().Version!;
-        updater=new UpdateDialog(current,()=>session!=null,()=>!busy && !closing && !testing);
+        updatePoller.Cancel();
+        updater=new UpdateDialog(current,()=>session!=null,()=>!busy && !closing && !testing,updatePoller.Record);
         updater.Show(this);
     }
 }
@@ -20,6 +21,7 @@ internal sealed class UpdateDialog:Form
 {
     readonly Version current;
     readonly Func<bool> casting,ready;
+    readonly Action<WindowsRelease?> checkedRelease;
     readonly WindowsUpdates service=new();
     readonly CancellationTokenSource cancel=new();
     readonly Label statusLine,notes,source;
@@ -28,9 +30,9 @@ internal sealed class UpdateDialog:Form
     WindowsRelease? candidate;
     bool running,installing;
 
-    internal UpdateDialog(Version installed,Func<bool> active,Func<bool> mayInstall)
+    internal UpdateDialog(Version installed,Func<bool> active,Func<bool> mayInstall,Action<WindowsRelease?> checkedRelease)
     {
-        current=installed;casting=active;ready=mayInstall;
+        current=installed;casting=active;ready=mayInstall;this.checkedRelease=checkedRelease;
         SuspendLayout();
         Text=Words.Get("UpdateTitle");
         BackColor=Canvas;Font=Face();
@@ -82,6 +84,7 @@ internal sealed class UpdateDialog:Form
                 State(Words.Get("Checking"),Words.Get("KeepCasting"),Blue);
                 var found=await service.CheckAsync(token);
                 if(token.IsCancellationRequested)return;
+                checkedRelease(found);
                 if(found==null){
                     State(Words.Get("NoRelease"),Words.Get("NoManifest"),Secondary);
                 }else if(found.NewerThan(current)){

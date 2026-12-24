@@ -373,7 +373,9 @@
   <data name="CheckUpdates" xml:space="preserve"><value>检查更新</value></data>
   <data name="UserGuide" xml:space="preserve"><value>使用说明</value></data>
   <data name="GuideFile" xml:space="preserve"><value>使用说明.txt</value></data>
-  <data name="ManualUpdates" xml:space="preserve"><value>仅手动检查 Windows 更新。Android 单独更新时不会提示。</value></data>
+  <data name="AutoWindowsUpdates" xml:space="preserve"><value>每 24 小时自动检查 Windows 更新</value></data>
+  <data name="WindowsAvailable" xml:space="preserve"><value>{0} 可用 · 检查更新</value></data>
+  <data name="UpdatePolicy" xml:space="preserve"><value>仅提示 Windows 新版本。下载和安装需要手动确认。</value></data>
   <data name="Credit" xml:space="preserve"><value>基于 JasirVoriya/cozyting  ·  AGPL-3.0-only</value></data>
   <data name="Github" xml:space="preserve"><value>GitHub 项目</value></data>
   <data name="License" xml:space="preserve"><value>开源许可</value></data>
@@ -520,4 +522,8 @@
   <data name="AndroidUrl" xml:space="preserve"><value>APK 下载链接</value></data>
   <data name="AndroidQr" xml:space="preserve"><value>Android 安装包下载二维码</value></data>
   <data name="AndroidGithub" xml:space="preserve"><value>GitHub</value></data>
+  <data name="PeerMute" xml:space="preserve"><value>更新手机端，即可遥控投送静音和恢复。</value></data>
+  <data name="PeerRepair" xml:space="preserve"><value>更新手机端，即可使用备用音频补帧。</value></data>
+  <data name="PeerSync" xml:space="preserve"><value>更新手机端，即可同步选择音箱和家庭屏。</value></data>
+  <data name="PeerMultiple" xml:space="preserve"><value>手机端缺少部分协同功能，可更新 Android 版。</value></data>
 </root>

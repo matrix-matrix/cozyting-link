@@ -1,5 +1,12 @@
 # 双端协同版变更记录
 
+## [v1.0.9](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.9) · 2026-12-25
+
+- Windows 默认每 24 小时最多自动检查一次 Windows 正式版。发现新版时，可点击主窗口标题下方的版本提示，托盘菜单和「关于」也会显示可用版本。仅 Android 更新时电脑不会提示。
+- 自动检查只提醒，不会下载或安装。可在「设置 → 关于」关闭，仍可随时手动检查。GitHub 和腾讯 CNB 两个更新渠道及文件校验方式不变。
+- 手机和电脑通过配对身份验证后交换版本和支持的功能。协同区可查看对方版本。只有确认缺少远程静音等功能时才显示更新建议。两端版本号不同或旧客户端未提供版本号，都不会单独触发建议。可继续投送。
+- 更新[隐私政策](https://matrix-matrix.github.io/cozyting-link/privacy.html)，说明局域网内交换的信息和 Windows 自动检查行为。
+
 ## [v1.0.8](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.8) · 2026-12-25
 
 - 电脑上可以扫码获取 Android 版，手机上可以复制或分享 Windows 安装程序的下载地址。入口在配对前的协同页和两端的「关于」页。

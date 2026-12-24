@@ -41,7 +41,7 @@ internal sealed partial class MainForm
         }
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(Words.Get("TraySettings"),null,(_,_)=>OpenPreferences());
-        menu.Items.Add(Words.Get("TrayUpdate"),null,(_,_)=>CheckWindowsUpdate());
+        menu.Items.Add(Words.Get("TrayUpdate"),null,(_,_)=>CheckWindowsUpdate()).Name="TrayWindowsUpdate";
         menu.Items.Add(Words.Get("Quit"),null,(_,_)=>ExitApp());
         menu.Opening+=(_,_)=>RefreshTray(link.Online);
     }

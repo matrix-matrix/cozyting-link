@@ -1,6 +1,6 @@
 # Android 采集、音量键与首次授权
 
-[返回项目主页](../../README.md) · [下载配套客户端](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.8)
+[返回项目主页](../../README.md) · [下载配套客户端](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.9)
 
 [Link 问题反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [使用咨询](https://github.com/matrix-matrix/cozyting-link/discussions) · [私密安全报告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
@@ -11,6 +11,12 @@
 在未配对的「电脑协同」页或「设置 → 关于」点「获取 Windows 版」。选择腾讯 CNB 或 GitHub，复制或分享安装程序直链到电脑。只有选择「在浏览器中下载」才会打开外部下载地址。请在 Windows 上安装。配对操作另行完成。
 
 [隐私政策与权限管理](https://matrix-matrix.github.io/cozyting-link/privacy.html) · [校验安装包](build.md)
+
+## 查看电脑版本和支持的功能
+
+连接后打开「电脑协同」，在「连接信息」中查看电脑提供的 Windows 客户端版本。旧版可能不提供版本号。两端版本可以不同。只有确认电脑不支持投送总静音、备用音频补帧或投送设备同步等功能时，才会显示更新建议。可以继续播放，或点提示获取 Windows 版下载链接。
+
+手机启动时通常每 24 小时检查一次 Android 更新，也可在「关于」手动检查。两端优先从 GitHub 获取清单，连接失败时可尝试腾讯 CNB。电脑是否开启自动检查，不影响手机上的检查更新。
 
 ## 选择设备和调节音量
 

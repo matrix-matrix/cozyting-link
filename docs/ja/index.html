@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/link.ico">
 <link rel="stylesheet" href="../site.css?v=7">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"CozyTing Link · Android と Windows 向け MiPlay 音声送信","url":"https://matrix-matrix.github.io/cozyting-link/ja/","inLanguage":"ja","description":"家庭の Wi-Fi で Android と Windows の音声を MiPlay 対応機器へ送信。音声のミックスや機器ごとの音量調整、ローカル再生への切り替えができます。","dateModified":"2026-12-25","operatingSystem":"Android, Windows","applicationCategory":"MultimediaApplication","softwareVersion":"1.0.8","license":"https://github.com/matrix-matrix/cozyting-link/blob/main/LICENSE","downloadUrl":"https://github.com/matrix-matrix/cozyting-link/releases/latest"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"CozyTing Link · Android と Windows 向け MiPlay 音声送信","url":"https://matrix-matrix.github.io/cozyting-link/ja/","inLanguage":"ja","description":"家庭の Wi-Fi で Android と Windows の音声を MiPlay 対応機器へ送信。音声のミックスや機器ごとの音量調整、ローカル再生への切り替えができます。","dateModified":"2026-12-25","operatingSystem":"Android, Windows","applicationCategory":"MultimediaApplication","softwareVersion":"1.0.9","license":"https://github.com/matrix-matrix/cozyting-link/blob/main/LICENSE","downloadUrl":"https://github.com/matrix-matrix/cozyting-link/releases/latest"}</script>
 </head>
 <body>
 <a class="skip" href="#start">本文へ</a>
@@ -29,14 +29,14 @@
 <div class="lang-links"><a lang="zh-CN" hreflang="zh-CN" href="../">简体中文</a><a lang="en" hreflang="en" href="../en/">English</a><span aria-current="page">日本語</span></div>
 </div></header>
 <main class="wrap reading" id="start">
-<div class="kicker">CozyTing Link · 1.0.8</div>
+<div class="kicker">CozyTing Link · 1.0.9</div>
 <h1>スマホの朗読と PC の音楽を、複数のスピーカーやスマートディスプレイで</h1>
 <p class="reading-lead">スマートフォンで朗読を、PC で音楽を再生。二つの音声をミックスし、複数の Xiaomi スピーカーやスマートディスプレイで同時に再生できます。MiPlay 対応なら異なる機種も組み合わせられ、音量は機器ごとに調整できます。</p>
 <div class="downloads">
-<a href="https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Windows-1.0.8-x64-Setup.exe"><span>Windows<small>1.0.8 · x64</small></span></a>
-<a href="https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Link-Android-1.0.8-arm64-v8a.apk"><span>Android<small>1.0.8 · ARM64</small></span></a>
+<a href="https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe"><span>Windows<small>1.0.9 · x64</small></span></a>
+<a href="https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Link-Android-1.0.9-arm64-v8a.apk"><span>Android<small>1.0.9 · ARM64</small></span></a>
 </div>
-<div class="reading-links"><a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.8">中国国内向け CNB ミラー</a><a href="https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/SHA256SUMS.txt">SHA-256</a><a href="https://github.com/matrix-matrix/cozyting-link/releases/latest">最新リリース</a><a href="privacy.html">プライバシーポリシー</a></div>
+<div class="reading-links"><a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9">中国国内向け CNB ミラー</a><a href="https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/SHA256SUMS.txt">SHA-256</a><a href="https://github.com/matrix-matrix/cozyting-link/releases/latest">最新リリース</a><a href="privacy.html">プライバシーポリシー</a></div>
 <section id="install">
 <h2>片方だけでも使えます</h2>
 <p><strong>Windows 10（2004 以降）または Windows 11。</strong> x64 版の .NET 8 デスクトップ ランタイムが必要です。追加の VB-CABLE ドライバーを導入した場合は、Windows の音声出力で「Mi Play」を選んでから Link でスピーカーを選択します。ドライバーなしでシステムのループバックも使えます。</p>
@@ -48,6 +48,11 @@
 <p>PC の <strong>Settings → About → Get Android app</strong> で QR コードを表示し、スマートフォンで読み取ります。Android のアプリ情報で「Windows 版を入手」を選ぶと、インストーラーのリンクをコピーまたは共有できます。ペア設定の前は連携画面からも入手できます。対象の端末で公開 URL を開き、手動でインストールします。</p>
 <p>スマートフォンのロックを解除したまま Link のホーム画面を開きます。PC で <strong>Phone link → Find phone</strong> から端末を選んで <strong>Pair</strong> を押し、表示された 6 桁のコードをスマートフォンに入力します。画面が切り替わらない場合はスマートフォンで PC 連携を開いてください。</p>
 <p>信頼できる機器だけを登録してください。新規ペア設定時には双方向の遠隔操作と PC での音声受信が有効になります。ワイヤレス デバッグを使う音声取得を設定すると、スマートフォンのロック中も PC から送信を開始できます。<a href="privacy.html#network">許可の管理</a>。</p>
+</section>
+<section id="updates">
+<h2>両方のバージョンを合わせる必要はありますか？</h2>
+<p>異なるバージョンでも使えます。連携画面には相手側から受け取ったバージョンを表示します。旧版では表示できない場合があります。スピーカーの一括ミュート操作などに相手側が対応していないと確認できたときだけ更新を勧めます。再生は中断されません。</p>
+<p>Windows は既定で 24 時間に 1 回まで自動確認し、Windows 版の更新だけを通知します。メイン画面のタイトル下の通知、トレイメニュー、または「Settings → About」から確認できます。「About」で自動確認をオフにしても手動確認は可能です。ダウンロードとインストールは利用者の操作で始まります。<a href="privacy.html#downloads">更新時の通信について</a>。</p>
 </section>
 <section id="listen">
 <h2>再生する音声を選択</h2>
