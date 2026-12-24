@@ -28,9 +28,9 @@
 
 | 平台 | 安装文件 | 运行条件 |
 | --- | --- | --- |
-| Windows | [下载 1.0.4 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.4/CozyTing-Windows-1.0.4-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| Android | [下载 1.0.4 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.4/CozyTing-Link-Android-1.0.4-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
-| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.4/CozyTing-Windows-1.0.4-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.4/CozyTing-Android-1.0.4-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.4) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.4/SHA256SUMS.txt) |
+| Windows | [下载 1.0.5 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Windows-1.0.5-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| Android | [下载 1.0.5 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Link-Android-1.0.5-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
+| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Windows-1.0.5-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Android-1.0.5-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.5) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/SHA256SUMS.txt) |
 
 Windows 安装程序未经商业代码签名，请先核对文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
 
@@ -171,7 +171,9 @@ Windows 安装程序未经商业代码签名，请先核对文件哈希。使用
 
 **双端投送只设置一次。** 手机把音频发往电脑，电脑混合两路声音，统一编码后投到音箱。手机在混音中调整档位，改的也是电脑的全组缓冲。双端混音与仅手机投送直接交接时沿用当前缓冲。停播后各端仍可单独使用。
 
-**遇到卡顿时**　先确认手机、电脑都已更新。双端投送时，手机通过两条加密连接传输同一段音频，电脑用先到的一份。这样可以减少单条连接变慢造成的间断，会额外占用部分带宽和电量。两路共用同一个 Wi-Fi 网络，网络整体停顿时仍可能断音。仅手机或仅电脑投送时，声音由对应设备直接发给音箱。
+**手机何时恢复声音？**　切到「仅电脑投送」或「各自本地」时，手机解除本次投送设置的静音。投送前已经静音的手机会保留静音。异常退出后，能确认是 Link 临时静音时自动恢复，存疑时在手机首页选择「恢复原音量」或「保持静音」。[恢复条件和限制](docs/link/android.md#手机静音恢复)
+
+**遇到卡顿时**　请把手机和电脑都更新到 1.0.5。双端混音优先用手机的无损主路。主路来不及时，电脑可以用已到达的加密 UDP 备用包补帧。备用包采用轻量有损压缩。探测不通时自动使用两条 TCP 连接，不用另开防火墙端口。所有通道都依赖局域网，持续断网仍会有声音缺口。手机直投和电脑单独投送不经过这条备用通道。
 
 Windows 显示的发送端估算是从编码后的音频入队到计划播放的时间。首次连接需要预读，数值可能高于设置值。手机采集、无线传输、混音排队和音箱内部处理还会增加等待时间。混音时，极速、低延迟、均衡档的手机输入缓冲目标分别约为 42、64、85 毫秒。短时缺包不会逐步加大目标。实际排队和出声时间仍会随网络波动。手机采集和网络完全中断时，无法恢复未到达的声音。如果设备之间有回声，给先响的设备增加延迟补偿。[查看实测和估算范围](docs/link/build.md#版本核对)
 
@@ -280,7 +282,7 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 
 **只有一路或某个 App 没声音？** 先分别播放，检查混音比例、采集范围，以及播放器是否拿走了音频焦点。受保护内容或主动禁止共享的应用可能无法捕获。只有设备已连接且持续播放的音轨才能被混合。
 
-**会把声音上传到云端吗？** 协同音频经局域网传输，双端链路使用 TLS 和配对证书指纹。混音无需小米账号或麦克风，不保存朗读或音乐。Windows 在 `%LOCALAPPDATA%\CozyTing.Windows\playback.log` 记录切换事件、时间和传输统计，约 128 KB 时覆盖，不含音频、设备地址或配对资料。自动检查更新可能访问本 Fork 的 GitHub 发布服务。全局投送可能包含其他应用和提示音，请在可信网络里使用。
+**会把声音上传到云端吗？** 手机和电脑只在局域网传输协同音频。主路使用 TLS，备用数据包使用本次连接协商的临时密钥和 AES-GCM。混音无需小米账号或麦克风，不保存朗读或音乐。Windows 在 `%LOCALAPPDATA%\CozyTing.Windows` 下的 `playback.log` 和 `input-gaps.log` 分别记录运行统计和有声缓冲不足的采样窗口，每个文件约 128 KB 时覆盖。日志不含音频内容或配对凭据。检查更新会访问 GitHub。全局投送可能包含多个应用的声音，请只与信任的设备配对。
 
 **多设备同步经过哪些验证？** 两台智能家庭屏 10 已完成手机直投、电脑投送、双端混音、设备选择和分音量实测。另用两个模拟接收端验证统一时间轴、独立延迟与重连。两台音箱的实际出声时间差仍需现场听音确认。[查看测试范围](docs/link/build.md#版本核对)
 

@@ -87,16 +87,22 @@ internal sealed class LinkServer : IDisposable
         public readonly Channel<byte[]> Tx=Channel.CreateBounded<byte[]>(32);
         public readonly TcpClient Tcp;
         public LivePcm? Audio;
+        public RepairLane? Repairs;
         public volatile bool CopyReady;
         public Client(TcpClient tcp){Tcp=tcp;}
         public void Dispose(){Tx.Writer.TryComplete();Tcp.Dispose();}
     }
     volatile Client? active;
+    internal Func<bool>? RepairEnabled,MixerWaiting;
+    internal void PullRepair()=>active?.Audio?.Pull(LivePcm.Now);
+    internal void ClearRepairs()=>active?.Audio?.ClearRepairs();
     internal string SampleAudio() {
         var client=active;
         if(client?.Audio is not LivePcm stream)return "lanes=1";
         var s=stream.Sample();
-        return $"lanes={(client.CopyReady?2:1)} mainGap={s.MainGap} copyGap={s.CopyGap} mainFirst={s.Primary} copyFirst={s.Alternate} mainLate={s.Saved} seqLost={s.Missing} expired={s.Old}";
+        var r=stream.RepairStats();
+        bool ready=client.Repairs?.Ready==true;
+        return $"lanes={(ready || client.CopyReady?2:1)} mainGap={s.MainGap} copyGap={s.CopyGap} mainFirst={s.Primary} copyFirst={s.Alternate} mainLate={s.Saved} seqLost={s.Missing} expired={s.Old} udp={(ready?1:0)} repairRx={r.Total} repaired={r.Used} repairOld={r.Late} udpGap={r.Gap} lagMax={r.Age}";
     }
     internal event Action<string>? Diagnostic;
     static readonly byte[] Heartbeat=JsonSerializer.SerializeToUtf8Bytes(new{op="ping"});
@@ -276,7 +282,7 @@ internal sealed class LinkServer : IDisposable
                     if(now-start>=1000){start=now;count=bytes=0;}
                     bytes+=frame.data.Length;
                     if(++count>300 || bytes>900000)break;
-                    if(frame.audio)owner.Audio!.Receive(frame.data,true,now);
+                    if(frame.audio)owner.Audio!.Receive(frame.data,true,LivePcm.Now);
                     else if(frame.data.Length>64 || Wire.Parse(frame.data).Text("op")!="idle")break;
                 }
             } catch(Exception ex) {
@@ -320,10 +326,15 @@ internal sealed class LinkServer : IDisposable
             var ticket=login.Number("audio")==2 ? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) : null;
             if(ticket!=null)client.Audio=new LivePcm(data=>{
                 if(active==client && !life.IsCancellationRequested)Pcm?.Invoke(data);
-            });
-            await Wire.Write(io,JsonSerializer.SerializeToUtf8Bytes(new{op="ok",token=issued,audio=ticket==null?1:2,audioTicket=ticket}),life.Token);
+            },()=>MixerWaiting?.Invoke()==true);
+            await using var repairs=client.Audio==null?null:RepairLane.Open(tcp,login.Number("repairPort"),client.Audio,
+                ()=>active==client && !life.IsCancellationRequested && RepairEnabled?.Invoke()==true);
+            client.Repairs=repairs;
+            await Wire.Write(io,JsonSerializer.SerializeToUtf8Bytes(new{op="ok",token=issued,audio=ticket==null?1:2,audioTicket=ticket,
+                repairPort=repairs?.Port,repairKeys=repairs?.Keys}),life.Token);
             life.CancelAfter(Timeout.Infinite);
             lock(gate){if(ct.IsCancellationRequested)return; active=client;}
+            repairs?.Start();
             error="";
             if(enrolling)NewPairing?.Invoke();
             Connection?.Invoke(true);
@@ -345,7 +356,7 @@ internal sealed class LinkServer : IDisposable
                     bytes+=frame.data.Length;
                     if(++count>300 || bytes>900000){Diagnostic?.Invoke("frame-limit");break;}
                     if(frame.audio) {
-                        if(client.Audio is LivePcm a)a.Receive(frame.data,false,Environment.TickCount64);
+                        if(client.Audio is LivePcm a)a.Receive(frame.data,false,LivePcm.Now);
                         else Pcm?.Invoke(frame.data);
                     }
                     else {

@@ -9,7 +9,7 @@ internal sealed partial class MainForm
     internal JsonObject? Phone {get;private set;}
     internal bool Mixing=>feeding;
     readonly AudioMix mixer=new();
-    bool feeding {get=>mixer.Enabled;set{mixer.Enabled=value;if(!value)mixer.Clear();}}
+    bool feeding {get=>mixer.Enabled;set{mixer.Enabled=value;if(!value){link.ClearRepairs();mixer.Clear();}}}
     bool pendingJoin;
     bool phoneStartedHost,awaitingYield;
     long inviteExpiry;
@@ -30,6 +30,9 @@ internal sealed partial class MainForm
     void InitializeLink(){
         SystemEvents.PowerModeChanged+=PowerEvent;
         mixer.Set(config.Link);
+        link.RepairEnabled=()=>feeding;
+        link.MixerWaiting=()=>mixer.Incoming.Waiting;
+        mixer.Incoming.PullRepair=link.PullRepair;
         link.Diagnostic+=reason=>OnUi(()=>TraceRoute("link "+reason));
         link.Pcm+=data=>{if(feeding)mixer.Incoming.Push(data);};
         link.Message+=msg=>{

@@ -394,6 +394,14 @@ class MainActivity : Activity() {
 
     private val homeDiscovery by lazy { PhoneDiscovery(this) { DeskLink.open(this, it) } }
     private var homeForeground = false
+    private var checkedMutePrompt = false
+    override fun onWindowFocusChanged(hasFocus:Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if(hasFocus && homeForeground && !checkedMutePrompt && intent?.getBooleanExtra("ui_preview",false)!=true) {
+            checkedMutePrompt=true
+            com.cozyting.app.cast.MediaMuteReceipt.promptIfUncertain(this)
+        }
+    }
     private var discoverable = false
 
     private fun syncDiscovery() {
@@ -482,8 +490,11 @@ class MainActivity : Activity() {
     override fun onResume() {
         DeskLink.volumeObservers.add(volumeObserver)
         super.onResume()
+        if (intent?.getBooleanExtra("ui_preview", false) != true)
+            com.cozyting.app.cast.MediaMuteReceipt.recoverIfIdle(this)
         DeskLink.start(this)
         homeForeground = true
+        checkedMutePrompt = false
         syncDiscovery()
         com.cozyting.app.cast.VolumeKeyAccessibilityService.localControlsVisible(true)
         if (!::settingsStore.isInitialized) return

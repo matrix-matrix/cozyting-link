@@ -815,4 +815,8 @@
     <string name="pc_link_grant">パソコンからの再生操作を許可</string>
     <string name="pc_link_network">接続情報</string>
     <string name="pc_link_keys">パソコンのみの配信時はスマホの音量キーで端末音量を調節します。各スピーカーの音量はホーム画面で調節できます。</string>
+    <string name="restore_interrupted_media">スマホのメディア音量を戻しますか？</string>
+    <string name="restore_interrupted_media_info">前回の配信が中断された可能性があります。現在はミュート中です。以前の音量 %1$d/%2$d に戻すとすぐに音が出る場合があります。</string>
+    <string name="recovery_leave_muted">ミュートのまま</string>
+    <string name="recovery_restore_index">音量を戻す</string>
 </resources>

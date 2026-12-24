@@ -92,10 +92,34 @@ internal static class PeerCheck
         await Task.Delay(400,ct);
         Assert(next.Paired && next.Fingerprint==fingerprint,"Windows user-bound credentials survive restart");
         using(var io=await Dial()){
-            await Send(io,new{version=1,op="hello",token,audio=2});
+            using var packets=new UdpClient(new IPEndPoint(IPAddress.Loopback,0));
+            next.RepairEnabled=()=>true;
+            await Send(io,new{version=1,op="hello",token,audio=2,repairPort=((IPEndPoint)packets.Client.LocalEndPoint!).Port});
             var hello=Wire.Parse((await Wire.Read(io,ct)).data);
             string ticket=hello.Text("audioTicket");
             Assert(hello.Text("op")=="ok" && ticket.Length==44,"authenticated reconnect with session-bound spare");
+            var material=Convert.FromBase64String(hello.Text("repairKeys"));
+            Assert(material.Length==64 && hello.Number("repairPort")>0,"repair parameters only sent on paired TLS");
+            var firstPing=await packets.ReceiveAsync(ct);
+            Assert(firstPing.RemoteEndPoint.Port==hello.Number("repairPort") && firstPing.Buffer.Length==29,"PC originates the LAN datagram path");
+            packets.Connect(firstPing.RemoteEndPoint);
+            using var tx=new AesGcm(material.AsSpan(0,32),16);
+            using var rx=new AesGcm(material.AsSpan(32),16);
+            byte Probe(byte[] data){
+                var value=new byte[1];
+                rx.Decrypt(data.AsSpan(0,12),data.AsSpan(12,1),data.AsSpan(13),value);
+                return value[0];
+            }
+            byte[] Datagram(byte[] payload,long counter){
+                var result=new byte[payload.Length+28];
+                System.Buffers.Binary.BinaryPrimitives.WriteInt64BigEndian(result.AsSpan(4),counter);
+                tx.Encrypt(result.AsSpan(0,12),payload,result.AsSpan(12,payload.Length),result.AsSpan(payload.Length+12));
+                return result;
+            }
+            Assert(Probe(firstPing.Buffer)==0,"original TCP spare used before round trip");
+            await packets.SendAsync(Datagram([0],1),ct);
+            var readyPing=await packets.ReceiveAsync(ct);
+            Assert(Probe(readyPing.Buffer)==1,"encrypted two-way datagram probe, no new listener");
             using(var invalid=await Dial()){
                 await Send(invalid,new{op="audioLane",ticket="invalid"});
                 try{await Wire.Read(invalid,ct);throw new Exception("unexpected lane");}catch(IOException){}
@@ -122,6 +146,22 @@ internal static class PeerCheck
             await SendAudio(io,3);
             while(received.Count<3)await Task.Delay(5,ct);
             Assert(received.Count==3 && next.Online,"loss of spare keeps the primary running");
+            var spare=Datagram(RepairCheck.Sample(4,80),2);
+            await packets.SendAsync(spare,ct);
+            await packets.SendAsync(spare,ct);
+            while(!next.SampleAudio().Contains("repairRx=1 "))await Task.Delay(5,ct);
+            Assert(received.Count==3,"reserve does not preempt exact PCM");
+            next.PullRepair();
+            Assert(received.Count==4 && next.SampleAudio().Contains("repaired=1 "),"authenticated repair consumed exactly once");
+            await SendAudio(io,4);
+            await SendAudio(io,5);
+            while(received.Count<5)await Task.Delay(5,ct);
+            Assert(received.Count==5 && next.Online,"late primary cannot duplicate the repaired audio");
+            next.RepairEnabled=()=>false;
+            await packets.SendAsync(Datagram(RepairCheck.Sample(6,120),3),ct);
+            await Task.Delay(40,ct);
+            next.PullRepair();
+            Assert(received.Count==5,"a stopped mix cannot receive repair audio");
         }
         next.Forget();
         Assert(!permissions.Control && !permissions.Accept && enrollments==1,"reconnect and restart preserve both opt-outs");

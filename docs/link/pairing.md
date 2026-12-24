@@ -30,6 +30,10 @@
 
 Android 的局域网访问要求取决于系统、应用目标版本和厂商设置，详见 [Android 局域网权限说明](https://developer.android.com/privacy-and-security/local-network-permission)。Windows 使用当前网卡对应的[网络配置文件](https://learn.microsoft.com/en-us/powershell/module/netconnection/get-netconnectionprofile)，并限制[入站规则](https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/rules)的适用范围。
 
+## 双端混音的备用音频
+
+完成配对并开始双端投送后，电脑只向这台手机的局域网地址发起加密 UDP 探测。双向探测通过后使用临时端口接收备用音频。无需手动添加防火墙规则。受限网络可继续使用原有 TCP 双通道。
+
 ## 遇到问题
 
 - **搜不到手机**　手机打开「电脑协同」。电脑点「搜索手机 → 手动填地址」，输入手机显示的 Wi-Fi 地址。多台手机同名时也可通过地址区分。手动填写能绕过广播发现，仍需要两端互通。

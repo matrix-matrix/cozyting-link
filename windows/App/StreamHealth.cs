@@ -71,11 +71,13 @@ internal sealed partial class MainForm
     readonly Dictionary<string,StreamHealth> health = new();
     readonly RelayWindow relayWindow = new();
     long lastSample;
+    long notedUnder;
     int lastEpoch;
-    static void TraceRoute(string evt) {
+    static void TraceRoute(string evt) => WriteStats("playback.log",evt);
+    static void WriteStats(string name,string evt) {
         // Small bounded local diagnostic file. Only enumerated events and numbers.
         try {
-            var file=Path.Combine(Settings.Folder,"playback.log");
+            var file=Path.Combine(Settings.Folder,name);
             var text=$"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {evt}\n";
             if(File.Exists(file) && new FileInfo(file).Length>131072) File.WriteAllText(file,text);
             else File.AppendAllText(file,text);
@@ -95,6 +97,12 @@ internal sealed partial class MainForm
             var timing=link.SampleAudio()+$" waits={q.Waits} filled={q.Recovered} maxWait={q.LongestWaitMs}";
             timing+=$" appliedMs={report.DelayUs/1000} corrections={report.Corrections} speakerGap={live.Max(s=>s.MaxGap)} writeMax={live.Max(s=>s.MaxWrite)}";
             int txPeak=Phone.Number("txPeak"),copyPeak=Phone.Number("copyPeak"),copySkip=Phone.Number("copySkip");
+            long activeUnder=q.ActiveUnderruns;
+            if(activeUnder>notedUnder) {
+                // Preserve just the incident intervals when regular samples roll over.
+                WriteStats("input-gaps.log",$"new={activeUnder-notedUnder} total={activeUnder} target={q.TargetMs} arrivalMax={peaks.Arrival} mixMax={peaks.Read} captureMax={captureGap} txSkip={txSkip} txPeak={txPeak} {timing}");
+                notedUnder=activeUnder;
+            }
             TraceRoute($"sample group={config.Delay} linked={feeding} rooms={live.Length} written={r.Written} timers={r.Timers} reconnect={r.Reconnects} drop={session.Dropped} delayAck={r.TimingAcks} estimate={r.Estimate} ahead={r.Ahead} ingress={q.Buffered} phoneWait={q.WaitMs} packets={q.Packets} sound={q.SoundPackets} under={q.Underruns} trim={q.Trims} pcExtra={config.Link.PcDelay} phoneExtra={config.Link.PhoneDelay} target={q.TargetMs} captureMax={captureGap} txSkip={txSkip} arrivalMax={peaks.Arrival} mixMax={peaks.Read} stretched={q.ShortBlocks} audibleFrames={session.Active} muted={session.OutputMuted} {timing} txPeak={txPeak} copyPeak={copyPeak} copySkip={copySkip} underActive={q.ActiveUnderruns}");
         }
         var estimate=r.Estimate is int ms ? $"发送端估算 {ms} ms" : "等待时间戳";

@@ -39,6 +39,11 @@
         android:allowBackup="false"
         android:usesCleartextTraffic="true"
         tools:targetApi="33">
+        <receiver android:name=".cast.MediaMuteUpdateReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <activity android:name=".link.DeskActivity" android:exported="false" android:launchMode="singleTop" />
         <receiver android:name=".cast.RouteReceiver" android:exported="false" />
         <service android:name=".link.DeskService" android:foregroundServiceType="connectedDevice" android:exported="false" />

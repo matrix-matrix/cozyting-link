@@ -1,5 +1,5 @@
 #define MyApp "CozyTing"
-#define MyVersion "1.0.4"
+#define MyVersion "1.0.5"
 #define Build "..\.local\published"
 [Setup]
 AppId=CozyTing.Windows
@@ -58,6 +58,7 @@ Type: files; Name: "{localappdata}\CozyTing.Windows\options.json.tmp"
 Type: files; Name: "{localappdata}\CozyTing.Windows\check.log"
 Type: files; Name: "{localappdata}\CozyTing.Windows\core.log"
 Type: files; Name: "{localappdata}\CozyTing.Windows\playback.log"
+Type: files; Name: "{localappdata}\CozyTing.Windows\input-gaps.log"
 Type: dirifempty; Name: "{localappdata}\CozyTing.Windows"
 Type: dirifempty; Name: "{app}"
 [Registry]

@@ -291,12 +291,14 @@ internal class DeskService:Service(){
                     socket=s
                     val input=DataInputStream(BufferedInputStream(s.inputStream))
                     val out=DataOutputStream(BufferedOutputStream(s.outputStream))
+                    RepairLane.open(s).use repairSession@{repair->
                     val hello=if(code!=null)packet("pair","code" to code,"name" to Build.MODEL.take(32))
                         else packet("hello","token" to LinkWire.recover(prefs.getString("secret","")!!))
+                    if(repair!=null)hello.put("repairPort",repair.port)
                     LinkWire.write(out,hello.put("version",1).put("audio",2).toString().toByteArray())
                     val welcome=LinkWire.read(input)
                     check(welcome.optString("op")=="ok")
-                    if(!live)return@use
+                    if(!live)return@repairSession
                     val newToken=if(code!=null){
                         val secret=welcome.getString("token")
                         require(secret.length in 32..128)
@@ -309,6 +311,7 @@ internal class DeskService:Service(){
                     queue=tx;DeskLink.host=host;DeskLink.online=true;DeskLink.status="已连接";DeskLink.receivedAt=SystemClock.elapsedRealtime()
                     fun canSendPcm()=live && queue===tx && DeskLink.relay && !DeskLink.suspended &&
                         DeskLink.state.optBoolean("receiving")
+                    if(dual)repair?.start(s,welcome,tx,::canSendPcm)
                     val copy=if(dual)AudioLane(this,host,tx,ticket,::canSendPcm) else null
                     val writer=thread(name="cozy-audio-tx"){
                         runCatching{
@@ -337,7 +340,8 @@ internal class DeskService:Service(){
                             }
                             main.post {if(live && queue===tx) handle(msg)}
                         }
-                    }finally{writer.interrupt();copy?.close();tx.clearAudio()}
+                    }finally{writer.interrupt();copy?.close();tx.repair=null;tx.clearAudio()}
+                    }
                 }
             }catch(e:Exception){
                 if(live){

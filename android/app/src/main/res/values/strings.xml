@@ -815,4 +815,8 @@
     <string name="pc_link_grant">允许电脑控制手机播放</string>
     <string name="pc_link_network">连接信息</string>
     <string name="pc_link_keys">仅电脑投送时，手机侧键调节本机音量。在手机首页可以分别调整每台音箱的音量。</string>
+    <string name="restore_interrupted_media">恢复手机媒体音量？</string>
+    <string name="restore_interrupted_media_info">上次投送可能意外中断。手机当前已静音，投送前的媒体音量为 %1$d/%2$d。恢复后，正在播放的内容可能会立即出声。</string>
+    <string name="recovery_leave_muted">保持静音</string>
+    <string name="recovery_restore_index">恢复原音量</string>
 </resources>

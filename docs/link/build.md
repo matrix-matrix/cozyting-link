@@ -1,19 +1,19 @@
-# 构建与校验 · v1.0.4
+# 构建与校验 · v1.0.5
 
-[项目主页](../../README.md) · [发布文件](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.4) · [修改范围](changes.md)
+[项目主页](../../README.md) · [发布文件](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.5) · [修改范围](changes.md)
 
-本次发布提供 Windows x64 安装程序、Android ARM64 APK、两个平台的源码包、更新清单和 SHA-256 校验值。也可在仓库检出 `v1.0.4`。平台源码包只保留各自的构建材料，共用的 Rust 核心随两包提供。完整代码及上游记录请查看 Git 标签。
+本次发布提供 Windows x64 安装程序、Android ARM64 APK、两个平台的源码包、更新清单和 SHA-256 校验值。也可在仓库检出 `v1.0.5`。平台源码包只保留各自的构建材料，共用的 Rust 核心随两包提供。完整代码及上游记录请查看 Git 标签。
 
 ## 安装前校验
 
-在下载目录打开 PowerShell，分别执行下列命令，将输出与 [SHA256SUMS.txt](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.4/SHA256SUMS.txt) 的同名文件逐字比较。
+在下载目录打开 PowerShell，分别执行下列命令，将输出与 [SHA256SUMS.txt](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/SHA256SUMS.txt) 的同名文件逐字比较。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\CozyTing-Windows-1.0.4-x64-Setup.exe
-Get-FileHash -Algorithm SHA256 .\CozyTing-Link-Android-1.0.4-arm64-v8a.apk
+Get-FileHash -Algorithm SHA256 .\CozyTing-Windows-1.0.5-x64-Setup.exe
+Get-FileHash -Algorithm SHA256 .\CozyTing-Link-Android-1.0.5-arm64-v8a.apk
 ```
 
-Windows 程序使用 Inno Setup 打包，无商业代码签名。Android 包名为 `io.github.matrixmatrix.cozyting.link`，版本号 74，证书标识为 `CN=CozyTing Link, O=matrix-matrix`。可用 Android SDK Build Tools 中的 `apksigner verify --verbose --print-certs` 核对。此处列的是 **APK 签名证书** 的 SHA-256，和 APK 文件本身的哈希值不同。
+Windows 程序使用 Inno Setup 打包，无商业代码签名。Android 包名为 `io.github.matrixmatrix.cozyting.link`，版本号 75，证书标识为 `CN=CozyTing Link, O=matrix-matrix`。可用 Android SDK Build Tools 中的 `apksigner verify --verbose --print-certs` 核对。此处列的是 **APK 签名证书** 的 SHA-256，和 APK 文件本身的哈希值不同。
 
 ```text
 6E:CA:AA:90:5E:CD:B7:26:12:AC:C8:35:04:70:A7:D0:10:43:79:D8:7B:A4:BF:95:1F:41:0D:9F:CC:27:08:4A
@@ -63,25 +63,29 @@ APK 位于 `app/build/outputs/apk/standard/release`。没有配置发布签名�
 
 ## 分平台维护更新清单
 
-发布 Windows 版本时，使用 [Windows 构建说明](../../windows/BUILD.md)中的脚本更新 JSON 顶层的 windows 记录。Android 保留 channels.stable 及其独立的版本和下载地址。本次 Windows 为 1.0.4，Android 为 1.0.4。若只更新 Android，保留上一版已签名的 windows 对象。不要将总发布标签直接写到两个平台。
+发布 Windows 版本时，使用 [Windows 构建说明](../../windows/BUILD.md)中的脚本更新 JSON 顶层的 windows 记录。Android 保留 channels.stable 及其独立的版本和下载地址。本次 Windows 为 1.0.5，Android 为 1.0.5。若只更新 Android，保留上一版已签名的 windows 对象。不要将总发布标签直接写到两个平台。
 
 GitHub Actions 运行 Android 测试时，优先从 [Google Cloud 的 Maven Central 镜像](https://docs.cloud.google.com/docs/buildpacks/java)解析中央仓库依赖和 Robolectric 运行环境。本地构建与客户端更新源不变。
 
 ## 版本核对
 
-Windows 和 Android 同步发布 1.0.4。本版核对配对流程、断开重连、默认授权与手机首页的离线两键。两个平台仍独立判断版本。
+Windows 和 Android 同步发布 1.0.5。本版核对双端音频补帧、恢复本地播放及异常静音处理。两个平台仍独立判断版本。
 
 | 项目 | 结果 |
 | --- | --- |
 | Windows 核心 | 108 项通过 |
 | Windows 手动更新 | 34 项通过，覆盖平台版本、签名、下载、取消和校验失败 |
 | 安装器端点识别与恢复 | 26 项通过，覆盖检测、归属、改名、隐藏、取消、恢复及网络重试 |
-| 混音、播放去向和发现 | 118 项通过，覆盖播放去向、接管判断、断线重入、缓冲变化与音源混合 |
-| 配对与传输 | 25 项通过，包括手动配对、配对邀请、错误码拒绝和权限恢复 |
+| 混音、播放去向和发现 | 149 项通过，覆盖播放去向、接管判断、断线重入、缓冲变化与音源混合 |
+| 配对与传输 | 33 项通过，包括加密备用通道、手动配对、配对邀请、错误码拒绝和权限恢复 |
 | 界面 | 29 项通过，包括配对引导、房间、设备名、音源名称和播放去向、长名称、卡片间距、多设备滚动、托盘、独立设置与窄屏 |
 | 两个模拟接收端与系统音量 | 47 项通过，覆盖接管、分音量、静音、保护阈值、恢复和重连 |
-| Android 标准调试版单元测试 | 388 项通过，无失败或跳过 |
-| Android Lint | 0 个错误，83 条警告，包含本地化和证书校验等提示 |
+| Android 标准调试版单元测试 | 407 项通过，无失败或跳过 |
+| Android Lint | 0 个错误，85 条警告，包含本地化和证书校验等提示 |
+
+**1.0.5 发布前验证**　使用相同的到达时间分别模拟 125、231、427、710、852 和 1057 毫秒的传输停顿。150 和 400 毫秒档测试中，备用数据能及时到达时未发生输入取空。两路同时中断时仍会有缺口。模拟测试未增加启动等待或改变音箱缓冲目标。Android 测试覆盖异常中断、已有静音、用户音量变化、恢复失败、设备环境变化和存疑时选择保持静音。
+
+**1.0.5 真机切换**　Windows x64 和 Android 覆盖安装正式包后保留原配对。两台家庭屏 10 使用 150 毫秒档。手机正在朗读时从「双端投送」切到「仅电脑投送」，Android 记录到 Link 解除媒体静音，媒体音量回到投送前的值，朗读音轨继续在手机扬声器上运行。暂停后恢复双端混音，两台设备的音量保持不变。验证依据为系统音轨、路由和客户端日志，未使用麦克风测量。异常中断用自动化测试模拟。
 
 **1.0.4 发布前验证**　使用 Android 16 手机、Windows x64 电脑与两台家庭屏 10。开发构建实测手机停在首页时被发现，电脑开始配对后手机自动打开输入页，输码配对成功。实测断开后首页显示两键，重新连接恢复四键。新配对默认开启三项协同权限、拒绝错误配对码、保留手动关闭项分别由 Windows 本地连接测试与 Android 状态测试覆盖。正式安装包在保留配对的设备上覆盖安装，核对应用名称、快捷方式和 150 毫秒双端投送。缓冲值不代表实际出声延迟。
 
@@ -89,7 +93,9 @@ Windows 和 Android 同步发布 1.0.4。本版核对配对流程、断开重连
 
 双端混音的 150 秒静音观察中，两条连接都出现过约 187 毫秒的间隔。20 次短暂等待中，14 次在原定期限内收到数据。仍有 7 次输入缓冲不足，音箱输出队列未丢帧。两个计数的统计时机不同。模拟单条连接停顿 710 毫秒时，另一条连接及时补上 32 帧。两路同时停顿时仍有间断。另用 143 毫秒的发送停顿验证，若音频已经入队且最早播放的设备仍有余量，后续帧的播放时间就保持不变。
 
-**如何读诊断数据**　`appliedMs` 是妙播核心使用的全组缓冲，`mainGap` 和 `copyGap` 分别记录两条手机连接的到达间隔，`arrivalMax` 统计去重后进入混音的最大间隔。`under` 包含静音时段，`underActive` 只在最近有声音时增加。两者均不能代表实际听到的卡顿次数。`speakerGap` 反映发往接收端的最大写入间隔。接收端内部还会处理和播放这些数据。
+**如何读诊断数据**　`appliedMs` 是妙播核心使用的全组缓冲。`mainGap` 和 `copyGap` 记录主、备 TCP 的到达间隔。`udp=1` 表示备用通道双向探测已成功，`udpGap` 是其到达间隔，`repairRx` 是收到的有效备用包数，`repaired` 是实际送进混音队列的备用帧数。备用帧也可能是静音。`arrivalMax` 是进入混音队列的最大间隔。`seqLost` 是接收端采用的序号跳跃数，连续序号也可能因为迟到而触发 `expired`。这些计数不能替代端到端听感。
+
+`under` 包含静音时段，`underActive` 只在最近有声音时增加。发生有声缺口时，Windows 在本地 `input-gaps.log` 记录对应的统计窗口，方便与 `playback.log` 对照。`speakerGap` 反映发往接收端的最大写入间隔。
 
 **1.0.2 双端实测**　在 Windows x64 电脑和 Android 16 手机上覆盖安装，保持原配对。使用两台同型号的家庭屏 10，核对两端房间名、机型、总音量和分音量。通过通知从双端切到仅电脑，再恢复双端，全组缓冲保持 150 毫秒。手机上检查了单行设备名、等高的分音量按钮与延迟框、深色模式和通知返回首页。短暂播放听书音频后暂停，确认电脑收到非静音音频且两台接收端持续回应。未对实际扬声器出声做声学测量。
 

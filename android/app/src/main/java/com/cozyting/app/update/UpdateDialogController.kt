@@ -355,7 +355,13 @@ object UpdateDialogController {
                 return
             }
             val started = runCatching {
-                activity.startActivity(ApkInstallerCompat.buildInstallIntent(activity, apk))
+                val installer=ApkInstallerCompat.buildInstallIntent(activity, apk)
+                // Download and source authorization never interrupt a cast.
+                // Release its temporary media mute before handing the verified APK to Android.
+                if(com.cozyting.app.CastService.running.get())
+                    com.cozyting.app.link.DeskLink.castAction?.invoke("appUpdate")
+                com.cozyting.app.cast.MediaMuteReceipt.recoverIfIdle(activity)
+                activity.startActivity(installer)
             }.isSuccess
             if (started) {
                 dialog.dismiss()

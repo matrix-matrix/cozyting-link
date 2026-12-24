@@ -20,6 +20,7 @@ internal static class LivePcmCheck
         return p;
     }
     public static void Run() {
+        RepairCheck.Run();
         var decoded=new List<byte[]>();
         var mux=new LivePcm(decoded.Add);
         var stereo=Convert.FromHexString("4c5043320000000000000007000000000000007b000800000001020304050607");

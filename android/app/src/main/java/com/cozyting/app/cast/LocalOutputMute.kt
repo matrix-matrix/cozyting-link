@@ -31,7 +31,17 @@ class LocalOutputMute(
      * 后续切歌间隙或暂停造成的静音不再误触发回退 UNMUTE（修复 #3）。
      */
     private val verifyAudibleSamples: Int = 6,
+    private val journal: Journal? = null,
 ) {
+    /** A receipt exists only for a positive, previously audible media stream
+     * muted by this app. It is independent of pairing and mixer settings. */
+    interface Journal {
+        fun pending(): Int?
+        fun remember(index: Int)
+        fun confirmed()
+        fun refresh()
+        fun clear()
+    }
     enum class Policy {
         /** 静音本机全局 STREAM_MUSIC（会影响同流其它视频 App，公开 API 限制）。 */
         GLOBAL_STREAM_MUTE,
@@ -53,6 +63,8 @@ class LocalOutputMute(
         UNVERIFIED_NO_CAPTURE_ENERGY,
         /** 已恢复本机音量（停止投送）。 */
         RESTORED,
+        PRESERVED_MUTE,
+        RESTORE_PENDING,
         /** 静音测试源等场景跳过。 */
         SKIPPED,
     }
@@ -105,6 +117,8 @@ class LocalOutputMute(
                 Status.EXTERNAL_UNMUTED -> "系统或按键已解除 STREAM_MUSIC 静音（不做循环强行重静音）；本机与音箱可能同时出声"
                 Status.UNVERIFIED_NO_CAPTURE_ENERGY -> "捕获持续近零，本机静音未能验证（未假通过）"
                 Status.RESTORED -> "已恢复本机 STREAM_MUSIC"
+                Status.PRESERVED_MUTE -> "保留原有媒体静音"
+                Status.RESTORE_PENDING -> "媒体静音尚未解除"
                 Status.SKIPPED ->
                     if (activePolicy == Policy.KEEP_LOCAL_OUTPUT) {
                         "已按设置保留本机 STREAM_MUSIC 出声（Android 普通权限无单 App 本机静音公开 API）"
@@ -119,6 +133,7 @@ class LocalOutputMute(
     }
 
     @Synchronized fun skip(reason: String = "non-app source"): Snapshot {
+        if (ownsMute) restoreInternal(false)
         activePolicy = Policy.GLOBAL_STREAM_MUTE
         probeLocked = false
         audibleCount = 0
@@ -130,6 +145,7 @@ class LocalOutputMute(
     @Synchronized fun beginMuteForCast(policy: Policy = Policy.GLOBAL_STREAM_MUTE): Snapshot {
         activePolicy = policy
         if (policy == Policy.KEEP_LOCAL_OUTPUT) {
+            if (ownsMute) restoreInternal(false)
             probeLocked = false
             audibleCount = 0
             silentStreak = 0
@@ -137,24 +153,32 @@ class LocalOutputMute(
             status = Status.SKIPPED
             return snapshot()
         }
-        val alreadyMuted = runCatching { volume.isMuted() }.getOrDefault(false)
+        val alreadyMuted = runCatching { volume.isMuted() }.getOrElse {
+            status = Status.SKIPPED
+            return snapshot()
+        }
         if (alreadyMuted && (status == Status.ACTIVE_VERIFIED || status == Status.PENDING_VERIFY ||
                 status == Status.UNVERIFIED_NO_CAPTURE_ENERGY)) return snapshot()
-        savedIndex = if (alreadyMuted) null else runCatching { volume.getIndex() }.getOrNull()
-        ownsMute = false
+        val pending = if (alreadyMuted) journal?.pending() else null
+        savedIndex = if (alreadyMuted) pending else runCatching { volume.getIndex() }.getOrNull()
+        ownsMute = pending != null
         hadEnergyBeforeOrDuring = false
         audibleCount = 0
         probeLocked = false
         silentStreak = 0
         pendingZeroStreak = 0
         runCatching {
-            if (!alreadyMuted) {
+            if (!alreadyMuted && savedIndex != 0) {
+                journal?.clear()
+                savedIndex?.takeIf { it > 0 }?.let { journal?.remember(it) }
                 volume.mute()
                 ownsMute = true
+                if (runCatching { volume.isMuted() }.getOrDefault(false)) journal?.confirmed()
             }
             status = Status.PENDING_VERIFY
         }.onFailure {
             status = Status.UNAVAILABLE_CAPTURE_SILENCED
+            if (!ownsMute) journal?.clear()
             savedIndex = null
         }
         return snapshot()
@@ -172,13 +196,15 @@ class LocalOutputMute(
             return snapshot()
         }
         if (captureEnergy == null) return snapshot()
-        val mutedNow = runCatching { volume.isMuted() }.getOrDefault(false)
+        val mutedNow = runCatching { volume.isMuted() }.getOrElse { return snapshot() }
         if (!mutedNow) {
             status = Status.EXTERNAL_UNMUTED
+            if (ownsMute) journal?.clear()
             ownsMute = false
             savedIndex = null
             return snapshot()
         }
+        if (ownsMute) journal?.refresh()
         if (status == Status.EXTERNAL_UNMUTED) {
             status = if (probeLocked) Status.ACTIVE_VERIFIED else Status.PENDING_VERIFY
         }
@@ -220,13 +246,26 @@ class LocalOutputMute(
         return snapshot()
     }
 
+    /** Called only when no capture is running. A pre-existing user mute
+     * has no receipt, so reopening Link must not change the user's volume. */
+    @Synchronized fun recoverPending(): Snapshot {
+        if (ownsMute) return snapshot()
+        val prior=journal?.pending() ?: return snapshot()
+        if (prior<=0) { journal.clear(); return snapshot() }
+        savedIndex=prior
+        ownsMute=true
+        restoreInternal(false)
+        return snapshot()
+    }
+
     private fun restoreInternal(fromFailure: Boolean) {
+        val responsible=ownsMute
         runCatching {
             // Don't raise the volume if the user started muted or changed it
             // themselves while casting. Only undo a mute this session owns.
             if (!ownsMute || !volume.isMuted()) return@runCatching
             volume.unmute()
-            if (restoreVolumeIndex) {
+            if (restoreVolumeIndex && volume.getIndex()==0 && !volume.isMuted()) {
                 val idx = savedIndex
                 if (idx != null) {
                     val max = volume.getMaxIndex().coerceAtLeast(0)
@@ -234,9 +273,20 @@ class LocalOutputMute(
                 }
             }
         }
-        ownsMute = false
-        savedIndex = null
-        status = if (fromFailure) Status.UNAVAILABLE_CAPTURE_SILENCED else Status.RESTORED
+        val muted = runCatching { volume.isMuted() }.getOrDefault(true)
+        // Never discard ownership on a failed unmute, and never claim that
+        // an already-muted stream was made audible.
+        if (!muted || !responsible) {
+            if (responsible) journal?.clear()
+            ownsMute = false
+            savedIndex = null
+        }
+        status = when {
+            muted && responsible -> Status.RESTORE_PENDING
+            muted -> Status.PRESERVED_MUTE
+            fromFailure -> Status.UNAVAILABLE_CAPTURE_SILENCED
+            else -> Status.RESTORED
+        }
         audibleCount = 0
         probeLocked = false
         silentStreak = 0

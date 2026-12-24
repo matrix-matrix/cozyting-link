@@ -45,6 +45,7 @@ import com.cozyting.app.cast.CastNotificationFormatter
 import com.cozyting.app.cast.SessionNotice
 import com.cozyting.app.cast.CastStopDiagnostics
 import com.cozyting.app.cast.LocalOutputMute
+import com.cozyting.app.cast.MediaMuteReceipt
 import com.cozyting.app.cast.MediaProjectionLifecycleGuard
 import com.cozyting.app.cast.NowPlayingTracker
 import com.cozyting.app.cast.PrefsDiscoveredDeviceStore
@@ -366,6 +367,7 @@ class CastService : Service() {
             // Once muted audio has been captured, a spoken-word pause must
             // not turn the phone speaker back on.
             verifyAudibleSamples = 1,
+            journal = MediaMuteReceipt(applicationContext),
         )
     }
 
@@ -985,6 +987,13 @@ class CastService : Service() {
     }
 
     private fun linkAction(action:String){
+        if(action=="appUpdate"){
+            if(running.get()){
+                stopCast(trigger="app_update",nextOutput=if(DeskLink.relay)"pc" else "")
+                stopSelf()
+            }
+            return
+        }
         if(!running.get() || handle==0L || source!="app")return
         when(action){
             "sync"->{
@@ -1764,14 +1773,15 @@ class CastService : Service() {
         hotSwitchFeedback.set("")
         main.post { stopAutoSourceMonitor() }
         synchronized(captureLock) {
-            if (activeMuteHandling == AudioCaptureBackend.LocalMuteHandling.MANAGED_BY_GLOBAL_STREAM_MUTE) {
-                publishMute(localMute.restore())
-            } else {
-                localMute.skip("stopped")
+            val ended = localMute.restore()
+            publishMute(ended)
+            if(ended.status==LocalOutputMute.Status.RESTORE_PENDING) {
+                main.postDelayed({ MediaMuteReceipt.recoverIfIdle(applicationContext) },350)
+            } else if(!ended.streamMuted){
+                localMuteStatus = LocalOutputMute.Status.IDLE
+                localMuteStatusResId = R.string.cast_mute_status_stopped
+                localMuteStatusZh = "本机出声（已停止投送）"
             }
-            localMuteStatus = LocalOutputMute.Status.IDLE
-            localMuteStatusResId = R.string.cast_mute_status_stopped
-            localMuteStatusZh = "本机出声（已停止投送）"
             activeMuteHandling = AudioCaptureBackend.LocalMuteHandling.MANAGED_BY_GLOBAL_STREAM_MUTE
             // Stop the audio helper and restore its tracks before switching
             // off debugging. A pause or a source/receiver change never comes here.

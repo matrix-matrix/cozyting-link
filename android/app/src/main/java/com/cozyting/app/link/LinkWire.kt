@@ -112,6 +112,7 @@ internal class TransmitQueue(private val numbered: Boolean = false) {
     private val copies = ArrayDeque<Packet>()
     private var sequence = 0L
     private var copyActive = false
+    @Volatile var repair:RepairLane?=null
     @Volatile private var generation = 0L
     @Volatile var txPeak = 0
         private set
@@ -144,7 +145,7 @@ internal class TransmitQueue(private val numbered: Boolean = false) {
             lastNanos=p.time
             if(frames.size>=7){frames.removeFirst();skipped++}
             frames.addLast(p)
-            if(copyActive) {
+            if(repair?.offer(p)!=true && copyActive) {
                 if(copies.size>=4){copies.removeFirst();copySkip++}
                 copies.addLast(p)
             }

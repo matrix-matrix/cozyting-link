@@ -58,6 +58,18 @@ internal sealed class NetworkAudio
     public long Recovered {get;private set;}
     public int LongestWaitMs {get;private set;}
     bool waiting;
+    public bool Waiting => Volatile.Read(ref waiting);
+    public Action? PullRepair;
+    private void FillFromRepair(){
+        var pull=PullRepair;
+        if(pull==null)return;
+        lock(gate) {
+            if(count>=(primed?Aac.Frames-96:prime))return;
+        }
+        // LivePcm can call Push while holding its own lock. Never acquire it
+        // with the ring lock held. Normal full blocks skip this path.
+        pull();
+    }
     int recentSound;
     float lastLeft,lastRight;
     public int Buffered {get{lock(gate)return count/48;}}
@@ -97,6 +109,7 @@ internal sealed class NetworkAudio
     // Monitor.Wait releases the queue lock while the two receiver tasks run.
     public void TryFill(int limitMs,Func<int,int> reserve,CancellationToken cancel)
     {
+        FillFromRepair();
         lock(gate) {
             if(limitMs<=0 || !primed || count>=Aac.Frames-96 || cancel.IsCancellationRequested)return;
             long start=System.Diagnostics.Stopwatch.GetTimestamp();
@@ -118,6 +131,7 @@ internal sealed class NetworkAudio
     }
     public void Read(Span<float> dest)
     {
+        FillFromRepair();
         lock(gate){
             dest.Clear();
             long now=System.Diagnostics.Stopwatch.GetTimestamp();

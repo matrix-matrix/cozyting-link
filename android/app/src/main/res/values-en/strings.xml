@@ -815,4 +815,8 @@
     <string name="pc_link_grant">Allow PC to control playback on this phone</string>
     <string name="pc_link_network">Connection details</string>
     <string name="pc_link_keys">When only the PC casts, phone keys control local volume. Adjust each speaker on the home screen.</string>
+    <string name="restore_interrupted_media">Restore phone media volume?</string>
+    <string name="restore_interrupted_media_info">The previous cast may have been interrupted. Media is muted. Its previous volume was %1$d/%2$d. Restoring it may play sound immediately.</string>
+    <string name="recovery_leave_muted">Keep muted</string>
+    <string name="recovery_restore_index">Restore volume</string>
 </resources>
