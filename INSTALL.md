@@ -2,7 +2,7 @@
 
 **旧版升级**　Windows 和 Android 均可覆盖安装。0.7.15 起由此主仓库提供后续更新。旧设备也可以从[原发布渠道](https://github.com/matrix-matrix/cozyting/releases/tag/v0.7.15)升级到过渡版。原有的配对、音量和音箱选择无需手动清除。仍在用 Android 0.7.7 或更早版本的用户，请从本页的正式版下载入口手动覆盖升级一次。
 
-[项目首页](README.md) · [国内下载（腾讯 CNB，免登录）](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.7) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
+[项目首页](README.md) · [国内下载（腾讯 CNB，免登录）](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.8) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
 **更新渠道**　1.0.6 起，电脑和手机优先访问 GitHub。获取清单失败时尝试腾讯 CNB。安装包下载遇到网络错误时，从另一个渠道重新下载同一份文件，校验失败就停止安装。镜像每 15 分钟检查一次正式发布，附件上传和复核还需要时间。两端各自比较版本，单端更新不会让另一端重复提示。
 
@@ -10,10 +10,18 @@
 
 先确认音箱支持小米妙播，将要使用的设备接入能互访的家庭网络。从较低音量开始。只用手机或电脑时，不需要安装另一端。
 
+## 在一端获取另一端的安装包
+
+- **电脑上找手机版**　在「手机协同」未连接时，或在「设置 → 关于」点「获取 Android 版」。用手机扫码，也可以放大、保存二维码或复制 APK 直链。扫码只用于下载，安装后另用六位码配对。
+- **手机上找电脑版**　在未配对的「电脑协同」页或「设置 → 关于」点「获取 Windows 版」。把直链复制或分享给电脑，在 Windows x64 系统上运行下载的安装程序。
+- **选择渠道**　打开下载面板后，两端分别检查 GitHub 和腾讯 CNB 的正式发布记录与目标文件。默认使用可用的腾讯 CNB 直链。若检测到镜像落后，先用 GitHub。两边都无法确认时，面板会提示重试。
+
+下载链接只包含公开的安装包地址。用浏览器下载后，按[校验说明](docs/link/build.md)核对文件。查看[隐私政策与权限撤销方法](https://matrix-matrix.github.io/cozyting-link/privacy.html)。
+
 ## 从应用内升级
 
-1. Windows 打开「设置 → 关于 → 检查更新」，核对版本 1.0.7 后选择「下载并安装」。两端分开判断版本，可分别更新。
-2. Android 打开「设置 → 关于窝爱听·Link → 检查更新」。确认找到 1.0.7，下载完成后，在系统安装界面确认更新。如果系统要求允许该来源安装应用，请先核对来源为窝爱听·Link，升级后可在系统设置中撤销。
+1. Windows 打开「设置 → 关于 → 检查更新」，核对版本 1.0.8 后选择「下载并安装」。两端分开判断版本，可分别更新。
+2. Android 打开「设置 → 关于窝爱听·Link → 检查更新」。确认找到 1.0.8，下载完成后，在系统安装界面确认更新。如果系统要求允许该来源安装应用，请先核对来源为窝爱听·Link，升级后可在系统设置中撤销。
 3. 覆盖安装会短暂中断这一端的投送。无需卸载、清除配对或重装虚拟声卡。两端重新连接后，按「房间·设备名」核对所选音箱和分音量，再选择「双端投送」。点手机通知主体或控制中心的「窝爱听·Link」磁贴可直接返回首页。
 
 ## Windows

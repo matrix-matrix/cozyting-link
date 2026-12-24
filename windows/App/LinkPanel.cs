@@ -34,7 +34,7 @@ internal sealed class LinkPanel: Panel
     readonly LinkSettings settings;
     readonly Label summary,pairText,desc,level,remoteState;
     readonly ComboBox address;
-    readonly ActionButton scan;
+    readonly ActionButton scan,getAndroid;
     string discoveryHint="";
     bool scanning,found,automatic,guideOpen;
     int scanEpoch;
@@ -91,6 +91,9 @@ internal sealed class LinkPanel: Panel
         const int pairTop=remoteTop+remoteHeight+cardGap;
         var a=Add(this,new Card(),22,pairTop,564,738-pairTop);
         TextAt(a,Words.Get("Permissions"),14,7,220,36,true,11);
+        getAndroid=ButtonAt(a,Words.Get("GetAndroid"),359,8,190,()=>CompanionDialog.Open(owner));
+        getAndroid.Name="AndroidDownload";
+        getAndroid.Style(Soft,Blue,Soft);
         address=Add(a,new ComboBox{Text=link.Address,AccessibleName=Words.Get("PhoneAddress"),Font=Face(9.6f),DropDownStyle=ComboBoxStyle.DropDown,DropDownWidth=340},16,55,234,30);
         scan=ButtonAt(a,Words.Get("FindPhone"),257,51,94,async()=>await GuidedSearch());
         pair=ButtonAt(a,Words.Get("Pair"),358,51,94,async()=>await Pair());
@@ -260,6 +263,7 @@ internal sealed class LinkPanel: Panel
         try {
             phone=owner.Phone;
             summary.Text=link.Online?Words.Get("ConnectedName", link.Name):link.Paired?Words.Get("PhonePending"):link.Seconds>0?Words.Get("PhoneConfirm"):Words.Get("NotPaired");
+            getAndroid.Visible=!link.Online && link.Seconds<=0;
             summary.ForeColor=link.Online?Green:Secondary;
             if (link.Online && !scanning && !address.DroppedDown)discoveryHint="";
             pair.Text=link.Paired?Words.Get("NewAddress"):Words.Get("Pair");

@@ -1,5 +1,5 @@
 #define MyApp "CozyTing"
-#define MyVersion "1.0.7"
+#define MyVersion "1.0.8"
 #define Build "..\.local\published"
 [Setup]
 AppId=CozyTing.Windows
@@ -65,6 +65,7 @@ Name: "hide16"; Description: "{cm:HideDevice}"; GroupDescription: "{cm:CableSett
 [Files]
 Source: "{#Build}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 Source: "NAudio-LICENSE.txt"; DestDir: "{app}"
+Source: "QRCoder-LICENSE.txt"; DestDir: "{app}"
 Source: "Network.ps1"; DestDir: "{app}"
 Source: "使用说明.txt"; DestDir: "{app}"
 Source: "UserGuide.txt"; DestDir: "{app}"

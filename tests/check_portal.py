@@ -158,6 +158,39 @@ class Portal(unittest.TestCase):
             for name in ("README.md", "README_EN.md", "README_JA.md", "INSTALL.md"):
                 self.assertIn(release, (ROOT / name).read_text(encoding="utf8"))
 
+    def test_public_privacy_and_download_pages(self):
+        base = "https://matrix-matrix.github.io/cozyting-link/"
+        sitemap = {n.text for n in ElementTree.parse(DOCS / "sitemap.xml").findall(".//{*}loc")}
+        for lang, prefix, name in (("zh-CN", "", "README"), ("en", "en/", "README_EN"), ("ja", "ja/", "README_JA")):
+            url = base + prefix + "privacy.html"
+            self.assertIn(url, (ROOT / (name + ".md")).read_text(encoding="utf8"))
+            for file in ("index.html", "privacy.html"):
+                canonical = base + prefix + (file if file != "index.html" else "")
+                self.assertIn(canonical, sitemap)
+                path = DOCS / prefix / file
+                raw = path.read_text(encoding="utf8")
+                page = Markup(raw)
+                self.assertIn(("html", {"lang": lang}), page.elements)
+                self.assertTrue(any(a.get("rel") == "canonical" and a.get("href") == canonical for _, a in page.elements))
+                if file == "privacy.html":
+                    for ref in (CODE + "/security/advisories/new", CODE + "/issues/new/choose",
+                                "https://github.com/matrix-matrix", "https://github.com/JasirVoriya/cozyting",
+                                "WRITE_SECURE_SETTINGS", "SHA-256", "AGPL-3.0-only"):
+                        self.assertIn(ref, raw)
+                else:
+                    self.assertIn("privacy.html", raw)
+                for _, attrs in page.elements:
+                    for key in ("href", "src"):
+                        u = urlsplit(attrs.get(key, ""))
+                        if u.netloc or not (u.path or u.fragment):
+                            continue
+                        dest = (path.parent / unquote(u.path)).resolve() if u.path else path.resolve()
+                        if dest.is_dir():
+                            dest /= "index.html"
+                        self.assertTrue(dest.is_relative_to(DOCS) and dest.is_file(), (path, u))
+                        if u.fragment:
+                            self.assertIn('id="' + u.fragment + '"', dest.read_text(encoding="utf8"), (path, u))
+
     def test_markdown_links(self):
         for file in (ROOT / name for name in ("README.md", "INSTALL.md", "COMPATIBILITY.md", "CONTRIBUTING.md", "SECURITY.md", "README_EN.md", "README_JA.md")):
             for href in re.findall(r'(?:\]\(|src=")([^)" ]+)', file.read_text(encoding="utf8")):

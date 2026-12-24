@@ -11,6 +11,9 @@ Click the speaker icon beside Master to silence all cast audio. Click again to u
 Adjust the group delay and each speaker’s offset independently. If a speaker plays early, increase its offset. If playback stutters, increase the group delay.
 While the computer is casting, Windows volume controls the speaker group. With direct phone casting, Windows controls the PC.
 
+Get the Android app
+Select Get Android app in Phone link before connecting, or in Settings → About at any time. Scan the code on your phone to download the ARM64 APK. You can enlarge or save the QR code and copy the direct download link. Link checks both release channels on request and prefers Tencent CNB when both are current. Select GitHub to switch. Only the public URL is encoded. Pair separately after installing.
+
 Phone link
 Open CozyTing Link on your phone. Click Find phone, select it and click Pair. Enter the six digits on the phone. Pair only with your own devices. Pairing enables remote control and allows the computer to receive phone audio. Change these permissions at any time.
 Choose Both to mix PC and phone audio, PC only or Phone only for one source, or Local to stop casting. When the PC keeps casting, closing the phone app does not unmute the speakers. Reconnect to control the same session.
@@ -19,4 +22,10 @@ Settings
 General → Language switches between System default, 简体中文 and English. The system option uses Chinese for Simplified Chinese display languages and English for all others. The system output name follows the app language only for devices named by Link. Uninstall restores CABLE Input if the name is still managed by Link.
 About → Check updates checks for Windows releases manually. If GitHub is unavailable, the app tries Tencent CNB and verifies the signed update manifest and package hash.
 
+Settings → About → Privacy policy explains where audio goes and how to revoke permissions.
+Maintainer @matrix-matrix · Based on JasirVoriya/cozyting · AGPL-3.0-only
+NAudio and QRCoder are distributed under the MIT license. See the license files in the installation folder.
+Windows Setup has no commercial Authenticode signature. Check the SHA-256 digest before installation.
 https://github.com/matrix-matrix/cozyting-link
+https://github.com/matrix-matrix/cozyting-link/issues/new/choose
+https://github.com/matrix-matrix/cozyting-link/security/advisories/new

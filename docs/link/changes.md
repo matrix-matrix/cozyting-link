@@ -1,5 +1,11 @@
 # 双端协同版变更记录
 
+## [v1.0.8](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.8) · 2026-12-25
+
+- 电脑上可以扫码获取 Android 版，手机上可以复制或分享 Windows 安装程序的下载地址。入口在配对前的协同页和两端的「关于」页。
+- 按目标平台查询独立的正式版，验证签名并核对文件是否可用。两个渠道都就绪时默认选腾讯 CNB，支持切换到 GitHub。
+- 新增[隐私政策和联系方式](https://matrix-matrix.github.io/cozyting-link/privacy.html)，说明音频去向、权限管理和安装包校验方法。
+
 ## [v1.0.7](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.7) · 2026-12-25
 
 - Windows 新增语言选项，支持跟随系统、简体中文和英文。仅由 Link 命名的系统输出设备跟随语言切换。

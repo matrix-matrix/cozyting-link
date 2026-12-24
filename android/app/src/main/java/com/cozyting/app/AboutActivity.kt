@@ -39,6 +39,8 @@ import java.util.Date
  * - 底部展示简洁开源协议与纯局域网声明。
  */
 class AboutActivity : Activity() {
+    private val windowsDownloads = WindowsDownloadSheet(this)
+
     companion object {
         fun formatCheckTime(context: Context, tsMs: Long): String {
             if (tsMs <= 0L) return context.getString(R.string.time_just_now)
@@ -137,6 +139,7 @@ class AboutActivity : Activity() {
     }
 
     override fun onDestroy() {
+        windowsDownloads.dismiss()
         AppUpdateManager.removeListener(updateListener)
         runCatching { updateDialog?.dismiss() }
         updateDialog = null
@@ -227,7 +230,23 @@ class AboutActivity : Activity() {
         card.addView(divider())
         buildBetaChannelRow(card)
         card.addView(divider())
-        buildReleasesRow(card)
+        buildActionRow(card, getString(R.string.windows_get), getString(R.string.windows_get_hint)) {
+            windowsDownloads.show(palette)
+        }
+        card.addView(divider())
+        buildActionRow(card, getString(R.string.about_releases_title),
+            getString(R.string.about_releases_sub, UpdateConfig.PUBLIC_RELEASE_REPO)) {
+            openWeb(UpdateConfig.PUBLIC_RELEASES_WEB_URL)
+        }
+        card.addView(divider())
+        buildActionRow(card, getString(R.string.link_privacy_title), getString(R.string.link_privacy_hint)) {
+            val path = when (AppLocaleManager.activeLocale(this).language) {
+                "zh" -> ""
+                "ja" -> "ja/"
+                else -> "en/"
+            }
+            openWeb("https://matrix-matrix.github.io/cozyting-link/" + path + "privacy.html")
+        }
         root.addView(card)
 
         // —— 底部极轻开源与纯局域网声明 ——
@@ -400,7 +419,13 @@ class AboutActivity : Activity() {
         )
     }
 
-    private fun buildReleasesRow(card: LinearLayout) {
+    private fun openWeb(url: String) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.onFailure {
+            android.widget.Toast.makeText(this, R.string.link_no_handler, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun buildActionRow(card: LinearLayout, titleText: String, subText: String, action: () -> Unit) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -412,11 +437,7 @@ class AboutActivity : Activity() {
             setPadding(dp(2), dp(12), dp(2), dp(12))
             isClickable = true
             isFocusable = true
-            setOnClickListener {
-                runCatching {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(UpdateConfig.PUBLIC_RELEASES_WEB_URL)))
-                }
-            }
+            setOnClickListener { action() }
         }
         val meta = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -426,7 +447,7 @@ class AboutActivity : Activity() {
         }
         meta.addView(
             TextView(this).apply {
-                text = getString(R.string.about_releases_title)
+                text = titleText
                 textSize = 14f
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(palette.textPrimary)
@@ -434,7 +455,7 @@ class AboutActivity : Activity() {
         )
         meta.addView(
             TextView(this).apply {
-                text = getString(R.string.about_releases_sub, UpdateConfig.PUBLIC_RELEASE_REPO)
+                text = subText
                 textSize = 11.5f
                 setTextColor(palette.textSecondary)
                 setPadding(0, dp(2), 0, 0)

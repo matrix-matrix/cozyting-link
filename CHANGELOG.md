@@ -2,6 +2,8 @@
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
+**[v1.0.8](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.8)**　电脑扫码获取 Android 版，手机分享 Windows 安装包直链。配对前和「关于」页都能找到下载入口。新增[隐私政策、权限说明和联系方式](https://matrix-matrix.github.io/cozyting-link/privacy.html)。
+
 **[v1.0.7](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.7)**　Windows 支持跟随系统、简体中文和英文。虚拟声卡名称随 Link 语言更新。补齐 Android 协同相关翻译，两端新增投送静音和恢复。
 
 **[v1.0.6](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.6)**　Windows 和 Android 支持 GitHub 与腾讯 CNB 双渠道更新。下载遇到网络故障时自动切换，保留原有的文件和签名校验。

@@ -34,6 +34,7 @@ internal static class UpdateCheck
     }
     public static async Task<int> Run()
     {
+        await CompanionCheck.Run();
         byte[] data=Encoding.UTF8.GetBytes("installer fixture");
         using var signer=ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var key=Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
@@ -168,6 +169,7 @@ internal static class UpdateCheck
             r=await service.CheckAsync(default)??throw new Exception("Missing public Windows feed");
             file=await service.DownloadAsync(r,null,default);
         }else{
+            AndroidDownload.Parse(File.ReadAllBytes(args[1]));
             r=WindowsRelease.Parse(File.ReadAllBytes(args[1]))??throw new Exception("Missing signed entry");
             file=args[2];
         }

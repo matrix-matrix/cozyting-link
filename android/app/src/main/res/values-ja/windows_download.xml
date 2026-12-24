@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="windows_get">Windows 版を入手</string>
+    <string name="windows_get_hint">パソコンにリンクを送り、インストールしてペア設定</string>
+    <string name="windows_version">Windows x64 · v%1$s · 配布情報の署名を確認済み</string>
+    <string name="windows_cnb">CNB（中国）</string>
+    <string name="windows_github">GitHub</string>
+    <string name="windows_one_source">もう一方の配布元では最新版を確認できませんでした。</string>
+    <string name="windows_send_hint">リンクをパソコンに送信し、Windows で開いてインストールしてください。\n%1$s</string>
+    <string name="windows_copy">リンクをコピー</string>
+    <string name="windows_share">リンクを共有</string>
+    <string name="windows_browser">ブラウザでダウンロード</string>
+    <string name="windows_checking">CNB と GitHub で Windows 版とリンクを確認しています…</string>
+    <string name="windows_unavailable">最新の Windows 版のリンクを確認できませんでした。接続を確認して再試行してください。</string>
+    <string name="windows_retry">再試行</string>
+    <string name="windows_copied">Windows 版のリンクをコピーしました</string>
+    <string name="link_no_handler">このリンクを開けるアプリがありません</string>
+    <string name="link_privacy_title">プライバシーポリシー</string>
+    <string name="link_privacy_hint">音声、ペア設定情報、権限の利用について</string>
+</resources>

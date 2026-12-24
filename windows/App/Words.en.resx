@@ -151,7 +151,7 @@
   <data name="SelectedPrefix" xml:space="preserve"><value>Selected · </value></data>
   <data name="CurrentRoute" xml:space="preserve"><value>Current playback</value></data>
   <data name="EnterAddress" xml:space="preserve"><value>Enter the Wi-Fi address shown in PC link.</value></data>
-  <data name="NoDiscovery" xml:space="preserve"><value>Open PC link on your phone or enter its Wi-Fi address.</value></data>
+  <data name="NoDiscovery" xml:space="preserve"><value>open PC link on your phone or enter its Wi-Fi address.</value></data>
   <data name="SelectedName" xml:space="preserve"><value>{0} selected. Click {1}.</value></data>
   <data name="PhoneCount" xml:space="preserve"><value>Found {0} phones. Choose one above.</value></data>
   <data name="SearchFailed" xml:space="preserve"><value>Search failed. Enter the phone address manually.</value></data>
@@ -501,4 +501,23 @@
   <data name="MuteOffline" xml:space="preserve"><value>Connect an updated client with remote control enabled.</value></data>
   <data name="PcMuteActive" xml:space="preserve"><value>Speakers muted. Click the speaker by Master to unmute.</value></data>
   <data name="AliasPending" xml:space="preserve"><value>Cannot rename the virtual output. Check the device. Link will retry at startup.</value></data>
+  <data name="GetAndroid" xml:space="preserve"><value>Get Android app</value></data>
+  <data name="PrivacyPolicy" xml:space="preserve"><value>Privacy policy</value></data>
+  <data name="AndroidQrTitle" xml:space="preserve"><value>Get CozyTing Link for Android</value></data>
+  <data name="AndroidQrGuide" xml:space="preserve"><value>Scan to download the APK. After installation, open PC link on your phone to pair.</value></data>
+  <data name="AndroidLoading" xml:space="preserve"><value>Checking Android version…</value></data>
+  <data name="AndroidUnavailable" xml:space="preserve"><value>Download unavailable</value></data>
+  <data name="AndroidTryAgain" xml:space="preserve"><value>Check your connection and try again.</value></data>
+  <data name="AndroidQrFailed" xml:space="preserve"><value>QR code unavailable. Copy the link instead.</value></data>
+  <data name="AndroidOnlySource" xml:space="preserve"><value>Only {0} is available right now.</value></data>
+  <data name="AndroidSaveQr" xml:space="preserve"><value>Save QR code</value></data>
+  <data name="AndroidEnlarge" xml:space="preserve"><value>Enlarge QR code</value></data>
+  <data name="AndroidCopy" xml:space="preserve"><value>Copy link</value></data>
+  <data name="AndroidCopied" xml:space="preserve"><value>APK link copied.</value></data>
+  <data name="AndroidSaved" xml:space="preserve"><value>QR code saved.</value></data>
+  <data name="AndroidCopyFailed" xml:space="preserve"><value>Select the link and copy it manually.</value></data>
+  <data name="AndroidSaveFailed" xml:space="preserve"><value>Could not save. Try a different folder.</value></data>
+  <data name="AndroidUrl" xml:space="preserve"><value>APK download link</value></data>
+  <data name="AndroidQr" xml:space="preserve"><value>Android APK download QR code</value></data>
+  <data name="AndroidGithub" xml:space="preserve"><value>GitHub</value></data>
 </root>

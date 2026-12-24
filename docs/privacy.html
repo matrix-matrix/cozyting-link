@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>隐私政策 · 窝爱听·Link</title>
+<meta name="description" content="了解窝爱听·Link 在 Android 和 Windows 如何通过局域网投送音频、使用权限和检查更新，以及如何解除配对、清除记录和核验安装包。">
+<link rel="canonical" href="https://matrix-matrix.github.io/cozyting-link/privacy.html">
+<link rel="alternate" hreflang="zh-CN" href="https://matrix-matrix.github.io/cozyting-link/privacy.html">
+<link rel="alternate" hreflang="en" href="https://matrix-matrix.github.io/cozyting-link/en/privacy.html">
+<link rel="alternate" hreflang="ja" href="https://matrix-matrix.github.io/cozyting-link/ja/privacy.html">
+<link rel="alternate" hreflang="x-default" href="https://matrix-matrix.github.io/cozyting-link/privacy.html">
+<meta property="og:title" content="隐私政策 · 窝爱听·Link">
+<meta property="og:description" content="了解窝爱听·Link 在 Android 和 Windows 如何通过局域网投送音频、使用权限和检查更新，以及如何解除配对、清除记录和核验安装包。">
+<meta property="og:url" content="https://matrix-matrix.github.io/cozyting-link/privacy.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://matrix-matrix.github.io/cozyting-link/assets/windows-rooms.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./assets/link.ico">
+<link rel="stylesheet" href="./site.css?v=7">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"隐私政策 · 窝爱听·Link","url":"https://matrix-matrix.github.io/cozyting-link/privacy.html","inLanguage":"zh-CN","description":"了解窝爱听·Link 在 Android 和 Windows 如何通过局域网投送音频、使用权限和检查更新，以及如何解除配对、清除记录和核验安装包。","dateModified":"2026-12-25"}</script>
+</head>
+<body>
+<a class="skip" href="#start">跳到正文</a>
+<header><div class="wrap top reading-head">
+<a class="brand" href="./"><img src="./assets/link.ico" alt="" width="36" height="36"><span>窝爱听·<b>Link</b></span></a>
+<div class="lang-links"><span aria-current="page">简体中文</span><a lang="en" hreflang="en" href="./en/privacy.html">English</a><a lang="ja" hreflang="ja" href="./ja/privacy.html">日本語</a></div>
+</div></header>
+<main class="wrap reading" id="start">
+<div class="kicker">窝爱听·Link · 1.0.8</div>
+<h1>隐私政策</h1>
+<p class="reading-lead">窝爱听·Link 在你的局域网内把 Android 或 Windows 正在播放的音频送到选中的 MiPlay 设备。双端投送时，手机先把音频发给配对的电脑，电脑混音后再发往音箱。投送无需登录，Link 不将音频上传到云端，也不保存录音。</p>
+<div class="reading-links"><a href="#network">哪些设备能收到数据？</a><a href="#permissions">权限用在哪里，怎样撤销？</a><a href="#storage">数据保留多久？</a><a href="#downloads">什么时候会访问互联网？</a><a href="#verify">如何核对安装包？</a><a href="#contact">联系维护者</a></div>
+<section id="network">
+<h2>哪些设备能收到数据？</h2>
+<p><strong>搜索和配对。</strong> 局域网发现使用设备名称、网络地址和端口。未配对的手机停留在首页或电脑协同页时，可以响应电脑搜索。只在可信网络使用，确认电脑身份后，在手机输入该电脑显示的六位码。不要公开配对码。</p>
+<p><strong>遥控和混音。</strong> 配对后，两端交换播放状态和延迟等信息。允许遥控时还会同步设备名称、房间、局域网地址、选择和音量。单 App 投送时，电脑可见当前音源和常用音源的应用名称与包名。手机与电脑之间的主连接使用 TLS，备用音频数据包使用 AES-GCM。音箱使用各自的 MiPlay 连接。</p>
+<p><strong>随时停止。</strong> 新配对默认开启双向遥控和电脑接收手机声音。配对本身不会开始采音。无感模式配置好后，获准的电脑可在手机锁屏时发起投送。选「各自本地」停止投送。在两端协同页关闭相应权限或解除配对。暂时断开会保留配对。</p>
+</section>
+<section id="permissions">
+<h2>权限用在哪里，怎样撤销？</h2>
+<p><strong>播放声音。</strong> 全局模式可能包含多个应用的声音。单 App 模式仅投送选定应用。系统投屏模式使用 Android 录音权限和系统共享确认来捕获播放声音，Link 不录制屏幕或麦克风。可在系统中停止共享，并在应用权限中撤销录音。Windows 从所选虚拟声卡或系统回环获取声音。</p>
+<p><strong>通知和后台。</strong> 前台服务通知显示连接和投送控制。另行授予的通知使用权可让 Link 读取媒体会话，用于显示曲目、识别音源和控制播放。可在系统设置分别关闭通知、通知使用权和电池优化豁免。停止投送请用播放去向按钮。</p>
+<p><strong>无线调试和无障碍。</strong> 手机本机无线调试配对为无感采音提供调试权限，与电脑协同配对相互独立。可选的配对辅助仅在配对期间读取系统配对窗口中的端口和配对码。音量键辅助在投送时处理音量加减键。在系统「无障碍」中可分别停用。需要取消本机调试授权时，在「无线调试」中核对并忘记对应记录。</p>
+<p><strong>可选自动化。</strong> <code>WRITE_SECURE_SETTINGS</code> 可以修改多项系统安全设置。Link 用它按需开关无线调试和自身音量键辅助。先停止投送和遥控，再手动开启无线调试，到「设置 → 投送与系统权限 → 高级自动化权限」撤销授权，最后关闭不需要的服务和调试。<a href="https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/android.md">查看授权和撤销步骤</a>。</p>
+<p><strong>电脑网络。</strong> 允许 Windows 防火墙回连后，指定的手机或音箱地址可在专用网络内连接 Link。解除手机配对或卸载后可检查系统防火墙规则。可选的 VB-CABLE 驱动由 VB-Audio 提供，卸载 Link 时可选择一并移除。</p>
+</section>
+<section id="storage">
+<h2>数据保留多久？</h2>
+<p>音频仅在播放期间短暂缓冲。偏好、设备列表和配对信息留在本机，供下次连接使用。协同凭据由 Android Keystore 或 Windows 当前用户的数据保护机制保护。要移除信任关系，请在两端分别解除配对。</p>
+<p>本机诊断日志可能含有设备名、局域网地址、应用信息和操作时间。Android 按文件大小轮换日志，Windows 的 <code>playback.log</code> 和 <code>input-gaps.log</code> 各超过约 128 KB 后覆盖。Link 不自动上传日志。清除 Android 应用数据会重置设置和配对。Windows 卸载程序会清理当前用户的 Link 设置、配对文件和已知日志。下载、导出或已分享的副本需另行删除。</p>
+</section>
+<section id="downloads">
+<h2>什么时候会访问互联网？</h2>
+<p><strong>检查更新。</strong> Android 启动时可自动检查，通常间隔 24 小时，也可手动检查。Windows 仅手动检查。客户端通过 HTTPS 读取 GitHub 发布信息，连接失败时可改用腾讯 CNB。下载和安装需用户操作。Android 的「安装未知应用」许可可在系统特殊应用权限中撤销。</p>
+<p><strong>获取另一端。</strong> 主动打开配套下载功能后，Link 会查询 GitHub 和 CNB 的公开版本清单，验证配套版本记录的签名，并通过 HEAD 请求检查链接是否可达。必要时，Android 还会请求文件的第一个字节。二维码在本机生成，复制或分享的内容只有公开下载地址，不含配对码。扫码或打开链接后自行下载，所选浏览器和分享应用会处理该地址。</p>
+<p><strong>网站和第三方。</strong> 介绍网站托管在 GitHub Pages，中文首页会读取公开的更新清单。安装可选驱动会访问 VB-Audio。服务商可能按各自政策处理 IP 地址、请求时间和客户端信息。Link 未接入广告或行为分析服务。</p>
+</section>
+<section id="verify">
+<h2>如何核对安装包？</h2>
+<p>只从 <a href="https://github.com/matrix-matrix/cozyting-link/releases">GitHub Releases</a> 或 <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases">腾讯 CNB</a> 获取。手动下载后，用 <code>Get-FileHash -Algorithm SHA256</code> 加文件路径，比对该版本 <code>SHA256SUMS.txt</code> 的同名记录。不一致时请勿安装。</p>
+<p>Windows 安装程序没有 Authenticode 代码签名。应用内更新会验证更新清单签名、大小、哈希和版本。Android 更新会核对大小、哈希、包名和签名证书。下方是 Android 签名证书的 SHA-256 指纹，与 APK 文件哈希不同。<a href="https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/build.md">查看校验命令</a>。<code class="fingerprint">6E:CA:AA:90:5E:CD:B7:26:12:AC:C8:35:04:70:A7:D0:10:43:79:D8:7B:A4:BF:95:1F:41:0D:9F:CC:27:08:4A</code></p>
+</section>
+<section id="contact">
+<h2>联系维护者</h2>
+<p>由 <a href="https://github.com/matrix-matrix">@matrix-matrix</a> 维护。安全漏洞、隐私泄露或安装包异常请通过<a href="https://github.com/matrix-matrix/cozyting-link/security/advisories/new">私密漏洞报告</a>联系。普通问题可提交 <a href="https://github.com/matrix-matrix/cozyting-link/issues/new/choose">GitHub 公开 Issue</a>。请先隐去个人信息、地址、配对码和播放记录。公开内容由 GitHub 托管，清除客户端数据不会删除已发布的内容。</p>
+</section>
+<p class="reading-date"><time datetime="2026-12-25">更新于 2026 年 12 月 25 日</time></p>
+</main>
+<footer><div class="wrap">
+<a class="brand" href="./"><img src="./assets/link.ico" width="32" height="32" alt=""><span>窝爱听·<b>Link</b></span></a>
+<div class="footlinks"><a href="https://github.com/matrix-matrix/cozyting-link">项目源码</a><a href="https://github.com/matrix-matrix/cozyting-link/blob/main/README.md">使用说明</a><a href="privacy.html">隐私政策</a><a href="https://github.com/matrix-matrix/cozyting-link/security/advisories/new">私密报告</a></div>
+<p>基于 <a href="https://github.com/JasirVoriya/cozyting">JasirVoriya/cozyting</a> 的独立衍生项目。由 <a href="https://github.com/matrix-matrix">@matrix-matrix</a> 维护，与小米官方无隶属关系。 <a href="https://github.com/matrix-matrix/cozyting-link/blob/main/LICENSE">AGPL-3.0-only</a></p>
+</div></footer>
+</body>
+</html>

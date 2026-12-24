@@ -48,6 +48,8 @@ def verify(feed, folder=None):
     require(any(a["abi"] == "arm64-v8a" for a in assets), "ARM64 APK missing")
     for a in assets:
         require(a["signed"] is True and re.fullmatch("[a-z0-9_-]+", a["abi"]), "Invalid Android build")
+        if a["abi"] == "arm64-v8a" and version(phone["version"]) >= (1, 0, 8):
+            require(re.fullmatch("[A-Za-z0-9+/]{86}==", a.get("link_signature", "")), "Missing signed Android link")
         check_asset(a, phone["tag"], f"CozyTing-Link-Android-{phone['version']}-{a['abi']}.apk", folder)
     android = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
     app = re.search(r'(?m)^\s*versionName\s*=\s*"([^"]+)"', android).group(1)

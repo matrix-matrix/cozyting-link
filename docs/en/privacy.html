@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Privacy policy · CozyTing Link</title>
+<meta name="description" content="How CozyTing Link for Android and Windows handles local audio, pairing and updates. Learn how to revoke permissions, remove data and verify installers.">
+<link rel="canonical" href="https://matrix-matrix.github.io/cozyting-link/en/privacy.html">
+<link rel="alternate" hreflang="zh-CN" href="https://matrix-matrix.github.io/cozyting-link/privacy.html">
+<link rel="alternate" hreflang="en" href="https://matrix-matrix.github.io/cozyting-link/en/privacy.html">
+<link rel="alternate" hreflang="ja" href="https://matrix-matrix.github.io/cozyting-link/ja/privacy.html">
+<link rel="alternate" hreflang="x-default" href="https://matrix-matrix.github.io/cozyting-link/privacy.html">
+<meta property="og:title" content="Privacy policy · CozyTing Link">
+<meta property="og:description" content="How CozyTing Link for Android and Windows handles local audio, pairing and updates. Learn how to revoke permissions, remove data and verify installers.">
+<meta property="og:url" content="https://matrix-matrix.github.io/cozyting-link/en/privacy.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://matrix-matrix.github.io/cozyting-link/assets/windows-rooms.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/link.ico">
+<link rel="stylesheet" href="../site.css?v=7">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Privacy policy · CozyTing Link","url":"https://matrix-matrix.github.io/cozyting-link/en/privacy.html","inLanguage":"en","description":"How CozyTing Link for Android and Windows handles local audio, pairing and updates. Learn how to revoke permissions, remove data and verify installers.","dateModified":"2026-12-25"}</script>
+</head>
+<body>
+<a class="skip" href="#start">Skip to content</a>
+<header><div class="wrap top reading-head">
+<a class="brand" href="./"><img src="../assets/link.ico" alt="" width="36" height="36"><span>CozyTing <b>Link</b></span></a>
+<div class="lang-links"><a lang="zh-CN" hreflang="zh-CN" href="../privacy.html">简体中文</a><span aria-current="page">English</span><a lang="ja" hreflang="ja" href="../ja/privacy.html">日本語</a></div>
+</div></header>
+<main class="wrap reading" id="start">
+<div class="kicker">CozyTing Link · 1.0.8</div>
+<h1>Privacy policy</h1>
+<p class="reading-lead">CozyTing Link sends audio from Android or Windows to the MiPlay receivers you select on your local network. When both sources cast together, the paired PC mixes the phone audio with its own before sending it to the speakers. Casting requires no account. Link does not upload audio to the cloud or save recordings.</p>
+<div class="reading-links"><a href="#network">Who receives my data?</a><a href="#permissions">What can I turn off?</a><a href="#storage">How long is data kept?</a><a href="#downloads">When does Link go online?</a><a href="#verify">How can I verify a download?</a><a href="#contact">Contact the maintainer</a></div>
+<section id="network">
+<h2>Who receives my data?</h2>
+<p><strong>Discovery and pairing.</strong> Local discovery uses device names, network addresses and ports. An unpaired phone can respond to a PC search while its home or PC link screen is open. Use a trusted network, identify your PC and enter the code from the PC on your phone. Keep the code private.</p>
+<p><strong>Remote control and mixing.</strong> The apps exchange playback state and delay. With remote control enabled, they also sync device and room names, local addresses, selections and volume. During single-app casting, the PC can see the selected source and favorite apps, including names and package IDs. The main phone-to-PC connection uses TLS. Backup audio packets use AES-GCM. Speakers use separate MiPlay connections.</p>
+<p><strong>Stop or disconnect.</strong> New pairings enable remote control in both directions and allow the PC to receive phone audio. Pairing alone does not start capture. With seamless capture configured, an authorized PC can start a cast while the phone is locked. Select local playback on both devices to stop. Revoke permissions or unpair in the link panel on each device. Disconnecting temporarily keeps the pairing.</p>
+</section>
+<section id="permissions">
+<h2>What can I turn off?</h2>
+<p><strong>Playback capture.</strong> Global Media can include multiple apps. Single App casts the selected app alone. Android’s system sharing mode uses the recording permission and system consent to capture playback audio. Link does not record the screen or microphone. Stop sharing through Android and revoke the recording permission in app settings. Windows captures the selected virtual output or system loopback.</p>
+<p><strong>Notifications and background use.</strong> Foreground service notifications provide status and controls. Separate notification access lets Link read media sessions to show tracks, identify sources and control playback. Android settings let you disable notifications, notification access and battery optimization exemptions individually. Use playback controls to stop casting.</p>
+<p><strong>Wireless debugging and accessibility.</strong> Pairing Android’s local debugger grants debugging privileges for seamless capture. It is separate from PC pairing. During a pairing session, the optional accessibility helper can read the port and code from the system pairing dialog. A separate service handles volume keys during casting. Turn either off in Accessibility. To revoke local debugging access, identify and forget its entry under Wireless debugging.</p>
+<p><strong>Optional automation.</strong> <code>WRITE_SECURE_SETTINGS</code> grants broad access to system settings. Link uses it to toggle wireless debugging and its volume key service on demand. Stop casting and remote control, turn on wireless debugging manually and revoke authorization under advanced automation in Link settings. Then turn off unused services and debugging. <a href="https://github.com/matrix-matrix/cozyting-link/blob/main/README_EN.md">See the permission guide</a>.</p>
+<p><strong>PC network.</strong> Approved firewall rules allow specific phones and speakers to connect to Link on private networks. Review Windows Firewall after unpairing or uninstalling. VB-Audio supplies the optional VB-CABLE driver. You can choose to remove it when uninstalling Link.</p>
+</section>
+<section id="storage">
+<h2>How long is data kept?</h2>
+<p>Link buffers live audio temporarily. Preferences, device lists and pairing records stay on the device for reuse. Android Keystore or Windows data protection for the current user protects pairing credentials. Unpair on each device to remove the trust relationship.</p>
+<p>Local diagnostic logs can include device names, local addresses, app details and timestamps. Android rotates logs by size. Windows overwrites <code>playback.log</code> and <code>input-gaps.log</code> individually once each exceeds about 128 KB. Link does not upload logs automatically. Clearing Android app storage resets settings and pairing. The Windows uninstaller removes the current user’s settings, pairing files and known logs. Delete separate downloads, exports and shared copies where you saved or sent them.</p>
+</section>
+<section id="downloads">
+<h2>When does Link go online?</h2>
+<p><strong>Updates.</strong> Android can check at startup, typically at 24-hour intervals, or on request. Windows checks only on request. Both read release metadata from GitHub over HTTPS and can retry via Tencent CNB if the connection fails. You initiate downloads and installation. Revoke Android’s “Install unknown apps” permission under Special app access.</p>
+<p><strong>Get the other app.</strong> When you open the companion download tool, Link reads public manifests from GitHub and CNB, checks the signature on the companion release record and sends HEAD requests to test download links. Android may also request the first byte of a file. QR codes are generated locally. Copying or sharing sends only a public download URL, without pairing codes. Your chosen browser or sharing app handles the link. Open or scan it to download manually.</p>
+<p><strong>Website and providers.</strong> GitHub Pages hosts this site. The Chinese home page also fetches the public update manifest. Optional driver downloads contact VB-Audio. Providers may process IP addresses, request times and client information under their own policies. Link has no advertising or behavioral analytics services.</p>
+</section>
+<section id="verify">
+<h2>How can I verify a download?</h2>
+<p>Use <a href="https://github.com/matrix-matrix/cozyting-link/releases">GitHub Releases</a> or <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases">Tencent CNB</a>. For a manual download, run <code>Get-FileHash -Algorithm SHA256</code> followed by the file path. Compare the result with the same filename in that release’s <code>SHA256SUMS.txt</code>. Stop if they differ.</p>
+<p>The Windows installer has no Authenticode signature. The in-app updater checks the manifest signature, file size, hash and version. Android checks size, hash, package ID and signing certificate. Below is the SHA-256 fingerprint of the Android signing certificate. Each APK has its own file hash. <a href="https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/build.md">Verification commands</a>.<code class="fingerprint">6E:CA:AA:90:5E:CD:B7:26:12:AC:C8:35:04:70:A7:D0:10:43:79:D8:7B:A4:BF:95:1F:41:0D:9F:CC:27:08:4A</code></p>
+</section>
+<section id="contact">
+<h2>Contact the maintainer</h2>
+<p>Contact <a href="https://github.com/matrix-matrix">@matrix-matrix</a> via a <a href="https://github.com/matrix-matrix/cozyting-link/security/advisories/new">private vulnerability report</a> for security, exposed data or suspected tampering. For ordinary problems, <a href="https://github.com/matrix-matrix/cozyting-link/issues/new/choose">open a public GitHub issue</a>. Remove personal information, addresses, pairing codes and playback history first. Clearing local app data leaves public posts on GitHub intact.</p>
+</section>
+<p class="reading-date"><time datetime="2026-12-25">Updated December 25, 2026</time></p>
+</main>
+<footer><div class="wrap">
+<a class="brand" href="./"><img src="../assets/link.ico" width="32" height="32" alt=""><span>CozyTing <b>Link</b></span></a>
+<div class="footlinks"><a href="https://github.com/matrix-matrix/cozyting-link">Source code</a><a href="https://github.com/matrix-matrix/cozyting-link/blob/main/README_EN.md">User guide</a><a href="privacy.html">Privacy policy</a><a href="https://github.com/matrix-matrix/cozyting-link/security/advisories/new">Private report</a></div>
+<p>An independent project based on <a href="https://github.com/JasirVoriya/cozyting">JasirVoriya/cozyting</a>, maintained by <a href="https://github.com/matrix-matrix">@matrix-matrix</a>. No affiliation with Xiaomi. <a href="https://github.com/matrix-matrix/cozyting-link/blob/main/LICENSE">AGPL-3.0-only</a></p>
+</div></footer>
+</body>
+</html>

@@ -145,16 +145,24 @@ internal sealed partial class MainForm
             var version=typeof(MainForm).Assembly.GetName().Version!.ToString(3);
             TextAt(about,Words.Get("Brand"),25,74,390,42,18,true,Primary);
             TextAt(about,$"Windows   ·   v{version}   ·   x64",26,122,445,28,10,false,Muted);
-            var update=Btn(about,Words.Get("CheckUpdates"),25,174,208,40);
+            var update=Btn(about,Words.Get("CheckUpdates"),25,174,146,40);
             update.Style(Blue,White,Blue);
             update.Click+=(_,_)=>{Close();app.CheckWindowsUpdate();};
-            Btn(about,Words.Get("UserGuide"),248,174,236,40).Click+=(_,_)=>OpenFile(Path.Combine(AppContext.BaseDirectory,Words.Get("GuideFile")));
+            var getAndroid=Btn(about,Words.Get("GetAndroid"),183,174,172,40);
+            getAndroid.Name="AndroidDownload";
+            getAndroid.Click+=(_,_)=>CompanionDialog.Open(this);
+            Btn(about,Words.Get("UserGuide"),367,174,117,40).Click+=(_,_)=>OpenFile(Path.Combine(AppContext.BaseDirectory,Words.Get("GuideFile")));
             Note(about,224,Words.Get("ManualUpdates"),44);
             Rule(about,285);
             Note(about,300,Words.Get("Credit"));
-            Btn(about,Words.Get("Github"),25,354,146,40).Click+=(_,_)=>OpenFile("https://github.com/matrix-matrix/cozyting-link");
-            Btn(about,Words.Get("License"),183,354,145,40).Click+=(_,_)=>OpenFile(Path.Combine(AppContext.BaseDirectory,"LICENSE.txt"));
-            Btn(about,Words.Get("NAudio"),340,354,144,40).Click+=(_,_)=>OpenFile(Path.Combine(AppContext.BaseDirectory,"NAudio-LICENSE.txt"));
+            Btn(about,Words.Get("Github"),25,354,92,40).Click+=(_,_)=>OpenFile("https://github.com/matrix-matrix/cozyting-link");
+            var privacy=Btn(about,Words.Get("PrivacyPolicy"),127,354,130,40);
+            privacy.Name="AndroidPrivacy";
+            privacy.Click+=(_,_)=>OpenFile(Words.English
+                ? "https://matrix-matrix.github.io/cozyting-link/en/privacy.html"
+                : "https://matrix-matrix.github.io/cozyting-link/privacy.html");
+            Btn(about,Words.Get("License"),267,354,103,40).Click+=(_,_)=>OpenFile(Path.Combine(AppContext.BaseDirectory,"LICENSE.txt"));
+            Btn(about,Words.Get("NAudio"),380,354,104,40).Click+=(_,_)=>OpenFile(Path.Combine(AppContext.BaseDirectory,"NAudio-LICENSE.txt"));
             Navigate(0);
             ResumeLayout(true);
         }
