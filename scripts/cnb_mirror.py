@@ -277,11 +277,24 @@ def source(tag, files, expected_ref):
 
 
 def upload(release, name, data):
-    path = '/'+str(release['id'])+'/asset-upload-url'
-    ticket = api(path, 'POST', dict(asset_name=name,size=len(data),overwrite=False))
-    request(ticket['upload_url'],'PUT',data)
+    # CNB can accept another draft file of the same name even with
+    # overwrite=False. Never trust a previous listing or a signed ticket.
+    path = '/' + str(release['id'])
+
+    def check_slot():
+        state = api(path)
+        require(state['draft'] is True and state['tag_name'] == release['tag_name']
+                and state['id'] == release['id'], 'upload target is no longer our draft')
+        require(not any(a['name'] == name for a in (state.get('assets') or [])),
+                'refusing duplicate attachment ' + release['tag_name'] + '/' + name)
+
+    check_slot()
+    ticket = api(path + '/asset-upload-url', 'POST', dict(asset_name=name, size=len(data), overwrite=False))
+    check_slot()
+    request(ticket['upload_url'], 'PUT', data)
     check = urljoin(API+'/',ticket['verify_url'])
     require(check.startswith(API+'/'+str(release['id'])+'/asset-upload-confirmation/'), 'invalid receipt')
+    check_slot()
     request(check, 'POST', private=True)
 
 

@@ -168,6 +168,32 @@ class MirrorTest(unittest.TestCase):
                 sync.mirror(dict(tag_name=tag), 'a'*40)
             upload.assert_not_called()
 
+    def test_upload_rechecks_slot_at_each_step(self):
+        draft = dict(id=7, tag_name='v99.0.0', draft=True, assets=[])
+        taken = dict(draft, assets=[dict(name='probe.txt')])
+        ticket = dict(upload_url='https://asset.cnb.cool/upload',
+                      verify_url=sync.API + '/7/asset-upload-confirmation/test')
+        for answers, expected_writes in [
+            ([taken], 0),
+            ([dict(draft, draft=False)], 0),
+            ([dict(draft, tag_name='v99.0.1')], 0),
+            ([draft, ticket, taken], 0),
+            ([draft, ticket, draft, taken], 1),
+            ([draft, ticket, draft, dict(draft, draft=False)], 1)
+        ]:
+            with self.subTest(answers=answers), patch.object(sync,'api',side_effect=answers), \
+                    patch.object(sync,'request') as write, self.assertRaises(ValueError):
+                try:
+                    sync.upload(draft, 'probe.txt', b'new')
+                finally:
+                    self.assertEqual(write.call_count, expected_writes)
+        with patch.object(sync, 'api', side_effect=[draft, ticket, draft, draft]) as api, \
+                patch.object(sync, 'request') as write:
+            sync.upload(draft, 'probe.txt', b'new')
+            self.assertIs(api.call_args_list[1].args[2]['overwrite'], False)
+            self.assertEqual(write.call_count, 2)
+            write.assert_called_with(ticket['verify_url'], 'POST', private=True)
+
     def test_committed_baseline_shape(self):
         b = json.loads(sync.BASELINE.read_text(encoding='utf-8'))
         self.assertTrue(b['releases'].keys() <= b['tags'].keys())
