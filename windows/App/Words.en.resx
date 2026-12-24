@@ -373,7 +373,9 @@
   <data name="CheckUpdates" xml:space="preserve"><value>Check updates</value></data>
   <data name="UserGuide" xml:space="preserve"><value>User guide</value></data>
   <data name="GuideFile" xml:space="preserve"><value>UserGuide.txt</value></data>
-  <data name="ManualUpdates" xml:space="preserve"><value>Check manually. Android-only updates do not trigger Windows updates.</value></data>
+  <data name="AutoWindowsUpdates" xml:space="preserve"><value>Check for Windows updates every 24 hours</value></data>
+  <data name="WindowsAvailable" xml:space="preserve"><value>{0} available</value></data>
+  <data name="UpdatePolicy" xml:space="preserve"><value>Only Windows releases are shown. You decide when to download and install.</value></data>
   <data name="Credit" xml:space="preserve"><value>Based on JasirVoriya/cozyting  ·  AGPL-3.0-only</value></data>
   <data name="Github" xml:space="preserve"><value>GitHub</value></data>
   <data name="License" xml:space="preserve"><value>License</value></data>
@@ -520,4 +522,8 @@
   <data name="AndroidUrl" xml:space="preserve"><value>APK download link</value></data>
   <data name="AndroidQr" xml:space="preserve"><value>Android APK download QR code</value></data>
   <data name="AndroidGithub" xml:space="preserve"><value>GitHub</value></data>
+  <data name="PeerMute" xml:space="preserve"><value>Update the Android app for remote speaker mute and unmute.</value></data>
+  <data name="PeerRepair" xml:space="preserve"><value>Update the Android app for audio packet recovery.</value></data>
+  <data name="PeerSync" xml:space="preserve"><value>Update the Android app to sync speaker and display selection.</value></data>
+  <data name="PeerMultiple" xml:space="preserve"><value>Update the Android app to use all paired controls.</value></data>
 </root>

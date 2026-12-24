@@ -2,7 +2,7 @@
 
 **旧版升级**　Windows 和 Android 均可覆盖安装。0.7.15 起由此主仓库提供后续更新。旧设备也可以从[原发布渠道](https://github.com/matrix-matrix/cozyting/releases/tag/v0.7.15)升级到过渡版。原有的配对、音量和音箱选择无需手动清除。仍在用 Android 0.7.7 或更早版本的用户，请从本页的正式版下载入口手动覆盖升级一次。
 
-[项目首页](README.md) · [国内下载（腾讯 CNB，免登录）](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.8) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
+[项目首页](README.md) · [国内下载（腾讯 CNB，免登录）](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
 **更新渠道**　1.0.6 起，电脑和手机优先访问 GitHub。获取清单失败时尝试腾讯 CNB。安装包下载遇到网络错误时，从另一个渠道重新下载同一份文件，校验失败就停止安装。镜像每 15 分钟检查一次正式发布，附件上传和复核还需要时间。两端各自比较版本，单端更新不会让另一端重复提示。
 
@@ -20,9 +20,13 @@
 
 ## 从应用内升级
 
-1. Windows 打开「设置 → 关于 → 检查更新」，核对版本 1.0.8 后选择「下载并安装」。两端分开判断版本，可分别更新。
-2. Android 打开「设置 → 关于窝爱听·Link → 检查更新」。确认找到 1.0.8，下载完成后，在系统安装界面确认更新。如果系统要求允许该来源安装应用，请先核对来源为窝爱听·Link，升级后可在系统设置中撤销。
+Windows 1.0.9 默认勾选「设置 → 关于 → 每 24 小时自动检查 Windows 更新」。每 24 小时最多自动检查一次，只提醒本平台的新版。点击主窗口标题下方的版本提示即可查看，也能从托盘菜单或「关于」进入。关闭自动检查后仍可手动检查。下载和安装都需要你主动确认。
+
+1. Windows 打开「设置 → 关于 → 检查更新」，核对版本 1.0.9 后选择「下载并安装」。两端分开判断版本，可分别更新。
+2. Android 打开「设置 → 关于窝爱听·Link → 检查更新」。确认找到 1.0.9，下载完成后，在系统安装界面确认更新。如果系统要求允许该来源安装应用，请先核对来源为窝爱听·Link，升级后可在系统设置中撤销。
 3. 覆盖安装会短暂中断这一端的投送。无需卸载、清除配对或重装虚拟声卡。两端重新连接后，按「房间·设备名」核对所选音箱和分音量，再选择「双端投送」。点手机通知主体或控制中心的「窝爱听·Link」磁贴可直接返回首页。
+
+**两端版本可以不同。** 手机和电脑在局域网内建立经过身份验证的连接时，会交换各自的版本和支持的功能。协同页显示对方提供的版本号。只有确认对方缺少投送总静音等功能时，Link 才会建议更新。旧客户端未提供版本号不影响正常连接。
 
 ## Windows
 

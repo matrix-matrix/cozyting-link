@@ -8,6 +8,8 @@ import com.cozyting.app.R
 import com.cozyting.app.link.DeskActivity
 import com.cozyting.app.link.DeskLink
 import com.cozyting.app.link.OutputChoice
+import com.cozyting.app.link.PcPeer
+import org.json.JSONArray
 import com.cozyting.app.link.linkPrefs
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -59,6 +61,46 @@ class DeskSettingsTest {
             DeskLink.online=online
             DeskLink.relay=relay
             CastService.running.set(live)
+        }
+    }
+
+    @Test fun versionAndMissingFeatureHintAreConnectedOnlyAndDoNotBlockControls() {
+        val prefs = RuntimeEnvironment.getApplication().linkPrefs()
+        val savedOnline = DeskLink.online
+        val savedPeer = DeskLink.pcPeer
+        val savedState = DeskLink.state
+        val savedStatus = DeskLink.status
+        prefs.edit().putString("secret", "test").putBoolean("enabled", false).commit()
+        try {
+            fun show(online: Boolean, needsUpdate: Boolean) {
+                DeskLink.online = online
+                DeskLink.state = JSONObject().put("control", true).put("accept", true)
+                DeskLink.status = if (online) R.string.desk_connected else R.string.desk_disconnected
+                val features = JSONArray().put("castMute").put("syncTargets")
+                if (!needsUpdate) features.put("repairAudio")
+                DeskLink.pcPeer = PcPeer.fromWelcome(JSONObject().put("op", "ok")
+                    .put("appVersion", "2.0.0").put("features", features))
+                val ctl = Robolectric.buildActivity(DeskActivity::class.java)
+                try {
+                    val a = ctl.create().get()
+                    val labels = all(a.findViewById(android.R.id.content)).filterIsInstance<TextView>()
+                    val version = a.getString(R.string.pc_peer_version, "2.0.0")
+                    val hint = a.getString(R.string.pc_peer_hint, a.getString(R.string.pc_peer_repair))
+                    assertEquals(online, labels.any { it.text.toString() == version })
+                    assertEquals(online && needsUpdate, labels.any { it.text.toString() == hint && it.isClickable })
+                    assertEquals(online, labels.any { it.text.toString() == a.getString(R.string.desk_toggle) && it.isClickable })
+                    assertFalse(labels.any { it.text.contains(a.getString(R.string.pc_peer_mute)) })
+                } finally { ctl.destroy() }
+            }
+            show(online = true, needsUpdate = true)
+            show(online = false, needsUpdate = true)
+            show(online = true, needsUpdate = false)
+        } finally {
+            prefs.edit().clear().commit()
+            DeskLink.pcPeer = savedPeer
+            DeskLink.online = savedOnline
+            DeskLink.state = savedState
+            DeskLink.status = savedStatus
         }
     }
 

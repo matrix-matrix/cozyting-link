@@ -48,6 +48,7 @@ internal object DeskLink {
     @Volatile var host:LinkWire.Host?=null
     @Volatile var status=R.string.desk_disconnected
     @Volatile var state=JSONObject()
+    @Volatile var pcPeer: PcPeer? = null
     @Volatile var invitation=0
     @Volatile var relay=false
     @Volatile var suspended=false
@@ -76,6 +77,7 @@ internal object DeskLink {
         c.linkPrefs().edit().remove("secret").remove("fingerprint").remove("enabled")
             .remove("address").remove("control").apply()
         host=null
+        pcPeer=null
         LinkWire.erase()
     }
     fun start(c:Context,explicit:Boolean=false){
@@ -295,6 +297,7 @@ internal class DeskService:Service(){
                     RepairLane.open(s).use repairSession@{repair->
                     val hello=if(code!=null)packet("pair","code" to code,"name" to Build.MODEL.take(32))
                         else packet("hello","token" to LinkWire.recover(prefs.getString("secret","")!!))
+                    PcPeer.advertise(hello)
                     if(repair!=null)hello.put("repairPort",repair.port)
                     LinkWire.write(out,hello.put("version",1).put("audio",2).toString().toByteArray())
                     val welcome=LinkWire.read(input)
@@ -309,6 +312,8 @@ internal class DeskService:Service(){
                     val ticket=welcome.optString("audioTicket","")
                     val dual=welcome.optInt("audio")==2 && ticket.length==44
                     val tx=TransmitQueue(dual)
+                    val peer=PcPeer.fromWelcome(welcome)
+                    DeskLink.pcPeer=peer
                     queue=tx;DeskLink.host=host;DeskLink.online=true;DeskLink.status=R.string.desk_connected;DeskLink.receivedAt=SystemClock.elapsedRealtime()
                     fun canSendPcm()=live && queue===tx && DeskLink.relay && !DeskLink.suspended &&
                         DeskLink.state.optBoolean("receiving")
@@ -339,7 +344,12 @@ internal class DeskService:Service(){
                                 tx.control(packet("pong"))
                                 continue
                             }
-                            main.post {if(live && queue===tx) handle(msg)}
+                            main.post {
+                                if(live && queue===tx) {
+                                    peer.observe(msg)
+                                    handle(msg)
+                                }
+                            }
                         }
                     }finally{writer.interrupt();copy?.close();tx.repair=null;tx.clearAudio()}
                     }
@@ -358,6 +368,7 @@ internal class DeskService:Service(){
                 socket=null;queue=null
                 val was=DeskLink.online
                 DeskLink.online=false;DeskLink.state=JSONObject()
+                DeskLink.pcPeer=null
                 if(was)main.post{if(live)lost()}
             }
             if(live)runCatching{Thread.sleep(1100)}
@@ -617,6 +628,7 @@ internal class DeskService:Service(){
         runCatching{socket?.close()};task?.interrupt();main.removeCallbacks(pulse)
         if(DeskLink.service===this){
             DeskLink.online=false;DeskLink.service=null;DeskLink.host=null;DeskLink.state=JSONObject()
+            DeskLink.pcPeer=null
             DeskLink.status=R.string.desk_disconnected;lost()
         }
         super.onDestroy()

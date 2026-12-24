@@ -4,11 +4,11 @@ This is the main CozyTing Link repository. Upgrade in place to 0.7.15 or later. 
 
 [Project site](https://matrix-matrix.github.io/cozyting-link/en/) · [Privacy policy](https://matrix-matrix.github.io/cozyting-link/en/privacy.html) · [Device support](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [Report an issue](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [Discussions](https://github.com/matrix-matrix/cozyting-link/discussions) · [Private security report](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.8) · [Build instructions](docs/link/build.md)
+[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.9) · [Build instructions](docs/link/build.md)
 
 Play an audiobook on your phone and music on your PC. Mix both on Windows and play them in sync across multiple compatible Xiaomi speakers and smart displays, even of different models. Set the volume separately for each device.
 
-[Windows 1.0.8 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Windows-1.0.8-x64-Setup.exe) · [Android 1.0.8 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Link-Android-1.0.8-arm64-v8a.apk) · [Download from the CNB mirror in China](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.8) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/SHA256SUMS.txt)
+[Windows 1.0.9 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe) · [Android 1.0.9 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Link-Android-1.0.9-arm64-v8a.apk) · [Download from the CNB mirror in China](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/SHA256SUMS.txt)
 
 **Get the other app.** On Windows, open **Settings → About → Get Android app** and scan the QR code with your phone. You can enlarge or save the code, or copy the APK link. On Android, open **About → Get the Windows app** and copy or share the x64 installer link with your PC. These options also appear in the link panels before pairing.
 
@@ -24,7 +24,11 @@ Opening this tool checks GitHub and CNB for the release and tests the download l
 
 **Updating Link on Android**　If you have 0.7.7 or earlier, install the signed APK once from the [latest release](https://github.com/matrix-matrix/cozyting-link/releases/latest). Version 0.7.8 recognizes the new version tags for in-app updates.
 
-**Windows updates are manual.** Open Settings → About → Check updates or use the tray menu. Choose Download and install to verify the signed manifest, download the installer from the primary Link repository and upgrade in place. Installation stops PC casting and reopens Link with your settings intact. Android-only releases do not trigger a Windows upgrade. If your client lacks the menu item, install the Windows package above once.
+**Windows update notices.** In **Settings → About**, **Check for Windows updates every 24 hours** is on by default. Link checks at most once every 24 hours, trying GitHub first and CNB if the connection fails. When a newer Windows release is available, click the notice under the main window title. The tray menu and About also show the new version. Android-only releases do not trigger a Windows update.
+
+**Installing an update.** Automatic checks never download or install the package. Even with automatic checks off, choose **Settings → About → Check updates** or use the tray menu at any time. Select **Download and install** to proceed. Link checks the manifest signature and verifies the installer. Installation stops PC casting and reopens Link with your settings intact.
+
+**Do both apps need the same version?** No. Check **PC link → Connection details** on Android for the Windows version, or **Phone link → Connection & control** on Windows for the Android version. Older clients may omit it. Link suggests an update only when it can confirm that a feature such as remote speaker mute, audio repair or device selection sync is missing. You can keep casting while the suggestion is visible.
 
 The Windows installer has no Authenticode signature. Verify the file against the published SHA-256 checksum before installing.
 
@@ -54,6 +58,9 @@ Update both clients to the latest release. The PC prefers lossless phone audio a
 </p>
 
 *Light and dark Android home screens with sample speakers and playback information.*
+
+Android settings show the wireless debugging status and separate switches for normal use and on-demand casting. Optional automation access is shared with the volume key assistant. Background volume control, accessibility assistance and its on-demand switch are grouped under Volume keys.
+
 
 ## Getting started
 

@@ -185,6 +185,9 @@ internal sealed class Settings
     public int Delay {get;set;}=400;
     public CapturePreference Capture {get;set;}=CapturePreference.Automatic;
     public bool CloseToTray {get;set;}=true;
+    public bool AutoWindowsUpdates {get;set;}=true;
+    public DateTimeOffset? LastWindowsCheckUtc {get;set;}
+    public string? AvailableWindowsVersion {get;set;}
     [System.Text.Json.Serialization.JsonIgnore]
     public bool Virtual {get;private set;}=true;
     public void SelectCapture(bool hasCable) => Virtual=Capture switch {

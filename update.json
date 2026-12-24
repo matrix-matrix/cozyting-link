@@ -1,40 +1,40 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-24T18:32:25Z",
+  "generated_at": "2026-12-24T19:12:18Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.0.8",
-      "version": "1.0.8",
+      "tag": "v1.0.9",
+      "version": "1.0.9",
       "prerelease": false,
-      "published_at": "2026-12-24T18:32:25Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.8",
-      "notes": "在「关于」或未配对的「电脑协同」中获取 Windows 版，复制或分享腾讯 CNB、GitHub 官方直链。新增隐私政策、权限撤销和安装包核验说明。",
+      "published_at": "2026-12-24T19:12:17Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.9",
+      "notes": "连接电脑后可查看 Windows 版本。仅当确认缺少协同功能时才提示更新，兼容的不同版本可以一起使用。",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.0.8-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Link-Android-1.0.8-arm64-v8a.apk",
-            "size_bytes": 3029693,
-            "sha256": "3e2d67e2e5e42082fd1598022c66f7efff9a0dbcde84e65f9fac3e4c402d7f24",
+            "name": "CozyTing-Link-Android-1.0.9-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Link-Android-1.0.9-arm64-v8a.apk",
+            "size_bytes": 3050277,
+            "sha256": "01a6a24acdcc2995ec0582104fe6625a3f1f0df80afed58db04c7186498f9be5",
             "signed": true,
-            "link_signature": "KhpUqxy+AGTrhYmiOffXdFH0GQH0/6QiVFLUtRKb/YyRsauPjxGPhHiY6/xvbqiCe331MVO+yVnwY7UBN5RjgQ=="
+            "link_signature": "b9QdFPuzTVIlE3lwz8gknj8nuTKBmrHwVzu2mj9A50+gYSJdoi6aIVAJ8EpZKKxS3iKYhR0DBxkRqPZEAfHJHg=="
           }
         ]
       }
     }
   },
   "windows": {
-    "version": "1.0.8",
-    "tag": "v1.0.8",
+    "version": "1.0.9",
+    "tag": "v1.0.9",
     "arch": "x64",
-    "name": "CozyTing-Windows-1.0.8-x64-Setup.exe",
-    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Windows-1.0.8-x64-Setup.exe",
-    "size_bytes": 3456484,
-    "sha256": "ed7b40695fa37991fb251f7646a4a9ca38fdbfca2bada29478072a93a0e8a150",
-    "notes": "在「关于」或未连接的「手机协同」中扫码获取 Android 版。可切换腾讯 CNB 与 GitHub，复制下载链接或保存二维码。新增隐私政策。Scan the QR code in About or Phone link to get the Android app. Switch between CNB and GitHub, copy the link or save the QR code.",
-    "signature": "m7lsj/ObxzhWQUCKpZFgqnnPOj7tB7AF8nMu7zFgSmqwkqTCoem7zcc2mS9vh4t+vNEzLEp6mlcEuMOygKDb9w=="
+    "name": "CozyTing-Windows-1.0.9-x64-Setup.exe",
+    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe",
+    "size_bytes": 3459920,
+    "sha256": "e971293103ea700b74fde33441750789fb09a639aa6ab5200411f53d7b67d11a",
+    "notes": "默认每 24 小时自动检查 Windows 更新，可在「设置 → 关于」关闭。只提示，不自动下载安装。手机协同会显示对方提供的版本，仅在缺少功能时提示更新。Automatic checks only notify you. Disable them in Settings → About. Compatible peers can use different versions.",
+    "signature": "0gr7arYgh9vN+Umpz0H9JP1ofciiLCaxebAvcfG7wk35kBQAikxjjiL+7bjgW0fNAhJgHpAdGkw45bFV8+iXIw=="
   }
 }

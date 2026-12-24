@@ -17,4 +17,10 @@
     <string name="link_no_handler">No app can open this link</string>
     <string name="link_privacy_title">Privacy policy</string>
     <string name="link_privacy_hint">How audio, pairing data and permissions are used</string>
+    <string name="pc_peer_version">Windows app %1$s</string>
+    <string name="pc_peer_hint">Your PC app lacks support for %1$s. Tap to get the latest Windows app.</string>
+    <string name="pc_peer_separator">,\u0020</string>
+    <string name="pc_peer_mute">muting all speakers</string>
+    <string name="pc_peer_repair">audio recovery</string>
+    <string name="pc_peer_targets">speaker selection sync</string>
 </resources>

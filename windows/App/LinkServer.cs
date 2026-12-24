@@ -87,6 +87,7 @@ internal sealed class LinkServer : IDisposable
         public readonly Channel<byte[]> Tx=Channel.CreateBounded<byte[]>(32);
         public readonly TcpClient Tcp;
         public LivePcm? Audio;
+        public PeerCompatibility? Details;
         public RepairLane? Repairs;
         public volatile bool CopyReady;
         public Client(TcpClient tcp){Tcp=tcp;}
@@ -115,6 +116,7 @@ internal sealed class LinkServer : IDisposable
             }
         } catch(OperationCanceledException) when(token.IsCancellationRequested){}
     }
+    internal PeerCompatibility? Details=>active?.Details;
     public bool Online=>active!=null;
     public bool Paired=>peer!=null;
     public string Address=>address;
@@ -323,6 +325,7 @@ internal sealed class LinkServer : IDisposable
                 if(!enrolling && (peer==null || login.Text("op")!="hello" ||
                     !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(login.Text("token")),Encoding.UTF8.GetBytes(peer.Secret))))return;
             }
+            client.Details=new PeerCompatibility(login);
             var ticket=login.Number("audio")==2 ? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) : null;
             if(ticket!=null)client.Audio=new LivePcm(data=>{
                 if(active==client && !life.IsCancellationRequested)Pcm?.Invoke(data);
@@ -331,6 +334,7 @@ internal sealed class LinkServer : IDisposable
                 ()=>active==client && !life.IsCancellationRequested && RepairEnabled?.Invoke()==true);
             client.Repairs=repairs;
             await Wire.Write(io,JsonSerializer.SerializeToUtf8Bytes(new{op="ok",token=issued,audio=ticket==null?1:2,audioTicket=ticket,
+                appVersion=PeerCompatibility.LocalVersion,features=PeerCompatibility.Advertised,
                 repairPort=repairs?.Port,repairKeys=repairs?.Keys}),life.Token);
             life.CancelAfter(Timeout.Infinite);
             lock(gate){if(ct.IsCancellationRequested)return; active=client;}
@@ -362,6 +366,7 @@ internal sealed class LinkServer : IDisposable
                     else {
                         var message=Wire.Parse(frame.data);
                         if(message.Text("op")=="pong")continue;
+                        client.Details.Observe(message);
                         if(!supportsPing && message.Text("op")=="state" && message.Number("roomSync")==1){
                             supportsPing=true;
                             heartbeat=KeepAlive(client,life.Token);

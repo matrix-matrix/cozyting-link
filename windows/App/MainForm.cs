@@ -77,6 +77,8 @@ internal sealed partial class MainForm : Form
     public MainForm(EventWaitHandle stop,EventWaitHandle open,bool hidden)
     {
         this.stop=stop;this.open=open;this.hidden=hidden;
+        updatePoller=new(config,typeof(MainForm).Assembly.GetName().Version!,new WindowsUpdates().CheckAsync,
+            config.Save,RefreshUpdateHints);
         SuspendLayout();
         Text=Words.Get("Brand");
         Font=Face();
@@ -100,7 +102,9 @@ internal sealed partial class MainForm : Form
         DoubleBuffered=true;
         At(desktop,new PictureBox {Image=new Icon(Icon!,64,64).ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom},22,16,44,44);
         TextAt(desktop,Words.Get("Brand"),76,10,203,35,16,true,Primary);
-        TextAt(desktop,Words.Get("GlobalAudio"),78,39,206,22,9,false,Muted);
+        updateHint=TextAt(desktop,Words.Get("GlobalAudio"),78,39,206,22,9,false,Muted);
+        updateHint.Name="WindowsUpdateHint";
+        updateHint.Click+=(_,_)=>{if(updatePoller.Available!=null)CheckWindowsUpdate();};
         status=TextAt(desktop,Words.Get("Disconnected"),290,19,230,34,10,true,Secondary);
         status.TextAlign=ContentAlignment.MiddleRight;
         more=Btn(desktop,Words.Get("Settings"),540,19,78,34);
@@ -176,6 +180,13 @@ internal sealed partial class MainForm : Form
         tray.MouseClick+=(_,e)=>{if(e.Button==MouseButtons.Left) ShowApp();};
         ApplyGuard();
         BuildTrayMenu();
+        RefreshUpdateHints();
+        updateTimer.Tick+=async(_,_)=>{
+            updateTimer.Interval=60_000;
+            if(!closing && updater is not {IsDisposed:false})
+                await updatePoller.CheckIfDue(DateTimeOffset.UtcNow);
+        };
+        Disposed+=(_,_)=>{updateTimer.Dispose();updatePoller.Dispose();};
         Load+=(_,_)=>FitWorkspace(Screen.FromControl(this).WorkingArea);
         DpiChanged+=(_,e)=>BeginInvoke((Action)(()=>FitWorkspace(Screen.FromRectangle(e.SuggestedRectangle).WorkingArea)));
         Shown+=async(_,_)=>{
@@ -190,6 +201,7 @@ internal sealed partial class MainForm : Form
             DisplayList();
             UpdateUi();
             pulse.Start();
+            ScheduleUpdateCheck();
             await Discover(false);
             started=true;
         };
@@ -238,6 +250,7 @@ internal sealed partial class MainForm : Form
     void ExitApp()
     {
         closing=true;
+        StopUpdateChecks();
         timing?.Close();
         preferences?.Close();
         if(busy || testing) { status.Text=Words.Get("Closing");return; }
@@ -249,6 +262,7 @@ internal sealed partial class MainForm : Form
     {
         if(finishing) return;
         if(e.CloseReason==CloseReason.WindowsShutDown){
+            StopUpdateChecks();
             FlushLevels();
             StopSystemVolume();
             try {config.Restore();} catch {}
@@ -533,6 +547,7 @@ internal sealed partial class MainForm : Form
         master.LabelAs(Words.Get("Master"));
         linkView.LanguageChanged(translate);
         foreach(ToolStripItem item in menu.Items)item.Text=translate(item.Text??"");
+        RefreshUpdateHints();
         if(failed!=null)failed=translate(failed);
         foreach(var line in lines){
             RefreshCaption(line);

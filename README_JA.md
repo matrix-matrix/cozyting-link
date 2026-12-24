@@ -4,11 +4,11 @@
 
 [紹介サイト](https://matrix-matrix.github.io/cozyting-link/ja/) · [プライバシーポリシー](https://matrix-matrix.github.io/cozyting-link/ja/privacy.html) · [対応機器](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [不具合の報告](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [質問](https://github.com/matrix-matrix/cozyting-link/discussions) · [セキュリティ報告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.8) · [ビルド手順](docs/link/build.md)
+[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.9) · [ビルド手順](docs/link/build.md)
 
 スマートフォンで朗読を、PC で音楽を再生。二つの音声をミックスし、複数の Xiaomi スピーカーやスマートディスプレイで同時に再生できます。MiPlay 対応なら異なる機種も組み合わせられ、音量は機器ごとに調整できます。
 
-[Windows 1.0.8 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Windows-1.0.8-x64-Setup.exe) · [Android 1.0.8 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Link-Android-1.0.8-arm64-v8a.apk) · [中国国内向けダウンロード（CNB）](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.8) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/SHA256SUMS.txt)
+[Windows 1.0.9 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe) · [Android 1.0.9 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Link-Android-1.0.9-arm64-v8a.apk) · [中国国内向けダウンロード（CNB）](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/SHA256SUMS.txt)
 
 **もう一方の端末にインストールする**　Windows の **Settings → About → Get Android app** で QR コードを表示し、スマートフォンで読み取ります。コードの拡大、保存、APK リンクのコピーもできます。Android のアプリ情報で「Windows 版を入手」を選ぶと、x64 インストーラーのリンクを PC に送ったりコピーしたりできます。ペア設定前は連携画面からも入手できます。
 
@@ -20,7 +20,11 @@
 
 **Android 版の更新**　0.7.7 以前をお使いの場合は、[最新のリリース](https://github.com/matrix-matrix/cozyting-link/releases/latest)から署名済み APK を一度だけ上書きインストールしてください。0.7.8 から新しいタグでアプリ内の更新確認ができます。
 
-**Windows の更新は手動です。** メイン画面の「设置 → 关于 → 检查更新」またはトレイメニューから更新を確認します。「下载并安装」を選ぶと署名付きの更新情報とインストーラーを検証して上書きします。PC の配信は停止し、設定を保持したままアプリが再び開きます。Android だけの更新では PC に更新を勧めません。メニューがない場合は上の Windows 版を一度インストールしてください。
+**Windows の更新通知**　「Settings → About」の「Check for Windows updates every 24 hours」は既定でオンです。24 時間に 1 回まで自動確認し、GitHub に接続できないときは CNB を試します。Windows の新しい正式版があるときは、メイン画面のタイトル下にある通知をクリックできます。トレイメニューと「About」にも新しいバージョンが表示されます。Android 版だけの更新では PC に通知しません。
+
+**インストール**　自動確認では通知のみを行い、ダウンロードやインストールは行いません。オフにしても「Settings → About → Check updates」またはトレイメニューからいつでも確認できます。「Download and install」を選ぶと署名付きの更新情報とインストーラーを検証して上書きします。PC の配信は停止し、設定を保持したままアプリが再び開きます。
+
+**両方のバージョンを合わせる必要はありますか？**　異なるバージョンでも使えます。スマートフォンの「PC 連携 → 接続情報」で Windows 版、PC の「Phone link → Connection & control」で Android 版のバージョンを確認できます。旧版では情報が届かない場合があります。スピーカーの一括ミュート操作、音声の補完、送信先の同期などに相手側が対応していないと確認できたときだけ更新を勧めます。案内が出ても再生は続けられます。
 
 Windows インストーラーは未署名です。インストールする前に SHA-256 の値を照合してください。
 
@@ -52,6 +56,9 @@ Android の通知では、PC との連携時に「スマホ」と「PC」の配�
 *スマホのホーム画面。再生情報と機器名は表示例です。*
 
 Android 11 以降の初期設定はワイヤレス方式とグローバルメディアです。初回はワイヤレス デバッグをペア設定してください。複数のアプリの音声が含まれることがあります。
+
+Android の設定では、ワイヤレス デバッグの状態と通常時・配信時のスイッチをまとめて表示します。任意の自動化権限は音量キー補助と共用します。バックグラウンドでの操作と補助機能の設定は「音量キーの設定」にまとめました。
+
 
 ## 言語とミュート
 

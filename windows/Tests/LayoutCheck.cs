@@ -277,6 +277,10 @@ internal static class LayoutCheck
                 preview.Save(Path.Combine(Settings.Folder,$"settings-{i}.png"));
                 Console.WriteLine("PASS settings "+i);
             }
+            void CheckUpdateHints()=>UpdatePollerCheck.Layout(prefsWindow,Field<Label>("updateHint"),
+                tray.Items["TrayWindowsUpdate"]!,Field<UpdatePoller>("updatePoller"),
+                Field<System.Windows.Forms.Timer>("updateTimer"));
+            CheckUpdateHints();
             prefsWindow.Navigate(1);
             var radios=content.Controls.OfType<Card>().First().Controls.OfType<RadioButton>().OrderBy(r=>r.Top).ToArray();
             if(radios.Length!=3 || !radios[0].Checked)throw new Exception("capture defaults");
@@ -310,6 +314,7 @@ internal static class LayoutCheck
             if(!Words.English || Settings.Load().Language!="en" || form.Text!="CozyTing Link" ||
                 prefsWindow.Text!="Settings  ·  CozyTing Link" || !lines[0].Pick.Text.Contains("客厅"))
                 throw new Exception("Live English translation / device name");
+            CheckUpdateHints();
             PreviewDownloads("en");
             var gate=new CastSilence();
             if(gate.Muted || !gate.Set(gate.Id,true) || gate.Set("",false) || !gate.Muted)

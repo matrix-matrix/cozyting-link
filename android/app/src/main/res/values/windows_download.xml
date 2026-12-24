@@ -17,4 +17,10 @@
     <string name="link_no_handler">没有可打开此链接的应用</string>
     <string name="link_privacy_title">隐私说明</string>
     <string name="link_privacy_hint">了解音频、配对信息和系统权限的用途</string>
+    <string name="pc_peer_version">Windows 版 %1$s</string>
+    <string name="pc_peer_hint">电脑端暂不支持%1$s。点此获取新版 Windows 客户端。</string>
+    <string name="pc_peer_separator">、</string>
+    <string name="pc_peer_mute">投送总静音</string>
+    <string name="pc_peer_repair">备用音频补帧</string>
+    <string name="pc_peer_targets">投送设备同步</string>
 </resources>
