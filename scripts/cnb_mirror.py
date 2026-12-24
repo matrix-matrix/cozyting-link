@@ -3,6 +3,7 @@ from hashlib import sha256
 import json
 import os
 import re
+from pathlib import Path
 import subprocess
 import sys
 import time
@@ -16,7 +17,9 @@ PROJECT = 'https://github.com/' + GH
 API = 'https://api.cnb.cool/' + CN + '/-/releases'
 PUBLIC = 'https://cnb.cool/' + CN + '/-/releases'
 VERSION = re.compile(r'v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)')
+MIRROR_START = (1, 0, 5)
 FIRST = (1, 0, 6)
+BASELINE = Path(__file__).with_name('release_baseline.json')
 LIMIT = 128 * 1024 * 1024
 SOURCES = {'github.com','api.github.com','release-assets.githubusercontent.com',
            'objects.githubusercontent.com','cnb.cool','asset.cnb.cool'}
@@ -117,27 +120,128 @@ def current():
     return version(tag)
 
 
-def published(after):
-    try:
-        rows = json.loads(request(f'https://api.github.com/repos/{GH}/releases?per_page=30',limit=4194304))
-        require(isinstance(rows,list) and rows, 'invalid GitHub release list')
-        return sorted([r for r in rows if not r['draft'] and not r['prerelease']
-                       and VERSION.fullmatch(r['tag_name']) and
-                       version(r['tag_name']) >= FIRST and version(r['tag_name']) > after],
-                      key=lambda r: version(r['tag_name']))
-    except (URLError, TimeoutError):
-        # GitHub's anonymous REST quota can be exhausted on shared workers.
-        raw = request(PROJECT+'/releases/latest/download/update.json', limit=524288)
-        feed = json.loads(raw)
-        entry = feed['channels']['stable']
-        tag = max(entry['tag'],feed['windows']['tag'],key=version)
-        if version(tag) <= after:
-            return []
-        require(version(tag)[:2] == after[:2] and version(tag)[2]==after[2]+1, 'wait for REST to backfill')
-        names = request(f'{PROJECT}/releases/download/{tag}/SHA256SUMS.txt',limit=4096).decode('ascii')
-        assets = [{'name':line.split('  ')[1]} for line in names.splitlines()]
-        return [dict(tag_name=tag,name='窝爱听·Link '+tag,body=entry['notes'],
-                     assets=assets+[{'name':'SHA256SUMS.txt'}])]
+def all_pages(read):
+    rows = []
+    for page in range(1, 101):
+        batch = read(page)
+        require(isinstance(batch, list), 'invalid release list')
+        rows.extend(batch)
+        if len(batch) < 30:
+            return rows
+    raise ValueError('release pagination limit')
+
+
+def github_releases():
+    url = f'https://api.github.com/repos/{GH}/releases?per_page=30&page='
+    return all_pages(lambda page: json.loads(request(url + str(page), limit=4194304)))
+
+
+def cnb_releases():
+    return all_pages(lambda page: api(f'?page={page}&page_size=30'))
+
+
+def tag_refs(remote):
+    lines = git('-c', 'credential.helper=', 'ls-remote', '--tags', '--refs', remote).decode().splitlines()
+    tags = {}
+    for line in lines:
+        sha, ref = line.split('\t')
+        require(ref.startswith('refs/tags/') and re.fullmatch('[0-9a-f]{40}', sha), 'invalid tag ref')
+        tags[ref[10:]] = sha
+    require(tags, 'empty remote tag list')
+    return tags
+
+
+def stable_rows(rows):
+    result = {}
+    for row in rows:
+        tag = row['tag_name']
+        if not row['draft'] and not row['prerelease'] and VERSION.fullmatch(tag):
+            require(tag not in result, 'duplicate release ' + tag)
+            result[tag] = row
+    return result
+
+
+def github_files(row):
+    tag = row['tag_name']
+    result = {}
+    for a in row['assets']:
+        name = a['name']
+        require(re.fullmatch(r'[\w.-]{1,150}', name, re.ASCII) and name not in result
+                and '..' not in name and name != '.', 'invalid attachment name ' + tag)
+        require(a['state'] == 'uploaded' and re.fullmatch('sha256:[a-f0-9]{64}', a.get('digest') or '')
+                and 0 < a['size'] <= LIMIT, 'incomplete GitHub metadata ' + tag)
+        result[name] = [a['id'], a['size'], a['digest'][7:]]
+    require(result, 'empty GitHub release ' + tag)
+    return result
+
+
+def file_set(tag, files, expected, origin):
+    require(files.keys() == expected.keys(), f'{origin} attachment list changed {tag}')
+    for name in expected:
+        require(files[name] == expected[name], f'{origin} attachment changed {tag}/{name}')
+
+
+def check_download(url, size, digest, label):
+    data = request(url, limit=size)
+    require(len(data) == size and sha256(data).hexdigest() == digest, 'download mismatch ' + label)
+
+
+def check_mirror_assets(row, expected, download):
+    tag = row['tag_name']
+    if not row.get('assets'):
+        row = api('/' + str(row['id']))
+    assets = row.get('assets') or []
+    by_name = {a['name']: a for a in assets}
+    require(len(assets) == len(by_name) and by_name.keys() == expected.keys(),
+            'CNB attachment list changed ' + tag)
+    for name, (_, size, digest) in expected.items():
+        item = by_name[name]
+        label = f'CNB {tag}/{name}'
+        require(item['size'] == size, 'size mismatch ' + label)
+        if (item.get('hash_algo') or '').lower().replace('-', '') == 'sha256':
+            require((item.get('hash_value') or '').lower() == digest, 'digest mismatch ' + label)
+        if download:
+            check_download(f'{PUBLIC}/download/{tag}/{name}', size, digest, label)
+
+
+def audit(baseline, gh_rows, cn_rows, gh_tags, cn_tags, latest, download=False):
+    # Pin original object IDs, not the branch named in target_commitish.
+    for tag, sha in baseline['tags'].items():
+        require(gh_tags.get(tag) == sha, 'GitHub tag missing or moved ' + tag)
+    gh, cn = stable_rows(gh_rows), stable_rows(cn_rows)
+    for tag, saved in baseline['releases'].items():
+        require(tag in gh and gh[tag]['id'] == saved['id'], 'GitHub release missing or replaced ' + tag)
+        file_set(tag, github_files(gh[tag]), saved['files'], 'GitHub')
+    require(cn and latest == max(map(version, cn)), 'CNB latest pointer mismatch')
+    require(latest >= FIRST, 'CNB latest regressed')
+    for tag in cn_tags:
+        if VERSION.fullmatch(tag) and version(tag) >= MIRROR_START:
+            require(tag in gh and cn_tags[tag] == gh_tags.get(tag), 'unmatched CNB tag ' + tag)
+            require(tag in cn or any(r['tag_name'] == tag and r['draft'] for r in cn_rows),
+                    'CNB release missing for tag ' + tag)
+    pending = []
+    checked = 0
+    for tag in cn:
+        require(tag in gh, 'GitHub release missing for mirror ' + tag)
+    for tag, row in gh.items():
+        v = version(tag)
+        if v < MIRROR_START:
+            continue
+        require(tag in gh_tags, 'GitHub tag missing ' + tag)
+        if tag not in baseline['releases']:
+            require(v > FIRST and row.get('immutable') is True, 'expected immutable GitHub release ' + tag)
+        files = github_files(row)
+        if v > latest:
+            pending.append(row)
+            continue
+        require(tag in cn, 'CNB release missing ' + tag)
+        require(cn_tags.get(tag) == gh_tags[tag], 'CNB tag missing or moved ' + tag)
+        check_mirror_assets(cn[tag], files, download)
+        checked += len(files)
+    print('Audit OK: GitHub', len(gh), 'releases', sum(len(r['assets']) for r in gh.values()),
+          'files, pinned tags', len(baseline['tags']), 'CNB', len(cn), 'releases', checked,
+          'files, anonymous downloads', checked if download else 0, flush=True)
+    return sorted(pending, key=lambda r: version(r['tag_name']))
 
 
 def fetch(row):
@@ -159,15 +263,16 @@ def fetch(row):
     return files
 
 
-def source(tag, files):
+def source(tag, files, expected_ref):
     version(tag)
     ref = 'refs/tags/'+tag
     git('-c','credential.helper=','fetch','--no-tags','--no-recurse-submodules',
         PROJECT+'.git',ref+':'+ref)
+    require(git('rev-parse', ref).decode().strip() == expected_ref, 'GitHub tag changed during sync')
     sha = git('rev-parse',ref+'^{commit}').decode().strip()
     require(git('show',sha+':update.json') == files['update.json'],'tag differs from update.json')
-    # Only fast-forward the release branch. Never move a previously published tag.
-    git('push','origin',ref+':'+ref)
+    # Send the commit before creating the draft. Create its tag only once a
+    # resumable draft exists, so a missing public release cannot be re-created.
     git('push','origin',sha+':refs/heads/main')
     return sha
 
@@ -189,16 +294,16 @@ def domestic_notes(body, tag):
             .replace(PROJECT + '/blob/' + tag + '/', 'https://cnb.cool/' + CN + '/-/blob/' + tag + '/'))
 
 
-def mirror(row):
+def mirror(row, expected_ref):
     tag = row['tag_name']
     print('Checking',tag,flush=True)
+    same = [r for r in cnb_releases() if r['tag_name'] == tag]
+    require(not same or (len(same) == 1 and same[0]['draft']), 'will not overwrite a public release')
+    require(current() < version(tag), 'newer release present')
     files = fetch(row)
-    sha = source(tag, files)
-    releases = api('?page=1&page_size=30')
-    same = [r for r in releases if r['tag_name']==tag]
+    sha = source(tag, files, expected_ref)
     if same:
         release, = same
-        require(release['draft'], 'will not overwrite a public release')
     else:
         intro = (f'[安装与使用说明](https://cnb.cool/{CN}/-/blob/{tag}/INSTALL.md) · '
                  f'[GitHub 正式版]({PROJECT}/releases/tag/{tag})\n\n')
@@ -206,19 +311,27 @@ def mirror(row):
                       name=row['name'], body=intro+domestic_notes(row.get('body') or '', tag), draft=True,
                       prerelease=False, make_latest='false'))
     path = '/'+str(release['id'])
-    existing = {a['name'] for a in (api(path).get('assets') or [])}
+    draft = api(path)
+    require(draft['draft'] and draft['tag_name'] == tag, 'release is no longer our draft')
+    ref = 'refs/tags/' + tag
+    git('push', 'origin', ref + ':' + ref)
+    existing = {a['name'] for a in (draft.get('assets') or [])}
     require(existing<=files.keys(),'unrecognized draft attachment')
     for name, data in files.items():
         if name not in existing:
             print('Uploading', name, len(data), flush=True)
             upload(release, name, data)
-    assets = api(path)['assets']
-    require(len(assets)==len(files),'incomplete draft')
+    draft = api(path)
+    require(draft['draft'] and draft['tag_name'] == tag, 'draft state changed')
+    assets = draft['assets']
+    require(len(assets) == len(files) and {a['name'] for a in assets} == files.keys(), 'incomplete draft')
     for a in assets:
         data = files[a['name']]
         require(a['size']==len(data),'remote size mismatch')
         if (a.get('hash_algo') or '').lower().replace('-','')=='sha256':
             require(a['hash_value'].lower()==sha256(data).hexdigest(),'remote digest mismatch')
+        else:
+            require(a['name'] not in existing, 'cannot verify existing draft attachment')
     require(current() < version(tag),'newer release present')
     api(path,'PATCH',dict(draft=False,prerelease=False,make_latest='true'))
     for name, data in files.items():
@@ -232,9 +345,18 @@ def run():
             'unexpected mirror repository or branch')
     after = current()
     print('CNB latest',after,flush=True)
-    rows = published(after)
+    require(sys.argv[1:] in ([], ['--verify-downloads']), 'invalid arguments')
+    baseline = json.loads(BASELINE.read_text(encoding='utf-8'))
+    # A latest-only feed cannot establish the integrity of older releases.
+    # If REST is unavailable, report an incomplete audit and retry next time.
+    gh_rows = github_releases()
+    cn_rows = cnb_releases()
+    gh_tags = tag_refs(PROJECT + '.git')
+    cn_tags = tag_refs('https://cnb.cool/' + CN + '.git')
+    download = '--verify-downloads' in sys.argv or any(version(t) > after for t in stable_rows(gh_rows))
+    rows = audit(baseline, gh_rows, cn_rows, gh_tags, cn_tags, after, download)
     for row in rows:
-        mirror(row)
+        mirror(row, gh_tags[row['tag_name']])
     print('Release check complete:',len(rows))
 
 
