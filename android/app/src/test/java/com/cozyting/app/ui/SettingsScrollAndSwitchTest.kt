@@ -38,6 +38,44 @@ import org.robolectric.shadows.ShadowDialog
 class SettingsScrollAndSwitchTest {
 
     @Test
+    fun wirelessCardDirectlyFollowsPairingAndKeepsItsControlsTogether() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val prefs = PrefsCastSettingsStore(ctx)
+        val prior = prefs.captureEngineMode
+        prefs.captureEngineMode = com.cozyting.app.capture.CaptureEngineMode.WIRELESS_DEBUG
+        val controller = Robolectric.buildActivity(SettingsActivity::class.java).setup()
+        try {
+            val activity = controller.get()
+            val root = activity.window.decorView
+            shadowOf(Looper.getMainLooper()).idle()
+            layoutView(root, 1080, 1920)
+            val card = requireNotNull(root.findViewWithTag<LinearLayout>("wireless_card"))
+            val values = collectTexts(card)
+            assertTrue(values.contains(activity.getString(R.string.wifi_debug_usual)))
+            assertTrue(values.contains(activity.getString(R.string.wifi_debug_auto)))
+            val all = collectTexts(root)
+            val title = activity.getString(R.string.wifi_debug_title)
+            val pair = activity.getString(R.string.settings_wireless_pair_title)
+            assertTrue(all.contains(pair) && all.indexOf(pair) < all.indexOf(title))
+            assertEquals(1, all.count { it == activity.getString(R.string.wifi_debug_auto) })
+            val keys = requireNotNull(root.findViewWithTag<LinearLayout>("volume_keys_card"))
+            val grouped = collectTexts(keys)
+            for (id in listOf(R.string.cast_remote_title, R.string.cast_key_service_title,
+                R.string.cast_keys_usual, R.string.cast_keys_on_demand)) {
+                assertTrue(grouped.contains(activity.getString(id)))
+            }
+            val keyTitle = all.indexOf(activity.getString(R.string.cast_keys_group))
+            val access = all.indexOf(activity.getString(R.string.access_title))
+            assertTrue(keyTitle > all.indexOf(title))
+            if (access >= 0) assertTrue(access in (all.indexOf(title) + 1) until keyTitle)
+
+        } finally {
+            controller.pause().stop().destroy()
+            prefs.captureEngineMode = prior
+        }
+    }
+
+    @Test
     fun switchRowMovesKnobAcrossTrackOnClickAfterLayout() {
         val controller = Robolectric.buildActivity(Activity::class.java).setup()
         val activity = controller.get()

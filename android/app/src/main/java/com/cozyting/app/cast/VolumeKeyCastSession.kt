@@ -19,6 +19,8 @@ internal class VolumeKeyCastSession(
         }
     }
 
+    @Synchronized fun isTemporary() = phase == Phase.TEMPORARY && manualAction() == revision
+
     /** Run once, when a real receiver starts streaming. Never retry on a later tick. */
     @Synchronized fun onStreaming(stillRequested: Boolean): Boolean {
         if (phase != Phase.WAITING) return true

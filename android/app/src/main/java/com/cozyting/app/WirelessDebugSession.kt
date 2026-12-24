@@ -13,6 +13,9 @@ internal class WirelessDebugSession(
     private var closed = false
 
     @Synchronized
+    fun isTemporary(): Boolean = ownsSwitch && !closed
+
+    @Synchronized
     fun begin(): WirelessDebugControl.Result {
         check(!closed)
         if (started) return WirelessDebugControl.Result.SUBMITTED

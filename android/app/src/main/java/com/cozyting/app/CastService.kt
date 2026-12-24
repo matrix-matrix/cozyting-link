@@ -76,6 +76,12 @@ import java.util.concurrent.atomic.AtomicReference
  */
 class CastService : Service() {
     companion object {
+        // Read-only display state for Settings. The service remains the owner of restoration.
+        @Volatile private var visibleKeySession: java.lang.ref.WeakReference<VolumeKeyCastSession>? = null
+        internal val keysTemporarilyEnabled get() = visibleKeySession?.get()?.isTemporary() == true
+        @Volatile private var visibleDebugSession: java.lang.ref.WeakReference<WirelessDebugSession>? = null
+        internal val wirelessTemporarilyEnabled get() = visibleDebugSession?.get()?.isTemporary() == true
+
         const val TAG = "CozyTing"
         const val ACTION_START = "com.cozyting.app.START"
         internal const val EXTRA_DESKTOP_MIX = "user_selected_desktop_mix"
@@ -677,6 +683,7 @@ class CastService : Service() {
             val result = synchronized(captureLock) {
                 val session = WirelessDebugControl.newSession(applicationContext)
                 debugSession = session
+                visibleDebugSession = java.lang.ref.WeakReference(session)
                 runCatching {
                     unwatchDebug = WirelessDebugControl.observe(applicationContext, session)
                     session.begin()
@@ -700,6 +707,7 @@ class CastService : Service() {
                     val session = VolumeKeyServiceControl.newSession(applicationContext)
                     unwatchKeys = VolumeKeyServiceControl.observe(applicationContext, session)
                     keySession = session
+                    visibleKeySession = java.lang.ref.WeakReference(session)
                 }.onFailure { AppLog.w(TAG, "Volume key helper observation unavailable") }
             }
         }
@@ -1725,6 +1733,7 @@ class CastService : Service() {
     private fun finishOnDemandSettingsLocked() {
         val keys = keySession
         keySession = null
+        if (visibleKeySession?.get() === keys) visibleKeySession = null
         runCatching { unwatchKeys?.invoke() }
         unwatchKeys = null
         if (keys != null && !runCatching { keys.finish() }.getOrDefault(false)) {
@@ -1736,6 +1745,7 @@ class CastService : Service() {
         }
         val session = debugSession ?: return
         debugSession = null
+        if (visibleDebugSession?.get() === session) visibleDebugSession = null
         runCatching { unwatchDebug?.invoke() }
         unwatchDebug = null
         if (!runCatching { session.finish() }.getOrDefault(false)) {

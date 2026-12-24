@@ -88,6 +88,7 @@ internal class AutomationAccess(private val activity: Activity, private val redr
             })
         }
         line(if (guide) R.string.access_guide else R.string.access_title, true, palette.textPrimary)
+        if (!guide) line(R.string.access_shared)
         line(if (allowed) R.string.access_granted else R.string.access_denied, true,
             if (allowed) palette.statusSuccess else palette.statusWarning)
         line(when {

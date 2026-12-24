@@ -59,6 +59,9 @@ Update both clients to the latest release. The PC prefers lossless phone audio a
 
 *Light and dark Android home screens with sample speakers and playback information.*
 
+Android settings show the wireless debugging status and separate switches for normal use and on-demand casting. Optional automation access is shared with the volume key assistant. Background volume control, accessibility assistance and its on-demand switch are grouped under Volume keys.
+
+
 ## Getting started
 
 1. Connect your computer, phone and MiPlay receivers to the same trusted home network. Windows 10 version 2004 or later requires [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0). Choose system loopback, or select [VB-CABLE](https://vb-audio.com/Cable/) during setup for virtual output.
