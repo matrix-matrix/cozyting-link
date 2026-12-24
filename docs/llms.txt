@@ -1,10 +1,10 @@
 # 窝爱听·Link (CozyTing Link)
 
-> 窝爱听·Link 可将 Android 和 Windows 的播放声音单独或混合投送到局域网内的 MiPlay 音箱和家庭屏。每台设备可独立调节音量和延迟。
+> 窝爱听·Link 可将 Android 和 Windows 的播放声音单独或混合投送到局域网内多台支持 MiPlay 的小米音箱或小米家庭屏，支持不同型号混合组网同步播放。每台设备可独立调节音量和延迟。
 >
-> CozyTing Link casts Android and Windows playback audio to compatible MiPlay speakers and smart displays over a local network. Use either source or mix both on the PC. Each receiver has its own volume and delay.
+> CozyTing Link casts Android and Windows playback audio to multiple compatible Xiaomi MiPlay speakers and smart displays over a local network. Use either source or mix both on the PC. Each receiver has its own volume and delay.
 >
-> CozyTing Link は Android と Windows の再生音声を LAN 内の MiPlay 対応スピーカーやスマートディスプレイに送信します。片方だけでも、PC でミックスしても再生でき、音量と遅延は機器ごとに調整できます。
+> CozyTing Link は Android と Windows の再生音声を LAN 内の複数の MiPlay 対応スピーカーやスマートディスプレイに送信します。片方だけでも、PC でミックスしても再生でき、音量と遅延は機器ごとに調整できます。
 
 ## 1.0.8 · 2026-12-25
 

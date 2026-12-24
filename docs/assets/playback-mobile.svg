@@ -51,13 +51,13 @@ stop[offset="1"].blend{stop-color:var(--output-signal);animation:blend 16s linea
 <g fill="#fff">
 <rect x="468" y="44" rx="4" width="38" height="8" fill="#becfff" opacity=".26"/><rect x="516" y="44" rx="4" width="38" height="8" fill="#becfff" opacity=".26"/><rect x="564" y="44" rx="4" width="38" height="8" fill="#becfff" opacity=".26"/><rect x="612" y="44" rx="4" width="38" height="8" fill="#becfff" opacity=".26"/>
 <g class="slide-0" opacity="1"><text x="38" y="61" font-size="39" font-weight="750">双端投送</text>
-         <text x="350" y="600" text-anchor="middle" fill="#e5edff" font-size="27">两台设备一起播放小说和音乐</text>
+         <text x="350" y="600" text-anchor="middle" fill="#e5edff" font-size="27">两台家庭屏一起播放小说和音乐</text>
          <rect x="468" y="44" rx="4" width="38" height="8" fill="#cbedbe"/></g>
 <g class="slide-1" opacity="0"><text x="38" y="61" font-size="39" font-weight="750">仅电脑投送</text>
-         <text x="350" y="600" text-anchor="middle" fill="#e5edff" font-size="27">音箱放音乐，手机读小说</text>
+         <text x="350" y="600" text-anchor="middle" fill="#e5edff" font-size="27">家庭屏放音乐，手机读小说</text>
          <rect x="516" y="44" rx="4" width="38" height="8" fill="#ffda91"/></g>
 <g class="slide-2" opacity="0"><text x="38" y="61" font-size="39" font-weight="750">仅手机投送</text>
-         <text x="350" y="600" text-anchor="middle" fill="#e5edff" font-size="27">音箱读小说，电脑放音乐</text>
+         <text x="350" y="600" text-anchor="middle" fill="#e5edff" font-size="27">家庭屏读小说，电脑放音乐</text>
          <rect x="564" y="44" rx="4" width="38" height="8" fill="#97ffea"/></g>
 <g class="slide-3" opacity="0"><text x="38" y="61" font-size="39" font-weight="750">各自本地</text>
          <text x="350" y="600" text-anchor="middle" fill="#e5edff" font-size="27">两台家庭屏停止播放，配对保留</text>

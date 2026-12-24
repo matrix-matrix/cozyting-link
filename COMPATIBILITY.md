@@ -24,7 +24,7 @@
 
 ## 其他支持妙播的机型
 
-[原版窝爱听的妙播硬件清单](https://github.com/JasirVoriya/cozyting/blob/main/docs/MIPLAY_SPEAKERS.md)共列出 15 款明确支持妙播的机型。上表已单列家庭屏 10、Sound Pro 和小爱音箱 Pro。以下 12 款尚无 Link 真机结论，请先用单台设备低音量试播，再尝试双端混音和多设备同步播放。
+[原版窝爱听的妙播硬件清单](https://github.com/JasirVoriya/cozyting/blob/main/docs/MIPLAY_SPEAKERS.md)共列出 15 款明确支持妙播的机型。上表已单列家庭屏 10、Sound Pro 和小爱音箱 Pro。以下 12 款尚无 Link 真机结论，请先用单台设备低音量试播，再尝试双端混音，并用多个音箱或家庭屏同步播放。
 
 | 系列 | 设备 | 型号 |
 | --- | --- | --- |

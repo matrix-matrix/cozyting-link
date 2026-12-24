@@ -120,3 +120,6 @@ h1{font-size:clamp(37px,11vw,62px)}.scene{padding:21px}.demo{width:100%;max-widt
 .reading .fingerprint{display:block;padding:14px 18px;margin-top:12px;border-radius:12px;background:var(--pale);word-break:break-all;direction:ltr}
 .reading-date{font-size:14px;color:var(--text)}
 @media(max-width:480px){.reading-links{gap:8px 16px}.lang-links{font-size:14px;gap:8px 14px}.reading .downloads a{padding:13px}}
+.hero h1{font-size:clamp(30px,3.64vw,46px);letter-spacing:-.04em;line-height:1.32;text-wrap:initial}
+.hero h1 span{display:block}
+@media(max-width:880px){.hero h1{font-size:min(7.8vw,48px)}}
