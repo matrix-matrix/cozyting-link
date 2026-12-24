@@ -271,8 +271,7 @@ def source(tag, files, expected_ref):
     require(git('rev-parse', ref).decode().strip() == expected_ref, 'GitHub tag changed during sync')
     sha = git('rev-parse',ref+'^{commit}').decode().strip()
     require(git('show',sha+':update.json') == files['update.json'],'tag differs from update.json')
-    # Send the commit before creating the draft. Create its tag only once a
-    # resumable draft exists, so a missing public release cannot be re-created.
+    # Fast-forward only. If this fails, leave no orphan tag on CNB.
     git('push','origin',sha+':refs/heads/main')
     return sha
 
@@ -302,6 +301,10 @@ def mirror(row, expected_ref):
     require(current() < version(tag), 'newer release present')
     files = fetch(row)
     sha = source(tag, files, expected_ref)
+    # Without the original tag, even a draft creates a different annotated
+    # tag on CNB. Never move a tag to reconcile different objects.
+    ref = 'refs/tags/' + tag
+    git('push', 'origin', ref + ':' + ref)
     if same:
         release, = same
     else:
@@ -313,10 +316,15 @@ def mirror(row, expected_ref):
     path = '/'+str(release['id'])
     draft = api(path)
     require(draft['draft'] and draft['tag_name'] == tag, 'release is no longer our draft')
-    ref = 'refs/tags/' + tag
-    git('push', 'origin', ref + ':' + ref)
-    existing = {a['name'] for a in (draft.get('assets') or [])}
-    require(existing<=files.keys(),'unrecognized draft attachment')
+    previous = draft.get('assets') or []
+    existing = {a['name'] for a in previous}
+    require(len(existing) == len(previous) and existing <= files.keys(), 'unrecognized draft attachment')
+    for item in previous:
+        data = files[item['name']]
+        require((item.get('hash_algo') or '').lower().replace('-', '') == 'sha256'
+                and item['size'] == len(data)
+                and (item.get('hash_value') or '').lower() == sha256(data).hexdigest(),
+                'cannot verify existing draft attachment')
     for name, data in files.items():
         if name not in existing:
             print('Uploading', name, len(data), flush=True)
@@ -328,10 +336,9 @@ def mirror(row, expected_ref):
     for a in assets:
         data = files[a['name']]
         require(a['size']==len(data),'remote size mismatch')
-        if (a.get('hash_algo') or '').lower().replace('-','')=='sha256':
-            require(a['hash_value'].lower()==sha256(data).hexdigest(),'remote digest mismatch')
-        else:
-            require(a['name'] not in existing, 'cannot verify existing draft attachment')
+        require((a.get('hash_algo') or '').lower().replace('-', '') == 'sha256'
+                and (a.get('hash_value') or '').lower() == sha256(data).hexdigest(),
+                'remote digest mismatch')
     require(current() < version(tag),'newer release present')
     api(path,'PATCH',dict(draft=False,prerelease=False,make_latest='true'))
     for name, data in files.items():

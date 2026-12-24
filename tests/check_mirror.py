@@ -138,6 +138,7 @@ class MirrorTest(unittest.TestCase):
         files = self.files
         def handle(path='', method='GET', body=None):
             if method == 'POST':
+                push.assert_called_once_with('push', 'origin', f'refs/tags/{tag}:refs/tags/{tag}')
                 self.assertTrue(body['draft'])
             elif method == 'PATCH':
                 self.assertEqual(len(draft['assets']), 6)
@@ -146,7 +147,7 @@ class MirrorTest(unittest.TestCase):
         def upload(release, name, data):
             draft['assets'].append(dict(name=name,size=len(data),hash_algo='sha256',
                                         hash_value=sha256(data).hexdigest()))
-        with patch.object(sync, 'cnb_releases', return_value=[]), patch.object(sync,'git'), \
+        with patch.object(sync, 'cnb_releases', return_value=[]), patch.object(sync,'git') as push, \
                 patch.object(sync,'current',side_effect=[(1,0,6),(1,0,6),(99,0,0)]), \
                 patch.object(sync,'source',return_value=sha), patch.object(sync,'fetch',return_value=files), \
                 patch.object(sync,'api', side_effect=handle), patch.object(sync,'upload',side_effect=upload), \
@@ -154,6 +155,18 @@ class MirrorTest(unittest.TestCase):
             with patch('builtins.print'):
                 sync.mirror(row,sha)
             self.assertEqual(read.call_count,6)
+
+    def test_draft_mismatch_stops_before_upload(self):
+        tag = 'v99.0.0'
+        draft = dict(tag_name=tag, id=101, draft=True, assets=[
+            dict(name='update.json', size=len(self.files['update.json']), hash_algo='sha256', hash_value='0'*64)])
+        with patch.object(sync, 'cnb_releases', return_value=[draft]), patch.object(sync, 'git'), \
+                patch.object(sync, 'current', return_value=(1,0,6)), patch.object(sync, 'source'), \
+                patch.object(sync, 'fetch', return_value=self.files), patch.object(sync, 'api', return_value=draft), \
+                patch.object(sync, 'upload') as upload:
+            with self.assertRaisesRegex(ValueError, 'existing draft attachment'):
+                sync.mirror(dict(tag_name=tag), 'a'*40)
+            upload.assert_not_called()
 
     def test_committed_baseline_shape(self):
         b = json.loads(sync.BASELINE.read_text(encoding='utf-8'))
