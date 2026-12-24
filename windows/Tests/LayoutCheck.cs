@@ -251,6 +251,62 @@ internal static class LayoutCheck
             radios[0].Checked=true;
             if(Settings.Load().Capture!=CapturePreference.Automatic)throw new Exception("restore");
             Console.WriteLine("PASS settings persist automatic and loopback choice");
+            prefsWindow.Navigate(0);
+            var languages=(ComboBox)prefsWindow.Controls.Find("InterfaceLanguage",true).Single();
+            if(languages.Items.Count!=3 || languages.SelectedIndex!=0 || new Settings().Language!="system")
+                throw new Exception("Language defaults");
+            foreach(string culture in new[]{"zh-SG","zh-CN","zh-Hans","en-US","fr-FR","ja-JP","zh-TW","zh-HK","zh-Hant"}){
+                var system=System.Globalization.CultureInfo.GetCultureInfo(culture);
+                var en=culture is not ("zh-SG" or "zh-CN" or "zh-Hans");
+                if(Words.UseEnglish("system",system)!=en || Words.UseEnglish("zh-CN",system) || !Words.UseEnglish("en",system))
+                    throw new Exception("System language: "+culture);
+            }
+            string? NameChange(string current,string? alias,bool owned,bool undo=false,bool follow=true)=>
+                Devices.CableNameChange(current,alias,owned,undo,follow,Devices.CableAlias);
+            languages.SelectedIndex=2;
+            if(languages.Text!="English" || Devices.CableAlias!="Mi Play" ||
+                NameChange("小米妙播",null,true)!="Mi Play" ||
+                NameChange("Mi Play","Mi Play",true,true)!="CABLE Input" ||
+                NameChange("My studio","小米妙播",true)!=null ||
+                NameChange("My studio","小米妙播",true,true)!=null ||
+                NameChange("小米妙播",null,false)!=null ||
+                NameChange("CABLE Input",null,false)!=null ||
+                NameChange("CABLE Input",null,false,follow:false)!="Mi Play")
+                throw new Exception("Alias ownership and restoration");
+            if(!Words.English || Settings.Load().Language!="en" || form.Text!="CozyTing Link" ||
+                prefsWindow.Text!="Settings  ·  CozyTing Link" || !lines[0].Pick.Text.Contains("客厅"))
+                throw new Exception("Live English translation / device name");
+            var gate=new CastSilence();
+            if(gate.Muted || !gate.Set(gate.Id,true) || gate.Set("",false) || !gate.Muted)
+                throw new Exception("Session gate");
+            var replacement=new CastSilence();
+            if(replacement.Muted || replacement.Set(gate.Id,true) || !gate.Set(gate.Id,false) || gate.Muted)
+                throw new Exception("Stale command or new session");
+            var toggle=Field<SpeakerToggle>("speakerToggle");
+            if(toggle.Enabled || toggle.AccessibleName!=Words.Get("MuteHint"))throw new Exception("Idle mute");
+            void SaveImage(Control view,string file){
+                using var bitmap=new Bitmap(view.Width,view.Height);
+                view.DrawToBitmap(bitmap,new Rectangle(Point.Empty,view.Size));
+                bitmap.Save(Path.Combine(Settings.Folder,file+".png"));
+            }
+            for(int i=0;i<tabs.Length;i++){
+                prefsWindow.Navigate(i);
+                SaveImage(prefsWindow,"en-settings-"+i);
+            }
+            SaveImage(desktop,"en-desktop");
+            SaveImage(collaboration,"en-link");
+            foreach(var variant in new[]{"first","code","retry","move"}){
+                using var server=new LinkServer();
+                using var guide=new PairingGuide(variant=="move",variant=="code"?server:null,variant=="retry");
+                Realize(guide);guide.PerformLayout();
+                SaveImage(guide,"en-pair-"+variant);
+            }
+            languages.SelectedIndex=1;
+            if(NameChange("Mi Play","Mi Play",true)!="小米妙播" ||
+                NameChange("小米妙播",null,true,true)!="CABLE Input")throw new Exception("Legacy alias");
+            if(Words.English || Settings.Load().Language!="zh-CN" || form.Text!="窝爱听·Link")
+                throw new Exception("Return to Chinese");
+            Console.WriteLine("PASS language choices and session-scoped speaker mute");
         }
         using var snapshot=new Bitmap(collaboration.Width,collaboration.Height);
         collaboration.DrawToBitmap(snapshot,new Rectangle(Point.Empty,snapshot.Size));

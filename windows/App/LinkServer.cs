@@ -118,11 +118,11 @@ internal sealed class LinkServer : IDisposable
     public bool Online=>active!=null;
     public bool Paired=>peer!=null;
     public string Address=>address;
-    public string Name=>peer?.Name??"未配对";
+    public string Name=>peer?.Name??Words.Get("NotPaired");
     public int Seconds=>Math.Max(0,(int)((Interlocked.Read(ref until)-Environment.TickCount64+999)/1000));
     public string Code=>Seconds>0?pin:"";
     public string Error=>error;
-    public string LocalIp=>LocalFor(address)?.ToString()??"等待局域网";
+    public string LocalIp=>LocalFor(address)?.ToString()??Words.Get("WaitLan");
     public event Action<JsonObject>? Message;
     public event Action<bool>? Connection;
     public event Action? NewPairing;
@@ -133,7 +133,7 @@ internal sealed class LinkServer : IDisposable
             if(!File.Exists(PathFor("peer.bin")))return;
             peer=JsonSerializer.Deserialize<Peer>(Unseal(PathFor("peer.bin")));
             if(peer!=null && MiPlay.Local(peer.Address)) Listen(peer.Address);
-        }catch{error="配对信息不可用，请重新配对";}
+        }catch{error=Words.Get("InvalidPair");}
     }
     public static IPAddress? LocalFor(string remote)
     {
@@ -165,8 +165,8 @@ internal sealed class LinkServer : IDisposable
     }
     public void Enroll(string ip)
     {
-        if(LocalFor(ip)==null)throw new ArgumentException("请输入与电脑在同一局域网的手机 IPv4 地址。");
-        if(peer!=null)throw new InvalidOperationException("已有配对，请先解除旧配对。");
+        if(LocalFor(ip)==null)throw new ArgumentException(Words.Get("EnterIpv4"));
+        if(peer!=null)throw new InvalidOperationException(Words.Get("AlreadyPaired"));
         _=identity.Value;
         lock(gate){
             pin=RandomNumberGenerator.GetInt32(1000000).ToString("D6");
@@ -176,7 +176,7 @@ internal sealed class LinkServer : IDisposable
     }
     public void Move(string ip)
     {
-        if(peer==null || LocalFor(ip)==null) throw new ArgumentException("请检查手机地址和配对。");
+        if(peer==null || LocalFor(ip)==null) throw new ArgumentException(Words.Get("CheckPair"));
         Save(peer with{Address=ip}); Listen(ip);
     }
     void Save(Peer p){Seal(PathFor("peer.bin"),JsonSerializer.SerializeToUtf8Bytes(p));peer=p;}
@@ -199,7 +199,7 @@ internal sealed class LinkServer : IDisposable
         _=Task.Run(async()=>{
             while(!ct.IsCancellationRequested && (Paired||Seconds>0)){
                 try{
-                    var host=LocalFor(ip)??throw new IOException("请检查局域网连接");
+                    var host=LocalFor(ip)??throw new IOException(Words.Get("NetworkCheck"));
                     using var tcp=new TcpListener(host,Wire.Port);
                     tcp.Start(3);error="";
                     using var inviting=CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -219,7 +219,7 @@ internal sealed class LinkServer : IDisposable
                             accepting=tcp.AcceptTcpClientAsync(ct).AsTask();
                         }
                     }}finally{inviting.Cancel();}
-                }catch(Exception){if(!ct.IsCancellationRequested)error="连接中断，正在检查网络";}
+                }catch(Exception){if(!ct.IsCancellationRequested)error=Words.Get("ReconnectingNetwork");}
                 if(!ct.IsCancellationRequested)await Task.Delay(1500);
             }
         });
@@ -312,7 +312,7 @@ internal sealed class LinkServer : IDisposable
                 if(peer==null && Code.Length==6 && attempts<5 && login.Text("op")=="pair"){
                     attempts++;
                     if(!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(login.Text("code")),Encoding.ASCII.GetBytes(pin))){
-                        if(attempts>=5){until=0;error="次数过多，请重新生成配对码";}
+                        if(attempts>=5){until=0;error=Words.Get("TooMany");}
                         return;
                     }
                     issued=Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
@@ -372,7 +372,7 @@ internal sealed class LinkServer : IDisposable
             }finally{life.Cancel();client.Dispose();await Task.WhenAll(writer,heartbeat,copy);}
         }catch(Exception ex){
             if(!ct.IsCancellationRequested && active==client)Diagnostic?.Invoke("rx="+ex.GetType().Name);
-            if(!ct.IsCancellationRequested && !Paired && attempts>0 && attempts<5)error="请核对配对码后重试";}
+            if(!ct.IsCancellationRequested && !Paired && attempts>0 && attempts<5)error=Words.Get("WrongCode");}
         finally{
             if(Interlocked.CompareExchange(ref active,null,client)==client)Connection?.Invoke(false);
         }

@@ -75,6 +75,24 @@ internal static class GroupTests
             var mixer=new RoomMix();
             mixer.Update(stream.Stats().Receivers);
             Ensure(mixer.Levels[a.Ip]==40 && mixer.Levels[b.Ip]==60,"read current volumes 40/60");
+            var id=stream.Silence.Id;
+            System.Text.Json.Nodes.JsonObject MuteRequest(string handle,bool value)=>new(){
+                ["op"]="castMute",["muteSession"]=handle,["on"]=value};
+            Ensure(stream.Silence.Handle(MuteRequest(id,true)),"phone mutes the speaker bus");
+            var frames=stream.Frames;
+            await Until(()=>stream.Frames>frames+3);
+            var quiet=stream.Active;
+            var leftSessions=a.Sessions;
+            var rightSessions=b.Sessions;
+            await stream.TestSound();
+            Ensure(stream.Active==quiet && stream.Frames>frames+30 && a.Sessions==leftSessions &&
+                b.Sessions==rightSessions && a.Volume==40 && b.Volume==60,
+                "muted bus keeps transport and independent speaker gains");
+            Ensure(!stream.Silence.Handle(MuteRequest("expired",false)) && stream.Silence.Muted,
+                "a stale phone command cannot unmute a new connection");
+            Ensure(stream.Silence.Handle(MuteRequest(id,false)),"reconnected phone can restore the current session");
+            await stream.TestSound();
+            Ensure(stream.Active>quiet && a.Volume==40 && b.Volume==60,"audio resumes without changing gains");
             var health=new StreamHealth();
             a.SignalSeize();
             await Until(()=>stream.Stats().Receivers.Any(r=>r.Notifies?.Any(n=>n.EndsWith(" seize=2"))==true));

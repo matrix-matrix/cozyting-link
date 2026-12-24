@@ -15,16 +15,16 @@ internal sealed partial class MainForm
     }
 
     // The tray can switch routes without opening the settings window.
-    internal static readonly string[] TrayLines=[
-        "双端投送　　手机和电脑同时投到音箱",
-        "仅电脑投送　手机本地播放",
-        "仅手机投送　电脑本地播放",
-        "各自本地　　停止音箱投送"
+    internal static string[] TrayLines=>[
+        Words.Get("TrayBoth"),
+        Words.Get("TrayPc"),
+        Words.Get("TrayPhone"),
+        Words.Get("TrayLocal")
     ];
     void BuildTrayMenu()
     {
         menu.Font=Face(9.5f);
-        menu.Items.Add("打开窝爱听·Link",null,(_,_)=>ShowApp());
+        menu.Items.Add(Words.Get("OpenApp"),null,(_,_)=>ShowApp());
         menu.Items.Add(new ToolStripSeparator());
         foreach(OutputChoice routeChoice in Enum.GetValues<OutputChoice>()){
             var item=new ToolStripMenuItem(TrayLines[(int)routeChoice]){Tag=routeChoice};
@@ -32,7 +32,7 @@ internal sealed partial class MainForm
             menu.Items.Add(item);
         }
         foreach(bool toSpeaker in new[]{true,false}){
-            var item=new ToolStripMenuItem(toSpeaker?"电脑投送":"电脑本地"){Tag=toSpeaker};
+            var item=new ToolStripMenuItem(toSpeaker?Words.Get("CastPc"):Words.Get("LocalPc")){Tag=toSpeaker};
             item.Click+=async(_,_)=>{
                 if(link.Online || OutputBusy || toSpeaker==(session!=null))return;
                 if(toSpeaker) await Connect(); else await Disconnect();
@@ -40,9 +40,9 @@ internal sealed partial class MainForm
             menu.Items.Add(item);
         }
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("设置…",null,(_,_)=>OpenPreferences());
-        menu.Items.Add("检查更新…",null,(_,_)=>CheckWindowsUpdate());
-        menu.Items.Add("退出窝爱听·Link",null,(_,_)=>ExitApp());
+        menu.Items.Add(Words.Get("TraySettings"),null,(_,_)=>OpenPreferences());
+        menu.Items.Add(Words.Get("TrayUpdate"),null,(_,_)=>CheckWindowsUpdate());
+        menu.Items.Add(Words.Get("Quit"),null,(_,_)=>ExitApp());
         menu.Opening+=(_,_)=>RefreshTray(link.Online);
     }
     void RefreshTray(bool linked)

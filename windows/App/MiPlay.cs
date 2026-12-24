@@ -68,7 +68,7 @@ internal sealed class MiPlay : IDisposable
     static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
     static string Take(nint p)
     {
-        if(p==0) throw new InvalidOperationException("投送核心未返回数据");
+        if(p==0) throw new InvalidOperationException(Words.Get("NoData"));
         try { return Marshal.PtrToStringUTF8(p) ?? ""; }
         finally { cozyting_string_free(p); }
     }
@@ -117,7 +117,7 @@ internal sealed class MiPlay : IDisposable
     public MiPlay(int delay)
     {
         handle = cozyting_engine_create(false);
-        if(handle<=0) throw new InvalidOperationException("无法创建投送会话");
+        if(handle<=0) throw new InvalidOperationException(Words.Get("NoSession"));
         byte[] silence = [0x21,0x10,0x04,0x60,0x8c,0x1c];
         for(int i=0;i<cozyting_startup_runway_aus(delay);i++) Send(silence,silence.Length);
     }
@@ -126,7 +126,7 @@ internal sealed class MiPlay : IDisposable
     {
         var members=ips.Distinct().ToArray();
         if(members.Length is <1 or >Capacity || members.Any(ip=>!Local(ip)))
-            throw new ArgumentException("请选择家庭网络内的音箱");
+            throw new ArgumentException(Words.Get("PrivateSpeaker"));
         return members;
     }
     public Report Connect(IEnumerable<string> ips,int delay)
@@ -137,18 +137,18 @@ internal sealed class MiPlay : IDisposable
     }
     public void Join(string ip)
     {
-        if(!Local(ip)) throw new ArgumentException("音箱地址无效");
+        if(!Local(ip)) throw new ArgumentException(Words.Get("InvalidSpeaker"));
         Read(cozyting_engine_add_receiver(handle,ip));
     }
     public void Leave(string ip)
     {
-        if(!Local(ip) || !cozyting_engine_remove_receiver(handle,ip)) throw new InvalidOperationException("未能移除音箱");
+        if(!Local(ip) || !cozyting_engine_remove_receiver(handle,ip)) throw new InvalidOperationException(Words.Get("RemoveFailed"));
     }
     public void Send(byte[] data,int len)
     {
         int result=cozyting_engine_push_aac(handle,data,(nuint)len);
         if(result==-4) Interlocked.Increment(ref dropped);
-        else if(result!=0) throw new InvalidOperationException($"音频队列已关闭 ({result})");
+        else if(result!=0) throw new InvalidOperationException(Words.Get("QueueClosed", result));
     }
     public Report Stats() => Read(cozyting_engine_stats_json(handle));
     public static void Guard(bool enabled,int limit) => cozyting_set_volume_guard_policy(enabled,limit);
@@ -159,15 +159,15 @@ internal sealed class MiPlay : IDisposable
     }
     public int Volume(string ip,int value,bool confirmed)
     {
-        if(ip.Length!=0 && !Local(ip)) throw new ArgumentException("音箱地址无效");
+        if(ip.Length!=0 && !Local(ip)) throw new ArgumentException(Words.Get("InvalidSpeaker"));
         using var doc=JsonDocument.Parse(Take(cozyting_engine_set_volume_checked(handle,ip,Math.Clamp(value,0,100),confirmed)));
-        if(!doc.RootElement.TryGetProperty("volume",out var applied)) throw new InvalidOperationException("音量调节失败");
+        if(!doc.RootElement.TryGetProperty("volume",out var applied)) throw new InvalidOperationException(Words.Get("VolumeError"));
         return applied.GetInt32();
     }
     public void Delay(int delay) => Read(cozyting_engine_set_playback_delay(handle,delay));
     public void Adjust(string ip,int ms)
     {
-        if(!Local(ip)) throw new ArgumentException("音箱地址无效");
+        if(!Local(ip)) throw new ArgumentException(Words.Get("InvalidSpeaker"));
         Read(cozyting_engine_set_receiver_adjustment(handle,ip,ms));
     }
     public void Dispose()

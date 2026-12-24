@@ -70,7 +70,7 @@ internal sealed class ActionButton : Button
 internal sealed class LevelBar : Control
 {
     public float Signal;
-    public LevelBar(){DoubleBuffered=true;AccessibleName="音频电平";}
+    public LevelBar(){DoubleBuffered=true;AccessibleName=Words.Get("AudioLevel");}
     protected override void OnPaint(PaintEventArgs e)
     {
         e.Graphics.Clear(Theme.White);

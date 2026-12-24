@@ -135,7 +135,7 @@ internal data class RouteControls(
             if (target == from) return false
             if (now.startsPhone(target) && beginPhone == null) return false
             if (now.linked) {
-                DeskLink.invitation = ""
+                DeskLink.invitation = 0
                 DeskLink.service?.refreshNotice()
             }
             fun action(name: String) = DeskLink.castAction?.let { it(name); true } ?: false

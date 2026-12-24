@@ -2,7 +2,7 @@
 
 **旧版升级**　Windows 和 Android 均可覆盖安装。0.7.15 起由此主仓库提供后续更新。旧设备也可以从[原发布渠道](https://github.com/matrix-matrix/cozyting/releases/tag/v0.7.15)升级到过渡版。原有的配对、音量和音箱选择无需手动清除。仍在用 Android 0.7.7 或更早版本的用户，请从本页的正式版下载入口手动覆盖升级一次。
 
-[项目首页](README.md) · [国内下载（腾讯 CNB，免登录）](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.6) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
+[项目首页](README.md) · [国内下载（腾讯 CNB，免登录）](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.7) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
 **更新渠道**　1.0.6 起，电脑和手机优先访问 GitHub。获取清单失败时尝试腾讯 CNB。安装包下载遇到网络错误时，从另一个渠道重新下载同一份文件，校验失败就停止安装。镜像每 15 分钟检查一次正式发布，附件上传和复核还需要时间。两端各自比较版本，单端更新不会让另一端重复提示。
 
@@ -12,15 +12,19 @@
 
 ## 从应用内升级
 
-1. Windows 打开「设置 → 关于 → 检查更新」，核对版本 1.0.6 后选择「下载并安装」。两端分开判断版本，可分别更新。
-2. Android 打开「设置 → 关于窝爱听·Link → 检查更新」。确认找到 1.0.6，下载完成后，在系统安装界面确认更新。如果系统要求允许该来源安装应用，请先核对来源为窝爱听·Link，升级后可在系统设置中撤销。
+1. Windows 打开「设置 → 关于 → 检查更新」，核对版本 1.0.7 后选择「下载并安装」。两端分开判断版本，可分别更新。
+2. Android 打开「设置 → 关于窝爱听·Link → 检查更新」。确认找到 1.0.7，下载完成后，在系统安装界面确认更新。如果系统要求允许该来源安装应用，请先核对来源为窝爱听·Link，升级后可在系统设置中撤销。
 3. 覆盖安装会短暂中断这一端的投送。无需卸载、清除配对或重装虚拟声卡。两端重新连接后，按「房间·设备名」核对所选音箱和分音量，再选择「双端投送」。点手机通知主体或控制中心的「窝爱听·Link」磁贴可直接返回首页。
 
 ## Windows
 
+**语言与虚拟声卡**　Windows 在「设置 → 常规 → 语言」中切换，默认跟随系统。简体中文系统显示中文，其他系统显示英文，也可手选简体中文或 English。由 Link 命名的虚拟声卡随应用切换为「小米妙播」或「Mi Play」。系统输出列表也会更新，用户自定义名称保留。Android 的「电脑协同」和配对、混音、通知提示会使用手机端所选语言。
+
+**一键静音和恢复**　投送时点总音量左侧的喇叭，所有投送设备一起静音。再点一次恢复播放，设备连接和各自音量都保留。两端升级后，已允许遥控的设备可以互相控制静音。电脑仍在投送时，手机意外退出不会解除静音，重新连接后两端都能恢复。停止整次投送会清除这次静音。手机本地媒体音量的异常恢复单独判断。
+
 1. 在 Windows 10 2004 或更新的 x64 系统安装 [Microsoft .NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)。下载名称以 `CozyTing-Windows-` 开头、以 `-x64-Setup.exe` 结尾的安装程序。
 2. 安装程序没有商业代码签名。可在 PowerShell 中运行 `Get-FileHash -Algorithm SHA256 .\文件名.exe` 并与同一 Release 的 `SHA256SUMS.txt` 核对。如不一致，请勿运行。
-3. 想让电脑本身保持安静时，可以选择安装原厂 VB-CABLE。按原厂向导完成安装，按提示重启。默认将标准播放端点改名为「小米妙播」，并隐藏额外的 CABLE In 16ch。其他软件使用 16 声道时请取消勾选。也可以选择系统回环，声音可能同时从电脑播放。
+3. 想让电脑本身保持安静时，可以选择安装原厂 VB-CABLE。按原厂向导完成安装，按提示重启。默认将标准播放端点改名为「小米妙播」或「Mi Play」，并隐藏额外的 CABLE In 16ch。其他软件使用 16 声道时请取消勾选。也可以选择系统回环，声音可能同时从电脑播放。
 4. 先在 Windows 任务栏打开系统声音输出设备列表，选择「小米妙播」。再打开窝爱听·Link，在「输出设备」勾选需要投送的音箱，开始投送。首次使用某台设备时，请核对音箱回连的地址和专用网络提示。
 5. 用「测试音」确认听得到再播放媒体。更新入口在「设置 → 关于 → 检查更新」。[安装、驱动归属及卸载说明](https://github.com/matrix-matrix/cozyting-link/blob/main/windows/使用说明.txt)
 

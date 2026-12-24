@@ -1,5 +1,11 @@
 # 双端协同版变更记录
 
+## [v1.0.7](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.7) · 2026-12-25
+
+- Windows 新增语言选项，支持跟随系统、简体中文和英文。仅由 Link 命名的系统输出设备跟随语言切换。
+- Android 补齐电脑协同、配对、混音和控制中心的翻译。
+- 两端点总音量旁的喇叭可静音和恢复，不改变设备音量。电脑仍在投送时，手机断开不会自动解除静音。手机本机媒体音量继续按投送前记录恢复。
+
 ## [v1.0.6](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.6) · 2026-12-24
 
 - GitHub 发布正式版后，CNB 定时同步源码标签、安装包、更新清单、校验值和使用说明。

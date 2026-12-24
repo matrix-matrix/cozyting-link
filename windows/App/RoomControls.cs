@@ -15,8 +15,8 @@ internal sealed class Fader:Panel
     public void LabelAs(string title)
     {
         track.AccessibleName=title;
-        minus.AccessibleName=title+" 减 1%";
-        plus.AccessibleName=title+" 加 1%";
+        minus.AccessibleName=title+Words.Get("StepDown");
+        plus.AccessibleName=title+Words.Get("StepUp");
     }
     public Fader(string title,int width)
     {
@@ -27,7 +27,7 @@ internal sealed class Fader:Panel
         percent=new Label {Font=Face(9.5f,true),TextAlign=ContentAlignment.MiddleRight,ForeColor=Blue,Text="—"};
         ActionButton Step(string text,int delta,int x) {
             var button=new ActionButton {Text=text,Font=Face(11,true),
-                AccessibleName=title+(delta<0?" 减 1%":" 加 1%")};
+                AccessibleName=title+(delta<0?Words.Get("StepDown"):Words.Get("StepUp"))};
             button.SetBounds(x,1,27,29);
             button.Style(Soft,Blue,Soft);
             button.Click+=(_,_)=>{
@@ -86,8 +86,8 @@ internal sealed class SpeakerLine:Panel
     {
         if(Pick.Text==caption)return;
         Pick.Text=Pick.AccessibleName=caption;
-        Gain.LabelAs(caption+" 音量");
-        Timing.AccessibleName=caption+" 延迟补偿";
+        Gain.LabelAs(caption+Words.Get("VolumeSuffix"));
+        Timing.AccessibleName=caption+Words.Get("OffsetSuffix");
     }
     public SpeakerLine(Speaker d,bool selected)
     {
@@ -99,8 +99,8 @@ internal sealed class SpeakerLine:Panel
         Pick.SetBounds(3,5,215,29);
         State=new Label{Font=Face(8.7f),ForeColor=Muted,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true};
         State.SetBounds(20,31,197,23);
-        Gain=new Fader($"{d} 音量",207){Location=new Point(218,14)};
-        Timing=new ActionButton {Font=Face(9,true),AccessibleName=$"{d} 延迟补偿"};
+        Gain=new Fader(Words.Get("DeviceVolume", d),207){Location=new Point(218,14)};
+        Timing=new ActionButton {Font=Face(9,true),AccessibleName=Words.Get("DeviceOffset", d)};
         Timing.SetBounds(435,12,109,36);
         Controls.AddRange([Pick,State,Gain,Timing]);
         DoubleBuffered=true;
@@ -118,7 +118,7 @@ internal sealed class TimingDialog:Form
     public TimingDialog(Speaker speaker,int group,int initial,Action<int> apply,Func<Task>? test)
     {
         SuspendLayout();
-        Text="单台延迟补偿";
+        Text=Words.Get("OffsetTitle");
         BackColor=Canvas;
         Font=Face();
         FormBorderStyle=FormBorderStyle.FixedDialog;
@@ -139,24 +139,24 @@ internal sealed class TimingDialog:Form
             b.SetBounds(x,y,width,37);Controls.Add(b);return b;
         }
         LabelAt(speaker.ToString(),14,12,true);
-        LabelAt("这台先响就增加补偿，后响就减少。",49,10);
+        LabelAt(Words.Get("OffsetHelp"),49,10);
         var minus=ButtonAt("− 10",23,91,75);
         var input=new NumericUpDown{Minimum=50-group,Maximum=5000-group,Value=initial,Increment=10,
-            Font=Face(12,true),TextAlign=HorizontalAlignment.Center,AccessibleName="延迟补偿毫秒"};
+            Font=Face(12,true),TextAlign=HorizontalAlignment.Center,AccessibleName=Words.Get("OffsetMs")};
         input.SetBounds(107,94,116,33);Controls.Add(input);
         var plus=ButtonAt("＋ 10",232,91,75);
-        var clear=ButtonAt("归零",316,91,82);
+        var clear=ButtonAt(Words.Get("Reset"),316,91,82);
         var total=LabelAt("",137,10,true);
-        var bounds=LabelAt($"可输入 {50-group} 到 {5000-group} 毫秒，修改后自动保存。",171,9.1f);
-        var tone=ButtonAt("播放测试音",23,222,150);
-        var close=ButtonAt("完成",242,222,156);
+        var bounds=LabelAt(Words.Get("OffsetRange", 50-group, 5000-group),171,9.1f);
+        var tone=ButtonAt(Words.Get("TestAudio"),23,222,150);
+        var close=ButtonAt(Words.Get("Done"),242,222,156);
         close.Style(Blue,White,Blue);
         AcceptButton=close;CancelButton=close;
         int saved=initial;
         var timer=new System.Windows.Forms.Timer{Interval=300};
         void ShowValue(){
             int v=(int)input.Value;
-            total.Text=$"全组 {group} ms   {(v>=0?"+":"−")}   {Math.Abs(v)} ms    =    {group+v} ms";
+            total.Text=Words.Get("OffsetFormula", group, (v>=0?"+":"−"), Math.Abs(v), group+v);
             minus.Enabled=input.Value>input.Minimum;plus.Enabled=input.Value<input.Maximum;
             clear.Enabled=v!=0;
         }
@@ -165,7 +165,7 @@ internal sealed class TimingDialog:Form
             int value=(int)input.Value;
             if(value==saved)return true;
             try{apply(value);saved=value;return true;}
-            catch(Exception ex){MessageBox.Show(this,ex.Message,"未能更新补偿");input.Value=saved;return false;}
+            catch(Exception ex){MessageBox.Show(this,ex.Message,Words.Get("OffsetFailed"));input.Value=saved;return false;}
         }
         input.ValueChanged+=(_,_)=>{ShowValue();timer.Stop();timer.Start();};
         plus.Click+=(_,_)=>input.Value=Math.Min(input.Value+10,input.Maximum);
@@ -176,7 +176,7 @@ internal sealed class TimingDialog:Form
         tone.Click+=async(_,_)=>{
             if(!Commit()||test==null)return;
             tone.Enabled=false;
-            try {await test();} catch(Exception ex){if(!IsDisposed)MessageBox.Show(this,ex.Message,"测试音");}
+            try {await test();} catch(Exception ex){if(!IsDisposed)MessageBox.Show(this,ex.Message,Words.Get("Test"));}
             finally {if(!IsDisposed)tone.Enabled=true;}
         };
         close.Click+=(_,_)=>Close();

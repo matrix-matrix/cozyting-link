@@ -1,0 +1,504 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="PcmSize" xml:space="preserve"><value>Unexpected PCM frame length</value></data>
+  <data name="AudioLost" xml:space="preserve"><value>The system audio device disconnected.</value></data>
+  <data name="ScreenNoResponse" xml:space="preserve"><value>The smart display did not respond.</value></data>
+  <data name="Experimental" xml:space="preserve"><value>Experimental · Raise if choppy. Use one device.</value></data>
+  <data name="FastAdvice" xml:space="preserve"><value>Fastest · Use one speaker on stable Wi-Fi</value></data>
+  <data name="DelayFormula" xml:space="preserve"><value>Device delay = group buffer + offset</value></data>
+  <data name="AudioLevel" xml:space="preserve"><value>Audio level</value></data>
+  <data name="PhoneBuffer" xml:space="preserve"><value>Phone {0} ms  ·  {1}</value></data>
+  <data name="WaitMix" xml:space="preserve"><value>Connected, waiting for the mix</value></data>
+  <data name="NoPhone" xml:space="preserve"><value>Phone offline</value></data>
+  <data name="PhoneSync" xml:space="preserve"><value>Updating phone status. Try again shortly.</value></data>
+  <data name="RemoteNeeded" xml:space="preserve"><value>Your phone is casting. Enable two-way control or stop casting on your phone first.</value></data>
+  <data name="MixRequested" xml:space="preserve"><value>Confirm the mixing request on your phone.</value></data>
+  <data name="AskMix" xml:space="preserve"><value>Your phone is casting. Add it to the mix?&#10;&#10;Yes invites your phone, No switches to PC only, and Cancel keeps the current setup.</value></data>
+  <data name="CastOptions" xml:space="preserve"><value>Casting options</value></data>
+  <data name="ConfirmInvite" xml:space="preserve"><value>Confirm the invitation on your phone.</value></data>
+  <data name="AskTakeover" xml:space="preserve"><value>Your phone is casting. Choose Yes to mix, No to take over, or Cancel to use the remote only.</value></data>
+  <data name="ManualChoice" xml:space="preserve"><value>Choose playback</value></data>
+  <data name="ConfirmExclusive" xml:space="preserve"><value>Stop casting from the phone and switch to PC playback?</value></data>
+  <data name="Exclusive" xml:space="preserve"><value>Take over</value></data>
+  <data name="WaitHandoff" xml:space="preserve"><value>Waiting for the phone to release the speakers…</value></data>
+  <data name="HandoffCancelled" xml:space="preserve"><value>No response from the phone. PC takeover canceled.</value></data>
+  <data name="UnpairedCleanup" xml:space="preserve"><value>The phone was unpaired. Remove its private network firewall rule?</value></data>
+  <data name="PcLink" xml:space="preserve"><value>PC link</value></data>
+  <data name="UnpairedLeftRule" xml:space="preserve"><value>Phone unpaired. Remove the remaining CozyTing - Phone Link rule in Windows Firewall.</value></data>
+  <data name="EnablePhoneRemote" xml:space="preserve"><value>Allow PC control on your phone's PC link page first.</value></data>
+  <data name="PhoneLink" xml:space="preserve"><value>Phone link</value></data>
+  <data name="ConfirmMix" xml:space="preserve"><value>Confirm mixing under PC link on your phone.</value></data>
+  <data name="RefreshFirst" xml:space="preserve"><value>Refresh devices on the PC and check that all selected speakers are online.</value></data>
+  <data name="Reselect" xml:space="preserve"><value>Playback device disconnected. Select an output again.</value></data>
+  <data name="OutputGone" xml:space="preserve"><value>The selected playback device is disconnected.</value></data>
+  <data name="NoCable" xml:space="preserve"><value>No virtual audio device available</value></data>
+  <data name="DriverTip" xml:space="preserve"><value>Install the official driver here before casting.</value></data>
+  <data name="StereoMissing" xml:space="preserve"><value>No stereo output found. Check the device or restart Windows.</value></data>
+  <data name="CableStatus" xml:space="preserve"><value>{0}  ·  {1}   /   16-channel output {2}</value></data>
+  <data name="BadArchive" xml:space="preserve"><value>Driver archive verification failed. Check for CozyTing Link updates.</value></data>
+  <data name="BadTool" xml:space="preserve"><value>Driver installer verification failed.</value></data>
+  <data name="DriverTitle" xml:space="preserve"><value>VB-CABLE  ·  CozyTing Link</value></data>
+  <data name="DriverDownloading" xml:space="preserve"><value>Downloading and verifying the installer from VB-Audio…</value></data>
+  <data name="CancelDownload" xml:space="preserve"><value>Cancel download</value></data>
+  <data name="RetryDownload" xml:space="preserve"><value>Connection interrupted. Retrying…</value></data>
+  <data name="CableExists" xml:space="preserve"><value>VB-CABLE is already installed.</value></data>
+  <data name="CheckDriver" xml:space="preserve"><value>Driver check</value></data>
+  <data name="RemoveDriver" xml:space="preserve"><value>Click Remove Driver in the VB-Audio window.&#10;Check that other apps no longer need this driver.</value></data>
+  <data name="InstallDriver" xml:space="preserve"><value>Click Install Driver in the VB-Audio window.&#10;Finish installing CozyTing Link before restarting Windows.</value></data>
+  <data name="DriverStartError" xml:space="preserve"><value>Could not open the driver installer.</value></data>
+  <data name="RetryAdvanced" xml:space="preserve"><value>&#10;You can try again in Settings → Advanced.</value></data>
+  <data name="DriverIncomplete" xml:space="preserve"><value>Driver setup incomplete</value></data>
+  <data name="RepairQuestion" xml:space="preserve"><value>Rename CABLE Input to {0} and hide CABLE In 16ch? Other apps will see the changes. Custom names are kept.</value></data>
+  <data name="RepairTitle" xml:space="preserve"><value>Repair virtual audio</value></data>
+  <data name="CableChecked" xml:space="preserve"><value>Checked the device name and the 16-channel output.</value></data>
+  <data name="CheckSound" xml:space="preserve"><value>Setup incomplete. Check Windows sound settings.</value></data>
+  <data name="VirtualDevice" xml:space="preserve"><value>Virtual audio</value></data>
+  <data name="DriverOwned" xml:space="preserve"><value>CozyTing Link helped install this driver.</value></data>
+  <data name="DriverShared" xml:space="preserve"><value>This driver was already present or its origin is unknown. We recommend keeping it.</value></data>
+  <data name="RemoveWithApp" xml:space="preserve"><value>Also open the VB-Audio tool to remove VB-CABLE?</value></data>
+  <data name="RemoveQuestion" xml:space="preserve"><value>Open the VB-Audio tool to remove VB-CABLE?</value></data>
+  <data name="RemoveDetails" xml:space="preserve"><value>{0}&#10;&#10;{1}&#10;Other apps may rely on this driver. No keeps it. If you choose Yes, click Remove Driver in the vendor window. If needed, the tool will be downloaded and verified.</value></data>
+  <data name="SharedCable" xml:space="preserve"><value>Shared audio device</value></data>
+  <data name="SetupQuestion" xml:space="preserve"><value>Download and verify VB-CABLE from VB-Audio? Choose Install Driver in its window. Setup will rename the output and hide the 16-channel device. A restart may be needed.</value></data>
+  <data name="SetupTitle" xml:space="preserve"><value>Install virtual audio</value></data>
+  <data name="SetupIncomplete" xml:space="preserve"><value>Setup incomplete. Use loopback or check the audio device again after restarting.</value></data>
+  <data name="NeedControl" xml:space="preserve"><value>Enable two-way control first.</value></data>
+  <data name="NeedMix" xml:space="preserve"><value>Allow phone audio and turn off exclusive mode.</value></data>
+  <data name="ChangedRoute" xml:space="preserve"><value>Playback changed. Choose again.</value></data>
+  <data name="ResumePhone" xml:space="preserve"><value>Resume casting from your phone first.</value></data>
+  <data name="PhoneSwitching" xml:space="preserve"><value>Phone is switching. Try again shortly.</value></data>
+  <data name="ConfirmSharing" xml:space="preserve"><value>Confirm screen sharing on the phone for compatibility mode.</value></data>
+  <data name="PhoneMissingSpeakers" xml:space="preserve"><value>Speakers not found on phone. Refresh on your phone.</value></data>
+  <data name="PhoneCaptureError" xml:space="preserve"><value>Check seamless pairing, wireless debugging and the phone source.</value></data>
+  <data name="ForegroundNeeded" xml:space="preserve"><value>Background start blocked. Open the phone app and try again.</value></data>
+  <data name="NoResponse" xml:space="preserve"><value>No response from phone. Check the connection.</value></data>
+  <data name="CheckMobile" xml:space="preserve"><value>Check the phone's audio source and speakers.</value></data>
+  <data name="PlaybackRoute" xml:space="preserve"><value>Playback</value></data>
+  <data name="SendError" xml:space="preserve"><value>Could not send. Check the phone connection.</value></data>
+  <data name="Both" xml:space="preserve"><value>Both</value></data>
+  <data name="PcOnly" xml:space="preserve"><value>PC only</value></data>
+  <data name="PhoneOnly" xml:space="preserve"><value>Phone only</value></data>
+  <data name="Local" xml:space="preserve"><value>Local</value></data>
+  <data name="RouteBoth" xml:space="preserve"><value>Mix both sources</value></data>
+  <data name="RoutePc" xml:space="preserve"><value>Phone plays locally</value></data>
+  <data name="RoutePhone" xml:space="preserve"><value>PC plays locally</value></data>
+  <data name="RouteLocal" xml:space="preserve"><value>Stop casting</value></data>
+  <data name="SourcePrompt" xml:space="preserve"><value>Choose audio app</value></data>
+  <data name="Ms" xml:space="preserve"><value>Milliseconds</value></data>
+  <data name="DevicesHint" xml:space="preserve"><value>Select speakers, volume and delay under Outputs.</value></data>
+  <data name="Permissions" xml:space="preserve"><value>Connection &amp; control</value></data>
+  <data name="PhoneAddress" xml:space="preserve"><value>Discovered phone or manual IP address</value></data>
+  <data name="FindPhone" xml:space="preserve"><value>Find phone</value></data>
+  <data name="Pair" xml:space="preserve"><value>Pair</value></data>
+  <data name="Unpair" xml:space="preserve"><value>Unpair</value></data>
+  <data name="PhoneRemote" xml:space="preserve"><value>Phone controls PC</value></data>
+  <data name="ReceiveAudio" xml:space="preserve"><value>Allow phone audio</value></data>
+  <data name="IdleStop" xml:space="preserve"><value>Idle stop</value></data>
+  <data name="IdleMinutes" xml:space="preserve"><value>Idle timeout in minutes. Zero disables the timer.</value></data>
+  <data name="Minutes" xml:space="preserve"><value>min</value></data>
+  <data name="IdleTip" xml:space="preserve"><value>Stop casting when both sources are silent. Set to 0 to stay connected.</value></data>
+  <data name="PhoneControlHelp" xml:space="preserve"><value>Let the paired phone start or stop PC casting, switch to virtual audio, and control playback and volume.</value></data>
+  <data name="Mixer" xml:space="preserve"><value>Mixer</value></data>
+  <data name="Conflict" xml:space="preserve"><value>When already casting</value></data>
+  <data name="PolicyHelp" xml:space="preserve"><value>Choose how to handle another session. Current playback stays the same.</value></data>
+  <data name="AutoMode" xml:space="preserve"><value>Auto</value></data>
+  <data name="MixMode" xml:space="preserve"><value>Prefer mix</value></data>
+  <data name="ExclusiveMode" xml:space="preserve"><value>Exclusive</value></data>
+  <data name="AskMode" xml:space="preserve"><value>Ask me</value></data>
+  <data name="Pc" xml:space="preserve"><value>PC</value></data>
+  <data name="PcGain" xml:space="preserve"><value>PC input level</value></data>
+  <data name="Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="PhoneGain" xml:space="preserve"><value>Phone input level</value></data>
+  <data name="Delay" xml:space="preserve"><value>Delay</value></data>
+  <data name="Duck" xml:space="preserve"><value>Lower PC volume during phone audio</value></data>
+  <data name="Limiter" xml:space="preserve"><value>Limit peaks</value></data>
+  <data name="PcMute" xml:space="preserve"><value>Mute PC input</value></data>
+  <data name="PcRestore" xml:space="preserve"><value>Restore PC input to 100%</value></data>
+  <data name="PcTip" xml:space="preserve"><value>Drag to adjust the PC input. Right-click to mute or restore.</value></data>
+  <data name="RemotePhone" xml:space="preserve"><value>Remote</value></data>
+  <data name="Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="PlayPause" xml:space="preserve"><value>Play / pause</value></data>
+  <data name="Next" xml:space="preserve"><value>Next</value></data>
+  <data name="PhonePermissions" xml:space="preserve"><value>Phone connection and permissions</value></data>
+  <data name="PairTip" xml:space="preserve"><value>Open PC link on the phone and select it here. Only this address can connect on a private network.</value></data>
+  <data name="AllowRemote" xml:space="preserve"><value>Allow PC playback control on your phone.</value></data>
+  <data name="PhoneDirect" xml:space="preserve"><value>Phone direct</value></data>
+  <data name="Mixing" xml:space="preserve"><value>Mixing</value></data>
+  <data name="AllMedia" xml:space="preserve"><value>All media · </value></data>
+  <data name="UnknownApp" xml:space="preserve"><value>Unknown app</value></data>
+  <data name="AppRoute" xml:space="preserve"><value>One app · {0} · {1}</value></data>
+  <data name="ConnectPhone" xml:space="preserve"><value>Connect a phone first</value></data>
+  <data name="GrantRemote" xml:space="preserve"><value>Allow control on the phone</value></data>
+  <data name="RemoteConnected" xml:space="preserve"><value>Connected · Playback controls available</value></data>
+  <data name="Suspended" xml:space="preserve"><value>Paused · Resume on your phone</value></data>
+  <data name="ConnectedName" xml:space="preserve"><value>Connected  ·  {0}</value></data>
+  <data name="PhonePending" xml:space="preserve"><value>Waiting for phone</value></data>
+  <data name="PhoneConfirm" xml:space="preserve"><value>Waiting for confirmation</value></data>
+  <data name="NotPaired" xml:space="preserve"><value>Not paired</value></data>
+  <data name="NewAddress" xml:space="preserve"><value>Update IP</value></data>
+  <data name="Searching" xml:space="preserve"><value>Searching…</value></data>
+  <data name="CleanRules" xml:space="preserve"><value>Clean up</value></data>
+  <data name="EnterCode" xml:space="preserve"><value>Waiting for the code on your phone</value></data>
+  <data name="PairedName" xml:space="preserve"><value>Paired   {0}</value></data>
+  <data name="PhoneSteps" xml:space="preserve"><value>Open CozyTing Link → PC link on your phone.</value></data>
+  <data name="ChangedAddress" xml:space="preserve"><value>If the phone's IP changes, find it again and update its address.</value></data>
+  <data name="ReconnectHint" xml:space="preserve"><value>Tap Reconnect in PC link. Unpair first to switch phones.</value></data>
+  <data name="PairHint" xml:space="preserve"><value>Select your phone and click Pair. Enter the six digits on your phone.</value></data>
+  <data name="SelectedPrefix" xml:space="preserve"><value>Selected · </value></data>
+  <data name="CurrentRoute" xml:space="preserve"><value>Current playback</value></data>
+  <data name="EnterAddress" xml:space="preserve"><value>Enter the Wi-Fi address shown in PC link.</value></data>
+  <data name="NoDiscovery" xml:space="preserve"><value>Open PC link on your phone or enter its Wi-Fi address.</value></data>
+  <data name="SelectedName" xml:space="preserve"><value>{0} selected. Click {1}.</value></data>
+  <data name="PhoneCount" xml:space="preserve"><value>Found {0} phones. Choose one above.</value></data>
+  <data name="SearchFailed" xml:space="preserve"><value>Search failed. Enter the phone address manually.</value></data>
+  <data name="IpHelp" xml:space="preserve"><value>Connect both devices to the same network. Open CozyTing Link → PC link on the phone. Enter its Wi-Fi address (IPv4) or click Find phone.</value></data>
+  <data name="CheckIp" xml:space="preserve"><value>Check phone address</value></data>
+  <data name="CheckPcNetwork" xml:space="preserve"><value>Check PC network</value></data>
+  <data name="PrivateOnly" xml:space="preserve"><value>Use a trusted private network.&#10;&#10;</value></data>
+  <data name="ConnectionQuestion" xml:space="preserve"><value>Keep Home or PC link open on your phone.&#10;&#10;Windows will request administrator approval to let only this phone ({0}) connect over a private network.</value></data>
+  <data name="PairGrants" xml:space="preserve"><value>&#10;&#10;Enter the six digits on the phone. Pairing enables two-way control and phone audio reception. You can turn these off at any time. Pairing alone does not start casting.</value></data>
+  <data name="AllowConnection" xml:space="preserve"><value>Allow this phone to connect</value></data>
+  <data name="NetworkRuleFailed" xml:space="preserve"><value>Could not set up the private network rule. Approve the administrator prompt or contact your administrator.</value></data>
+  <data name="PairEnded" xml:space="preserve"><value>Pairing ended. Start again or remove the network rule.</value></data>
+  <data name="ConnectionSettings" xml:space="preserve"><value>Connection settings</value></data>
+  <data name="ForgetConfirm" xml:space="preserve"><value>Unpair and remove the firewall rule for this phone?</value></data>
+  <data name="CleanConfirm" xml:space="preserve"><value>Remove the firewall rule added for this pairing attempt?</value></data>
+  <data name="WaitLan" xml:space="preserve"><value>Waiting for network</value></data>
+  <data name="InvalidPair" xml:space="preserve"><value>Pairing data unavailable. Pair again.</value></data>
+  <data name="EnterIpv4" xml:space="preserve"><value>Enter the phone's IPv4 address on the same local network.</value></data>
+  <data name="AlreadyPaired" xml:space="preserve"><value>Unpair the current phone first.</value></data>
+  <data name="CheckPair" xml:space="preserve"><value>Check the phone address and pairing.</value></data>
+  <data name="NetworkCheck" xml:space="preserve"><value>Check your network</value></data>
+  <data name="ReconnectingNetwork" xml:space="preserve"><value>Disconnected. Checking the network…</value></data>
+  <data name="TooMany" xml:space="preserve"><value>Too many attempts. Generate another code.</value></data>
+  <data name="WrongCode" xml:space="preserve"><value>Check the code and try again.</value></data>
+  <data name="PhoneDelay" xml:space="preserve"><value>Phone direct · Group delay + offset</value></data>
+  <data name="Brand" xml:space="preserve"><value>CozyTing Link</value></data>
+  <data name="CastPc" xml:space="preserve"><value>Cast PC</value></data>
+  <data name="GlobalAudio" xml:space="preserve"><value>Windows system audio</value></data>
+  <data name="Disconnected" xml:space="preserve"><value>Disconnected</value></data>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Outputs" xml:space="preserve"><value>Outputs</value></data>
+  <data name="Finding" xml:space="preserve"><value>Searching…</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="SpeakerList" xml:space="preserve"><value>Speaker list</value></data>
+  <data name="Master" xml:space="preserve"><value>Master</value></data>
+  <data name="GuardDefault" xml:space="preserve"><value>Limit 60%</value></data>
+  <data name="GuardTip" xml:space="preserve"><value>Adjust or turn off high volume protection in Settings.</value></data>
+  <data name="PcOutput" xml:space="preserve"><value>PC output</value></data>
+  <data name="Change" xml:space="preserve"><value>Change</value></data>
+  <data name="DelayPreset" xml:space="preserve"><value>Group delay preset</value></data>
+  <data name="Standard" xml:space="preserve"><value>Standard</value></data>
+  <data name="Balanced" xml:space="preserve"><value>Balanced</value></data>
+  <data name="LowDelay" xml:space="preserve"><value>Low</value></data>
+  <data name="Fastest" xml:space="preserve"><value>Fastest</value></data>
+  <data name="Custom" xml:space="preserve"><value>Custom</value></data>
+  <data name="BufferMs" xml:space="preserve"><value>Group buffer in milliseconds</value></data>
+  <data name="DelayGuide" xml:space="preserve"><value>Standard 800 ms (1000 for slow networks) · Balanced 400 · Low 250 · Fastest 150. One setting for both sources.</value></data>
+  <data name="DelayWarning" xml:space="preserve"><value>50–3000 ms. Below 150 ms is experimental. Increase if audio skips.</value></data>
+  <data name="EstimateHelp" xml:space="preserve"><value>Estimated time from AAC queue to scheduled playback. Excludes phone transfer, mixing and speaker buffering.</value></data>
+  <data name="Waiting" xml:space="preserve"><value>Waiting to cast</value></data>
+  <data name="Test" xml:space="preserve"><value>Test sound</value></data>
+  <data name="Start" xml:space="preserve"><value>Start casting</value></data>
+  <data name="TrayIdle" xml:space="preserve"><value>CozyTing Link · Disconnected</value></data>
+  <data name="Closing" xml:space="preserve"><value>Closing</value></data>
+  <data name="GuardOn" xml:space="preserve"><value>Limit {0}%</value></data>
+  <data name="GuardOff" xml:space="preserve"><value>Limit off</value></data>
+  <data name="GuardThreshold" xml:space="preserve"><value>Confirm before raising the volume above {0}%.</value></data>
+  <data name="NoGuard" xml:space="preserve"><value>Protection is off. The volume can reach 100% without confirmation.</value></data>
+  <data name="TrimHint" xml:space="preserve"><value>Adjust this device only. Positive values delay audio, negative values advance it.</value></data>
+  <data name="Capacity" xml:space="preserve"><value>Device limit reached.</value></data>
+  <data name="TimingChanged" xml:space="preserve"><value>The output devices or group delay changed. Reopen the offset settings.</value></data>
+  <data name="CheckDirect" xml:space="preserve"><value>Check the direct connection from the phone.</value></data>
+  <data name="Speaker" xml:space="preserve"><value>Speaker</value></data>
+  <data name="MasterConfirm" xml:space="preserve"><value>Set master volume to {0}%?&#10;</value></data>
+  <data name="DeviceConfirm" xml:space="preserve"><value>Set {0} to {1}%?</value></data>
+  <data name="OverLimit" xml:space="preserve"><value>&#10;&#10;This exceeds the {0}% limit. Check that the volume is safe.</value></data>
+  <data name="GuardTitle" xml:space="preserve"><value>Volume protection</value></data>
+  <data name="ConfirmLouder" xml:space="preserve"><value>Confirm a higher volume in CozyTing Link.</value></data>
+  <data name="Ended" xml:space="preserve"><value>Casting ended.</value></data>
+  <data name="SavedVolume" xml:space="preserve"><value>Volume saved for the next session.</value></data>
+  <data name="Offline" xml:space="preserve"><value>Offline</value></data>
+  <data name="Available" xml:space="preserve"><value>Available</value></data>
+  <data name="Selected" xml:space="preserve"><value>Selected</value></data>
+  <data name="Playing" xml:space="preserve"><value>Playing</value></data>
+  <data name="Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Retry" xml:space="preserve"><value>Retrying</value></data>
+  <data name="Connecting" xml:space="preserve"><value>Connecting</value></data>
+  <data name="PhoneFailed" xml:space="preserve"><value>Phone offline</value></data>
+  <data name="PhoneRetry" xml:space="preserve"><value>Retrying</value></data>
+  <data name="PhoneConnecting" xml:space="preserve"><value>Connecting</value></data>
+  <data name="DelayValue" xml:space="preserve"><value>Offset {0:+0;-0;0} ms</value></data>
+  <data name="Empty" xml:space="preserve"><value>No devices found. Check that the PC and speakers share a network.</value></data>
+  <data name="SearchingNetwork" xml:space="preserve"><value>Scanning the local network…</value></data>
+  <data name="NoMiPlay" xml:space="preserve"><value>No MiPlay devices found</value></data>
+  <data name="PlayingCount" xml:space="preserve"><value>Playing {0} / {1}  ·  Add or remove anytime</value></data>
+  <data name="SelectedCount" xml:space="preserve"><value>Selected {0}  ·  Online {1}  ·  Multi-select</value></data>
+  <data name="NoVirtual" xml:space="preserve"><value>Install virtual audio or choose Auto in Settings.</value></data>
+  <data name="SpeakersOnly" xml:space="preserve"><value>{0}  ·  Speakers only</value></data>
+  <data name="LoopbackVirtual" xml:space="preserve"><value>Loopback · Virtual device is the default</value></data>
+  <data name="Loopback" xml:space="preserve"><value>Loopback · PC also plays</value></data>
+  <data name="Exiting" xml:space="preserve"><value>Exiting…</value></data>
+  <data name="ConnectingNow" xml:space="preserve"><value>Connecting…</value></data>
+  <data name="Stopping" xml:space="preserve"><value>Stopping…</value></data>
+  <data name="Stop" xml:space="preserve"><value>Stop casting</value></data>
+  <data name="Busy" xml:space="preserve"><value>Working</value></data>
+  <data name="PlayingNow" xml:space="preserve"><value>●   Playing on {0}</value></data>
+  <data name="WaitingConnection" xml:space="preserve"><value>Connecting</value></data>
+  <data name="Scan" xml:space="preserve"><value>Search</value></data>
+  <data name="Ready" xml:space="preserve"><value>Ready</value></data>
+  <data name="PlayingAudio" xml:space="preserve"><value>Playing…</value></data>
+  <data name="TrayActive" xml:space="preserve"><value>CozyTing Link · Playing on {0}</value></data>
+  <data name="TestSending" xml:space="preserve"><value>Sending three chimes…</value></data>
+  <data name="UpdatingDevices" xml:space="preserve"><value>Updating speaker connections…</value></data>
+  <data name="KeepTray" xml:space="preserve"><value>Casting continues when this window closes. Stop or quit from the tray.</value></data>
+  <data name="ExitOnClose" xml:space="preserve"><value>Closing the main window stops PC casting and exits.</value></data>
+  <data name="QuickStart" xml:space="preserve"><value>Press Win + Ctrl + V and choose {0} to start casting.</value></data>
+  <data name="ManualStart" xml:space="preserve"><value>Select devices and click Start casting. Stopping restores PC output.</value></data>
+  <data name="AudioHint" xml:space="preserve"><value>System audio includes alerts. Test sound plays three chimes only.</value></data>
+  <data name="StopFirst" xml:space="preserve"><value>Stop casting first and select speakers from the list.</value></data>
+  <data name="ReturnConnection" xml:space="preserve"><value>Speaker connections</value></data>
+  <data name="RulesUpdated" xml:space="preserve"><value>Firewall rules updated. You can start casting now.</value></data>
+  <data name="AdminCancelled" xml:space="preserve"><value>Administrator approval canceled.</value></data>
+  <data name="Timeout" xml:space="preserve"><value>Speaker connection timed out. Repair connections under Settings → Advanced and try again.</value></data>
+  <data name="BusySpeaker" xml:space="preserve"><value>Could not connect. Stop other casting sessions and search again.</value></data>
+  <data name="BadOutput" xml:space="preserve"><value>Output unavailable. Select another device.</value></data>
+  <data name="NotReady" xml:space="preserve"><value>Speaker not ready. Stop other casting sessions and try again.</value></data>
+  <data name="SwitchFailed" xml:space="preserve"><value>Windows could not select the virtual audio device.</value></data>
+  <data name="OutputChanged" xml:space="preserve"><value>The default output changed during connection. Start casting again.</value></data>
+  <data name="CannotCast" xml:space="preserve"><value>Could not start casting</value></data>
+  <data name="SwitchBack" xml:space="preserve"><value>Press Win + Ctrl + V and switch back to the original speakers.</value></data>
+  <data name="Stopped" xml:space="preserve"><value>Casting stopped</value></data>
+  <data name="TakenOver" xml:space="preserve"><value>Another player took over. Check that the speakers are free and select them again.</value></data>
+  <data name="OneTakenOver" xml:space="preserve"><value>Another player took over one device. The others are still playing.</value></data>
+  <data name="LostSpeakers" xml:space="preserve"><value>All speakers disconnected. Repair connections under Advanced.</value></data>
+  <data name="StreamInfo" xml:space="preserve"><value>48 kHz · AAC · {0}</value></data>
+  <data name="SomeMissing" xml:space="preserve"><value>Playing on {0}/{1}. If a device cannot join, repair connections under Settings → Advanced.</value></data>
+  <data name="Counters" xml:space="preserve"><value>{0:N0} frames    ·    {1:N0} timing requests    ·    {2} reconnects</value></data>
+  <data name="NoAudio" xml:space="preserve"><value>No audio received. Check the network and reconnect.</value></data>
+  <data name="AudioDisconnected" xml:space="preserve"><value>PC audio output disconnected.</value></data>
+  <data name="RemoveFirewall" xml:space="preserve"><value>Remove Windows Firewall rules for this app? Administrator approval is required.</value></data>
+  <data name="Uninstall" xml:space="preserve"><value>Uninstall CozyTing Link</value></data>
+  <data name="CleanupFailed" xml:space="preserve"><value>Check the CozyTing rules in Windows Firewall with Advanced Security.</value></data>
+  <data name="CleanupMaybe" xml:space="preserve"><value>Some CozyTing firewall rules may remain. Check Windows Firewall.</value></data>
+  <data name="CableKept" xml:space="preserve"><value>VB-CABLE was kept. Remove it separately in Windows Installed apps.</value></data>
+  <data name="NoData" xml:space="preserve"><value>No data returned by the casting engine.</value></data>
+  <data name="NoSession" xml:space="preserve"><value>Cannot create a casting session.</value></data>
+  <data name="PrivateSpeaker" xml:space="preserve"><value>Choose a speaker on your home network.</value></data>
+  <data name="InvalidSpeaker" xml:space="preserve"><value>Invalid speaker address</value></data>
+  <data name="RemoveFailed" xml:space="preserve"><value>Could not remove the speaker.</value></data>
+  <data name="QueueClosed" xml:space="preserve"><value>Audio queue closed ({0})</value></data>
+  <data name="VolumeError" xml:space="preserve"><value>Could not change the volume.</value></data>
+  <data name="CodeTitle" xml:space="preserve"><value>Enter the code on your phone</value></data>
+  <data name="MoveTitle" xml:space="preserve"><value>Update your phone's address</value></data>
+  <data name="NoneFound" xml:space="preserve"><value>No phone found</value></data>
+  <data name="ConnectTitle" xml:space="preserve"><value>Connect your phone</value></data>
+  <data name="BrandSuffix" xml:space="preserve"><value>  ·  CozyTing Link</value></data>
+  <data name="SameLan" xml:space="preserve"><value>Join the same home network</value></data>
+  <data name="LanHint" xml:space="preserve"><value>Use Wi-Fi on your phone. The PC can use Ethernet. Pair only on a trusted private network.</value></data>
+  <data name="OpenPcLink" xml:space="preserve"><value>Open CozyTing Link → PC link on the phone</value></data>
+  <data name="KeepOpen" xml:space="preserve"><value>Keep the phone unlocked and click Search below.</value></data>
+  <data name="HomeDiscovery" xml:space="preserve"><value>For first pairing, you can also leave the phone on Home.</value></data>
+  <data name="SelectIp" xml:space="preserve"><value>Select the phone and click Update IP</value></data>
+  <data name="ScanPair" xml:space="preserve"><value>Find your phone, select it and click Pair</value></data>
+  <data name="NoNewCode" xml:space="preserve"><value>Approve the Windows prompt if asked. No new code is needed.</value></data>
+  <data name="CodeInstructions" xml:space="preserve"><value>Approve the Windows administrator prompt, then enter the six digits on your phone.</value></data>
+  <data name="NoDiscoveryHelp" xml:space="preserve"><value>Check guest Wi-Fi, client isolation and local network permissions. You can also enter the Wi-Fi address shown in PC link on the phone.</value></data>
+  <data name="ManualDiscovery" xml:space="preserve"><value>You can also enter the Wi-Fi address from PC link on the phone.</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="ManualIp" xml:space="preserve"><value>Enter IP</value></data>
+  <data name="StartSearch" xml:space="preserve"><value>Search</value></data>
+  <data name="Code" xml:space="preserve"><value>Pairing code</value></data>
+  <data name="CodeHint" xml:space="preserve"><value>Six-digit pairing code</value></data>
+  <data name="NoPrompt" xml:space="preserve"><value>No prompt on your phone?</value></data>
+  <data name="OpenPair" xml:space="preserve"><value>Unlock the phone, open CozyTing Link → PC link, enter the six digits above and tap Pair.</value></data>
+  <data name="VerifyOptional" xml:space="preserve"><value>Verify device</value></data>
+  <data name="PcId" xml:space="preserve"><value>PC ID    </value></data>
+  <data name="CheckIds" xml:space="preserve"><value>&#10;Tap Verify device on your phone. Cancel pairing if the IDs differ.</value></data>
+  <data name="GrantInfo" xml:space="preserve"><value>Pairing enables two-way control and phone audio. With seamless access, this PC can start casting while your phone is locked. Pairing alone does not start casting. You can revoke access anytime.</value></data>
+  <data name="CancelPair" xml:space="preserve"><value>Cancel pairing</value></data>
+  <data name="Expired" xml:space="preserve"><value>Expired</value></data>
+  <data name="GetCode" xml:space="preserve"><value>Get a new code</value></data>
+  <data name="Regenerate" xml:space="preserve"><value>New code</value></data>
+  <data name="CheckLan" xml:space="preserve"><value>Keep your phone unlocked on the same network or open PC link on the phone.</value></data>
+  <data name="TimeLeft" xml:space="preserve"><value>{0} s left</value></data>
+  <data name="PublicNetwork" xml:space="preserve"><value>This network is public. CozyTing Link only adds phone rules on private networks. Check your Windows network profile on a trusted home network and try again.</value></data>
+  <data name="Managed" xml:space="preserve"><value>This network is managed. Inbound rules apply only on private networks. Contact the administrator or use a home network.</value></data>
+  <data name="ConnectPaired" xml:space="preserve"><value>Connect your paired phone first.</value></data>
+  <data name="StartingMix" xml:space="preserve"><value>Connecting phone audio…</value></data>
+  <data name="StartingDirect" xml:space="preserve"><value>Switching to phone…</value></data>
+  <data name="Syncing" xml:space="preserve"><value>Syncing playback…</value></data>
+  <data name="ConfirmRoute" xml:space="preserve"><value>Confirm playback in PC link on the phone</value></data>
+  <data name="TwoWay" xml:space="preserve"><value>Enable two-way control for remote access</value></data>
+  <data name="BothNeedsMix" xml:space="preserve"><value>Allow mixing and leave exclusive mode</value></data>
+  <data name="LocalHint" xml:space="preserve"><value>Each device uses its own output</value></data>
+  <data name="LoopHint" xml:space="preserve"><value>Loopback can also play on the PC</value></data>
+  <data name="SelectOnline" xml:space="preserve"><value>Select online speakers in the main window first.</value></data>
+  <data name="ConfirmOnPhone" xml:space="preserve"><value>Confirm casting in PC link on your phone.</value></data>
+  <data name="General" xml:space="preserve"><value>General</value></data>
+  <data name="Audio" xml:space="preserve"><value>Audio</value></data>
+  <data name="VolumeProtection" xml:space="preserve"><value>Volume</value></data>
+  <data name="Advanced" xml:space="preserve"><value>Advanced</value></data>
+  <data name="About" xml:space="preserve"><value>About</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>Settings  ·  CozyTing Link</value></data>
+  <data name="Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Autosave" xml:space="preserve"><value>Auto-saved</value></data>
+  <data name="LaunchLogin" xml:space="preserve"><value>Launch at sign-in</value></data>
+  <data name="Startup" xml:space="preserve"><value>Startup</value></data>
+  <data name="StartTray" xml:space="preserve"><value>Start in the system tray when signing in.</value></data>
+  <data name="CloseTray" xml:space="preserve"><value>Keep running in the tray when closed</value></data>
+  <data name="CloseTip" xml:space="preserve"><value>When off, closing the main window stops PC casting and quits the app.</value></data>
+  <data name="FollowCable" xml:space="preserve"><value>Cast when virtual audio is selected</value></data>
+  <data name="FollowTip" xml:space="preserve"><value>Choosing virtual audio in Windows sends sound to selected online speakers. This does not apply to loopback.</value></data>
+  <data name="Automatic" xml:space="preserve"><value>Auto (recommended)</value></data>
+  <data name="AutoTip" xml:space="preserve"><value>Prefer virtual audio. Use loopback if unavailable.</value></data>
+  <data name="Virtual" xml:space="preserve"><value>Virtual audio · Speakers only</value></data>
+  <data name="VirtualTip" xml:space="preserve"><value>Stopping restores the previous PC output.</value></data>
+  <data name="LoopMode" xml:space="preserve"><value>Loopback · PC and speakers</value></data>
+  <data name="LoopTip" xml:space="preserve"><value>Capture the default output. You may hear an echo nearby.</value></data>
+  <data name="SoundSettings" xml:space="preserve"><value>Sound settings</value></data>
+  <data name="LimitPercent" xml:space="preserve"><value>High volume threshold, percent</value></data>
+  <data name="EnableGuard" xml:space="preserve"><value>Enable volume protection</value></data>
+  <data name="GuardHelp" xml:space="preserve"><value>Ask before raising the volume above the threshold. When off, levels up to 100% need no confirmation.</value></data>
+  <data name="Threshold" xml:space="preserve"><value>Limit</value></data>
+  <data name="ThresholdTip" xml:space="preserve"><value>Choose 30–90%. A new threshold does not change the current volume.</value></data>
+  <data name="SystemControl" xml:space="preserve"><value>During PC casting, Windows controls all speakers. When the phone casts directly, Windows controls PC volume only.</value></data>
+  <data name="SpeakerConnection" xml:space="preserve"><value>Speaker connections</value></data>
+  <data name="RepairConnection" xml:space="preserve"><value>Repair firewall</value></data>
+  <data name="DriverTools" xml:space="preserve"><value>Driver tools</value></data>
+  <data name="CheckUpdates" xml:space="preserve"><value>Check updates</value></data>
+  <data name="UserGuide" xml:space="preserve"><value>User guide</value></data>
+  <data name="GuideFile" xml:space="preserve"><value>UserGuide.txt</value></data>
+  <data name="ManualUpdates" xml:space="preserve"><value>Check manually. Android-only updates do not trigger Windows updates.</value></data>
+  <data name="Credit" xml:space="preserve"><value>Based on JasirVoriya/cozyting  ·  AGPL-3.0-only</value></data>
+  <data name="Github" xml:space="preserve"><value>GitHub</value></data>
+  <data name="License" xml:space="preserve"><value>License</value></data>
+  <data name="NAudio" xml:space="preserve"><value>NAudio</value></data>
+  <data name="CannotOpen" xml:space="preserve"><value>Could not open</value></data>
+  <data name="MissingCable" xml:space="preserve"><value>Virtual audio missing</value></data>
+  <data name="Loop" xml:space="preserve"><value>Loopback</value></data>
+  <data name="Using" xml:space="preserve"><value>In use  ·  {0}</value></data>
+  <data name="StopToSwitch" xml:space="preserve"><value>&#10;Stop PC casting to switch.</value></data>
+  <data name="StopPc" xml:space="preserve"><value>Stop PC casting first.</value></data>
+  <data name="ChooseOnline" xml:space="preserve"><value>Select online speakers in the main window first.</value></data>
+  <data name="FirewallHelp" xml:space="preserve"><value>Discovered but timing out?&#10;Allow selected speakers on private networks.</value></data>
+  <data name="DriverLink" xml:space="preserve"><value>Installed by CozyTing Link</value></data>
+  <data name="DriverExisting" xml:space="preserve"><value>Existing shared driver</value></data>
+  <data name="NoDriver" xml:space="preserve"><value>VB-CABLE missing. Auto mode can use loopback.</value></data>
+  <data name="NoStatus" xml:space="preserve"><value>Cannot read audio device status</value></data>
+  <data name="CheckWindows" xml:space="preserve"><value>Check Windows sound settings.</value></data>
+  <data name="Maintenance" xml:space="preserve"><value>Audio driver</value></data>
+  <data name="AudioSettings" xml:space="preserve"><value>Audio settings</value></data>
+  <data name="RestoreFailed" xml:space="preserve"><value>Audio settings could not be fully restored. Check device names and CABLE In 16ch in Windows sound settings.</value></data>
+  <data name="NotInstalled" xml:space="preserve"><value>VB-CABLE not installed</value></data>
+  <data name="NoOutput" xml:space="preserve"><value>No audio output connected</value></data>
+  <data name="NoSpeaker" xml:space="preserve"><value>Speaker not found</value></data>
+  <data name="CannotSwitch" xml:space="preserve"><value>Could not switch to virtual audio.</value></data>
+  <data name="MissingTime" xml:space="preserve"><value>Playback timestamp unavailable</value></data>
+  <data name="DelayUnconfirmed" xml:space="preserve"><value>No delay confirmation from the speaker.</value></data>
+  <data name="StepDown" xml:space="preserve"><value> down 1%</value></data>
+  <data name="StepUp" xml:space="preserve"><value> up 1%</value></data>
+  <data name="VolumeSuffix" xml:space="preserve"><value> volume</value></data>
+  <data name="OffsetSuffix" xml:space="preserve"><value> offset</value></data>
+  <data name="DeviceVolume" xml:space="preserve"><value>{0} volume</value></data>
+  <data name="DeviceOffset" xml:space="preserve"><value>{0} offset</value></data>
+  <data name="OffsetTitle" xml:space="preserve"><value>Speaker offset</value></data>
+  <data name="OffsetHelp" xml:space="preserve"><value>If this speaker plays early, increase its offset. If late, decrease it.</value></data>
+  <data name="OffsetMs" xml:space="preserve"><value>Offset in milliseconds</value></data>
+  <data name="Reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="OffsetRange" xml:space="preserve"><value>Range {0} to {1} ms. Saved automatically.</value></data>
+  <data name="TestAudio" xml:space="preserve"><value>Play chimes</value></data>
+  <data name="OffsetFormula" xml:space="preserve"><value>Group {0} ms  {1}  {2} ms  =  {3} ms</value></data>
+  <data name="OffsetFailed" xml:space="preserve"><value>Could not update the offset.</value></data>
+  <data name="NeedsRule" xml:space="preserve"><value>  ·  Pending</value></data>
+  <data name="AllowSpeakers" xml:space="preserve"><value>Update speaker connection rules?</value></data>
+  <data name="NewSpeakers" xml:space="preserve"><value>{0} speakers are missing from the firewall rules and may fail to connect.</value></data>
+  <data name="FirewallQuestion" xml:space="preserve"><value>{0}&#10;&#10;{1}&#10;&#10;Only the devices above will be allowed on private networks. This replaces this app's speaker list. Approve the Windows prompt to continue, or cancel to keep existing rules.</value></data>
+  <data name="FirewallTitle" xml:space="preserve"><value>Speaker connections  ·  CozyTing Link</value></data>
+  <data name="FirewallFailed" xml:space="preserve"><value>Not allowed. Try Settings → Advanced to repair connections.</value></data>
+  <data name="Estimate" xml:space="preserve"><value>Sender estimate {0} ms</value></data>
+  <data name="NoTime" xml:space="preserve"><value>Waiting for timing</value></data>
+  <data name="Unstable" xml:space="preserve"><value>Experimental · Increase if choppy</value></data>
+  <data name="PhoneQueue" xml:space="preserve"><value>{0}  ·  Phone queue {1} ms</value></data>
+  <data name="OffsetNote" xml:space="preserve"><value>{0}  ·  Per-device offset</value></data>
+  <data name="NoLink" xml:space="preserve"><value>Volume link unavailable. Use the master slider.</value></data>
+  <data name="LoopLocal" xml:space="preserve"><value>Loopback · PC also plays</value></data>
+  <data name="SystemMuted" xml:space="preserve"><value>{0}  ·  Windows muted</value></data>
+  <data name="SystemMaster" xml:space="preserve"><value>{0}  ·  Windows controls master</value></data>
+  <data name="TrayBoth" xml:space="preserve"><value>Mix both    Phone and PC on speakers</value></data>
+  <data name="TrayPc" xml:space="preserve"><value>PC only    Phone plays locally</value></data>
+  <data name="TrayPhone" xml:space="preserve"><value>Phone only    PC plays locally</value></data>
+  <data name="TrayLocal" xml:space="preserve"><value>Local    Stop casting</value></data>
+  <data name="OpenApp" xml:space="preserve"><value>Open CozyTing Link</value></data>
+  <data name="LocalPc" xml:space="preserve"><value>PC local</value></data>
+  <data name="TraySettings" xml:space="preserve"><value>Settings…</value></data>
+  <data name="TrayUpdate" xml:space="preserve"><value>Check for updates…</value></data>
+  <data name="Quit" xml:space="preserve"><value>Quit CozyTing Link</value></data>
+  <data name="UpdateTitle" xml:space="preserve"><value>Check for updates · CozyTing Link for Windows</value></data>
+  <data name="WindowsApp" xml:space="preserve"><value>CozyTing Link  ·  Windows</value></data>
+  <data name="Version" xml:space="preserve"><value>Installed  v{0}     /     x64</value></data>
+  <data name="Checking" xml:space="preserve"><value>Checking for Windows updates…</value></data>
+  <data name="ManualCheck" xml:space="preserve"><value>Manual check  ·  GitHub · Tencent CNB</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="KeepCasting" xml:space="preserve"><value>Casting continues during the check.</value></data>
+  <data name="NoRelease" xml:space="preserve"><value>No Windows release found</value></data>
+  <data name="NoManifest" xml:space="preserve"><value>This release has no Windows update manifest. Try again later.</value></data>
+  <data name="UpdateFound" xml:space="preserve"><value>Windows update available  {0}</value></data>
+  <data name="Verified" xml:space="preserve"><value>{0}  ·  Signature verified  ·  {1:F1} MB</value></data>
+  <data name="UpToDate" xml:space="preserve"><value>You're up to date</value></data>
+  <data name="Latest" xml:space="preserve"><value>Latest Windows release {0}. Android-only updates need no PC upgrade.</value></data>
+  <data name="VerifiedTime" xml:space="preserve"><value>{0}  ·  Signature verified  ·  Checked {1:HH:mm}</value></data>
+  <data name="WaitInstall" xml:space="preserve"><value>Wait until switching or test playback finishes.</value></data>
+  <data name="Switching" xml:space="preserve"><value>Switching</value></data>
+  <data name="Downloading" xml:space="preserve"><value>Downloading…</value></data>
+  <data name="Progress" xml:space="preserve"><value>Downloading </value></data>
+  <data name="VerifyLater" xml:space="preserve"><value>Setup verifies the download, then closes and restarts CozyTing Link.</value></data>
+  <data name="InstallCancelled" xml:space="preserve"><value>Installation canceled</value></data>
+  <data name="NoChange" xml:space="preserve"><value>Your installed version was not changed.</value></data>
+  <data name="InstallerStarted" xml:space="preserve"><value>Installer started</value></data>
+  <data name="InstallWait" xml:space="preserve"><value>CozyTing Link will reopen when installation finishes.</value></data>
+  <data name="UpdateError" xml:space="preserve"><value>Update check failed</value></data>
+  <data name="InstallError" xml:space="preserve"><value>Could not start setup</value></data>
+  <data name="InvalidRelease" xml:space="preserve"><value>Update verification failed. Check again.</value></data>
+  <data name="NetworkError" xml:space="preserve"><value>Cannot download from GitHub or Tencent CNB. Check your connection.</value></data>
+  <data name="DiskError" xml:space="preserve"><value>Check the install folder and free disk space, then retry.</value></data>
+  <data name="Channels" xml:space="preserve"><value>GitHub · Tencent CNB</value></data>
+  <data name="Install" xml:space="preserve"><value>Download and install</value></data>
+  <data name="RetryCheck" xml:space="preserve"><value>Check again</value></data>
+  <data name="StopConfirm" xml:space="preserve"><value>Setup will stop PC casting and mixing. Pairing and settings will be kept. Download and install?</value></data>
+  <data name="CastingNow" xml:space="preserve"><value>Casting in progress</value></data>
+  <data name="Cnb" xml:space="preserve"><value>Tencent CNB</value></data>
+  <data name="BadManifest" xml:space="preserve"><value>Update manifest does not match this project.</value></data>
+  <data name="InvalidPackage" xml:space="preserve"><value>Invalid Windows version, download URL or checksum.</value></data>
+  <data name="BadSignature" xml:space="preserve"><value>Invalid Windows update signature.</value></data>
+  <data name="UnsupportedUrl" xml:space="preserve"><value>Unapproved update URL.</value></data>
+  <data name="NoServer" xml:space="preserve"><value>Update server unavailable.</value></data>
+  <data name="TooManyRedirects" xml:space="preserve"><value>Too many download redirects.</value></data>
+  <data name="TooLarge" xml:space="preserve"><value>Download is too large.</value></data>
+  <data name="TooLong" xml:space="preserve"><value>Download exceeds the expected size.</value></data>
+  <data name="Incomplete" xml:space="preserve"><value>Incomplete download.</value></data>
+  <data name="BadChecksum" xml:space="preserve"><value>Package verification failed. Installation canceled.</value></data>
+  <data name="BadVersion" xml:space="preserve"><value>Installer version mismatch.</value></data>
+  <data name="Current" xml:space="preserve"><value>The latest version is installed.</value></data>
+  <data name="LaunchError" xml:space="preserve"><value>Could not start setup.</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+  <data name="System" xml:space="preserve"><value>System default</value></data>
+  <data name="Signal" xml:space="preserve"><value>Active</value></data>
+  <data name="Quiet" xml:space="preserve"><value>Silent</value></data>
+  <data name="AvailableCable" xml:space="preserve"><value>Ready</value></data>
+  <data name="Inactive" xml:space="preserve"><value>Off</value></data>
+  <data name="Missing" xml:space="preserve"><value>Missing</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Hidden" xml:space="preserve"><value>Hidden</value></data>
+  <data name="Mute" xml:space="preserve"><value>Mute all speakers</value></data>
+  <data name="Unmute" xml:space="preserve"><value>Unmute speakers</value></data>
+  <data name="Muted" xml:space="preserve"><value>Speakers muted</value></data>
+  <data name="MuteHint" xml:space="preserve"><value>Start casting to mute speakers</value></data>
+  <data name="MuteOffline" xml:space="preserve"><value>Connect an updated client with remote control enabled.</value></data>
+  <data name="PcMuteActive" xml:space="preserve"><value>Speakers muted. Click the speaker by Master to unmute.</value></data>
+  <data name="AliasPending" xml:space="preserve"><value>Cannot rename the virtual output. Check the device. Link will retry at startup.</value></data>
+</root>

@@ -1,0 +1,22 @@
+CozyTing Link for Windows
+
+Start casting
+1. Connect your computer and MiPlay speakers or smart displays to the same home network.
+2. Choose Mi Play in Windows sound output, then select the speakers in Outputs. In Simplified Chinese the device is called 小米妙播. Keep using your own name if you renamed the device.
+3. Select Start casting. If you use loopback instead, you may also hear audio on your PC.
+4. When prompted, allow only the selected speakers to connect on a trusted private network.
+
+Volume and delay
+Click the speaker icon beside Master to silence all cast audio. Click again to unmute. This keeps the connection, master volume and individual levels. Stop casting to end the session.
+Adjust the group delay and each speaker’s offset independently. If a speaker plays early, increase its offset. If playback stutters, increase the group delay.
+While the computer is casting, Windows volume controls the speaker group. With direct phone casting, Windows controls the PC.
+
+Phone link
+Open CozyTing Link on your phone. Click Find phone, select it and click Pair. Enter the six digits on the phone. Pair only with your own devices. Pairing enables remote control and allows the computer to receive phone audio. Change these permissions at any time.
+Choose Both to mix PC and phone audio, PC only or Phone only for one source, or Local to stop casting. When the PC keeps casting, closing the phone app does not unmute the speakers. Reconnect to control the same session.
+
+Settings
+General → Language switches between System default, 简体中文 and English. The system option uses Chinese for Simplified Chinese display languages and English for all others. The system output name follows the app language only for devices named by Link. Uninstall restores CABLE Input if the name is still managed by Link.
+About → Check updates checks for Windows releases manually. If GitHub is unavailable, the app tries Tencent CNB and verifies the signed update manifest and package hash.
+
+https://github.com/matrix-matrix/cozyting-link

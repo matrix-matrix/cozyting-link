@@ -17,6 +17,7 @@ internal sealed partial class MainForm : Form
     readonly Panel desktop;
     readonly LinkPanel linkView;
     readonly Fader master;
+    readonly SpeakerToggle speakerToggle;
     readonly ActionButton guardButton;
     readonly List<SpeakerLine> lines=new();
     readonly HashSet<string> authorizedHigh=new();
@@ -50,7 +51,7 @@ internal sealed partial class MainForm : Form
         int index=PlaybackDelay.Preset((int)delay.Value);
         if(preset.SelectedIndex!=index)preset.SelectedIndex=index;
         if(session==null)latencyDetail.Text=PhoneOwnsTiming
-            ? "手机直投  ·  全组缓冲 + 单台补偿" : PlaybackDelay.Hint((int)delay.Value);
+            ? Words.Get("PhoneDelay") : PlaybackDelay.Hint((int)delay.Value);
     }
     readonly LevelBar meter;
     Streamer? session;
@@ -77,7 +78,7 @@ internal sealed partial class MainForm : Form
     {
         this.stop=stop;this.open=open;this.hidden=hidden;
         SuspendLayout();
-        Text="窝爱听·Link";
+        Text=Words.Get("Brand");
         Font=Face();
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.CenterScreen;
@@ -92,49 +93,51 @@ internal sealed partial class MainForm : Form
             WrapContents=false, AutoScroll=true, Margin=Padding.Empty, Padding=Padding.Empty
         };
         Controls.Add(columns);
-        desktop=new Panel {Size=new(618,753),Margin=Padding.Empty,AccessibleName="电脑投送"};
+        desktop=new Panel {Size=new(618,753),Margin=Padding.Empty,AccessibleName=Words.Get("CastPc")};
         columns.Controls.Add(desktop);
         linkView=new LinkPanel(this,link,config.Link) {Margin=Padding.Empty};
         columns.Controls.Add(linkView);
         DoubleBuffered=true;
         At(desktop,new PictureBox {Image=new Icon(Icon!,64,64).ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom},22,16,44,44);
-        TextAt(desktop,"窝爱听·Link",76,10,203,35,16,true,Primary);
-        TextAt(desktop,"Windows 全局投音",78,39,206,22,9,false,Muted);
-        status=TextAt(desktop,"未连接",290,19,230,34,10,true,Secondary);
+        TextAt(desktop,Words.Get("Brand"),76,10,203,35,16,true,Primary);
+        TextAt(desktop,Words.Get("GlobalAudio"),78,39,206,22,9,false,Muted);
+        status=TextAt(desktop,Words.Get("Disconnected"),290,19,230,34,10,true,Secondary);
         status.TextAlign=ContentAlignment.MiddleRight;
-        more=Btn(desktop,"设置",540,19,78,34);
+        more=Btn(desktop,Words.Get("Settings"),540,19,78,34);
         more.Click+=(_,_)=>OpenPreferences();
 
         var a=At(desktop,new Card(),22,74,596,410);
-        TextAt(a,"输出设备",16,9,99,32,11,true,Primary);
-        deviceText=TextAt(a,"正在搜索…",119,10,345,30,9.2f,false,Muted);
-        refresh=Btn(a,"重新搜索",485,10,92,31,9);
+        TextAt(a,Words.Get("Outputs"),16,9,99,32,11,true,Primary);
+        deviceText=TextAt(a,Words.Get("Finding"),119,10,345,30,9.2f,false,Muted);
+        refresh=Btn(a,Words.Get("Refresh"),485,10,92,31,9);
         refresh.Click+=async(_,_)=>await Discover(true);
-        list=At(a,new Panel {BackColor=White,AutoScroll=true,AccessibleName="音箱列表"},17,49,563,291);
+        list=At(a,new Panel {BackColor=White,AutoScroll=true,AccessibleName=Words.Get("SpeakerList")},17,49,563,291);
         At(a,new Panel {BackColor=Edge},18,341,558,1);
-        TextAt(a,"总音量",16,353,80,41,10.5f,true,Primary);
-        master=At(a,new Fader("总音量",338),93,358,338,34);
+        speakerToggle=At(a,new SpeakerToggle(),14,355,36,36);
+        speakerToggle.Click+=(_,_)=>ChangeCastMute();
+        TextAt(a,Words.Get("Master"),53,353,68,41,10f,true,Primary);
+        master=At(a,new Fader(Words.Get("Master"),312),119,358,312,34);
         master.Preview+=v=>RenderLevels();
         master.Committed+=v=>ChangeVolume(null,v);
-        guardButton=Btn(a,"保护 60%",448,356,128,34,9.3f);
+        guardButton=Btn(a,Words.Get("GuardDefault"),448,356,128,34,9.3f);
         guardButton.Click+=(_,_)=>OpenPreferences(2);
-        tips.SetToolTip(guardButton,"打开设置，调整高音量保护阈值或关闭保护。");
+        tips.SetToolTip(guardButton,Words.Get("GuardTip"));
         var b=At(desktop,new Card(),22,496,596,56);
-        TextAt(b,"电脑输出",16,10,91,36,10.5f,true,Primary);
+        TextAt(b,Words.Get("PcOutput"),16,10,91,36,10.5f,true,Primary);
         route=TextAt(b,"",111,10,387,36,9.3f);
-        Btn(b,"更改",504,11,73,34,9.2f).Click+=(_,_)=>OpenPreferences(1);
+        Btn(b,Words.Get("Change"),504,11,73,34,9.2f).Click+=(_,_)=>OpenPreferences(1);
         var c=At(desktop,new Card(),22,564,596,83);
-        TextAt(c,"延迟",16,10,48,29,10,true,Primary);
+        TextAt(c,Words.Get("Delay"),16,10,48,29,10,true,Primary);
         preset=At(c,new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList,Font=Face(9.3f),
-            AccessibleName="全组延迟档位",IntegralHeight=true},65,12,109,30);
-        preset.Items.AddRange(["标准","均衡","低延迟","极速","自定义"]);
+            AccessibleName=Words.Get("DelayPreset"),IntegralHeight=true},65,12,109,30);
+        preset.Items.AddRange([Words.Get("Standard"),Words.Get("Balanced"),Words.Get("LowDelay"),Words.Get("Fastest"),Words.Get("Custom")]);
         delay=At(c,new NumericUpDown {Minimum=PlaybackDelay.Minimum,Maximum=3000,Increment=10,Value=config.Delay,
-            AccessibleName="全组缓冲毫秒数",Font=Face(10),TextAlign=HorizontalAlignment.Center},183,12,84,30);
+            AccessibleName=Words.Get("BufferMs"),Font=Face(10),TextAlign=HorizontalAlignment.Center},183,12,84,30);
         TextAt(c,"ms",273,11,42,28);
         latencyDetail=TextAt(c,"",16,43,310,28,9,false,Muted);
-        tips.SetToolTip(preset,"标准 800 ms（较慢网络可填 1000） · 均衡 400 · 低延迟 250 · 极速 150。混音时只设置一次。");
-        tips.SetToolTip(delay,"50–3000 毫秒。低于 150 毫秒为实验设置。出现卡顿或断音时请调高。");
-        tips.SetToolTip(latencyDetail,"发送端估算从 AAC 入队到计划播放时刻。另计手机传输和混音等待，不含音箱内部缓冲。");
+        tips.SetToolTip(preset,Words.Get("DelayGuide"));
+        tips.SetToolTip(delay,Words.Get("DelayWarning"));
+        tips.SetToolTip(latencyDetail,Words.Get("EstimateHelp"));
         DisplayPreset();
         preset.SelectionChangeCommitted+=(_,_)=>{
             int chosen=PlaybackDelay.Value(preset.SelectedIndex);
@@ -156,14 +159,14 @@ internal sealed partial class MainForm : Form
             Share();
         };
         meter=At(c,new LevelBar(),337,50,238,10);
-        levelText=TextAt(c,"等待投送",333,10,246,29,9.3f,false,Muted);
-        test=Btn(desktop,"测试音",22,661,152,45,11);
+        levelText=TextAt(c,Words.Get("Waiting"),333,10,246,29,9.3f,false,Muted);
+        test=Btn(desktop,Words.Get("Test"),22,661,152,45,11);
         test.Click+=async(_,_)=>await Chimes();
-        cast=Btn(desktop,"开始投送",186,661,432,45,11);
+        cast=Btn(desktop,Words.Get("Start"),186,661,432,45,11);
         cast.Click+=async(_,_)=>await Toggle();
         info=TextAt(desktop,"",21,710,598,36,9,false,Secondary);
         info.TextAlign=ContentAlignment.MiddleCenter;
-        tray=new NotifyIcon {Icon=Icon,Text="窝爱听·Link · 未连接",ContextMenuStrip=menu,
+        tray=new NotifyIcon {Icon=Icon,Text=Words.Get("TrayIdle"),ContextMenuStrip=menu,
 #if GROUP_TEST
             Visible=false
 #else
@@ -237,7 +240,7 @@ internal sealed partial class MainForm : Form
         closing=true;
         timing?.Close();
         preferences?.Close();
-        if(busy || testing) { status.Text="正在退出";return; }
+        if(busy || testing) { status.Text=Words.Get("Closing");return; }
         if(session!=null) { _=Disconnect();return; }
         finishing=true;
         Close();
@@ -277,7 +280,7 @@ internal sealed partial class MainForm : Form
     bool Online=>Available.Length>0;
     void ApplyGuard()
     {
-        guardButton.Text=config.Protect?$"保护阈值 {config.Threshold}%":"保护已关闭";
+        guardButton.Text=config.Protect?Words.Get("GuardOn", config.Threshold):Words.Get("GuardOff");
         guardButton.Style(config.Protect?Soft:White,config.Protect?Blue:Secondary,config.Protect?Soft:Edge);
         MiPlay.Guard(config.Protect,config.Threshold);
     }
@@ -286,7 +289,7 @@ internal sealed partial class MainForm : Form
         authorizedHigh.Clear();
         masterAuthorized=false;
         ApplyGuard();config.Save();RenderLevels();
-        info.Text=config.Protect?$"调高音量跨过 {config.Threshold}% 时需确认。":"已关闭高音量保护，音量可以直接调到 100%。";
+        info.Text=config.Protect?Words.Get("GuardThreshold", config.Threshold):Words.Get("NoGuard");
     }
     int SafeRestore(Speaker? d,int value)
     {
@@ -324,7 +327,7 @@ internal sealed partial class MainForm : Form
             line.Timing.Click+=(_,_)=>AdjustRoom(d);
             tips.SetToolTip(line.Pick,$"{d}\n{d.Id}");
             RefreshCaption(line);
-            tips.SetToolTip(line.Timing,"单独调整这台设备的播放时间，正值延后，负值提前。");
+            tips.SetToolTip(line.Timing,Words.Get("TrimHint"));
             lines.Add(line);
             list.Controls.Add(line);
         }
@@ -337,7 +340,7 @@ internal sealed partial class MainForm : Form
         var d=row.Device;
         bool add=row.Pick.Checked;
         try {
-            if(add && Selected.Count>=MiPlay.Capacity) throw new InvalidOperationException("已达到设备数量上限。");
+            if(add && Selected.Count>=MiPlay.Capacity) throw new InvalidOperationException(Words.Get("Capacity"));
             if(session!=null){
                 if(add){
                     session.Adjust(d.Id,config.Trim(d));
@@ -369,11 +372,11 @@ internal sealed partial class MainForm : Form
         if(ActiveTrim(d) is not int start)return;
         using var dialog=new TimingDialog(DisplaySpeaker(d),group,start,ms=>{
             if(phone!=PhoneOwnsTiming || group!=ActiveDelay || (phone && !Chosen(d)))
-                throw new InvalidOperationException("投送设备或全组缓冲已变化，请重新打开补偿设置。");
+                throw new InvalidOperationException(Words.Get("TimingChanged"));
             if(phone){
                 var room=RoomSync.PhoneRoom(Phone,d.Id);
                 if(room==null || !link.Send(new{op="trim",id=d.Id,v=ms}))
-                    throw new InvalidOperationException("请检查手机直投连接。");
+                    throw new InvalidOperationException(Words.Get("CheckDirect"));
                 room["trim"]=ms;
                 RenderLevels();
                 return;
@@ -396,21 +399,21 @@ internal sealed partial class MainForm : Form
         }
         var currentSession=session;
         bool Confirm(Gain[] changes){
-            string names=string.Join("、",changes.Select(g=>Selected.Find(s=>s.Id==g.Ip) is { } speaker ? DisplaySpeaker(speaker).ToString() : "音箱").Take(4));
-            string question=ip==null?$"调整总音量到 {target}%？\n"+string.Join("\n",changes.Take(6).Select(g=>$"{Selected.Find(s=>s.Id==g.Ip)}   {g.From}% → {g.To}%")):$"将{names}音量调到 {target}%？";
+            string names=string.Join(Words.English?", ":"、",changes.Select(g=>Selected.Find(s=>s.Id==g.Ip) is { } speaker ? DisplaySpeaker(speaker).ToString() : Words.Get("Speaker")).Take(4));
+            string question=ip==null?Words.Get("MasterConfirm", target)+string.Join("\n",changes.Take(6).Select(g=>$"{Selected.Find(s=>s.Id==g.Ip)}   {g.From}% → {g.To}%")):Words.Get("DeviceConfirm", names, target);
             volumeDialog=true;
             try{
-                return MessageBox.Show(this,question+$"\n\n这会超过 {config.Threshold}% 的保护阈值，请先确认音量合适。",
-                    "高音量保护",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
+                return MessageBox.Show(this,question+Words.Get("OverLimit", config.Threshold),
+                    Words.Get("GuardTitle"),MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
             } finally {volumeDialog=false;}
         }
         try {
             if(fromSystem && SystemVolume.SafeTarget(target,mix,config.Protect,config.Threshold)!=target){
                 target=SystemVolume.SafeTarget(target,mix,config.Protect,config.Threshold);
-                tray.ShowBalloonTip(2200,"高音量保护","请在窝爱听·Link中确认更高音量。",ToolTipIcon.Info);
+                tray.ShowBalloonTip(2200,Words.Get("GuardTitle"),Words.Get("ConfirmLouder"),ToolTipIcon.Info);
             }
             bool sent=mix.Apply(ip,target,config.Protect,config.Threshold,Confirm,(device,value,confirmed)=>{
-                if(currentSession!=session || closing) throw new InvalidOperationException("投送已结束。");
+                if(currentSession!=session || closing) throw new InvalidOperationException(Words.Get("Ended"));
                 if(session==null || (device!="" && !joined.Contains(device))) return value;
                 return session.Volume(device,value,confirmed);
             });
@@ -440,7 +443,7 @@ internal sealed partial class MainForm : Form
             }
             failed=null;
             Share();
-            if(session==null) info.Text="音量已保存，下次投送时生效。";
+            if(session==null) info.Text=Words.Get("SavedVolume");
         } catch(Exception ex){failed=Nice(ex);info.Text=failed;}
         finally {
             // A burst of volume edits does not need to rebuild speaker rows,
@@ -456,6 +459,7 @@ internal sealed partial class MainForm : Form
     }
     void RenderLevels()
     {
+        ShowCastMute();
         int? threshold=config.Protect?config.Threshold:null;
         var rooms=Selected;
         mix.Load(rooms.Select(d=>{
@@ -474,17 +478,17 @@ internal sealed partial class MainForm : Form
             var r=reports.GetValueOrDefault(d.Id);
             row.Pick.Enabled=editable && (online||selected);
             row.Pick.ForeColor=selected?Blue:Primary;
-            string mode=!online?"离线":!selected?"可加入":session==null?"已选择":r?.Streaming==true?"播放中":
-                r?.Phase=="failed"?"连接失败":r?.Phase=="reconnecting"?"重连中":"连接中";
+            string mode=!online?Words.Get("Offline"):!selected?Words.Get("Available"):session==null?Words.Get("Selected"):r?.Streaming==true?Words.Get("Playing"):
+                r?.Phase=="failed"?Words.Get("Failed"):r?.Phase=="reconnecting"?Words.Get("Retry"):Words.Get("Connecting");
             if(session==null && selected && Phone.Yes("direct") && Phone?["rooms"] is System.Text.Json.Nodes.JsonArray phoneRooms){
                 var entry=phoneRooms.OfType<System.Text.Json.Nodes.JsonObject>().FirstOrDefault(x=>x.Text("id")==d.Id);
                 if(entry.Yes("on"))mode=entry.Text("phase") switch{
-                    "streaming"=>"手机直投","error" or "failed"=>"手机未接通",
-                    "reconnecting"=>"手机重连中",_=>"手机连接中"
+                    "streaming"=>Words.Get("PhoneDirect"),"error" or "failed"=>Words.Get("PhoneFailed"),
+                    "reconnecting"=>Words.Get("PhoneRetry"),_=>Words.Get("PhoneConnecting")
                 };
             }
             row.State.Text=$"{mode}  ·  {d.Id}";
-            row.State.ForeColor=r?.Streaming==true || mode=="手机直投"?Green:r?.Phase=="failed" || mode=="手机未接通"?Danger:Muted;
+            row.State.ForeColor=r?.Streaming==true || mode==Words.Get("PhoneDirect")?Green:r?.Phase=="failed" || mode==Words.Get("PhoneFailed")?Danger:Muted;
             int? level=mix.Levels.TryGetValue(d.Id,out int v)?v:config.SavedLevel(d);
             if(phoneOnly && Phone?["rooms"] is System.Text.Json.Nodes.JsonArray mobile){
                 var entry=mobile.OfType<System.Text.Json.Nodes.JsonObject>().FirstOrDefault(x=>x.Text("id")==d.Id);
@@ -494,7 +498,7 @@ internal sealed partial class MainForm : Form
             row.Gain.Display(level,editable && selected,threshold);
             var adjustment=ActiveTrim(d);
             int trim=adjustment??0;
-            row.Timing.Text=$"延迟 {trim:+0;-0;0} ms";
+            row.Timing.Text=Words.Get("DelayValue", trim);
             row.Timing.Style(trim==0?White:Soft,Blue,Edge);
             row.Timing.Enabled=editable && adjustment.HasValue;
         }
@@ -513,11 +517,32 @@ internal sealed partial class MainForm : Form
             destinations=devices.OrderBy(d=>d.Room).ThenBy(d=>d.Name).ThenBy(d=>d.Id).ToList();
             RoomSelection.Match(config,destinations);
             config.Save();DisplayList();
-            if(destinations.Count==0 && manual)failed="未发现设备，请确认电脑与音箱在同一局域网。";
+            if(destinations.Count==0 && manual)failed=Words.Get("Empty");
         } catch(Exception ex) {failed=Nice(ex);}
         finally {scanning=false;if(!IsDisposed)UpdateUi();}
     }
 
+
+    void LanguageChanged(Func<string,string> translate)
+    {
+        Text=Words.Get("Brand");
+        bool renamed=Devices.FollowLanguage();
+        try { cableDevice=Devices.Cable(); } catch { renamed=false; }
+        Words.Refresh(desktop,translate,tips,list);
+        Words.RefreshChoices(preset,translate);
+        master.LabelAs(Words.Get("Master"));
+        linkView.LanguageChanged(translate);
+        foreach(ToolStripItem item in menu.Items)item.Text=translate(item.Text??"");
+        if(failed!=null)failed=translate(failed);
+        foreach(var line in lines){
+            RefreshCaption(line);
+            tips.SetToolTip(line.Timing,Words.Get("TrimHint"));
+        }
+        guardButton.Text=config.Protect?Words.Get("GuardOn",config.Threshold):Words.Get("GuardOff");
+        DisplayPreset();
+        UpdateUi();
+        if(!renamed)info.Text=Words.Get("AliasPending");
+    }
 
     void UpdateUi()
     {
@@ -528,41 +553,41 @@ internal sealed partial class MainForm : Form
         refresh.Enabled=available;
         guardButton.Enabled=!busy;
         preferences?.RefreshAvailability();
-        refresh.Text=scanning?"搜索中…":"重新搜索";
-        deviceText.Text=scanning?"正在搜索局域网设备…":lines.Count==0?"未找到可用的妙播设备":
-            live?$"正在播放 {playing} / {joined.Count} 台   ·   可随时勾选或移除":$"已选 {Selected.Count} 台   ·   在线 {destinations.Count} 台   ·   可多选";
+        refresh.Text=scanning?Words.Get("Searching"):Words.Get("Refresh");
+        deviceText.Text=scanning?Words.Get("SearchingNetwork"):lines.Count==0?Words.Get("NoMiPlay"):
+            live?Words.Get("PlayingCount", playing, joined.Count):Words.Get("SelectedCount", Selected.Count, destinations.Count);
         route.Text=config.Virtual
-            ? cableDevice==null?"虚拟声卡不可用，请在设置中安装或选择自动":$"{CableName}   ·   仅音箱出声"
-            : current?.IsCable==true?"系统回环   ·   当前默认设备是虚拟声卡"
-            : "系统回环   ·   电脑也会出声";
+            ? cableDevice==null?Words.Get("NoVirtual"):Words.Get("SpeakersOnly", CableName)
+            : current?.IsCable==true?Words.Get("LoopbackVirtual")
+            : Words.Get("Loopback");
         if(live)UpdateVolumeLabel();
-        string verb=busy?closing?"正在退出…":session==null?"正在连接…":"正在停止…":live?"停止投送":"开始投送";
-        status.Text=busy?"处理中":live?(playing>0?$"●   {playing} 台播放中":"正在连接"):scanning?"搜索设备":Online?"设备就绪":"未连接";
+        string verb=busy?closing?Words.Get("Exiting"):session==null?Words.Get("ConnectingNow"):Words.Get("Stopping"):live?Words.Get("Stop"):Words.Get("Start");
+        status.Text=busy?Words.Get("Busy"):live?(playing>0?Words.Get("PlayingNow", playing):Words.Get("WaitingConnection")):scanning?Words.Get("Scan"):Online?Words.Get("Ready"):Words.Get("Disconnected");
         status.ForeColor=live && playing>0?Green:Secondary;
         cast.Text=verb;
         cast.Style(live?White:Blue,live?Danger:White,live?Edge:Blue);
         cast.Enabled=available && (live || (ready && (config.Virtual?cableDevice!=null:current!=null)));
-        test.Text=testing?"播放中…":"测试音";
+        test.Text=testing?Words.Get("PlayingAudio"):Words.Get("Test");
         test.Enabled=ready;
         delay.Enabled=preset.Enabled=!busy && !testing;
         if(!live)DisplayPreset();
-        if(!live){levelText.Text="等待投送";meter.Signal=0;meter.Invalidate();}
-        tray.Text=live?$"窝爱听·Link · {playing} 台播放中":"窝爱听·Link · 未连接";
+        if(!live){levelText.Text=Words.Get("Waiting");meter.Signal=0;meter.Invalidate();}
+        tray.Text=live?Words.Get("TrayActive", playing):Words.Get("TrayIdle");
         info.ForeColor=failed==null?Secondary:Danger;
-        info.Text=failed??(testing?"正在发送三声提示音…":busy?"正在更新音箱连接…":live?(config.CloseToTray?"关闭窗口后继续投送。可在系统托盘停止或退出。":"关闭主窗口将停止电脑投送并退出。"):
-            config.Virtual?config.Follow?$"按 Win + Ctrl + V 选择「{CableName}」即可开始投送。":"选择房间后点击「开始投送」，停止时恢复电脑输出。":"全局投送包含系统提示音。测试音只发送三声提示音。");
+        info.Text=failed??(testing?Words.Get("TestSending"):busy?Words.Get("UpdatingDevices"):live?(config.CloseToTray?Words.Get("KeepTray"):Words.Get("ExitOnClose")):
+            config.Virtual?config.Follow?Words.Get("QuickStart", CableName):Words.Get("ManualStart"):Words.Get("AudioHint"));
         RenderLevels();
     }
     async Task Network()
     {
         var members=Available;
         if(busy || session!=null || !Online || scanning) {
-            MessageBox.Show(this,"请先停止投送，勾选已发现的音箱。","音箱回连");return;
+            MessageBox.Show(this,Words.Get("StopFirst"),Words.Get("ReturnConnection"));return;
         }
         busy=true;UpdateUi();
         bool ok=false;
         try{ok=await UpdateFirewall(members,[]);}
-        finally {busy=false;UpdateUi();if(ok)info.Text="防火墙规则已更新。现在可以开始投送。";if(closing)ExitApp();}
+        finally {busy=false;UpdateUi();if(ok)info.Text=Words.Get("RulesUpdated");if(closing)ExitApp();}
     }
 
     async Task Toggle()
@@ -573,14 +598,14 @@ internal sealed partial class MainForm : Form
     }
     static string Nice(Exception ex)
     {
-        if(ex is Win32Exception w && w.NativeErrorCode==1223) return "已取消管理员授权。";
+        if(ex is Win32Exception w && w.NativeErrorCode==1223) return Words.Get("AdminCancelled");
         if(ex.Message.Contains("timeout: reverse") || ex.Message.Contains("RTSP"))
-            return "家庭屏回连超时。请在设置 → 高级设置中修复音箱连接，然后重试。";
+            return Words.Get("Timeout");
         if(ex.Message.Contains("no receiver")||ex.Message.Contains("reset by peer"))
-            return "未能连接音箱，请停止其他投送并重新搜索。";
+            return Words.Get("BusySpeaker");
         return ex.Message.Length>105?ex.Message[..104]+"…":ex.Message;
     }
-    async Task Connect(bool tone=false)
+    async Task Connect(bool tone=false,bool startMuted=false)
     {
         var chosen=Available;
         if(!Online || session!=null || busy || scanning || suspending) return;
@@ -596,20 +621,21 @@ internal sealed partial class MainForm : Form
             if(closing)return;
             Observe();
             var dest=config.Virtual?cableDevice:current;
-            if(!tone && dest==null) throw new InvalidOperationException("所选输出不可用，请重新选择。");
+            if(!tone && dest==null) throw new InvalidOperationException(Words.Get("BadOutput"));
             // Do not forward any unrelated audio during an isolated test.
             mixer.Clear();
             mixer.Incoming.Tune(config.Delay);
             pending=new Streamer(tone?null:dest?.Id,config.Delay,mixer:tone?null:mixer);
+            if(startMuted && !tone) pending.Silence.Set(pending.Silence.Id,true);
             foreach(var d in chosen) pending.Adjust(d.Id,config.Trim(d));
             var report=await pending.Connect(chosen.Select(s=>s.Id).ToArray(),config.Delay);
-            if(!report.Receivers.Any(r=>r.Streaming)) throw new InvalidOperationException("音箱尚未就绪，请停止其他投送后重试。");
+            if(!report.Receivers.Any(r=>r.Streaming)) throw new InvalidOperationException(Words.Get("NotReady"));
             if(!tone && config.Virtual){
                 config.Route(dest!);
-                if(Devices.Default()?.Id!=dest!.Id) throw new InvalidOperationException("Windows 未能选择虚拟声卡。");
+                if(Devices.Default()?.Id!=dest!.Id) throw new InvalidOperationException(Words.Get("SwitchFailed"));
             }
             if(!tone && !config.Virtual && Devices.Default()?.Id!=dest?.Id)
-                throw new InvalidOperationException("连接时默认输出已更改，请重新开始投送。");
+                throw new InvalidOperationException(Words.Get("OutputChanged"));
             session=pending;pending=null;
             joined.Clear();applied.Clear();reports.Clear();health.Clear();
             foreach(var d in chosen) joined.Add(d.Id);
@@ -625,7 +651,7 @@ internal sealed partial class MainForm : Form
             session=null;joined.Clear();applied.Clear();reports.Clear();
             if(pending!=null) await Task.Run(pending.Dispose);
             RestoreOutput();
-            if(!Visible) tray.ShowBalloonTip(5000,"投送未能开始",failed,ToolTipIcon.Warning);
+            if(!Visible) tray.ShowBalloonTip(5000,Words.Get("CannotCast"),failed,ToolTipIcon.Warning);
         } finally {
             busy=false;UpdateUi();
             if(closing && !testing) ExitApp();
@@ -634,7 +660,7 @@ internal sealed partial class MainForm : Form
     void RestoreOutput()
     {
         try { config.Restore();Observe(); lastDevice=current?.Id; }
-        catch { failed="请按 Win + Ctrl + V 切回原来的电脑扬声器。"; }
+        catch { failed=Words.Get("SwitchBack"); }
     }
     async Task Disconnect(string? error=null)
     {
@@ -657,7 +683,7 @@ internal sealed partial class MainForm : Form
                 link.Send(new{op="endRelay"});
                 if(closing)await Task.Delay(200);
             }
-            if(!Visible && failed!=null) tray.ShowBalloonTip(4500,"已停止投送",failed,ToolTipIcon.Info);
+            if(!Visible && failed!=null) tray.ShowBalloonTip(4500,Words.Get("Stopped"),failed,ToolTipIcon.Info);
             if(closing && !testing) ExitApp();
         }
     }
@@ -696,13 +722,13 @@ internal sealed partial class MainForm : Form
                 TraceRoute($"seize status={status} pcFrames={r.Written} timers={r.Timers} acks={r.Acks} relay={feeding} phoneDirect={Phone.Yes("direct")} peer={link.Online}");
             if(status==Ownership.Released) {
                 health.Remove(r.Ip);
-                if(joined.Count<=1) throw new InvalidOperationException("音箱通知接管且传输中断，已停投。请确认音箱空闲后重新选择。");
+                if(joined.Count<=1) throw new InvalidOperationException(Words.Get("TakenOver"));
                 session.Leave(r.Ip);
                 joined.Remove(r.Ip);
                 applied.Remove(r.Ip);
                 config.Select(Selected.Where(s=>s.Id!=r.Ip));
                 config.Save();DisplayList();
-                failed="有一台音箱已被其他播放接管，其他房间继续播放。";
+                failed=Words.Get("OneTakenOver");
                 continue;
             }
             reports[r.Ip]=r;
@@ -717,17 +743,17 @@ internal sealed partial class MainForm : Form
         }
         var playing=reports.Values.Where(r=>r.Streaming).ToArray();
         if(playing.Length==0 && reports.Count>0 && reports.Values.All(r=>r.Phase=="failed"))
-            throw new InvalidOperationException("所有音箱均已断开，请在高级设置中修复音箱连接。");
+            throw new InvalidOperationException(Words.Get("LostSpeakers"));
         if(before!=playing.Length) UpdateUi();else RenderLevels();
         ObservePlayback(playing,report);
-        levelText.Text=$"48 kHz   ·   AAC   ·   {(session.Level>.0003?"有声音":"静音")}";
+        levelText.Text=Words.Get("StreamInfo", (session.Level>.0003?Words.Get("Signal"):Words.Get("Quiet")));
         if(!testing && failed==null) {
             info.Text=playing.Length<joined.Count
-                ? $"播放中 {playing.Length}/{joined.Count} 台。如新设备无法加入，请在设置 → 高级设置中修复音箱连接。"
-                : $"已发送 {playing.Select(x=>x.Written).DefaultIfEmpty().Max():N0} 帧    ·    计时请求 {playing.Sum(x=>x.Timers):N0}    ·    重连 {playing.Sum(x=>x.Reconnects)}";
+                ? Words.Get("SomeMissing", playing.Length, joined.Count)
+                : Words.Get("Counters", playing.Select(x=>x.Written).DefaultIfEmpty().Max(), playing.Sum(x=>x.Timers), playing.Sum(x=>x.Reconnects));
         }
         emptyTicks=playing.Length>0 && playing.All(r=>r.Written==0)?emptyTicks+1:0;
-        if(emptyTicks>18) throw new InvalidOperationException("没有音频送达，请检查网络并重新连接。");
+        if(emptyTicks>18) throw new InvalidOperationException(Words.Get("NoAudio"));
     }
     async void Tick()
     {
@@ -766,7 +792,7 @@ internal sealed partial class MainForm : Form
             if(session!=null) {
                 if(config.Virtual) _=Disconnect();
                 else if(current!=null) _=SwitchLoop(current.Id);
-                else _=Disconnect("电脑音频输出已断开。");
+                else _=Disconnect(Words.Get("AudioDisconnected"));
                 return;
             }
             UpdateUi();

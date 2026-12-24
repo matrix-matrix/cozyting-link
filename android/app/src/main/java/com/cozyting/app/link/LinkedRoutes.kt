@@ -82,7 +82,7 @@ internal class LinkedRoutes(private val owner: DeskService) {
         val error = choice.check(now, permitted())
         if (error != null) return reply(choice.id, error)
         if (active != null || waitingForPc != 0 || DeskLink.afterRelease != null) return reply(choice.id, "busy")
-        DeskLink.invitation = ""
+        DeskLink.invitation = 0
         val t = Transfer(choice)
         active = t
         val failure = try {

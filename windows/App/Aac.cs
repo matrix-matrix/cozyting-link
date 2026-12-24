@@ -60,7 +60,7 @@ internal sealed class Aac : IDisposable
 
     public void Encode(short[] pcm, Action<byte[],int> send)
     {
-        if (pcm.Length != Samples) throw new ArgumentException("PCM 帧长度不符");
+        if (pcm.Length != Samples) throw new ArgumentException(Words.Get("PcmSize"));
         var input = Allocate(pcm.Length * 2, pcm);
         try {
             long t = frame * 10_000_000 / Rate;

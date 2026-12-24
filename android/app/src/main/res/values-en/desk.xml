@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desk_pc_off">PC not connected</string>
+    <string name="desk_title">PC link</string>
+    <string name="desk_prev">Previous</string>
+    <string name="desk_toggle">Play/pause</string>
+    <string name="desk_next">Next</string>
+    <string name="desk_meter">PC %1$s  ·  Phone %2$s</string>
+    <string name="desk_audio">active</string>
+    <string name="desk_quiet">silent</string>
+    <string name="desk_pc">PC</string>
+    <string name="desk_phone">Phone</string>
+    <string name="desk_duck">Lower PC volume during phone audio</string>
+    <string name="desk_limit">Limit peaks</string>
+    <string name="desk_pc_delay">PC audio delay</string>
+    <string name="desk_phone_delay">Phone audio delay</string>
+    <string name="desk_idle">Stop when idle (0 = off)</string>
+    <string name="desk_minutes">" min"</string>
+    <string name="desk_smart">Auto</string>
+    <string name="desk_mix">Mix</string>
+    <string name="desk_exclusive">Exclusive</string>
+    <string name="desk_ask">Ask</string>
+    <string name="desk_policy">When another device is casting</string>
+    <string name="desk_smart_mode">Auto · Negotiate when starting</string>
+    <string name="desk_mix_mode">Mix · Join the current session</string>
+    <string name="desk_exclusive_mode">Exclusive · Play without mixing</string>
+    <string name="desk_ask_mode">Ask every time</string>
+    <string name="desk_disconnected">Disconnected</string>
+    <string name="desk_foreground">Open the app to reconnect</string>
+    <string name="desk_handoff_timeout">No handoff response. Check the PC connection.</string>
+    <string name="desk_verifying">Verifying PC…</string>
+    <string name="desk_wait_pair">Start pairing on the PC</string>
+    <string name="desk_wait_code">Waiting for code</string>
+    <string name="desk_connected">Connected</string>
+    <string name="desk_pair_failed">Pairing failed. Check the code and PC network settings.</string>
+    <string name="desk_reconnecting">Waiting for PC to reconnect</string>
+    <string name="desk_control_only">Use remote control only</string>
+    <string name="desk_join">Add phone audio to the mix</string>
+    <string name="desk_takeover">Switch to phone only</string>
+    <string name="desk_busy_pc">PC is casting</string>
+    <string name="desk_mixing">Mixing</string>
+    <string name="desk_remote">Control PC</string>
+    <string name="desk_open">Open PC link</string>
+    <string name="desk_failed_direct">Could not reconnect. Check Wi-Fi and tap Resume last session.</string>
+    <string name="desk_mute">Mute all speakers</string>
+    <string name="desk_unmute">Unmute speakers</string>
+    <string name="desk_mute_idle">Start casting to mute speakers</string>
+    <string name="desk_mute_fail">Check the connection, update both apps and allow remote control.</string>
+    <string name="desk_muted">Speakers muted</string>
+    <string name="desk_slider_caption">%1$s    %2$d%3$s</string>
+</resources>

@@ -16,7 +16,7 @@ internal sealed partial class MainForm
     long idleSince;
     bool suspending;
     int linkClock;
-    internal string SignalSummary=>feeding?$"手机 {mixer.Incoming.Buffered} ms   ·   {(mixer.PhonePeak>.0005f?"有声":"静音")}":link.Online?"已连接，等待混音":"手机未连接";
+    internal string SignalSummary=>feeding?Words.Get("PhoneBuffer", mixer.Incoming.Buffered, (mixer.PhonePeak>.0005f?Words.Get("Signal"):Words.Get("Quiet"))):link.Online?Words.Get("WaitMix"):Words.Get("NoPhone");
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr wnd,int msg,IntPtr wp,IntPtr lp,uint flags,uint timeout,out IntPtr result);
     [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
     static void MediaKey(string action){
@@ -86,29 +86,29 @@ internal sealed partial class MainForm
         if(pendingJoin || !link.Online)return true;
         if(Phone==null) {
             for(int i=0;i<12 && link.Online && Phone==null;i++)await Task.Delay(110);
-            if(link.Online && Phone==null){failed="正在同步手机状态，请稍后再试。";return false;}
+            if(link.Online && Phone==null){failed=Words.Get("PhoneSync");return false;}
         }
         if(!Phone.Yes("direct"))return true;
         if(tone || !Phone.Yes("control") || !config.Link.Control) {
-            failed="手机正在投送。请先允许双向控制，或在手机上停止投送。";return false;
+            failed=Words.Get("RemoteNeeded");return false;
         }
         bool allowMix=config.Link.Accept && config.Link.Mode!=2;
-        if(config.Link.Mode==1 && allowMix){InvitePhone();failed="已请求手机加入混音，请在手机确认。";return false;}
+        if(config.Link.Mode==1 && allowMix){InvitePhone();failed=Words.Get("MixRequested");return false;}
         ShowApp();
         if(config.Link.Mode==0 && allowMix) {
-            var pick=MessageBox.Show(this,"手机正在投送。是否邀请手机加入混音？\n\n选“是”向手机发送邀请，选“否”交给电脑独占，选“取消”保持原样。",
-                "投送协商",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question,MessageBoxDefaultButton.Button3);
+            var pick=MessageBox.Show(this,Words.Get("AskMix"),
+                Words.Get("CastOptions"),MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question,MessageBoxDefaultButton.Button3);
             if(pick==DialogResult.Cancel)return false;
-            if(pick==DialogResult.Yes){InvitePhone();failed="已邀请手机，请在手机确认。";return false;}
+            if(pick==DialogResult.Yes){InvitePhone();failed=Words.Get("ConfirmInvite");return false;}
         }else if(config.Link.Mode==3 && allowMix){
-            var pick=MessageBox.Show(this,"手机正在投送。选“是”邀请混音，选“否”请求接管，选“取消”仅遥控。","手动选择",
+            var pick=MessageBox.Show(this,Words.Get("AskTakeover"),Words.Get("ManualChoice"),
                 MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question,MessageBoxDefaultButton.Button3);
             if(pick==DialogResult.Cancel){OpenLink();return false;}
             if(pick==DialogResult.Yes){InvitePhone();return false;}
-        }else if(MessageBox.Show(this,"将停止手机当前的音箱投送，并改用电脑播放。继续吗？","独占接管",MessageBoxButtons.OKCancel,
+        }else if(MessageBox.Show(this,Words.Get("ConfirmExclusive"),Words.Get("Exclusive"),MessageBoxButtons.OKCancel,
             MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.OK)return false;
         awaitingYield=true; inviteExpiry=Environment.TickCount64+10000;
-        link.Send(new{op="yield"});failed="正在等待手机释放音箱…";
+        link.Send(new{op="yield"});failed=Words.Get("WaitHandoff");
         return false;
     }
     void OpenLink(){
@@ -126,7 +126,7 @@ internal sealed partial class MainForm
     void LinkTick(){
         RouteTick();
         if(awaitingYield && inviteExpiry<Environment.TickCount64){
-            awaitingYield=false;failed="手机未确认交接，已取消电脑接管。";UpdateUi();
+            awaitingYield=false;failed=Words.Get("HandoffCancelled");UpdateUi();
         }
         if(session!=null && !busy && !testing && config.Link.IdleMinutes>0 && mixer.PcPeak<.0004 && mixer.PhonePeak<.0004){
             if(idleSince==0)idleSince=Environment.TickCount64;
@@ -161,7 +161,9 @@ internal sealed partial class MainForm
             estimate=reports.GetValueOrDefault(d.Id)?.Estimate,
             phase=reports.GetValueOrDefault(d.Id)?.Phase=="streaming"?"streaming":joined.Contains(d.Id)?"connecting":"idle"
         }).ToArray();
-        link.Send(new{op="state",volumeAck=lastVolumeEdit,baseMaster=mix.Origin?.Master??-1,roomReady=CanSyncRooms && shared.Ready,roomAck=shared.Ack,roomRevision=shared.Revision,routes=true,directRoutes=true,canRediscover=Selected.Count>0,ready=Online,control=set.Control,accept=set.Accept,active=session!=null && !testing,virt=config.Virtual,
+        link.Send(new{op="state",castMuted=set.Control && session?.Silence.Muted==true,
+            muteSession=set.Control && !testing?session?.Silence.Id??"":"",
+            volumeAck=lastVolumeEdit,baseMaster=mix.Origin?.Master??-1,roomReady=CanSyncRooms && shared.Ready,roomAck=shared.Ack,roomRevision=shared.Revision,routes=true,directRoutes=true,canRediscover=Selected.Count>0,ready=Online,control=set.Control,accept=set.Accept,active=session!=null && !testing,virt=config.Virtual,
             busy,receiving=feeding,mixSession=relayWindow.Session,standard=config.Delay is 800 or 1000,pc=set.Pc,mobile=set.Phone,dpc=set.PcDelay,dmobile=set.PhoneDelay,idle=set.IdleMinutes,
             duck=set.Duck,limit=set.Limit,mode=set.Mode,master=mix.Master??config.Master??35,delay=config.Delay,
             hasPc=mixer.PcPeak>.0003f,hasPhone=mixer.PhonePeak>.0003f,rooms=set.Control?rooms:[]});
@@ -171,15 +173,15 @@ internal sealed partial class MainForm
         relayWindow.Clear();
         link.Forget();
         config.Link.Control=config.Link.Accept=false;config.Save();
-        if(!local && MessageBox.Show(this,"手机已解除配对。是否清理专用网络中的手机回连规则？","电脑协同",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+        if(!local && MessageBox.Show(this,Words.Get("UnpairedCleanup"),Words.Get("PcLink"),MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
         try{if(!await Task.Run(()=>Maintenance.Network(null,true)))throw new IOException();}
-        catch{MessageBox.Show(this,"已解除配对，手机防火墙规则未清理。可在 Windows 防火墙中移除 CozyTing - Phone Link。");}
+        catch{MessageBox.Show(this,Words.Get("UnpairedLeftRule"));}
     }
     internal void InvitePhone(){
         if(!link.Online || !config.Link.Accept || !config.Link.Control || config.Link.Mode==2)return;
-        if(!Phone.Yes("control")){MessageBox.Show(this,"请先在手机协同页允许电脑控制手机播放。");return;}
+        if(!Phone.Yes("control")){MessageBox.Show(this,Words.Get("EnablePhoneRemote"));return;}
         link.Send(new{op=Phone.Yes("direct")?"invite":"ask"});
-        tray.ShowBalloonTip(3000,"手机协同","请在手机的电脑协同页面确认加入混音。",ToolTipIcon.Info);
+        tray.ShowBalloonTip(3000,Words.Get("PhoneLink"),Words.Get("ConfirmMix"),ToolTipIcon.Info);
     }
     internal void Handback()=>_=ReleaseHost(true);
     async Task ReleaseHost(bool notify){
@@ -244,6 +246,9 @@ internal sealed partial class MainForm
             var row=lines.Find(r=>r.Device.Id==id);
             var o=config.Link;
             switch(op){
+                case "castMute":
+                    if(session?.Silence.Handle(msg)==true) ShowCastMute();
+                    break;
                 case "media":MediaKey(msg.Text("key"));break;
                 case "output":
                     if(msg.Yes("virtual") && Devices.Cable()!=null && !Phone.Yes("direct")){
@@ -306,7 +311,7 @@ internal sealed partial class MainForm
                 if(selection!=null){
                     var known=RoomSync.Match(selection,destinations,false);
                     if(known==null || known.Count==0){
-                        link.Send(new{op="reject"});ReportRoute("请先在电脑刷新并确认所有选中音箱在线");return;
+                        link.Send(new{op="reject"});ReportRoute(Words.Get("RefreshFirst"));return;
                     }
                     config.Select(known);
                     int transfer=msg.Number("transferDelay");
@@ -324,7 +329,7 @@ internal sealed partial class MainForm
                     config.GroupOrigin=basis.Fits(config.Master.Value,known.ToDictionary(d=>d.Id,d=>config.SavedLevel(d)??35))?basis:null;
                     config.Save();DisplayList();UpdateUi();
                 }
-                if(Online)await Connect();
+                if(Online)await Connect(startMuted:msg.Yes("castMuted"));
             }
             if(session==null || !pendingJoin || !config.Link.Accept || !config.Link.Control ||
                 config.Link.Mode==2 || joining!=relayWindow.Session){

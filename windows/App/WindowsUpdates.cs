@@ -21,7 +21,7 @@ internal sealed record WindowsRelease(string Version, long Size, string Sha256, 
     // The transport is not part of the signed metadata. Always verify the canonical URL.
     internal const string Mirror = "https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases";
     internal bool FromMirror { get; init; }
-    public string Source => FromMirror ? "腾讯 CNB" : "GitHub";
+    public string Source => FromMirror ? Words.Get("Cnb") : "GitHub";
     public string MirrorUrl => $"{Mirror}/download/{Tag}/{FileName}";
     public bool NewerThan(Version installed) => System.Version.Parse(Version)>new Version(installed.Major,installed.Minor,Math.Max(installed.Build,0));
     public byte[] SignedPayload()=>Encoding.UTF8.GetBytes(string.Join("\n",
@@ -33,7 +33,7 @@ internal sealed record WindowsRelease(string Version, long Size, string Sha256, 
         using var doc=JsonDocument.Parse(json,new JsonDocumentOptions{MaxDepth=20});
         var root=doc.RootElement;
         if(root.GetProperty("schema_version").GetInt32()!=1 || root.GetProperty("repo").GetString()!=Repo)
-            throw new InvalidDataException("更新清单与本项目不匹配。");
+            throw new InvalidDataException(Words.Get("BadManifest"));
         if(!root.TryGetProperty("windows",out var w)) return null;
         string Read(string k)=>w.GetProperty(k).GetString()??throw new InvalidDataException();
         var r=new WindowsRelease(Read("version"),w.GetProperty("size_bytes").GetInt64(),Read("sha256"),Read("notes"),Read("signature"));
@@ -41,12 +41,12 @@ internal sealed record WindowsRelease(string Version, long Size, string Sha256, 
            r.Size is <=0 or >MaxBytes || Read("arch")!="x64" || Read("tag")!=r.Tag || Read("name")!=r.FileName ||
            Read("download_url")!=r.Url || !Regex.IsMatch(r.Sha256,@"\A[a-f0-9]{64}\z") || r.Notes.Length>1000 ||
            r.Signature.Length!=88)
-            throw new InvalidDataException("Windows 版本、安装包地址或校验信息无效。");
+            throw new InvalidDataException(Words.Get("InvalidPackage"));
         using var verifier=ECDsa.Create();
         verifier.ImportSubjectPublicKeyInfo(Convert.FromBase64String(key),out _);
         if(!verifier.VerifyData(r.SignedPayload(),Convert.FromBase64String(r.Signature),HashAlgorithmName.SHA256,
             DSASignatureFormat.IeeeP1363FixedFieldConcatenation))
-            throw new CryptographicException("Windows 更新签名无效。");
+            throw new CryptographicException(Words.Get("BadSignature"));
         return r;
     }
 }
@@ -74,7 +74,7 @@ internal sealed class WindowsUpdates
         bool mirror=url.StartsWith(WindowsRelease.Mirror+"/",StringComparison.Ordinal);
         var uri=new Uri(url);
         for(int i=0;i<6;i++){
-            if(!Allowed(uri,mirror))throw new InvalidDataException("更新地址不属于允许的下载服务。");
+            if(!Allowed(uri,mirror))throw new InvalidDataException(Words.Get("UnsupportedUrl"));
             using var req=new HttpRequestMessage(HttpMethod.Get,uri);
             req.Headers.UserAgent.ParseAdd("CozyTing-Windows-Updater");
             req.Headers.CacheControl=new(){NoCache=true};
@@ -87,15 +87,15 @@ internal sealed class WindowsUpdates
                     uri=new Uri(uri,location);
                     continue;
                 }
-                throw new HttpRequestException("更新服务器不可用。",null,res.StatusCode);
+                throw new HttpRequestException(Words.Get("NoServer"),null,res.StatusCode);
             }
         }
-        throw new InvalidDataException("下载重定向次数过多。");
+        throw new InvalidDataException(Words.Get("TooManyRedirects"));
     }
 
     static async Task CopyLimited(HttpContent content,Stream dest,long max,IProgress<int>? progress,CancellationToken token)
     {
-        if(content.Headers.ContentLength is long bytes && bytes>max)throw new InvalidDataException("下载内容过大。");
+        if(content.Headers.ContentLength is long bytes && bytes>max)throw new InvalidDataException(Words.Get("TooLarge"));
         using var stream=await content.ReadAsStreamAsync(token).ConfigureAwait(false);
         var buffer=new byte[65536];
         int percent=-1;
@@ -106,7 +106,7 @@ internal sealed class WindowsUpdates
             int n=await stream.ReadAsync(buffer.AsMemory(),idle.Token).ConfigureAwait(false);
             if(n==0)break;
             total+=n;
-            if(total>max)throw new InvalidDataException("下载内容超出预期大小。");
+            if(total>max)throw new InvalidDataException(Words.Get("TooLong"));
             await dest.WriteAsync(buffer.AsMemory(0,n),token).ConfigureAwait(false);
             int next=(int)(total*100/max);
             if(percent!=next){progress?.Report(next);percent=next;}
@@ -169,14 +169,14 @@ internal sealed class WindowsUpdates
         using var output=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None,65536,FileOptions.Asynchronous);
         try{
             await CopyLimited(res.Content,output,release.Size,progress,timeout.Token).ConfigureAwait(false);
-            if(output.Length!=release.Size)throw new EndOfStreamException("安装包下载不完整。");
+            if(output.Length!=release.Size)throw new EndOfStreamException(Words.Get("Incomplete"));
             return path;
         }catch{output.Dispose();Remove(path);throw;}
     }
     internal static void Verify(Stream stream,WindowsRelease r)
     {
         if(stream.Length!=r.Size || !CryptographicOperations.FixedTimeEquals(SHA256.HashData(stream),Convert.FromHexString(r.Sha256)))
-            throw new InvalidDataException("安装包校验失败，已取消安装。");
+            throw new InvalidDataException(Words.Get("BadChecksum"));
     }
     internal static FileStream VerifiedFile(string path,WindowsRelease r){
         var locked=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
@@ -184,18 +184,18 @@ internal sealed class WindowsUpdates
             Verify(locked,r);
             var vi=FileVersionInfo.GetVersionInfo(path);
             if($"{vi.FileMajorPart}.{vi.FileMinorPart}.{vi.FileBuildPart}"!=r.Version)
-                throw new InvalidDataException("安装程序的版本信息不符。");
+                throw new InvalidDataException(Words.Get("BadVersion"));
             return locked;
         }catch{locked.Dispose();throw;}
     }
     internal static void Launch(string path,WindowsRelease r,Version current)
     {
-        if(!r.NewerThan(current))throw new InvalidOperationException("本机已是最新版本。");
+        if(!r.NewerThan(current))throw new InvalidOperationException(Words.Get("Current"));
         // Keep the same verified file locked against replacement until CreateProcess returns.
         using var file=VerifiedFile(path,r);
         using var installer=Process.Start(new ProcessStartInfo(path){
             UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(path)!,
             Arguments="/SP- /SILENT /NORESTART /LINKUPDATE=1"
-        })??throw new InvalidOperationException("无法启动安装程序。");
+        })??throw new InvalidOperationException(Words.Get("LaunchError"));
     }
 }

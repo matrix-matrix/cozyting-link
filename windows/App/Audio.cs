@@ -29,7 +29,7 @@ internal sealed class Loop : IDisposable
             if(f.SampleRate!=Aac.Rate) samples=new WdlResamplingSampleProvider(samples,Aac.Rate);
             source=samples;
             capture.DataAvailable+=Receive;
-            capture.RecordingStopped+=(_,e)=>{ if(!stopping) fault=e.Exception??new InvalidOperationException("系统音频设备已断开"); };
+            capture.RecordingStopped+=(_,e)=>{ if(!stopping) fault=e.Exception??new InvalidOperationException(Words.Get("AudioLost")); };
             capture.StartRecording();
         } catch { capture.Dispose(); device.Dispose(); throw; }
     }
@@ -120,6 +120,7 @@ internal sealed class Streamer : IDisposable
     // Post-mix mute covers the phone as well as the PC. Never replace
     // room volume settings with zero or pause the shared stream.
     public volatile bool OutputMuted;
+    public CastSilence Silence {get;}=new();
     int frames,active;
     public int Frames => Volatile.Read(ref frames);
     public int Active => Volatile.Read(ref active);
@@ -138,7 +139,7 @@ internal sealed class Streamer : IDisposable
         await ready.Task.WaitAsync(TimeSpan.FromSeconds(6)).ConfigureAwait(false);
         var info=await Task.Run(()=>player.Connect(ips,delay)).ConfigureAwait(false);
         if(fault!=null) throw fault;
-        if(info.First==null) throw new InvalidOperationException("家庭屏没有响应");
+        if(info.First==null) throw new InvalidOperationException(Words.Get("ScreenNoResponse"));
         return info;
     }
     public Task TestSound()
@@ -185,7 +186,7 @@ internal sealed class Streamer : IDisposable
                     chime?.Read(pcm,0,pcm.Length);
                 }
                 mixer?.Process(pcm);
-                if (OutputMuted) Array.Clear(pcm);
+                if (OutputMuted || Silence.Muted) Array.Clear(pcm);
                 float peak=0;
                 for(int k=0;k<pcm.Length;k++){
                     float v=Math.Clamp(pcm[k],-1,1);

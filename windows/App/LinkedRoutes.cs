@@ -4,18 +4,18 @@ namespace CozyTing;
 
 internal static class LinkedRoutes {
     internal static string? Failure(string code) => code switch {
-        "control" => "请先允许双向遥控",
-        "mix" => "请允许接收手机声音并退出独占",
-        "changed" => "播放状态已变化，请重新选择",
-        "paused" => "请先恢复手机投送",
-        "busy" => "手机正在切换，请稍后重试",
-        "projection" => "兼容模式需在手机上确认共享",
-        "rooms" => "手机未找到所选音箱，请在手机上刷新",
-        "setup" => "请检查手机无感配对、无线调试和音源",
-        "blocked" => "系统限制后台启动，请打开手机端重试",
-        "timeout" => "手机未返回结果，请检查连接",
+        "control" => Words.Get("NeedControl"),
+        "mix" => Words.Get("NeedMix"),
+        "changed" => Words.Get("ChangedRoute"),
+        "paused" => Words.Get("ResumePhone"),
+        "busy" => Words.Get("PhoneSwitching"),
+        "projection" => Words.Get("ConfirmSharing"),
+        "rooms" => Words.Get("PhoneMissingSpeakers"),
+        "setup" => Words.Get("PhoneCaptureError"),
+        "blocked" => Words.Get("ForegroundNeeded"),
+        "timeout" => Words.Get("NoResponse"),
         "ok" or "starting" => null,
-        _ => "手机未能启动，请检查音源和音箱"
+        _ => Words.Get("CheckMobile")
     };
 
     internal static bool CanRelease(int current, int incoming, OutputChoice? source,
@@ -41,7 +41,7 @@ internal sealed partial class MainForm {
         routeMessage = text;
         messageUntil = Environment.TickCount64 + 8000;
         linkView.RefreshState();
-        if (!Visible) tray.ShowBalloonTip(3200, "播放去向", text, ToolTipIcon.Info);
+        if (!Visible) tray.ShowBalloonTip(3200, Words.Get("PlaybackRoute"), text, ToolTipIcon.Info);
     }
 
     // Only an explicit click on a direction button sends this command.
@@ -56,7 +56,7 @@ internal sealed partial class MainForm {
         Share();
         if (!link.Send(new {op="choosePhone", request=phoneRequest, from=source.ToString(), to=goal.ToString()})) {
             ClearRemote();
-            ReportRoute("未能发送，请检查手机连接");
+            ReportRoute(Words.Get("SendError"));
         }
         linkView.RefreshState();
     }

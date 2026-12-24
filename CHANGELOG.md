@@ -2,6 +2,8 @@
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
+**[v1.0.7](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.7)**　Windows 支持跟随系统、简体中文和英文。虚拟声卡名称随 Link 语言更新。补齐 Android 协同相关翻译，两端新增投送静音和恢复。
+
 **[v1.0.6](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.6)**　Windows 和 Android 支持 GitHub 与腾讯 CNB 双渠道更新。下载遇到网络故障时自动切换，保留原有的文件和签名校验。
 
 **[v1.0.5](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.5)**　改善双端混音遇到网络抖动时的连续性，修复手机在异常退出或覆盖安装后可能残留媒体静音的问题。[查看恢复条件](docs/link/android.md#手机静音恢复)。

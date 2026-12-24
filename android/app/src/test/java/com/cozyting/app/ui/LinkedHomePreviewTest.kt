@@ -60,6 +60,7 @@ class LinkedHomePreviewTest {
                 DeskLink.relay = true
                 DeskLink.state = JSONObject().put("control",true).put("accept",true).put("active",true).put("receiving",true)
                     .put("master",42).put("rooms",outputs).put("delay",250)
+                    .put("muteSession","test-cast").put("castMuted",false)
                 activity.applyUiPreviewStateForTest(dark,
                     NowPlayingInfo("山间来信 · 第十二章","番茄小说",1260000,396000,true,null,"com.example.read",true,""),
                     devices, levels.keys, apps, apps.map { FavoriteAudioSource(it.packageName, true) },
@@ -77,6 +78,25 @@ class LinkedHomePreviewTest {
                     return matches.single().isSelected
                 }
                 DeskLink.service=server
+                fun toggleMute(action:Int, next:Boolean) {
+                    val mute=ArrayList<View>()
+                    root.findViewsWithText(mute,activity.getString(action),View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+                    assertTrue(mute.single().performClick())
+                    val command = JSONObject(String(queue.next()!!.bytes))
+                    assertEquals("castMute",command.getString("op"))
+                    assertEquals("test-cast",command.getString("muteSession"))
+                    assertEquals(next,command.getBoolean("on"))
+                    DeskLink.state.put("castMuted",next)
+                    DeskLink.volumeObservers.toList().forEach { it() }
+                    assertEquals(42,activity.currentMasterVolumeForTest())
+                }
+                toggleMute(R.string.desk_mute,true)
+                // After a reconnect the authoritative PC still reports a muted session.
+                DeskLink.online=false
+                DeskLink.volumeObservers.toList().forEach { it() }
+                DeskLink.online=true
+                DeskLink.volumeObservers.toList().forEach { it() }
+                toggleMute(R.string.desk_unmute,false)
                 val refresh=ArrayList<View>()
                 root.findViewsWithText(refresh,activity.getString(R.string.main_refresh_devices_desc),
                     View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)

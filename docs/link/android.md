@@ -1,6 +1,6 @@
 # Android 采集、音量键与首次授权
 
-[返回项目主页](../../README.md) · [下载配套客户端](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.6)
+[返回项目主页](../../README.md) · [下载配套客户端](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.7)
 
 [Link 问题反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [使用咨询](https://github.com/matrix-matrix/cozyting-link/discussions) · [私密安全报告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
@@ -13,6 +13,8 @@
 两端都允许遥控且已发现相同音箱时，在手机首页勾选设备，电脑会同步选择，反向也一样。双端连接期间，先选择设备，再切换播放去向。点「双端投送」「仅电脑投送」或「仅手机投送」。若另一端尚未发现设备，请先在两端刷新设备列表。
 
 拖动滑块调节音量，或点两侧的 − / + 微调 1 个百分点。总控改变所有已选设备，分控只改变对应设备的音量。电脑协同页的手机和电脑滑块只改变两路声音在混音中的比例。
+
+**一键静音和恢复**　投送时点总音量左侧的喇叭，所有投送设备一起静音。再点一次恢复播放，设备连接和各自音量都保留。两端升级后，已允许遥控的设备可以互相控制静音。电脑仍在投送时，手机意外退出不会解除静音，重新连接后两端都能恢复。停止整次投送会清除这次静音。手机本地媒体音量的异常恢复单独判断。
 
 ## 手机静音恢复
 
