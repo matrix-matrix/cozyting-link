@@ -1,0 +1,504 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="PcmSize" xml:space="preserve"><value>PCM 帧长度不符</value></data>
+  <data name="AudioLost" xml:space="preserve"><value>系统音频设备已断开</value></data>
+  <data name="ScreenNoResponse" xml:space="preserve"><value>家庭屏没有响应</value></data>
+  <data name="Experimental" xml:space="preserve"><value>实验值 · 断音请调高，建议单台使用</value></data>
+  <data name="FastAdvice" xml:space="preserve"><value>极速 · 建议单台音箱和稳定网络</value></data>
+  <data name="DelayFormula" xml:space="preserve"><value>各台缓冲 = 全组缓冲 + 单台补偿</value></data>
+  <data name="AudioLevel" xml:space="preserve"><value>音频电平</value></data>
+  <data name="PhoneBuffer" xml:space="preserve"><value>手机 {0} ms   ·   {1}</value></data>
+  <data name="WaitMix" xml:space="preserve"><value>已连接，等待混音</value></data>
+  <data name="NoPhone" xml:space="preserve"><value>手机未连接</value></data>
+  <data name="PhoneSync" xml:space="preserve"><value>正在同步手机状态，请稍后再试。</value></data>
+  <data name="RemoteNeeded" xml:space="preserve"><value>手机正在投送。请先允许双向控制，或在手机上停止投送。</value></data>
+  <data name="MixRequested" xml:space="preserve"><value>已请求手机加入混音，请在手机确认。</value></data>
+  <data name="AskMix" xml:space="preserve"><value>手机正在投送。是否邀请手机加入混音？&#10;&#10;选“是”向手机发送邀请，选“否”交给电脑独占，选“取消”保持原样。</value></data>
+  <data name="CastOptions" xml:space="preserve"><value>投送协商</value></data>
+  <data name="ConfirmInvite" xml:space="preserve"><value>已邀请手机，请在手机确认。</value></data>
+  <data name="AskTakeover" xml:space="preserve"><value>手机正在投送。选“是”邀请混音，选“否”请求接管，选“取消”仅遥控。</value></data>
+  <data name="ManualChoice" xml:space="preserve"><value>手动选择</value></data>
+  <data name="ConfirmExclusive" xml:space="preserve"><value>将停止手机当前的音箱投送，并改用电脑播放。继续吗？</value></data>
+  <data name="Exclusive" xml:space="preserve"><value>独占接管</value></data>
+  <data name="WaitHandoff" xml:space="preserve"><value>正在等待手机释放音箱…</value></data>
+  <data name="HandoffCancelled" xml:space="preserve"><value>手机未确认交接，已取消电脑接管。</value></data>
+  <data name="UnpairedCleanup" xml:space="preserve"><value>手机已解除配对。是否清理专用网络中的手机回连规则？</value></data>
+  <data name="PcLink" xml:space="preserve"><value>电脑协同</value></data>
+  <data name="UnpairedLeftRule" xml:space="preserve"><value>已解除配对，手机防火墙规则未清理。可在 Windows 防火墙中移除 CozyTing - Phone Link。</value></data>
+  <data name="EnablePhoneRemote" xml:space="preserve"><value>请先在手机协同页允许电脑控制手机播放。</value></data>
+  <data name="PhoneLink" xml:space="preserve"><value>手机协同</value></data>
+  <data name="ConfirmMix" xml:space="preserve"><value>请在手机的电脑协同页面确认加入混音。</value></data>
+  <data name="RefreshFirst" xml:space="preserve"><value>请先在电脑刷新并确认所有选中音箱在线</value></data>
+  <data name="Reselect" xml:space="preserve"><value>播放设备已断开，请重新选择输出设备</value></data>
+  <data name="OutputGone" xml:space="preserve"><value>指定的播放设备已断开</value></data>
+  <data name="NoCable" xml:space="preserve"><value>没有可用的虚拟声卡</value></data>
+  <data name="DriverTip" xml:space="preserve"><value>可在这里安装原厂驱动，安装完成后再开始投送。</value></data>
+  <data name="StereoMissing" xml:space="preserve"><value>未找到立体声输出，请检查设备或重启电脑。</value></data>
+  <data name="CableStatus" xml:space="preserve"><value>{0}  ·  {1}    /    16 声道{2}</value></data>
+  <data name="BadArchive" xml:space="preserve"><value>原厂压缩包校验不通过，已停止。请检查窝爱听·Link更新。</value></data>
+  <data name="BadTool" xml:space="preserve"><value>原厂工具校验不通过。</value></data>
+  <data name="DriverTitle" xml:space="preserve"><value>VB-CABLE  ·  窝爱听·Link</value></data>
+  <data name="DriverDownloading" xml:space="preserve"><value>正在从 VB-Audio 官网下载并校验原厂安装包…</value></data>
+  <data name="CancelDownload" xml:space="preserve"><value>取消下载</value></data>
+  <data name="RetryDownload" xml:space="preserve"><value>网络连接中断，正在重试下载…</value></data>
+  <data name="CableExists" xml:space="preserve"><value>已检测到 VB-CABLE，跳过重复安装。</value></data>
+  <data name="CheckDriver" xml:space="preserve"><value>驱动检查</value></data>
+  <data name="RemoveDriver" xml:space="preserve"><value>请在原厂窗口点击 Remove Driver。&#10;确认其他程序不再需要使用此声卡。</value></data>
+  <data name="InstallDriver" xml:space="preserve"><value>请在原厂窗口点击 Install Driver。&#10;建议先完成窝爱听·Link安装，再按原厂提示重启。</value></data>
+  <data name="DriverStartError" xml:space="preserve"><value>无法启动原厂工具。</value></data>
+  <data name="RetryAdvanced" xml:space="preserve"><value>&#10;可稍后在「设置 → 高级设置」重试。</value></data>
+  <data name="DriverIncomplete" xml:space="preserve"><value>原厂工具未完成</value></data>
+  <data name="RepairQuestion" xml:space="preserve"><value>将原名为 CABLE Input 的设备改为「{0}」，并隐藏 CABLE In 16ch。其他软件也会看到此变化。已自定义的名称会保留。</value></data>
+  <data name="RepairTitle" xml:space="preserve"><value>修复声卡配置</value></data>
+  <data name="CableChecked" xml:space="preserve"><value>已检查声卡名称和 16 声道设备。</value></data>
+  <data name="CheckSound" xml:space="preserve"><value>配置未全部完成，请检查 Windows 声音设置。</value></data>
+  <data name="VirtualDevice" xml:space="preserve"><value>虚拟声卡</value></data>
+  <data name="DriverOwned" xml:space="preserve"><value>此驱动由窝爱听·Link引导安装。</value></data>
+  <data name="DriverShared" xml:space="preserve"><value>此驱动原已存在或归属未确认，建议保留。</value></data>
+  <data name="RemoveWithApp" xml:space="preserve"><value>是否一并打开原厂工具卸载 VB-CABLE？</value></data>
+  <data name="RemoveQuestion" xml:space="preserve"><value>要打开原厂工具移除 VB-CABLE 吗？</value></data>
+  <data name="RemoveDetails" xml:space="preserve"><value>{0}&#10;&#10;{1}&#10;其他软件可能依赖该驱动。选择「否」将保留驱动。选择「是」后仍需在原厂窗口点击 Remove Driver。若本机缺少原厂工具，将从官网下载并校验。</value></data>
+  <data name="SharedCable" xml:space="preserve"><value>共享虚拟声卡</value></data>
+  <data name="SetupQuestion" xml:space="preserve"><value>从 VB-Audio 官网下载并校验 VB-CABLE，打开原厂安装器？请在原厂窗口选择 Install Driver。安装后将自动改名并隐藏 16 声道设备，可能需要重启。</value></data>
+  <data name="SetupTitle" xml:space="preserve"><value>安装虚拟声卡</value></data>
+  <data name="SetupIncomplete" xml:space="preserve"><value>安装或配置未完成。可以使用系统回环，或重启后再检查声卡。</value></data>
+  <data name="NeedControl" xml:space="preserve"><value>请先允许双向遥控</value></data>
+  <data name="NeedMix" xml:space="preserve"><value>请允许接收手机声音并退出独占</value></data>
+  <data name="ChangedRoute" xml:space="preserve"><value>播放状态已变化，请重新选择</value></data>
+  <data name="ResumePhone" xml:space="preserve"><value>请先恢复手机投送</value></data>
+  <data name="PhoneSwitching" xml:space="preserve"><value>手机正在切换，请稍后重试</value></data>
+  <data name="ConfirmSharing" xml:space="preserve"><value>兼容模式需在手机上确认共享</value></data>
+  <data name="PhoneMissingSpeakers" xml:space="preserve"><value>手机未找到所选音箱，请在手机上刷新</value></data>
+  <data name="PhoneCaptureError" xml:space="preserve"><value>请检查手机无感配对、无线调试和音源</value></data>
+  <data name="ForegroundNeeded" xml:space="preserve"><value>系统限制后台启动，请打开手机端重试</value></data>
+  <data name="NoResponse" xml:space="preserve"><value>手机未返回结果，请检查连接</value></data>
+  <data name="CheckMobile" xml:space="preserve"><value>手机未能启动，请检查音源和音箱</value></data>
+  <data name="PlaybackRoute" xml:space="preserve"><value>播放去向</value></data>
+  <data name="SendError" xml:space="preserve"><value>未能发送，请检查手机连接</value></data>
+  <data name="Both" xml:space="preserve"><value>双端投送</value></data>
+  <data name="PcOnly" xml:space="preserve"><value>仅电脑投送</value></data>
+  <data name="PhoneOnly" xml:space="preserve"><value>仅手机投送</value></data>
+  <data name="Local" xml:space="preserve"><value>各自本地</value></data>
+  <data name="RouteBoth" xml:space="preserve"><value>手机和电脑到音箱</value></data>
+  <data name="RoutePc" xml:space="preserve"><value>手机本机播放</value></data>
+  <data name="RoutePhone" xml:space="preserve"><value>电脑本机播放</value></data>
+  <data name="RouteLocal" xml:space="preserve"><value>停止音箱投送</value></data>
+  <data name="SourcePrompt" xml:space="preserve"><value>选择投送音源App</value></data>
+  <data name="Ms" xml:space="preserve"><value>毫秒</value></data>
+  <data name="DevicesHint" xml:space="preserve"><value>在「输出设备」选择设备、调音量和延迟</value></data>
+  <data name="Permissions" xml:space="preserve"><value>连接与权限</value></data>
+  <data name="PhoneAddress" xml:space="preserve"><value>自动发现的手机或手动输入 IP</value></data>
+  <data name="FindPhone" xml:space="preserve"><value>搜索手机</value></data>
+  <data name="Pair" xml:space="preserve"><value>开始配对</value></data>
+  <data name="Unpair" xml:space="preserve"><value>解除配对</value></data>
+  <data name="PhoneRemote" xml:space="preserve"><value>允许手机遥控电脑</value></data>
+  <data name="ReceiveAudio" xml:space="preserve"><value>允许接收手机声音</value></data>
+  <data name="IdleStop" xml:space="preserve"><value>空闲停投</value></data>
+  <data name="IdleMinutes" xml:space="preserve"><value>空闲停投分钟数，零为关闭</value></data>
+  <data name="Minutes" xml:space="preserve"><value>分钟</value></data>
+  <data name="IdleTip" xml:space="preserve"><value>两路均无声时释放音箱，0 表示不自动停止。</value></data>
+  <data name="PhoneControlHelp" xml:space="preserve"><value>允许已配对的手机启动和停止本机投送、切换到虚拟声卡、控制播放器和音量。</value></data>
+  <data name="Mixer" xml:space="preserve"><value>音源混音</value></data>
+  <data name="Conflict" xml:space="preserve"><value>投送冲突时</value></data>
+  <data name="PolicyHelp" xml:space="preserve"><value>其他设备正在投送时的处理策略，不改变当前播放去向。</value></data>
+  <data name="AutoMode" xml:space="preserve"><value>冲突时 · 智能协商</value></data>
+  <data name="MixMode" xml:space="preserve"><value>冲突时 · 混音优先</value></data>
+  <data name="ExclusiveMode" xml:space="preserve"><value>冲突时 · 独占播放</value></data>
+  <data name="AskMode" xml:space="preserve"><value>冲突时 · 每次询问</value></data>
+  <data name="Pc" xml:space="preserve"><value>电脑</value></data>
+  <data name="PcGain" xml:space="preserve"><value>电脑音源音量</value></data>
+  <data name="Phone" xml:space="preserve"><value>手机</value></data>
+  <data name="PhoneGain" xml:space="preserve"><value>手机音源音量</value></data>
+  <data name="Delay" xml:space="preserve"><value>延迟</value></data>
+  <data name="Duck" xml:space="preserve"><value>手机出声时自动压低电脑音量</value></data>
+  <data name="Limiter" xml:space="preserve"><value>混音限幅</value></data>
+  <data name="PcMute" xml:space="preserve"><value>电脑音源静音</value></data>
+  <data name="PcRestore" xml:space="preserve"><value>恢复电脑音源 100%</value></data>
+  <data name="PcTip" xml:space="preserve"><value>拖动调整电脑声音，右键静音或恢复。</value></data>
+  <data name="RemotePhone" xml:space="preserve"><value>遥控手机</value></data>
+  <data name="Previous" xml:space="preserve"><value>上一曲</value></data>
+  <data name="PlayPause" xml:space="preserve"><value>播放 / 暂停</value></data>
+  <data name="Next" xml:space="preserve"><value>下一曲</value></data>
+  <data name="PhonePermissions" xml:space="preserve"><value>手机连接与权限</value></data>
+  <data name="PairTip" xml:space="preserve"><value>打开手机的电脑协同页，选择要配对的手机。本机仅允许所选地址在专用网络内回连。</value></data>
+  <data name="AllowRemote" xml:space="preserve"><value>请在手机上允许电脑控制播放。</value></data>
+  <data name="PhoneDirect" xml:space="preserve"><value>手机直投</value></data>
+  <data name="Mixing" xml:space="preserve"><value>混音中</value></data>
+  <data name="AllMedia" xml:space="preserve"><value>全局媒体 · </value></data>
+  <data name="UnknownApp" xml:space="preserve"><value>未知应用</value></data>
+  <data name="AppRoute" xml:space="preserve"><value>单APP模式 · {0} · {1}</value></data>
+  <data name="ConnectPhone" xml:space="preserve"><value>请先连接手机</value></data>
+  <data name="GrantRemote" xml:space="preserve"><value>请在手机上授权电脑控制</value></data>
+  <data name="RemoteConnected" xml:space="preserve"><value>已连接，可控制手机播放器</value></data>
+  <data name="Suspended" xml:space="preserve"><value>传输已暂停，可在手机通知控制卡恢复</value></data>
+  <data name="ConnectedName" xml:space="preserve"><value>已连接  ·  {0}</value></data>
+  <data name="PhonePending" xml:space="preserve"><value>等待手机重新连接</value></data>
+  <data name="PhoneConfirm" xml:space="preserve"><value>等待手机确认</value></data>
+  <data name="NotPaired" xml:space="preserve"><value>未配对</value></data>
+  <data name="NewAddress" xml:space="preserve"><value>更新地址</value></data>
+  <data name="Searching" xml:space="preserve"><value>搜索中…</value></data>
+  <data name="CleanRules" xml:space="preserve"><value>清理规则</value></data>
+  <data name="EnterCode" xml:space="preserve"><value>正在等待手机输入配对码</value></data>
+  <data name="PairedName" xml:space="preserve"><value>已配对   {0}</value></data>
+  <data name="PhoneSteps" xml:space="preserve"><value>打开手机窝爱听·Link，点「电脑协同」</value></data>
+  <data name="ChangedAddress" xml:space="preserve"><value>手机地址变化时，重新搜索手机并更新地址。</value></data>
+  <data name="ReconnectHint" xml:space="preserve"><value>手机打开「电脑协同」，断开后点「重新连接」。更换手机请先解除配对。</value></data>
+  <data name="PairHint" xml:space="preserve"><value>选中手机并点「开始配对」，在手机上输入电脑显示的 6 位配对码。</value></data>
+  <data name="SelectedPrefix" xml:space="preserve"><value>已选 · </value></data>
+  <data name="CurrentRoute" xml:space="preserve"><value>当前播放去向</value></data>
+  <data name="EnterAddress" xml:space="preserve"><value>填写手机「电脑协同」页的 Wi-Fi 地址</value></data>
+  <data name="NoDiscovery" xml:space="preserve"><value>未找到手机，请打开「电脑协同」或手动填写 Wi-Fi 地址</value></data>
+  <data name="SelectedName" xml:space="preserve"><value>已选中 {0}，请点「{1}」</value></data>
+  <data name="PhoneCount" xml:space="preserve"><value>发现 {0} 台手机，请在上方选择</value></data>
+  <data name="SearchFailed" xml:space="preserve"><value>搜索失败，可手动填写手机地址。</value></data>
+  <data name="IpHelp" xml:space="preserve"><value>请确认手机和电脑在同一局域网。打开手机窝爱听·Link → 电脑协同，填写页面上的 Wi-Fi 地址（IPv4），或点「搜索手机」。</value></data>
+  <data name="CheckIp" xml:space="preserve"><value>检查手机地址</value></data>
+  <data name="CheckPcNetwork" xml:space="preserve"><value>检查电脑网络</value></data>
+  <data name="PrivateOnly" xml:space="preserve"><value>请确认当前为可信的专用网络。&#10;&#10;</value></data>
+  <data name="ConnectionQuestion" xml:space="preserve"><value>请保持手机窝爱听·Link 首页或「电脑协同」打开。&#10;&#10;Windows 将请求管理员确认，只允许所选手机（{0}）通过专用网络连接窝爱听·Link。</value></data>
+  <data name="PairGrants" xml:space="preserve"><value>&#10;&#10;完成后，在手机输入电脑显示的 6 位配对码。确认配对将开启双向遥控和电脑接收手机声音。可随时在两端关闭，配对不会自动投送。</value></data>
+  <data name="AllowConnection" xml:space="preserve"><value>允许这台手机连接</value></data>
+  <data name="NetworkRuleFailed" xml:space="preserve"><value>未能设置专用网络规则，请确认管理员请求，或联系电脑管理员。</value></data>
+  <data name="PairEnded" xml:space="preserve"><value>配对已结束。可重新开始配对，或清理已添加的网络规则。</value></data>
+  <data name="ConnectionSettings" xml:space="preserve"><value>连接设置</value></data>
+  <data name="ForgetConfirm" xml:space="preserve"><value>要解除配对并清除此手机的防火墙规则吗？</value></data>
+  <data name="CleanConfirm" xml:space="preserve"><value>要清理此次配对添加的手机防火墙规则吗？</value></data>
+  <data name="WaitLan" xml:space="preserve"><value>等待局域网</value></data>
+  <data name="InvalidPair" xml:space="preserve"><value>配对信息不可用，请重新配对</value></data>
+  <data name="EnterIpv4" xml:space="preserve"><value>请输入与电脑在同一局域网的手机 IPv4 地址。</value></data>
+  <data name="AlreadyPaired" xml:space="preserve"><value>已有配对，请先解除旧配对。</value></data>
+  <data name="CheckPair" xml:space="preserve"><value>请检查手机地址和配对。</value></data>
+  <data name="NetworkCheck" xml:space="preserve"><value>请检查局域网连接</value></data>
+  <data name="ReconnectingNetwork" xml:space="preserve"><value>连接中断，正在检查网络</value></data>
+  <data name="TooMany" xml:space="preserve"><value>次数过多，请重新生成配对码</value></data>
+  <data name="WrongCode" xml:space="preserve"><value>请核对配对码后重试</value></data>
+  <data name="PhoneDelay" xml:space="preserve"><value>手机直投  ·  全组缓冲 + 单台补偿</value></data>
+  <data name="Brand" xml:space="preserve"><value>窝爱听·Link</value></data>
+  <data name="CastPc" xml:space="preserve"><value>电脑投送</value></data>
+  <data name="GlobalAudio" xml:space="preserve"><value>Windows 全局投音</value></data>
+  <data name="Disconnected" xml:space="preserve"><value>未连接</value></data>
+  <data name="Settings" xml:space="preserve"><value>设置</value></data>
+  <data name="Outputs" xml:space="preserve"><value>输出设备</value></data>
+  <data name="Finding" xml:space="preserve"><value>正在搜索…</value></data>
+  <data name="Refresh" xml:space="preserve"><value>重新搜索</value></data>
+  <data name="SpeakerList" xml:space="preserve"><value>音箱列表</value></data>
+  <data name="Master" xml:space="preserve"><value>总音量</value></data>
+  <data name="GuardDefault" xml:space="preserve"><value>保护 60%</value></data>
+  <data name="GuardTip" xml:space="preserve"><value>打开设置，调整高音量保护阈值或关闭保护。</value></data>
+  <data name="PcOutput" xml:space="preserve"><value>电脑输出</value></data>
+  <data name="Change" xml:space="preserve"><value>更改</value></data>
+  <data name="DelayPreset" xml:space="preserve"><value>全组延迟档位</value></data>
+  <data name="Standard" xml:space="preserve"><value>标准</value></data>
+  <data name="Balanced" xml:space="preserve"><value>均衡</value></data>
+  <data name="LowDelay" xml:space="preserve"><value>低延迟</value></data>
+  <data name="Fastest" xml:space="preserve"><value>极速</value></data>
+  <data name="Custom" xml:space="preserve"><value>自定义</value></data>
+  <data name="BufferMs" xml:space="preserve"><value>全组缓冲毫秒数</value></data>
+  <data name="DelayGuide" xml:space="preserve"><value>标准 800 ms（较慢网络可填 1000） · 均衡 400 · 低延迟 250 · 极速 150。混音时只设置一次。</value></data>
+  <data name="DelayWarning" xml:space="preserve"><value>50–3000 毫秒。低于 150 毫秒为实验设置。出现卡顿或断音时请调高。</value></data>
+  <data name="EstimateHelp" xml:space="preserve"><value>发送端估算从 AAC 入队到计划播放时刻。另计手机传输和混音等待，不含音箱内部缓冲。</value></data>
+  <data name="Waiting" xml:space="preserve"><value>等待投送</value></data>
+  <data name="Test" xml:space="preserve"><value>测试音</value></data>
+  <data name="Start" xml:space="preserve"><value>开始投送</value></data>
+  <data name="TrayIdle" xml:space="preserve"><value>窝爱听·Link · 未连接</value></data>
+  <data name="Closing" xml:space="preserve"><value>正在退出</value></data>
+  <data name="GuardOn" xml:space="preserve"><value>保护阈值 {0}%</value></data>
+  <data name="GuardOff" xml:space="preserve"><value>保护已关闭</value></data>
+  <data name="GuardThreshold" xml:space="preserve"><value>调高音量跨过 {0}% 时需确认。</value></data>
+  <data name="NoGuard" xml:space="preserve"><value>已关闭高音量保护，音量可以直接调到 100%。</value></data>
+  <data name="TrimHint" xml:space="preserve"><value>单独调整这台设备的播放时间，正值延后，负值提前。</value></data>
+  <data name="Capacity" xml:space="preserve"><value>已达到设备数量上限。</value></data>
+  <data name="TimingChanged" xml:space="preserve"><value>投送设备或全组缓冲已变化，请重新打开补偿设置。</value></data>
+  <data name="CheckDirect" xml:space="preserve"><value>请检查手机直投连接。</value></data>
+  <data name="Speaker" xml:space="preserve"><value>音箱</value></data>
+  <data name="MasterConfirm" xml:space="preserve"><value>调整总音量到 {0}%？&#10;</value></data>
+  <data name="DeviceConfirm" xml:space="preserve"><value>将{0}音量调到 {1}%？</value></data>
+  <data name="OverLimit" xml:space="preserve"><value>&#10;&#10;这会超过 {0}% 的保护阈值，请先确认音量合适。</value></data>
+  <data name="GuardTitle" xml:space="preserve"><value>高音量保护</value></data>
+  <data name="ConfirmLouder" xml:space="preserve"><value>请在窝爱听·Link中确认更高音量。</value></data>
+  <data name="Ended" xml:space="preserve"><value>投送已结束。</value></data>
+  <data name="SavedVolume" xml:space="preserve"><value>音量已保存，下次投送时生效。</value></data>
+  <data name="Offline" xml:space="preserve"><value>离线</value></data>
+  <data name="Available" xml:space="preserve"><value>可加入</value></data>
+  <data name="Selected" xml:space="preserve"><value>已选择</value></data>
+  <data name="Playing" xml:space="preserve"><value>播放中</value></data>
+  <data name="Failed" xml:space="preserve"><value>连接失败</value></data>
+  <data name="Retry" xml:space="preserve"><value>重连中</value></data>
+  <data name="Connecting" xml:space="preserve"><value>连接中</value></data>
+  <data name="PhoneFailed" xml:space="preserve"><value>手机未接通</value></data>
+  <data name="PhoneRetry" xml:space="preserve"><value>手机重连中</value></data>
+  <data name="PhoneConnecting" xml:space="preserve"><value>手机连接中</value></data>
+  <data name="DelayValue" xml:space="preserve"><value>延迟 {0:+0;-0;0} ms</value></data>
+  <data name="Empty" xml:space="preserve"><value>未发现设备，请确认电脑与音箱在同一局域网。</value></data>
+  <data name="SearchingNetwork" xml:space="preserve"><value>正在搜索局域网设备…</value></data>
+  <data name="NoMiPlay" xml:space="preserve"><value>未找到可用的妙播设备</value></data>
+  <data name="PlayingCount" xml:space="preserve"><value>正在播放 {0} / {1} 台   ·   可随时勾选或移除</value></data>
+  <data name="SelectedCount" xml:space="preserve"><value>已选 {0} 台   ·   在线 {1} 台   ·   可多选</value></data>
+  <data name="NoVirtual" xml:space="preserve"><value>虚拟声卡不可用，请在设置中安装或选择自动</value></data>
+  <data name="SpeakersOnly" xml:space="preserve"><value>{0}   ·   仅音箱出声</value></data>
+  <data name="LoopbackVirtual" xml:space="preserve"><value>系统回环   ·   当前默认设备是虚拟声卡</value></data>
+  <data name="Loopback" xml:space="preserve"><value>系统回环   ·   电脑也会出声</value></data>
+  <data name="Exiting" xml:space="preserve"><value>正在退出…</value></data>
+  <data name="ConnectingNow" xml:space="preserve"><value>正在连接…</value></data>
+  <data name="Stopping" xml:space="preserve"><value>正在停止…</value></data>
+  <data name="Stop" xml:space="preserve"><value>停止投送</value></data>
+  <data name="Busy" xml:space="preserve"><value>处理中</value></data>
+  <data name="PlayingNow" xml:space="preserve"><value>●   {0} 台播放中</value></data>
+  <data name="WaitingConnection" xml:space="preserve"><value>正在连接</value></data>
+  <data name="Scan" xml:space="preserve"><value>搜索设备</value></data>
+  <data name="Ready" xml:space="preserve"><value>设备就绪</value></data>
+  <data name="PlayingAudio" xml:space="preserve"><value>播放中…</value></data>
+  <data name="TrayActive" xml:space="preserve"><value>窝爱听·Link · {0} 台播放中</value></data>
+  <data name="TestSending" xml:space="preserve"><value>正在发送三声提示音…</value></data>
+  <data name="UpdatingDevices" xml:space="preserve"><value>正在更新音箱连接…</value></data>
+  <data name="KeepTray" xml:space="preserve"><value>关闭窗口后继续投送。可在系统托盘停止或退出。</value></data>
+  <data name="ExitOnClose" xml:space="preserve"><value>关闭主窗口将停止电脑投送并退出。</value></data>
+  <data name="QuickStart" xml:space="preserve"><value>按 Win + Ctrl + V 选择「{0}」即可开始投送。</value></data>
+  <data name="ManualStart" xml:space="preserve"><value>选择房间后点击「开始投送」，停止时恢复电脑输出。</value></data>
+  <data name="AudioHint" xml:space="preserve"><value>全局投送包含系统提示音。测试音只发送三声提示音。</value></data>
+  <data name="StopFirst" xml:space="preserve"><value>请先停止投送，勾选已发现的音箱。</value></data>
+  <data name="ReturnConnection" xml:space="preserve"><value>音箱回连</value></data>
+  <data name="RulesUpdated" xml:space="preserve"><value>防火墙规则已更新。现在可以开始投送。</value></data>
+  <data name="AdminCancelled" xml:space="preserve"><value>已取消管理员授权。</value></data>
+  <data name="Timeout" xml:space="preserve"><value>家庭屏回连超时。请在设置 → 高级设置中修复音箱连接，然后重试。</value></data>
+  <data name="BusySpeaker" xml:space="preserve"><value>未能连接音箱，请停止其他投送并重新搜索。</value></data>
+  <data name="BadOutput" xml:space="preserve"><value>所选输出不可用，请重新选择。</value></data>
+  <data name="NotReady" xml:space="preserve"><value>音箱尚未就绪，请停止其他投送后重试。</value></data>
+  <data name="SwitchFailed" xml:space="preserve"><value>Windows 未能选择虚拟声卡。</value></data>
+  <data name="OutputChanged" xml:space="preserve"><value>连接时默认输出已更改，请重新开始投送。</value></data>
+  <data name="CannotCast" xml:space="preserve"><value>投送未能开始</value></data>
+  <data name="SwitchBack" xml:space="preserve"><value>请按 Win + Ctrl + V 切回原来的电脑扬声器。</value></data>
+  <data name="Stopped" xml:space="preserve"><value>已停止投送</value></data>
+  <data name="TakenOver" xml:space="preserve"><value>音箱通知接管且传输中断，已停投。请确认音箱空闲后重新选择。</value></data>
+  <data name="OneTakenOver" xml:space="preserve"><value>有一台音箱已被其他播放接管，其他房间继续播放。</value></data>
+  <data name="LostSpeakers" xml:space="preserve"><value>所有音箱均已断开，请在高级设置中修复音箱连接。</value></data>
+  <data name="StreamInfo" xml:space="preserve"><value>48 kHz   ·   AAC   ·   {0}</value></data>
+  <data name="SomeMissing" xml:space="preserve"><value>播放中 {0}/{1} 台。如新设备无法加入，请在设置 → 高级设置中修复音箱连接。</value></data>
+  <data name="Counters" xml:space="preserve"><value>已发送 {0:N0} 帧    ·    计时请求 {1:N0}    ·    重连 {2}</value></data>
+  <data name="NoAudio" xml:space="preserve"><value>没有音频送达，请检查网络并重新连接。</value></data>
+  <data name="AudioDisconnected" xml:space="preserve"><value>电脑音频输出已断开。</value></data>
+  <data name="RemoveFirewall" xml:space="preserve"><value>要一并清理此程序的 Windows 防火墙规则吗？需要确认一次管理员请求。</value></data>
+  <data name="Uninstall" xml:space="preserve"><value>窝爱听·Link卸载</value></data>
+  <data name="CleanupFailed" xml:space="preserve"><value>网络规则未清理，请在高级防火墙中检查 CozyTing 的规则。</value></data>
+  <data name="CleanupMaybe" xml:space="preserve"><value>网络规则可能保留，请在高级防火墙中检查 CozyTing 的规则。</value></data>
+  <data name="CableKept" xml:space="preserve"><value>已保留 VB-CABLE。可在 Windows「已安装的应用」中单独卸载。</value></data>
+  <data name="NoData" xml:space="preserve"><value>投送核心未返回数据</value></data>
+  <data name="NoSession" xml:space="preserve"><value>无法创建投送会话</value></data>
+  <data name="PrivateSpeaker" xml:space="preserve"><value>请选择家庭网络内的音箱</value></data>
+  <data name="InvalidSpeaker" xml:space="preserve"><value>音箱地址无效</value></data>
+  <data name="RemoveFailed" xml:space="preserve"><value>未能移除音箱</value></data>
+  <data name="QueueClosed" xml:space="preserve"><value>音频队列已关闭 ({0})</value></data>
+  <data name="VolumeError" xml:space="preserve"><value>音量调节失败</value></data>
+  <data name="CodeTitle" xml:space="preserve"><value>在手机上输入配对码</value></data>
+  <data name="MoveTitle" xml:space="preserve"><value>更新已配对手机的地址</value></data>
+  <data name="NoneFound" xml:space="preserve"><value>没有找到手机</value></data>
+  <data name="ConnectTitle" xml:space="preserve"><value>连接你的手机</value></data>
+  <data name="BrandSuffix" xml:space="preserve"><value>  ·  窝爱听·Link</value></data>
+  <data name="SameLan" xml:space="preserve"><value>连接同一个家庭网络</value></data>
+  <data name="LanHint" xml:space="preserve"><value>手机连 Wi-Fi，电脑可以用网线。请在可信的专用网络中配对。</value></data>
+  <data name="OpenPcLink" xml:space="preserve"><value>手机打开窝爱听·Link → 电脑协同</value></data>
+  <data name="KeepOpen" xml:space="preserve"><value>保持手机亮屏，点下方「开始搜索」。</value></data>
+  <data name="HomeDiscovery" xml:space="preserve"><value>首次配对时，停在手机的 Link 首页也能被发现。</value></data>
+  <data name="SelectIp" xml:space="preserve"><value>选中这台手机，点「更新地址」</value></data>
+  <data name="ScanPair" xml:space="preserve"><value>搜索手机，选中后点「开始配对」</value></data>
+  <data name="NoNewCode" xml:space="preserve"><value>更新时可能需要确认 Windows 管理员请求。无需重新输码。</value></data>
+  <data name="CodeInstructions" xml:space="preserve"><value>按提示确认 Windows 管理员请求，然后在手机输入电脑显示的 6 位配对码。</value></data>
+  <data name="NoDiscoveryHelp" xml:space="preserve"><value>请检查访客网络、设备隔离和应用的局域网权限。也可以手动填写手机「电脑协同」页的 Wi-Fi 地址。</value></data>
+  <data name="ManualDiscovery" xml:space="preserve"><value>搜不到时，可以手动填写手机「电脑协同」页的 Wi-Fi 地址。</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="ManualIp" xml:space="preserve"><value>手动填地址</value></data>
+  <data name="StartSearch" xml:space="preserve"><value>开始搜索</value></data>
+  <data name="Code" xml:space="preserve"><value>配对码</value></data>
+  <data name="CodeHint" xml:space="preserve"><value>六位配对码</value></data>
+  <data name="NoPrompt" xml:space="preserve"><value>手机没有自动打开？</value></data>
+  <data name="OpenPair" xml:space="preserve"><value>解锁手机，打开窝爱听·Link → 电脑协同，输入上方 6 位数字并点「确认配对」。</value></data>
+  <data name="VerifyOptional" xml:space="preserve"><value>核对设备（可选）</value></data>
+  <data name="PcId" xml:space="preserve"><value>电脑编号    </value></data>
+  <data name="CheckIds" xml:space="preserve"><value>&#10;可在手机上点「核对设备」。两端编号不同，请取消配对。</value></data>
+  <data name="GrantInfo" xml:space="preserve"><value>配对后自动开启双向遥控和电脑接收手机声音。有无感权限时，电脑可在手机锁屏后发起投送。配对不会自动投送，权限可随时关闭。</value></data>
+  <data name="CancelPair" xml:space="preserve"><value>取消配对</value></data>
+  <data name="Expired" xml:space="preserve"><value>已失效</value></data>
+  <data name="GetCode" xml:space="preserve"><value>请重新生成配对码</value></data>
+  <data name="Regenerate" xml:space="preserve"><value>重新生成</value></data>
+  <data name="CheckLan" xml:space="preserve"><value>请保持手机亮屏，检查是否在同一专用网络，或在手机上打开「电脑协同」。</value></data>
+  <data name="TimeLeft" xml:space="preserve"><value>剩余 {0} 秒</value></data>
+  <data name="PublicNetwork" xml:space="preserve"><value>当前连接使用公用网络。窝爱听·Link只为专用网络添加手机连接规则。请在可信的家庭网络中检查 Windows 的网络配置文件后重试。</value></data>
+  <data name="Managed" xml:space="preserve"><value>当前连接由组织管理。窝爱听·Link的回连规则仅对专用网络生效，请联系网络管理员或使用家庭网络。</value></data>
+  <data name="ConnectPaired" xml:space="preserve"><value>请先连接已配对的手机</value></data>
+  <data name="StartingMix" xml:space="preserve"><value>正在连接手机混音…</value></data>
+  <data name="StartingDirect" xml:space="preserve"><value>正在切换到手机投送…</value></data>
+  <data name="Syncing" xml:space="preserve"><value>正在同步播放状态…</value></data>
+  <data name="ConfirmRoute" xml:space="preserve"><value>请在手机「电脑协同」确认播放去向</value></data>
+  <data name="TwoWay" xml:space="preserve"><value>控制另一端需允许双向遥控</value></data>
+  <data name="BothNeedsMix" xml:space="preserve"><value>双端投送需要允许混音并退出独占</value></data>
+  <data name="LocalHint" xml:space="preserve"><value>本地沿用各自的播放设备</value></data>
+  <data name="LoopHint" xml:space="preserve"><value>系统回环时电脑可能同时出声</value></data>
+  <data name="SelectOnline" xml:space="preserve"><value>请先在电脑主页勾选在线的音箱。</value></data>
+  <data name="ConfirmOnPhone" xml:space="preserve"><value>请在手机的「电脑协同」里确认投送。</value></data>
+  <data name="General" xml:space="preserve"><value>常规</value></data>
+  <data name="Audio" xml:space="preserve"><value>音频</value></data>
+  <data name="VolumeProtection" xml:space="preserve"><value>音量与保护</value></data>
+  <data name="Advanced" xml:space="preserve"><value>高级设置</value></data>
+  <data name="About" xml:space="preserve"><value>关于</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>设置  ·  窝爱听·Link</value></data>
+  <data name="Done" xml:space="preserve"><value>完成</value></data>
+  <data name="Autosave" xml:space="preserve"><value>更改自动保存</value></data>
+  <data name="LaunchLogin" xml:space="preserve"><value>登录 Windows 时启动</value></data>
+  <data name="Startup" xml:space="preserve"><value>启动设置</value></data>
+  <data name="StartTray" xml:space="preserve"><value>自动启动时在系统托盘运行。</value></data>
+  <data name="CloseTray" xml:space="preserve"><value>关闭主窗口后继续在托盘运行</value></data>
+  <data name="CloseTip" xml:space="preserve"><value>关闭此选项后，点主窗口的关闭按钮将停止电脑投送并退出。</value></data>
+  <data name="FollowCable" xml:space="preserve"><value>选中虚拟声卡时自动投送</value></data>
+  <data name="FollowTip" xml:space="preserve"><value>在 Windows 输出设备中选中虚拟声卡时，自动投送到已勾选的在线音箱。系统回环模式下不触发。</value></data>
+  <data name="Automatic" xml:space="preserve"><value>自动选择（推荐）</value></data>
+  <data name="AutoTip" xml:space="preserve"><value>优先使用虚拟声卡。没有虚拟声卡时，使用系统回环。</value></data>
+  <data name="Virtual" xml:space="preserve"><value>虚拟声卡  ·  仅音箱播放</value></data>
+  <data name="VirtualTip" xml:space="preserve"><value>仅音箱出声。停止投送后恢复原来的电脑输出。</value></data>
+  <data name="LoopMode" xml:space="preserve"><value>系统回环  ·  电脑和音箱同时播放</value></data>
+  <data name="LoopTip" xml:space="preserve"><value>采集默认播放设备的声音。两边同时听时可能有回声。</value></data>
+  <data name="SoundSettings" xml:space="preserve"><value>Windows 声音设置</value></data>
+  <data name="LimitPercent" xml:space="preserve"><value>高音量保护阈值百分比</value></data>
+  <data name="EnableGuard" xml:space="preserve"><value>启用高音量保护</value></data>
+  <data name="GuardHelp" xml:space="preserve"><value>开启后，调高音量超过设定值时需要确认。关闭后可以直接调到 100%。</value></data>
+  <data name="Threshold" xml:space="preserve"><value>保护阈值</value></data>
+  <data name="ThresholdTip" xml:space="preserve"><value>可设为 30% 至 90%。更改阈值不会立即调整正在播放的音量。</value></data>
+  <data name="SystemControl" xml:space="preserve"><value>电脑投送期间，Windows 音量控制音箱总音量。手机直投期间，Windows 音量只控制电脑。</value></data>
+  <data name="SpeakerConnection" xml:space="preserve"><value>音箱连接</value></data>
+  <data name="RepairConnection" xml:space="preserve"><value>修复连接（防火墙）</value></data>
+  <data name="DriverTools" xml:space="preserve"><value>驱动维护</value></data>
+  <data name="CheckUpdates" xml:space="preserve"><value>检查更新</value></data>
+  <data name="UserGuide" xml:space="preserve"><value>使用说明</value></data>
+  <data name="GuideFile" xml:space="preserve"><value>使用说明.txt</value></data>
+  <data name="ManualUpdates" xml:space="preserve"><value>仅手动检查 Windows 更新。Android 单独更新时不会提示。</value></data>
+  <data name="Credit" xml:space="preserve"><value>基于 JasirVoriya/cozyting  ·  AGPL-3.0-only</value></data>
+  <data name="Github" xml:space="preserve"><value>GitHub 项目</value></data>
+  <data name="License" xml:space="preserve"><value>开源许可</value></data>
+  <data name="NAudio" xml:space="preserve"><value>NAudio 许可</value></data>
+  <data name="CannotOpen" xml:space="preserve"><value>无法打开</value></data>
+  <data name="MissingCable" xml:space="preserve"><value>缺少虚拟声卡</value></data>
+  <data name="Loop" xml:space="preserve"><value>系统回环</value></data>
+  <data name="Using" xml:space="preserve"><value>当前使用  ·  {0}</value></data>
+  <data name="StopToSwitch" xml:space="preserve"><value>&#10;请先停止电脑投送再切换。</value></data>
+  <data name="StopPc" xml:space="preserve"><value>请先停止电脑投送。</value></data>
+  <data name="ChooseOnline" xml:space="preserve"><value>先在主窗口勾选在线音箱。</value></data>
+  <data name="FirewallHelp" xml:space="preserve"><value>能发现音箱却连接超时？&#10;仅放行选中音箱的专用网络连接。</value></data>
+  <data name="DriverLink" xml:space="preserve"><value>已安装  ·  由窝爱听·Link引导安装</value></data>
+  <data name="DriverExisting" xml:space="preserve"><value>已安装  ·  现有共享驱动</value></data>
+  <data name="NoDriver" xml:space="preserve"><value>未检测到 VB-CABLE，自动模式可使用系统回环。</value></data>
+  <data name="NoStatus" xml:space="preserve"><value>无法读取声卡状态</value></data>
+  <data name="CheckWindows" xml:space="preserve"><value>请在 Windows 声音设置中检查。</value></data>
+  <data name="Maintenance" xml:space="preserve"><value>声卡维护</value></data>
+  <data name="AudioSettings" xml:space="preserve"><value>声卡设置</value></data>
+  <data name="RestoreFailed" xml:space="preserve"><value>声卡配置未全部恢复。请在 Windows 声音设置中检查播放设备名称和 CABLE In 16ch。</value></data>
+  <data name="NotInstalled" xml:space="preserve"><value>未安装 VB-CABLE</value></data>
+  <data name="NoOutput" xml:space="preserve"><value>未连接输出设备</value></data>
+  <data name="NoSpeaker" xml:space="preserve"><value>未发现指定音箱</value></data>
+  <data name="CannotSwitch" xml:space="preserve"><value>未能切换到虚拟设备</value></data>
+  <data name="MissingTime" xml:space="preserve"><value>缺少播放时间</value></data>
+  <data name="DelayUnconfirmed" xml:space="preserve"><value>音箱没有确认延迟调整</value></data>
+  <data name="StepDown" xml:space="preserve"><value> 减 1%</value></data>
+  <data name="StepUp" xml:space="preserve"><value> 加 1%</value></data>
+  <data name="VolumeSuffix" xml:space="preserve"><value> 音量</value></data>
+  <data name="OffsetSuffix" xml:space="preserve"><value> 延迟补偿</value></data>
+  <data name="DeviceVolume" xml:space="preserve"><value>{0} 音量</value></data>
+  <data name="DeviceOffset" xml:space="preserve"><value>{0} 延迟补偿</value></data>
+  <data name="OffsetTitle" xml:space="preserve"><value>单台延迟补偿</value></data>
+  <data name="OffsetHelp" xml:space="preserve"><value>这台先响就增加补偿，后响就减少。</value></data>
+  <data name="OffsetMs" xml:space="preserve"><value>延迟补偿毫秒</value></data>
+  <data name="Reset" xml:space="preserve"><value>归零</value></data>
+  <data name="OffsetRange" xml:space="preserve"><value>可输入 {0} 到 {1} 毫秒，修改后自动保存。</value></data>
+  <data name="TestAudio" xml:space="preserve"><value>播放测试音</value></data>
+  <data name="OffsetFormula" xml:space="preserve"><value>全组 {0} ms   {1}   {2} ms    =    {3} ms</value></data>
+  <data name="OffsetFailed" xml:space="preserve"><value>未能更新补偿</value></data>
+  <data name="NeedsRule" xml:space="preserve"><value>  ·  待放行</value></data>
+  <data name="AllowSpeakers" xml:space="preserve"><value>更新音箱连接规则？</value></data>
+  <data name="NewSpeakers" xml:space="preserve"><value>有 {0} 台音箱不在窝爱听·Link的防火墙放行列表中，可能无法连接。</value></data>
+  <data name="FirewallQuestion" xml:space="preserve"><value>{0}&#10;&#10;{1}&#10;&#10;只允许以上设备在专用网络连接本程序，替换本程序原有的音箱列表。确认后需要 Windows 管理员授权。取消可保留现有规则。</value></data>
+  <data name="FirewallTitle" xml:space="preserve"><value>音箱连接  ·  窝爱听·Link</value></data>
+  <data name="FirewallFailed" xml:space="preserve"><value>未完成放行，可在设置 → 高级设置中修复音箱连接。</value></data>
+  <data name="Estimate" xml:space="preserve"><value>发送端估算 {0} ms</value></data>
+  <data name="NoTime" xml:space="preserve"><value>等待时间戳</value></data>
+  <data name="Unstable" xml:space="preserve"><value>实验值 · 断音请调高</value></data>
+  <data name="PhoneQueue" xml:space="preserve"><value>{0}   ·   手机排队 {1} ms</value></data>
+  <data name="OffsetNote" xml:space="preserve"><value>{0}   ·   单台补偿单独设置</value></data>
+  <data name="NoLink" xml:space="preserve"><value>系统音量联动不可用，请用窝爱听·Link总音量。</value></data>
+  <data name="LoopLocal" xml:space="preserve"><value>系统回环 · 电脑也会出声</value></data>
+  <data name="SystemMuted" xml:space="preserve"><value>{0}   ·   Windows 已静音</value></data>
+  <data name="SystemMaster" xml:space="preserve"><value>{0}   ·   Windows 控制音箱总音量</value></data>
+  <data name="TrayBoth" xml:space="preserve"><value>双端投送　　手机和电脑同时投到音箱</value></data>
+  <data name="TrayPc" xml:space="preserve"><value>仅电脑投送　手机本地播放</value></data>
+  <data name="TrayPhone" xml:space="preserve"><value>仅手机投送　电脑本地播放</value></data>
+  <data name="TrayLocal" xml:space="preserve"><value>各自本地　　停止音箱投送</value></data>
+  <data name="OpenApp" xml:space="preserve"><value>打开窝爱听·Link</value></data>
+  <data name="LocalPc" xml:space="preserve"><value>电脑本地</value></data>
+  <data name="TraySettings" xml:space="preserve"><value>设置…</value></data>
+  <data name="TrayUpdate" xml:space="preserve"><value>检查更新…</value></data>
+  <data name="Quit" xml:space="preserve"><value>退出窝爱听·Link</value></data>
+  <data name="UpdateTitle" xml:space="preserve"><value>检查更新 · 窝爱听·Link Windows</value></data>
+  <data name="WindowsApp" xml:space="preserve"><value>窝爱听·Link  ·  Windows</value></data>
+  <data name="Version" xml:space="preserve"><value>当前版本  v{0}     /     x64</value></data>
+  <data name="Checking" xml:space="preserve"><value>正在检查 Windows 版本…</value></data>
+  <data name="ManualCheck" xml:space="preserve"><value>手动检查  ·  GitHub · 腾讯 CNB</value></data>
+  <data name="Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="KeepCasting" xml:space="preserve"><value>检查期间可以继续使用当前投送。</value></data>
+  <data name="NoRelease" xml:space="preserve"><value>暂无 Windows 更新信息</value></data>
+  <data name="NoManifest" xml:space="preserve"><value>当前发布没有提供 Windows 更新清单。请稍后重试。</value></data>
+  <data name="UpdateFound" xml:space="preserve"><value>发现 Windows 新版本  {0}</value></data>
+  <data name="Verified" xml:space="preserve"><value>{0}  ·  清单签名已验证  ·  {1:F1} MB</value></data>
+  <data name="UpToDate" xml:space="preserve"><value>当前已是最新版本</value></data>
+  <data name="Latest" xml:space="preserve"><value>Windows 最新正式版为 {0}。仅 Android 更新时无需升级电脑端。</value></data>
+  <data name="VerifiedTime" xml:space="preserve"><value>{0}  ·  清单签名已验证  ·  刚刚检查 {1:HH:mm}</value></data>
+  <data name="WaitInstall" xml:space="preserve"><value>请等投送切换或测试音结束后再安装。</value></data>
+  <data name="Switching" xml:space="preserve"><value>正在切换</value></data>
+  <data name="Downloading" xml:space="preserve"><value>下载中…</value></data>
+  <data name="Progress" xml:space="preserve"><value>正在下载 </value></data>
+  <data name="VerifyLater" xml:space="preserve"><value>下载完成后将校验安装包。安装时会关闭并重新打开窝爱听·Link。</value></data>
+  <data name="InstallCancelled" xml:space="preserve"><value>安装已取消</value></data>
+  <data name="NoChange" xml:space="preserve"><value>未更改已安装的版本。</value></data>
+  <data name="InstallerStarted" xml:space="preserve"><value>已启动安装程序</value></data>
+  <data name="InstallWait" xml:space="preserve"><value>请等待安装完成。安装后会重新打开窝爱听·Link。</value></data>
+  <data name="UpdateError" xml:space="preserve"><value>检查更新失败</value></data>
+  <data name="InstallError" xml:space="preserve"><value>未能开始安装</value></data>
+  <data name="InvalidRelease" xml:space="preserve"><value>更新信息或文件未通过校验。请重新检查。</value></data>
+  <data name="NetworkError" xml:space="preserve"><value>无法从 GitHub 或腾讯 CNB 获取文件。请检查网络后重试。</value></data>
+  <data name="DiskError" xml:space="preserve"><value>请确认安装目录和磁盘空间可用，稍后重试。</value></data>
+  <data name="Channels" xml:space="preserve"><value>GitHub · 腾讯 CNB</value></data>
+  <data name="Install" xml:space="preserve"><value>下载并安装</value></data>
+  <data name="RetryCheck" xml:space="preserve"><value>重新检查</value></data>
+  <data name="StopConfirm" xml:space="preserve"><value>安装会停止本次电脑投送和双端混音。配对与设置会保留。继续下载并安装吗？</value></data>
+  <data name="CastingNow" xml:space="preserve"><value>投送正在运行</value></data>
+  <data name="Cnb" xml:space="preserve"><value>腾讯 CNB</value></data>
+  <data name="BadManifest" xml:space="preserve"><value>更新清单与本项目不匹配。</value></data>
+  <data name="InvalidPackage" xml:space="preserve"><value>Windows 版本、安装包地址或校验信息无效。</value></data>
+  <data name="BadSignature" xml:space="preserve"><value>Windows 更新签名无效。</value></data>
+  <data name="UnsupportedUrl" xml:space="preserve"><value>更新地址不属于允许的下载服务。</value></data>
+  <data name="NoServer" xml:space="preserve"><value>更新服务器不可用。</value></data>
+  <data name="TooManyRedirects" xml:space="preserve"><value>下载重定向次数过多。</value></data>
+  <data name="TooLarge" xml:space="preserve"><value>下载内容过大。</value></data>
+  <data name="TooLong" xml:space="preserve"><value>下载内容超出预期大小。</value></data>
+  <data name="Incomplete" xml:space="preserve"><value>安装包下载不完整。</value></data>
+  <data name="BadChecksum" xml:space="preserve"><value>安装包校验失败，已取消安装。</value></data>
+  <data name="BadVersion" xml:space="preserve"><value>安装程序的版本信息不符。</value></data>
+  <data name="Current" xml:space="preserve"><value>本机已是最新版本。</value></data>
+  <data name="LaunchError" xml:space="preserve"><value>无法启动安装程序。</value></data>
+  <data name="Language" xml:space="preserve"><value>语言</value></data>
+  <data name="System" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="Signal" xml:space="preserve"><value>有声</value></data>
+  <data name="Quiet" xml:space="preserve"><value>静音</value></data>
+  <data name="AvailableCable" xml:space="preserve"><value>可用</value></data>
+  <data name="Inactive" xml:space="preserve"><value>未启用</value></data>
+  <data name="Missing" xml:space="preserve"><value>未检测到</value></data>
+  <data name="Enabled" xml:space="preserve"><value>已启用</value></data>
+  <data name="Hidden" xml:space="preserve"><value>已隐藏</value></data>
+  <data name="Mute" xml:space="preserve"><value>静音所有投送设备</value></data>
+  <data name="Unmute" xml:space="preserve"><value>恢复投送声音</value></data>
+  <data name="Muted" xml:space="preserve"><value>音箱已静音</value></data>
+  <data name="MuteHint" xml:space="preserve"><value>投送开始后可静音</value></data>
+  <data name="MuteOffline" xml:space="preserve"><value>请先连接允许遥控的新版客户端</value></data>
+  <data name="PcMuteActive" xml:space="preserve"><value>投送已静音，点击总音量旁的喇叭恢复。</value></data>
+  <data name="AliasPending" xml:space="preserve"><value>虚拟声卡暂时无法改名。请检查声卡状态，启动时会重试。</value></data>
+</root>

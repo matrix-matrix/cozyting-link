@@ -84,16 +84,16 @@ internal sealed partial class MainForm
         if(networkPrompt || members.Length==0)return false;
         networkPrompt=true;
         try{
-            string details=string.Join("\n",members.Select(d=>$"{d}（{d.Id}）"+(missing.Contains(d.Id)?"  ·  待放行":"")));
-            string reason=missing.Length==0?"更新音箱连接规则？":$"有 {missing.Length} 台音箱不在窝爱听·Link的防火墙放行列表中，可能无法连接。";
+            string details=string.Join("\n",members.Select(d=>$"{d}（{d.Id}）"+(missing.Contains(d.Id)?Words.Get("NeedsRule"):"")));
+            string reason=missing.Length==0?Words.Get("AllowSpeakers"):Words.Get("NewSpeakers", missing.Length);
             if(!Visible) ShowApp();
             askedRules.UnionWith(missing);
-            if(MessageBox.Show(this,$"{reason}\n\n{details}\n\n只允许以上设备在专用网络连接本程序，替换本程序原有的音箱列表。确认后需要 Windows 管理员授权。取消可保留现有规则。",
-                "音箱连接  ·  窝爱听·Link",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return false;
+            if(MessageBox.Show(this,Words.Get("FirewallQuestion", reason, details),
+                Words.Get("FirewallTitle"),MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return false;
             if(closing || !members.Select(d=>d.Id).ToHashSet().SetEquals(Available.Select(d=>d.Id)))return false;
             bool ok=await Task.Run(()=>Maintenance.Network(string.Join(",",members.Select(d=>d.Id))));
             if(ok)askedRules.Clear();
-            failed=ok?null:"未完成放行，可在设置 → 高级设置中修复音箱连接。";
+            failed=ok?null:Words.Get("FirewallFailed");
             return ok;
         }catch(Exception ex){failed=Nice(ex);return false;}
         finally{networkPrompt=false;}

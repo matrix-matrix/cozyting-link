@@ -36,11 +36,11 @@ internal static class Maintenance
     {
         try {
             if(HasRules()) {
-                var yes=MessageBox.Show("要一并清理此程序的 Windows 防火墙规则吗？需要确认一次管理员请求。","窝爱听·Link卸载",MessageBoxButtons.YesNo,MessageBoxIcon.Question);
-                if(yes==DialogResult.Yes && !Network(null)) MessageBox.Show("网络规则未清理，请在高级防火墙中检查 CozyTing 的规则。");
+                var yes=MessageBox.Show(Words.Get("RemoveFirewall"),Words.Get("Uninstall"),MessageBoxButtons.YesNo,MessageBoxIcon.Question);
+                if(yes==DialogResult.Yes && !Network(null)) MessageBox.Show(Words.Get("CleanupFailed"));
             }
-        } catch { MessageBox.Show("网络规则可能保留，请在高级防火墙中检查 CozyTing 的规则。"); }
+        } catch { MessageBox.Show(Words.Get("CleanupMaybe")); }
         try { DriverSetup.OfferRemoval(null,true); }
-        catch { MessageBox.Show("已保留 VB-CABLE。可在 Windows「已安装的应用」中单独卸载。"); }
+        catch { MessageBox.Show(Words.Get("CableKept")); }
     }
 }

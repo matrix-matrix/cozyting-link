@@ -20,21 +20,21 @@
 
 [![网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml/badge.svg)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) [![Link CI](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml/badge.svg?branch=main)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml)
 
-[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.6) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-手动更新) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
+[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.7) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-手动更新) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
 
 ## 下载
 
-**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.6/CozyTing-Windows-1.0.6-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.6/CozyTing-Link-Android-1.0.6-arm64-v8a.apk) · [源码、使用说明和 SHA-256 校验值](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.6)
+**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.7/CozyTing-Windows-1.0.7-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.7/CozyTing-Link-Android-1.0.7-arm64-v8a.apk) · [源码、使用说明和 SHA-256 校验值](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.7)
 
-无需登录即可下载。两个平台的安装包都与 GitHub 发布的 1.0.6 完全一致。从 1.0.6 起，两端优先从 GitHub 检查更新，连接失败会自动尝试腾讯 CNB。安装包下载中断时也会切换渠道，重新下载同一版本。签名或文件校验不通过会停止安装。
+无需登录即可下载。两个平台的安装包都与 GitHub 发布的 1.0.7 完全一致。从 1.0.6 起，两端优先从 GitHub 检查更新，连接失败会自动尝试腾讯 CNB。安装包下载中断时也会切换渠道，重新下载同一版本。签名或文件校验不通过会停止安装。
 
 **这里是窝爱听·Link 的正式主仓库。** 从 0.7.15 起，源码、安装包、更新清单、网站与反馈都在这里维护。[原 Fork](https://github.com/matrix-matrix/cozyting) 保留上游关系、历史版本和过渡更新。已安装 Link 的用户可直接覆盖升级，无需卸载、重新配对或重装虚拟声卡。[全部发行版](https://github.com/matrix-matrix/cozyting-link/releases) · [安装与迁移](INSTALL.md) · [兼容性](COMPATIBILITY.md)
 
 | 平台 | 安装文件 | 运行条件 |
 | --- | --- | --- |
-| Windows | [下载 1.0.6 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.6/CozyTing-Windows-1.0.6-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| Android | [下载 1.0.6 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.6/CozyTing-Link-Android-1.0.6-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
-| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.6/CozyTing-Windows-1.0.6-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.6/CozyTing-Android-1.0.6-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.6) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.6/SHA256SUMS.txt) |
+| Windows | [下载 1.0.7 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/CozyTing-Windows-1.0.7-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| Android | [下载 1.0.7 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/CozyTing-Link-Android-1.0.7-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
+| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/CozyTing-Windows-1.0.7-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/CozyTing-Android-1.0.7-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.7) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/SHA256SUMS.txt) |
 
 Windows 安装程序未经商业代码签名，请先核对文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
 
@@ -47,6 +47,10 @@ Windows 安装程序未经商业代码签名，请先核对文件哈希。使用
 电脑与手机分别比较各自的版本。项目发布了手机更新，已装最新 Windows 版本的电脑不会提示升级。还没有「检查更新」入口的电脑，可从上表手动下载一次 Windows 安装程序。
 
 **安装时隐藏多余的 16 声道设备**　Windows 安装程序默认勾选「隐藏 CABLE In 16ch 播放设备」。它会禁用该播放端点，其他应用也无法使用它。日常投送仍选「小米妙播」，录音端 CABLE Output 保持可用。需要 16 声道时请取消勾选。重新运行安装程序取消勾选，或卸载窝爱听·Link，都会恢复由安装程序隐藏的设备。原来就禁用的设备保持禁用。
+
+**语言与虚拟声卡**　Windows 在「设置 → 常规 → 语言」中切换，默认跟随系统。简体中文系统显示中文，其他系统显示英文，也可手选简体中文或 English。由 Link 命名的虚拟声卡随应用切换为「小米妙播」或「Mi Play」。系统输出列表也会更新，用户自定义名称保留。Android 的「电脑协同」和配对、混音、通知提示会使用手机端所选语言。
+
+**一键静音和恢复**　投送时点总音量左侧的喇叭，所有投送设备一起静音。再点一次恢复播放，设备连接和各自音量都保留。两端升级后，已允许遥控的设备可以互相控制静音。电脑仍在投送时，手机意外退出不会解除静音，重新连接后两端都能恢复。停止整次投送会清除这次静音。手机本地媒体音量的异常恢复单独判断。
 
 ## Android 手机首页
 
@@ -86,7 +90,7 @@ Windows 安装程序未经商业代码签名，请先核对文件哈希。使用
 
 | 页面 | 可以调整的内容 |
 | --- | --- |
-| 常规 | 登录时启动、关闭主窗口后留在托盘、选中小米妙播时自动投送 |
+| 常规 | 语言、登录时启动、关闭主窗口后留在托盘、选中小米妙播时自动投送 |
 | 音频 | 默认优先使用小米妙播。没有可用虚拟声卡时，自动使用系统回环。也可手选，切换前请先停止电脑投送 |
 | 音量与保护 | 设置保护阈值，或关闭高音量确认。点主界面「总音量」旁的保护按钮也能直达 |
 | 高级设置 | 修复音箱连接、查看声卡来源和 16 声道状态、安装或维护驱动 |
@@ -177,7 +181,7 @@ Windows 安装程序未经商业代码签名，请先核对文件哈希。使用
 
 **手机何时恢复声音？**　切到「仅电脑投送」或「各自本地」时，手机解除本次投送设置的静音。投送前已经静音的手机会保留静音。异常退出后，能确认是 Link 临时静音时自动恢复，存疑时在手机首页选择「恢复原音量」或「保持静音」。[恢复条件和限制](docs/link/android.md#手机静音恢复)
 
-**遇到卡顿时**　请把手机和电脑都更新到 1.0.6。双端混音优先用手机的无损主路。主路来不及时，电脑可以用已到达的加密 UDP 备用包补帧。备用包采用轻量有损压缩。探测不通时自动使用两条 TCP 连接，不用另开防火墙端口。所有通道都依赖局域网，持续断网仍会有声音缺口。手机直投和电脑单独投送不经过这条备用通道。
+**遇到卡顿时**　请把手机和电脑都更新到 1.0.7。双端混音优先用手机的无损主路。主路来不及时，电脑可以用已到达的加密 UDP 备用包补帧。备用包采用轻量有损压缩。探测不通时自动使用两条 TCP 连接，不用另开防火墙端口。所有通道都依赖局域网，持续断网仍会有声音缺口。手机直投和电脑单独投送不经过这条备用通道。
 
 Windows 显示的发送端估算是从编码后的音频入队到计划播放的时间。首次连接需要预读，数值可能高于设置值。手机采集、无线传输、混音排队和音箱内部处理还会增加等待时间。混音时，极速、低延迟、均衡档的手机输入缓冲目标分别约为 42、64、85 毫秒。短时缺包不会逐步加大目标。实际排队和出声时间仍会随网络波动。手机采集和网络完全中断时，无法恢复未到达的声音。如果设备之间有回声，给先响的设备增加延迟补偿。[查看实测和估算范围](docs/link/build.md#版本核对)
 

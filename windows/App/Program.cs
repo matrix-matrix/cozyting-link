@@ -24,6 +24,7 @@ internal static class Program
     static int Main(string[] args)
     {
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+        Words.Select(Settings.Load().Language);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         // Installer maintenance must not trigger the single-instance UI or
@@ -31,7 +32,7 @@ internal static class Program
         if(args.Contains("--cable-setup")){
             try{
                 return DriverSetup.Install(null,args.Contains("--install-driver"),args.Contains("--rename"),args.Contains("--hide16"))?0:2;
-            }catch(Exception ex){MessageBox.Show(ex.Message,"声卡设置");return 1;}
+            }catch(Exception ex){MessageBox.Show(ex.Message,Words.Get("AudioSettings"));return 1;}
         }
         if (args is ["--hide-cable16"] or ["--restore-cable16"]) {
             try { return Devices.ConfigureCable16(args[0] == "--hide-cable16") ? 0 : 2; }
@@ -55,7 +56,7 @@ internal static class Program
                 try { restored=Devices.RenameCable(true); } catch { restored=false; }
                 try { restored=Devices.ConfigureCable16(false) && restored; } catch { restored=false; }
                 if(!restored && !args.Contains("--quiet"))
-                    MessageBox.Show("声卡配置未全部恢复。请在 Windows 声音设置中检查播放设备名称和 CABLE In 16ch。","窝爱听·Link卸载");
+                    MessageBox.Show(Words.Get("RestoreFailed"),Words.Get("Uninstall"));
                 if(!args.Contains("--quiet")) Maintenance.Uninstall();
             }
             return 0;
@@ -64,7 +65,10 @@ internal static class Program
             try { return Devices.RenameCable()?0:2; } catch { return 1; }
         }
         bool diagnostic=args.Contains("--check");
-        if(!diagnostic) { try { DriverSetup.CompletePending(); } catch { /* Retry after device enumeration. */ } }
+        if(!diagnostic) {
+            try { DriverSetup.CompletePending(); } catch { /* Retry after device enumeration. */ }
+            Devices.FollowLanguage();
+        }
         try {
             MediaFoundationApi.Startup();
             try {
@@ -73,7 +77,7 @@ internal static class Program
                 return 0;
             } finally { MediaFoundationApi.Shutdown(); }
         } catch(Exception ex){
-            if(!diagnostic) MessageBox.Show(ex.Message,"窝爱听·Link",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            if(!diagnostic) MessageBox.Show(ex.Message,Words.Get("Brand"),MessageBoxButtons.OK,MessageBoxIcon.Error);
             return 1;
         }
     }
@@ -97,9 +101,9 @@ internal static class Check
                 Log($"Discovered={all.Count}");
                 return all.Count>0?0:1;
             }
-            var endpoint=args.Contains("--cable") ? cable??throw new InvalidOperationException("未安装 VB-CABLE") : null;
+            var endpoint=args.Contains("--cable") ? cable??throw new InvalidOperationException(Words.Get("NotInstalled")) : null;
             if(args.Contains("--loop")){
-                endpoint??=Devices.Default()??throw new InvalidOperationException("未连接输出设备");
+                endpoint??=Devices.Default()??throw new InvalidOperationException(Words.Get("NoOutput"));
                 using var loop=new Loop(endpoint.Id);
                 var pcm=new float[Aac.Samples];
                 int active=0;
@@ -122,10 +126,10 @@ internal static class Check
             }
             int index=Array.IndexOf(args,"--to");
             if(index<0 || !MiPlay.Local(args[index+1])) return 2;
-            var target=MiPlay.Discover().Find(s=>s.Id==args[index+1])??throw new InvalidOperationException("未发现指定音箱");
+            var target=MiPlay.Discover().Find(s=>s.Id==args[index+1])??throw new InvalidOperationException(Words.Get("NoSpeaker"));
             if(endpoint!=null && args.Contains("--route")){
                 opt.Route(endpoint);
-                if(Devices.Default()?.Id!=endpoint.Id) throw new InvalidOperationException("未能切换到虚拟设备");
+                if(Devices.Default()?.Id!=endpoint.Id) throw new InvalidOperationException(Words.Get("CannotSwitch"));
                 Log("Default playback switched to VB-CABLE");
             }
             using var stream=new Streamer(endpoint?.Id,opt.Delay,args.Contains("--silence"));
@@ -135,7 +139,7 @@ internal static class Check
             if(args.Contains("--timing")){
                 await Task.Delay(900);
                 var initial=stream.Stats().First!;
-                if(initial.Offset==null) throw new InvalidOperationException("缺少播放时间");
+                if(initial.Offset==null) throw new InvalidOperationException(Words.Get("MissingTime"));
                 foreach(int adjustment in new[]{60,0}) {
                     int before=stream.Stats().First!.TimingAcks;
                     stream.Adjust(target.Id,adjustment);
@@ -147,7 +151,7 @@ internal static class Check
                     } while(remote.TimingAcks<=before && watch.ElapsedMilliseconds<3500);
                     Log($"Room compensation={adjustment}ms delta={remote.Offset-initial.Offset}us RTSP acknowledgements={remote.TimingAcks}");
                     if(remote.TimingAcks<=before || remote.Offset!=initial.Offset+adjustment*1000L)
-                        throw new InvalidOperationException("音箱没有确认延迟调整");
+                        throw new InvalidOperationException(Words.Get("DelayUnconfirmed"));
                     await Task.Delay(600);
                 }
             }

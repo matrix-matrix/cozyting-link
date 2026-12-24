@@ -34,7 +34,7 @@ class DeskSettingsTest {
         val relay=DeskLink.relay
         val ctl=Robolectric.buildActivity(DeskActivity::class.java)
         try {
-            DeskLink.status="已连接"
+            DeskLink.status=R.string.desk_connected
             DeskLink.online=true
             DeskLink.state=JSONObject().put("active",true).put("receiving",true)
                 .put("control",true).put("accept",true)
@@ -59,6 +59,47 @@ class DeskSettingsTest {
             DeskLink.online=online
             DeskLink.relay=relay
             CastService.running.set(live)
+        }
+    }
+
+    @Test fun englishOverrideOnChinesePhoneTranslatesLinkedControlsAndPairing() {
+        val app = RuntimeEnvironment.getApplication()
+        val prefs=app.linkPrefs()
+        val oldLang=AppLocaleManager.readSelectedLanguage(app)
+        val oldState=DeskLink.state
+        val oldOnline=DeskLink.online
+        val oldStatus=DeskLink.status
+        try {
+            AppLocaleManager.saveSelectedLanguage(app,AppLanguage.EN)
+            DeskLink.status=R.string.desk_connected
+            for(paired in listOf(true,false)){
+                prefs.edit().clear().apply {
+                    if(paired)putString("secret","test")
+                }.putBoolean("enabled",false).commit()
+                DeskLink.online=paired
+                DeskLink.state=JSONObject().put("control",true).put("accept",true)
+                    .put("active",true).put("receiving",true)
+                val controller=Robolectric.buildActivity(DeskActivity::class.java)
+                try {
+                    val page=controller.create().get()
+                    val texts=all(page.findViewById(android.R.id.content)).filterIsInstance<TextView>()
+                        .map{it.text.toString().trim()}
+                    assertTrue(texts.contains("PC link"))
+                    assertTrue(texts.none { text -> text.any { it.code in 0x4e00..0x9fff } })
+                    if (paired) {
+                        assertTrue(texts.contains("Play/pause"))
+                        assertTrue(texts.contains("Lower PC volume during phone audio"))
+                        assertTrue(texts.contains("Limit peaks"))
+                        assertTrue(texts.any{it.contains("Phone audio delay")})
+                    } else assertTrue(texts.contains("Not paired yet"))
+                } finally { controller.destroy() }
+            }
+        } finally {
+            DeskLink.state=oldState
+            DeskLink.online=oldOnline
+            DeskLink.status=oldStatus
+            prefs.edit().clear().commit()
+            AppLocaleManager.saveSelectedLanguage(app,oldLang)
         }
     }
 }

@@ -105,10 +105,10 @@ internal sealed partial class MainForm
             }
             TraceRoute($"sample group={config.Delay} linked={feeding} rooms={live.Length} written={r.Written} timers={r.Timers} reconnect={r.Reconnects} drop={session.Dropped} delayAck={r.TimingAcks} estimate={r.Estimate} ahead={r.Ahead} ingress={q.Buffered} phoneWait={q.WaitMs} packets={q.Packets} sound={q.SoundPackets} under={q.Underruns} trim={q.Trims} pcExtra={config.Link.PcDelay} phoneExtra={config.Link.PhoneDelay} target={q.TargetMs} captureMax={captureGap} txSkip={txSkip} arrivalMax={peaks.Arrival} mixMax={peaks.Read} stretched={q.ShortBlocks} audibleFrames={session.Active} muted={session.OutputMuted} {timing} txPeak={txPeak} copyPeak={copyPeak} copySkip={copySkip} underActive={q.ActiveUnderruns}");
         }
-        var estimate=r.Estimate is int ms ? $"发送端估算 {ms} ms" : "等待时间戳";
-        if(config.Delay<150)estimate="实验值 · 断音请调高";
-        latencyDetail.Text = feeding ? $"{estimate}   ·   手机排队 {mixer.Incoming.Buffered} ms" :
-            $"{estimate}   ·   单台补偿单独设置";
+        var estimate=r.Estimate is int ms ? Words.Get("Estimate", ms) : Words.Get("NoTime");
+        if(config.Delay<150)estimate=Words.Get("Unstable");
+        latencyDetail.Text = feeding ? Words.Get("PhoneQueue", estimate, mixer.Incoming.Buffered) :
+            Words.Get("OffsetNote", estimate);
     }
 
     void ResumeRelay(string requested) {

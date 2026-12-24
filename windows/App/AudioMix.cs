@@ -9,9 +9,9 @@ internal static class PlaybackDelay
     public static int Preset(int ms) => ms switch { 800 or 1000=>0,400=>1,250=>2,150=>3,_=>4 };
     public static int Blocks(int ms) => ms switch { <200=>2,<350=>3,_=>4 };
     public static string Hint(int ms) => ms switch {
-        <150=>"实验值 · 断音请调高，建议单台使用",
-        150=>"极速 · 建议单台音箱和稳定网络",
-        _=>"各台缓冲 = 全组缓冲 + 单台补偿"
+        <150=>Words.Get("Experimental"),
+        150=>Words.Get("FastAdvice"),
+        _=>Words.Get("DelayFormula")
     };
 }
 

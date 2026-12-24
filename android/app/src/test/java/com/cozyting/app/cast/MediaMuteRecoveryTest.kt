@@ -159,4 +159,25 @@ class MediaMuteRecoveryTest {
             assertTrue(v.isMuted())
         } finally {activity.pause().stop().destroy()}
     }
+
+    @Test fun phoneCrashRestoresOnlyLocalMediaAndNeverUsesSpeakerMuteAsEvidence() {
+        val v=Volume(level=7)
+        val gate=SpeakerGate()
+        gate.begin()
+        gate.set(gate.id,true)
+        assertFalse(prefs.contains("index"))
+        fresh(v).beginMuteForCast()
+        assertTrue(v.muted)
+        // A new process has a fresh speaker gate. The existing receipt alone
+        // controls local recovery, independent of the live desktop stream.
+        fresh(v).recoverPending()
+        assertFalse(v.muted)
+        assertEquals(7,v.level)
+        assertFalse(SpeakerGate().muted)
+        assertTrue(gate.muted)
+        val originalMute=Volume(level=5,muted=true)
+        fresh(originalMute).recoverPending()
+        assertEquals(0,originalMute.unmuteCalls)
+        assertTrue(originalMute.muted)
+    }
 }

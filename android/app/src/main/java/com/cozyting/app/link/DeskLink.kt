@@ -1,6 +1,7 @@
 package com.cozyting.app.link
 
 import android.app.*
+import com.cozyting.app.ui.AppLocaleManager
 import android.content.*
 import android.media.session.MediaSessionManager
 import android.os.*
@@ -45,9 +46,9 @@ internal object DeskLink {
     @Volatile var service:DeskService?=null
     @Volatile var online=false
     @Volatile var host:LinkWire.Host?=null
-    @Volatile var status="未连接"
+    @Volatile var status=R.string.desk_disconnected
     @Volatile var state=JSONObject()
-    @Volatile var invitation=""
+    @Volatile var invitation=0
     @Volatile var relay=false
     @Volatile var suspended=false
     @Volatile var recovering=false
@@ -79,7 +80,7 @@ internal object DeskLink {
     }
     fun start(c:Context,explicit:Boolean=false){
         if(service!=null || (!explicit && (!paired(c)||!c.linkPrefs().getBoolean("enabled",false))))return
-        runCatching{c.startForegroundService(Intent(c,DeskService::class.java))}.onFailure{status="请在前台重新连接"}
+        runCatching{c.startForegroundService(Intent(c,DeskService::class.java))}.onFailure{status=R.string.desk_foreground}
     }
     fun send(msg:JSONObject)=service?.send(msg)==true
     fun setComputer(on: Boolean): Boolean {
@@ -115,10 +116,10 @@ internal object DeskLink {
         return origin.takeIf { it.fits(master,levels) }
     }
     fun clearAudio(){ service?.clearAudio() }
-    fun invite(c:Context,text:String){
+    fun invite(c:Context,text:Int){
         invitation=text
         service?.refreshNotice()
-        Toast.makeText(c,text,Toast.LENGTH_LONG).show()
+        Toast.makeText(c,AppLocaleManager.localizedContext(c).getString(text),Toast.LENGTH_LONG).show()
     }
     fun roomTrimCommand(id:String,ms:Int)=canControl && send(packet("trim","id" to id,"v" to ms))
     fun roomTrim(c:Context,id:String)=c.linkPrefs().getInt("trim_$id",0)
@@ -134,7 +135,7 @@ internal object DeskLink {
         // Bind the recovery window before Windows starts its room handshake.
         // The first receiving status can itself be lost during a handoff.
         mixSession=java.util.UUID.randomUUID().toString().replace("-","")
-        send(packet("join","transferDelay" to transferDelay,"baseMaster" to (origin?.master?:-1),"rooms" to entries,"master" to levels.loadMasterVolume(35),"joinRef" to mixSession))
+        send(packet("join","castMuted" to (transferDelay>0 && CastService.speakerGate.muted),"transferDelay" to transferDelay,"baseMaster" to (origin?.master?:-1),"rooms" to entries,"master" to levels.loadMasterVolume(35),"joinRef" to mixSession))
     }
     fun desktopStats():String {
         val s=state
@@ -150,21 +151,21 @@ internal object DeskLink {
         if(!canControl)return
         afterRelease=onReady
         send(packet("release"))
-        main.postDelayed({if(afterRelease===onReady){afterRelease=null;status="电脑未确认交接，请检查连接"}},9000)
+        main.postDelayed({if(afterRelease===onReady){afterRelease=null;status=R.string.desk_handoff_timeout}},9000)
     }
     fun offerRoute(activity:Activity,choice:(Boolean)->Unit){
         if(!pcLive){choice(false);return}
         if(mode==1 && canMix){choice(true);return}
-        val options=mutableListOf("只遥控电脑")
-        if(canMix && mode!=2)options.add("加入混音并发送手机声音")
-        if(canControl)options.add("手机独占接管")
-        AlertDialog.Builder(activity).setTitle("电脑正在投送").setItems(options.toTypedArray()){_,i->
+        val options=mutableListOf(R.string.desk_control_only)
+        if(canMix && mode!=2)options.add(R.string.desk_join)
+        if(canControl)options.add(R.string.desk_takeover)
+        AlertDialog.Builder(activity).setTitle(R.string.desk_busy_pc).setItems(options.map { activity.getString(it) }.toTypedArray()){_,i->
             when(options[i]){
-                "只遥控电脑"->open(activity)
-                "手机独占接管"->requestRelease {if(!activity.isFinishing && !activity.isDestroyed)choice(false)}
+                R.string.desk_control_only->open(activity)
+                R.string.desk_takeover->requestRelease {if(!activity.isFinishing && !activity.isDestroyed)choice(false)}
                 else->choice(true)
             }
-        }.setNegativeButton("取消",null).show()
+        }.setNegativeButton(android.R.string.cancel,null).show()
     }
 }
 
@@ -213,8 +214,8 @@ internal class DeskService:Service(){
         mixing = DeskLink.relay,
         suspended = DeskLink.suspended,
         recovering = DeskLink.recovering,
-        invitation = DeskLink.invitation,
-        connectionStatus = DeskLink.status,
+        invitation = DeskLink.invitation.takeIf { it!=0 }?.let { AppLocaleManager.localizedContext(this).getString(it) }.orEmpty(),
+        connectionStatus = AppLocaleManager.localizedContext(this).getString(DeskLink.status),
         receiving = DeskLink.state.optBoolean("receiving"),
         mixAllowed = DeskLink.canMix && DeskLink.mode != 2,
         busy = DeskLink.state.optBoolean("busy"),
@@ -238,12 +239,12 @@ internal class DeskService:Service(){
     }
     fun pair(host:LinkWire.Host,code:String){
         if(DeskLink.paired(this)||DeskLink.host!=host||!code.matches(Regex("[0-9]{6}")))return
-        pairing=host to code;DeskLink.status="正在验证电脑…"
+        pairing=host to code;DeskLink.status=R.string.desk_verifying
     }
     fun disconnect(forget:Boolean){
         if(forget)send(packet("forget"))
         if(forget)DeskLink.forget(this) else prefs.edit().putBoolean("enabled",false).apply()
-        DeskLink.invitation=""
+        DeskLink.invitation=0
         if(DeskLink.relay)DeskLink.castAction?.invoke("endRelay")
         main.postDelayed({stopSelf()},if(DeskLink.relay)2500 else 220)
     }
@@ -269,7 +270,7 @@ internal class DeskService:Service(){
                         while(live && connection==null){
                             if(saved.isEmpty() && DeskLink.host!=null && SystemClock.elapsedRealtime()-seen>6500){
                                 DeskLink.host=null
-                                DeskLink.status="等待电脑开始配对"
+                                DeskLink.status=R.string.desk_wait_pair
                             }
                             val req=pairing
                             if(req!=null){connection=req.first;code=req.second;pairing=null;break}
@@ -281,7 +282,7 @@ internal class DeskService:Service(){
                             seen=SystemClock.elapsedRealtime()
                             DeskLink.host=host
                             if(saved.isNotEmpty())connection=host
-                            else if(!DeskLink.status.contains("失败"))DeskLink.status="等待输入配对码"
+                            else if(DeskLink.status!=R.string.desk_pair_failed)DeskLink.status=R.string.desk_wait_code
                         }
                     }
                 }
@@ -308,7 +309,7 @@ internal class DeskService:Service(){
                     val ticket=welcome.optString("audioTicket","")
                     val dual=welcome.optInt("audio")==2 && ticket.length==44
                     val tx=TransmitQueue(dual)
-                    queue=tx;DeskLink.host=host;DeskLink.online=true;DeskLink.status="已连接";DeskLink.receivedAt=SystemClock.elapsedRealtime()
+                    queue=tx;DeskLink.host=host;DeskLink.online=true;DeskLink.status=R.string.desk_connected;DeskLink.receivedAt=SystemClock.elapsedRealtime()
                     fun canSendPcm()=live && queue===tx && DeskLink.relay && !DeskLink.suspended &&
                         DeskLink.state.optBoolean("receiving")
                     if(dual)repair?.start(s,welcome,tx,::canSendPcm)
@@ -347,9 +348,9 @@ internal class DeskService:Service(){
                 if(live){
                     if(DeskLink.online) android.util.Log.i("CozyLink","rx "+e.javaClass.simpleName+
                         " idleMs="+(SystemClock.elapsedRealtime()-DeskLink.receivedAt))
-                    if(!DeskLink.paired(this))DeskLink.status="配对失败，请检查配对码是否有效及电脑网络设置"
+                    if(!DeskLink.paired(this))DeskLink.status=R.string.desk_pair_failed
                     else{
-                        DeskLink.status="正在等待电脑重新连接"
+                        DeskLink.status=R.string.desk_reconnecting
                         prefs.edit().remove("address").apply()
                     }
                 }
@@ -369,10 +370,14 @@ internal class DeskService:Service(){
         selection.reset()
         lastRoomRevision = -1
         appliedDirect = null
-        DeskLink.afterRelease=null;DeskLink.invitation=""
+        DeskLink.afterRelease=null;DeskLink.invitation=0
         if(DeskLink.relay)DeskLink.castAction?.invoke("lost")
         refreshNotice()
     }
+    internal fun reportMute() {
+        if (DeskLink.online && !DeskLink.relay) send(localState())
+    }
+
     private fun localState():JSONObject{
         val direct=CastService.running.get() && !DeskLink.relay
         val stats=runCatching{JSONObject(CastService.lastStats)}.getOrNull()
@@ -400,13 +405,14 @@ internal class DeskService:Service(){
                 sources.put(JSONObject().put("id",it.packageName).put("name",label.take(50)))
             }
         }
-        return packet("state","volumeAck" to phoneVolumeAck,"captureGap" to (queue?.captureGapMs?:0),"txSkip" to (queue?.skipped?:0),
+        val gate=CastService.speakerGate.takeIf { control && direct }
+        return packet("state","muteSession" to gate?.id.orEmpty(),"castMuted" to (gate?.muted==true),"volumeAck" to phoneVolumeAck,"captureGap" to (queue?.captureGapMs?:0),"txSkip" to (queue?.skipped?:0),
             "txPeak" to (queue?.txPeak?:0),"copyPeak" to (queue?.copyPeak?:0),"copySkip" to (queue?.copySkip?:0),
             "roomSync" to 1,"routes" to true,"directRoutes" to true,"direct" to direct,"relay" to DeskLink.relay,"suspended" to DeskLink.suspended,
             "paused" to CastService.paused,"control" to control,"rooms" to rooms,"sources" to sources,
             "singleApp" to (control && CastService.running.get() && CastService.activeScopeMode==CaptureScopeMode.SINGLE_APP),
             "sourceId" to (if(sources.length()>0)CastService.targetPackage else ""),
-            "source" to if(!control || !CastService.running.get())"" else if(CastService.activeScopeMode==CaptureScopeMode.SINGLE_APP)CastService.targetLabel.take(64) else "全局媒体",
+            "source" to if(!control || !CastService.running.get())"" else if(CastService.activeScopeMode==CaptureScopeMode.SINGLE_APP)CastService.targetLabel.take(64) else AppLocaleManager.localizedContext(this).getString(R.string.cast_notif_global_media),
             "master" to master,"delay" to (if(direct && store.delayMs>0)store.delayMs
                 else stats?.optJSONObject("latency")?.optInt("playback_delay_ms",store.delayMs)?:store.delayMs))
     }
@@ -474,6 +480,10 @@ internal class DeskService:Service(){
         when(msg.optString("op")){
             "state"->{
                 DeskLink.state=msg
+                if(DeskLink.relay && msg.optBoolean("active") && msg.has("castMuted")) {
+                    val gate=CastService.speakerGate
+                    gate.set(gate.id,msg.optBoolean("castMuted"))
+                }
                 syncSelection(msg)
                 if (DeskLink.relay && msg.optBoolean("receiving")) {
                     DeskLink.mixSession = msg.optString("mixSession").take(64)
@@ -511,8 +521,8 @@ internal class DeskService:Service(){
         if(!prefs.getBoolean("control",false))return
         val command=msg.optString("op")
         when(command){
-            "askPhone"->{DeskLink.invite(this,getString(R.string.route_invite_phone));return}
-            "invite","ask"->{DeskLink.invite(this,getString(R.string.route_invite_mix));return}
+            "askPhone"->{DeskLink.invite(this,R.string.route_invite_phone);return}
+            "invite","ask"->{DeskLink.invite(this,R.string.route_invite_mix);return}
             "yield"->{DeskLink.castAction?.invoke("remoteYield");return}
             "media"->{media(msg.optString("key"));return}
             "suspend"->{if(DeskLink.relay)DeskLink.castAction?.invoke("suspend");return}
@@ -532,6 +542,13 @@ internal class DeskService:Service(){
         if(command=="stopPhone"){action(CastService.ACTION_STOP);return}
         if(DeskLink.relay)return
         when(command){
+            "castMute" -> {
+                val on=msg.opt("on") as? Boolean ?: return
+                if (CastService.speakerGate.set(msg.optString("muteSession"),on)) {
+                    DeskLink.volumeObservers.toList().forEach { it() }
+                }
+                send(localState())
+            }
             "volume"->if((id.isEmpty()||active.contains(id)) && v in 0..100){
                 val edit=msg.optInt("edit")
                 if(edit>0 && edit<=phoneVolumeAck)return
@@ -600,7 +617,7 @@ internal class DeskService:Service(){
         runCatching{socket?.close()};task?.interrupt();main.removeCallbacks(pulse)
         if(DeskLink.service===this){
             DeskLink.online=false;DeskLink.service=null;DeskLink.host=null;DeskLink.state=JSONObject()
-            DeskLink.status="未连接";lost()
+            DeskLink.status=R.string.desk_disconnected;lost()
         }
         super.onDestroy()
     }

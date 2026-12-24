@@ -4,11 +4,15 @@ This is the main CozyTing Link repository. Upgrade in place to 0.7.15 or later. 
 
 [Project site](https://matrix-matrix.github.io/cozyting-link/) · [Device support](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [Report an issue](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [Discussions](https://github.com/matrix-matrix/cozyting-link/discussions) · [Private security report](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.6) · [Build instructions](docs/link/build.md)
+[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.7) · [Build instructions](docs/link/build.md)
 
 Play an audiobook on your phone and music on your computer. CozyTing Link can mix the two on Windows and send the same stereo program to every selected MiPlay speaker or smart display on your home network.
 
-[Windows 1.0.6 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.6/CozyTing-Windows-1.0.6-x64-Setup.exe) · [Android 1.0.6 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.6/CozyTing-Link-Android-1.0.6-arm64-v8a.apk) · [Download from the CNB mirror in China](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.6) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.6/SHA256SUMS.txt)
+[Windows 1.0.7 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/CozyTing-Windows-1.0.7-x64-Setup.exe) · [Android 1.0.7 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/CozyTing-Link-Android-1.0.7-arm64-v8a.apk) · [Download from the CNB mirror in China](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.7) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/SHA256SUMS.txt)
+
+**Language and audio output.** Open Settings → General → Language on Windows. System default uses Chinese for Simplified Chinese display languages and English elsewhere. You can also select 简体中文 or English. An output named by Link follows the app language, appearing as 小米妙播 or Mi Play in Windows. Your custom names stay unchanged. On Android, PC link, pairing and mixer controls follow the selected app language.
+
+**Mute all speakers.** Click the speaker beside Master or tap the speaker by the main volume slider on Android. Tap again to unmute. This keeps each device connected at its own volume. Update both clients for remote mute. If the phone closes while the PC keeps casting, the speakers stay muted. Reconnect to unmute from either device. Ending the session clears the mute.
 
 **Capture scope.** The home screen has two equal buttons. PC link opens the collaboration panel. Tap the scope on the right to switch between Global Media and Single App in wireless mode on Android 13 or later. Only Single App shows the source picker and automatic selection switch. Global Media keeps playback controls. In Settings, Global Media is on the left. In compatibility mode, tap Global Media to see why only global capture is available. Choose Open Settings to find the capture engine. On Android 13 or later, switch to Seamless mode to enable Single App.
 
@@ -16,7 +20,7 @@ Play an audiobook on your phone and music on your computer. CozyTing Link can mi
 
 **Updating Link on Android**　If you have 0.7.7 or earlier, install the signed APK once from the [latest release](https://github.com/matrix-matrix/cozyting-link/releases/latest). Version 0.7.8 recognizes the new version tags for in-app updates.
 
-**Windows updates are manual.** Open 设置 → 关于 → 检查更新 (Settings → About → Check for updates) or use the tray menu. Choose 下载并安装 (Download and install) to verify the signed manifest, download the installer from the primary Link repository and upgrade in place. Installation stops PC casting and reopens Link with your settings intact. Android-only releases do not trigger a Windows upgrade. If your client lacks the menu item, install the Windows package above once.
+**Windows updates are manual.** Open Settings → About → Check updates or use the tray menu. Choose Download and install to verify the signed manifest, download the installer from the primary Link repository and upgrade in place. Installation stops PC casting and reopens Link with your settings intact. Android-only releases do not trigger a Windows upgrade. If your client lacks the menu item, install the Windows package above once.
 
 The Windows installer is unsigned. Verify the file against the published SHA-256 checksum before installing.
 
@@ -28,13 +32,13 @@ With PC control connected, the Android notification has two switches. Tap **Phon
 
 **Windows settings.** Open Settings for startup, capture, volume protection, troubleshooting and updates. Audio automatically prefers the virtual device and falls back to loopback, which can play locally as well. Right-click the tray icon for four routes with a phone or two PC choices without one. [Audio settings](docs/link/windows-audio.png) · [Advanced settings](docs/link/windows-advanced.png)
 
-**VB-CABLE setup.** The installer detects existing drivers. If missing, you can opt into a verified vendor download and choose Install Driver in the vendor window. By default, setup renames CABLE Input to 小米妙播 and preserves custom names. Uninstall restores changes made by Link. The shared driver stays installed unless you explicitly choose Remove Driver in the vendor tool.
+**VB-CABLE setup.** The installer detects existing drivers. If missing, you can opt into a verified vendor download and choose Install Driver in the vendor window. By default, setup renames CABLE Input to Mi Play or 小米妙播 and preserves custom names. Uninstall restores changes made by Link. The shared driver stays installed unless you explicitly choose Remove Driver in the vendor tool.
 
 **VB-CABLE device list.** The Windows installer hides the CABLE In 16ch playback endpoint by default. This disables that endpoint for other apps too. Clear the option if you use it. The regular cable input and CABLE Output stay available. Rerun setup with the option cleared or uninstall to restore a port hidden by CozyTing. A previously disabled port stays disabled.
 
 **Shared delay.** For audiobooks, start with 低延迟 (250 ms). If audio cuts out, try 均衡 (400 ms, default) or 标准 (800 ms). 极速 (150 ms) works best with one receiver on a stable network. Custom settings below 150 ms are experimental. During a mix, either device changes the same PC buffer. A direct handoff between a mixed cast and phone-only casting keeps the current group delay. The sender estimate excludes phone transport, mixing wait time and speaker processing.
 
-Update both clients to 1.0.6. The PC prefers lossless phone audio and can use compact, independently decodable encrypted UDP packets to repair late frames. The app falls back to two TCP connections when UDP is unavailable. A network-wide outage can still interrupt playback. After an interrupted cast, Android can release a verified temporary mute. If the cause is uncertain, open the home screen to choose whether to restore the volume or stay muted.
+Update both clients to 1.0.7. The PC prefers lossless phone audio and can use compact, independently decodable encrypted UDP packets to repair late frames. The app falls back to two TCP connections when UDP is unavailable. A network-wide outage can still interrupt playback. After an interrupted cast, Android can release a verified temporary mute. If the cause is uncertain, open the home screen to choose whether to restore the volume or stay muted.
 
 **If the link drops.** The PC keeps its speaker session while the phone tries to rejoin the same mix for about 15 seconds. The phone will not start a competing cast on its own. Choose Phone only before leaving the PC. A takeover notice is checked against audio transmission and receiver feedback.
 

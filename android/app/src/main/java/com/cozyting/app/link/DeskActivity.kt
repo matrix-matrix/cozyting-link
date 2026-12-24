@@ -12,6 +12,17 @@ import com.cozyting.app.ui.*
 import com.cozyting.app.compat.WindowInsetsApplyCompat
 
 class DeskActivity:Activity() {
+    override fun attachBaseContext(newBase:Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
+    private var recoveryChecked=false
+    override fun onWindowFocusChanged(hasFocus:Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if(hasFocus && !recoveryChecked){
+            recoveryChecked=true
+            com.cozyting.app.cast.MediaMuteReceipt.promptIfUncertain(this)
+        }
+    }
     private val main=Handler(Looper.getMainLooper())
     private lateinit var root:LinearLayout
     private lateinit var scroll:ScrollView
@@ -67,7 +78,13 @@ class DeskActivity:Activity() {
         if(!DeskLink.paired(this)||prefs.getBoolean("enabled",false))DeskLink.start(this,true)
         render()
     }
-    override fun onResume(){super.onResume();discovery.start();main.post(update)}
+    override fun onResume(){
+        super.onResume()
+        recoveryChecked=false
+        com.cozyting.app.cast.MediaMuteReceipt.recoverIfIdle(this)
+        discovery.start()
+        main.post(update)
+    }
     override fun onPause(){discovery.stop();main.removeCallbacks(update);super.onPause()}
     override fun onDestroy(){
         if(isFinishing && !DeskLink.paired(this) && !DeskLink.online)DeskLink.service?.disconnect(false)
@@ -88,6 +105,12 @@ class DeskActivity:Activity() {
     }
     private fun button(p:LinearLayout,name:String,primary:Boolean=false,act:()->Unit){
         val b=UiComponents.tonalButton(this,palette,name,primary){act()}
+        if(p.orientation==LinearLayout.HORIZONTAL){
+            b.setPadding(dp(4),b.paddingTop,dp(4),b.paddingBottom)
+            b.setSingleLine(false)
+            b.maxLines=2
+            b.minimumHeight=dp(46)
+        }
         p.addView(b,LinearLayout.LayoutParams(if(p.orientation==LinearLayout.HORIZONTAL)0 else -1,-2).apply{
             if(p.orientation==LinearLayout.HORIZONTAL){weight=1f;marginEnd=dp(4)}
             topMargin=dp(6)
@@ -98,12 +121,13 @@ class DeskActivity:Activity() {
         p.addView(UiComponents.switchRow(this,palette,title,null,on,true){v->act(v);lastEdit=SystemClock.elapsedRealtime()})
     }
     private fun slider(p:LinearLayout,label:String,v:Int,minVal:Int=0,maxVal:Int=100,unit:String="%",act:(Int)->Unit){
-        val caption=label(p,"$label    $v$unit",14f,true)
+        fun sliderText(value:Int)=getString(R.string.desk_slider_caption,label,value,unit)
+        val caption=label(p,sliderText(v),14f,true)
         val seek=SeekBar(this).apply{
             max=maxVal-minVal;progress=v-minVal;contentDescription=label
             setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar:SeekBar?,progress:Int,user:Boolean){
-                    caption.text="$label    "+(progress+minVal)+unit
+                    caption.text=sliderText(progress+minVal)
                 }
                 override fun onStartTrackingTouch(bar:SeekBar?){editing=true}
                 override fun onStopTrackingTouch(bar:SeekBar?){
@@ -123,7 +147,7 @@ class DeskActivity:Activity() {
         } else p.addView(seek,LinearLayout.LayoutParams(-1,dp(38)))
     }
     private fun command(op:String,vararg fields:Pair<String,Any?>){
-        if(!DeskLink.send(packet(op,*fields))) Toast.makeText(this,"电脑未连接",Toast.LENGTH_SHORT).show()
+        if(!DeskLink.send(packet(op,*fields))) Toast.makeText(this,getString(R.string.desk_pc_off),Toast.LENGTH_SHORT).show()
     }
     private fun selectedOutput() = OutputChoice.current(
         CastService.running.get(), DeskLink.pcLive, DeskLink.relay,
@@ -208,9 +232,9 @@ class DeskActivity:Activity() {
         val current = if (paired && DeskLink.online) {
             val selected = selectedOutput()
             val status = when {
-                !DeskLink.canControl -> DeskLink.status
+                !DeskLink.canControl -> getString(DeskLink.status)
                 DeskLink.recovering || s.optBoolean("busy") || selected == null -> getString(R.string.route_wait)
-                else -> DeskLink.status + "  ·  " + getString(selected.title)
+                else -> getString(DeskLink.status) + "  ·  " + getString(selected.title)
             }
             label(top, status, 13f).apply {
                 gravity = Gravity.END or Gravity.CENTER_VERTICAL
@@ -220,7 +244,7 @@ class DeskActivity:Activity() {
         } else {
             card(if(paired)getString(R.string.pc_link_offline) else if(host!=null)getString(R.string.pc_link_connect) else getString(R.string.pc_link_new)).also { panel ->
                 if(paired)label(panel,if(DeskLink.service!=null)getString(R.string.pc_link_waiting) else getString(R.string.pc_link_disconnected),13f)
-                else if(host!=null && DeskLink.status.contains("失败"))label(panel,DeskLink.status,13f)
+                else if(host!=null && DeskLink.status==R.string.desk_pair_failed)label(panel,getString(DeskLink.status),13f)
             }
         }
         if(!paired) {
@@ -241,26 +265,30 @@ class DeskActivity:Activity() {
                 prefs.edit().putBoolean("control",it).apply()
             }
             label(privacy,getString(R.string.link_control_scope),12f)
-            if(DeskLink.invitation.isNotEmpty())label(current,DeskLink.invitation,15f,true)
+            DeskLink.invitation.takeIf { it!=0 }?.let { label(current,getString(it),15f,true) }
             if(DeskLink.online && DeskLink.canControl){
                 if (DeskLink.relay && DeskLink.suspended) {
                     label(current, getString(R.string.desk_transfer_suspended), 13f)
                 }
                 val play=row(card(getString(R.string.route_win_controls)))
-                button(play,"上一曲"){command("media","key" to "prev")}
-                button(play,"播放 / 暂停"){command("media","key" to "toggle")}
-                button(play,"下一曲"){command("media","key" to "next")}
+                button(play,getString(R.string.desk_prev)){command("media","key" to "prev")}
+                button(play,getString(R.string.desk_toggle)){command("media","key" to "toggle")}
+                button(play,getString(R.string.desk_next)){command("media","key" to "next")}
                 val mix=card(getString(R.string.route_mix_controls))
-                label(mix,"电脑"+(if(s.optBoolean("hasPc"))"有声音" else "静音")+"   ·   手机"+(if(s.optBoolean("hasPhone"))"有声音" else "静音"),13f)
-                slider(mix,"电脑",s.optInt("pc",100)){command("mix","k" to "pc","v" to it)}
-                slider(mix,"手机",s.optInt("mobile",85)){command("mix","k" to "mobile","v" to it)}
-                toggle(mix,"手机出声时压低电脑声音",s.optBoolean("duck")){command("mix","k" to "duck","v" to if(it)1 else 0)}
-                toggle(mix,"混音限幅",s.optBoolean("limit")){command("mix","k" to "limit","v" to if(it)1 else 0)}
-                for((key,title) in listOf("dpc" to "电脑音源延迟","dmobile" to "手机音源延迟"))
+                fun signal(key:String)=getString(if(s.optBoolean(key))R.string.desk_audio else R.string.desk_quiet)
+                label(mix,getString(R.string.desk_meter,signal("hasPc"),signal("hasPhone")),13f)
+                slider(mix,getString(R.string.desk_pc),s.optInt("pc",100)){command("mix","k" to "pc","v" to it)}
+                slider(mix,getString(R.string.desk_phone),s.optInt("mobile",85)){command("mix","k" to "mobile","v" to it)}
+                toggle(mix,getString(R.string.desk_duck),s.optBoolean("duck")){command("mix","k" to "duck","v" to if(it)1 else 0)}
+                toggle(mix,getString(R.string.desk_limit),s.optBoolean("limit")){command("mix","k" to "limit","v" to if(it)1 else 0)}
+                for((key,title) in listOf("dpc" to getString(R.string.desk_pc_delay),"dmobile" to getString(R.string.desk_phone_delay)))
                     slider(mix,title,s.optInt(key),0,1000," ms"){command("mix","k" to key,"v" to it)}
-                slider(mix,"空闲停投 · 0 为关闭",s.optInt("idle"),0,60," 分钟"){command("mix","k" to "idle","v" to it)}
-                button(mix,getString(R.string.route_policy,listOf("智能","混音","独占","手动")[DeskLink.mode.coerceIn(0,3)])){
-                    AlertDialog.Builder(this).setTitle("有其他设备正在投送时").setItems(arrayOf("智能 · 主动开始时协商","混音 · 主动开始时加入","独占 · 不加入混音","手动 · 每次询问")){_,which->
+                slider(mix,getString(R.string.desk_idle),s.optInt("idle"),0,60,getString(R.string.desk_minutes)){command("mix","k" to "idle","v" to it)}
+                button(mix,getString(R.string.route_policy,getString(intArrayOf(R.string.desk_smart,R.string.desk_mix,R.string.desk_exclusive,R.string.desk_ask)[DeskLink.mode.coerceIn(0,3)]))){
+                    AlertDialog.Builder(this).setTitle(getString(R.string.desk_policy)).setItems(arrayOf(
+                        getString(R.string.desk_smart_mode),getString(R.string.desk_mix_mode),
+                        getString(R.string.desk_exclusive_mode),getString(R.string.desk_ask_mode)
+                    )){_,which->
                         command("mix","k" to "mode","v" to which)
                     }.show()
                 }

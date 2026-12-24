@@ -35,8 +35,8 @@ internal static class PhoneNetwork
     }
 
     internal static string? Warning(string? category)=>category switch {
-        "Public"=>"当前连接使用公用网络。窝爱听·Link只为专用网络添加手机连接规则。请在可信的家庭网络中检查 Windows 的网络配置文件后重试。",
-        "DomainAuthenticated"=>"当前连接由组织管理。窝爱听·Link的回连规则仅对专用网络生效，请联系网络管理员或使用家庭网络。",
+        "Public"=>Words.Get("PublicNetwork"),
+        "DomainAuthenticated"=>Words.Get("Managed"),
         _=>null
     };
 }

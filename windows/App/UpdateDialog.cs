@@ -32,7 +32,7 @@ internal sealed class UpdateDialog:Form
     {
         current=installed;casting=active;ready=mayInstall;
         SuspendLayout();
-        Text="检查更新 · 窝爱听·Link Windows";
+        Text=Words.Get("UpdateTitle");
         BackColor=Canvas;Font=Face();
         FormBorderStyle=FormBorderStyle.FixedDialog;
         MinimizeBox=MaximizeBox=ShowInTaskbar=false;
@@ -48,15 +48,15 @@ internal sealed class UpdateDialog:Form
             var b=new ActionButton{Text=text,Font=Face(10,true)};
             b.SetBounds(x,256,w,41);Controls.Add(b);return b;
         }
-        Line("窝爱听·Link  ·  Windows",14,36,15,Primary,true);
-        Line($"当前版本  v{installed.ToString(3)}     /     x64",53,24,9.5f,Secondary);
-        statusLine=Line("正在检查 Windows 版本…",85,33,12,Blue,true);
+        Line(Words.Get("WindowsApp"),14,36,15,Primary,true);
+        Line(Words.Get("Version", installed.ToString(3)),53,24,9.5f,Secondary);
+        statusLine=Line(Words.Get("Checking"),85,33,12,Blue,true);
         notes=Line("",119,66,9.5f,Secondary);
         progress=new ProgressBar{Visible=false,Style=ProgressBarStyle.Continuous};
         progress.SetBounds(24,190,420,7);Controls.Add(progress);
-        source=Line("手动检查  ·  GitHub · 腾讯 CNB",202,35,9,Muted);
-        close=ButtonAt("关闭",24,118);
-        action=ButtonAt("检查更新",248,196);
+        source=Line(Words.Get("ManualCheck"),202,35,9,Muted);
+        close=ButtonAt(Words.Get("Close"),24,118);
+        action=ButtonAt(Words.Get("CheckUpdates"),248,196);
         action.Style(Blue,White,Blue);
         close.Click+=(_,_)=>Close();
         action.Click+=async(_,_)=>await RunAsync();
@@ -73,66 +73,66 @@ internal sealed class UpdateDialog:Form
     async Task RunAsync()
     {
         if(running || installing)return;
-        running=true;action.Enabled=false;close.Text="取消";
+        running=true;action.Enabled=false;close.Text=Words.Get("Cancel");
         var token=cancel.Token;
         string? local=null;
         var release=candidate;
         try{
             if(release==null){
-                State("正在检查 Windows 版本…","检查期间可以继续使用当前投送。",Blue);
+                State(Words.Get("Checking"),Words.Get("KeepCasting"),Blue);
                 var found=await service.CheckAsync(token);
                 if(token.IsCancellationRequested)return;
                 if(found==null){
-                    State("暂无 Windows 更新信息","当前发布没有提供 Windows 更新清单。请稍后重试。",Secondary);
+                    State(Words.Get("NoRelease"),Words.Get("NoManifest"),Secondary);
                 }else if(found.NewerThan(current)){
                     candidate=found;
-                    State($"发现 Windows 新版本  {found.Tag}",found.Notes,Blue);
+                    State(Words.Get("UpdateFound", found.Tag),found.Notes,Blue);
                     notes.AccessibleDescription=found.Notes;
-                    source.Text=$"{found.Source}  ·  清单签名已验证  ·  {found.Size/1048576.0:F1} MB";
+                    source.Text=Words.Get("Verified", found.Source, found.Size/1048576.0);
                 }else{
-                    State("当前已是最新版本",$"Windows 最新正式版为 {found.Tag}。仅 Android 更新时无需升级电脑端。",Green);
-                    source.Text=$"{found.Source}  ·  清单签名已验证  ·  刚刚检查 {DateTime.Now:HH:mm}";
+                    State(Words.Get("UpToDate"),Words.Get("Latest", found.Tag),Green);
+                    source.Text=Words.Get("VerifiedTime", found.Source, DateTime.Now);
                 }
                 return;
             }
 
             if(!ready()){
-                MessageBox.Show(this,"请等投送切换或测试音结束后再安装。","正在切换");return;
+                MessageBox.Show(this,Words.Get("WaitInstall"),Words.Get("Switching"));return;
             }
             bool agreed=casting();
             if(agreed && !ConfirmStop())return;
             progress.Value=0;progress.Visible=true;
-            action.Text="下载中…";
-            State("正在下载 "+release.Tag,"下载完成后将校验安装包。安装时会关闭并重新打开窝爱听·Link。",Blue);
+            action.Text=Words.Get("Downloading");
+            State(Words.Get("Progress")+release.Tag,Words.Get("VerifyLater"),Blue);
             var reporter=new Progress<int>(v=>{if(!IsDisposed && !token.IsCancellationRequested)progress.Value=v;});
             local=await service.DownloadAsync(release,reporter,token);
             token.ThrowIfCancellationRequested();
             if(!ready() || (casting() && !agreed && !ConfirmStop())){
-                State("安装已取消","未更改已安装的版本。",Secondary);return;
+                State(Words.Get("InstallCancelled"),Words.Get("NoChange"),Secondary);return;
             }
             token.ThrowIfCancellationRequested();
             WindowsUpdates.Launch(local,release,current);
             installing=true;local=null;
-            State("已启动安装程序","请等待安装完成。安装后会重新打开窝爱听·Link。",Green);
+            State(Words.Get("InstallerStarted"),Words.Get("InstallWait"),Green);
             Close();
         }catch(OperationCanceledException) when(token.IsCancellationRequested){}
         catch(Exception ex){
             if(token.IsCancellationRequested)return;
             bool invalid=ex is CryptographicException or FormatException or System.Text.Json.JsonException or InvalidDataException or KeyNotFoundException;
-            State(release==null?"检查更新失败":"未能开始安装",invalid?"更新信息或文件未通过校验。请重新检查。":
-                ex is HttpRequestException or OperationCanceledException?"无法从 GitHub 或腾讯 CNB 获取文件。请检查网络后重试。":
-                "请确认安装目录和磁盘空间可用，稍后重试。",Danger);
-            candidate=null;source.Text="GitHub · 腾讯 CNB";
+            State(release==null?Words.Get("UpdateError"):Words.Get("InstallError"),invalid?Words.Get("InvalidRelease"):
+                ex is HttpRequestException or OperationCanceledException?Words.Get("NetworkError"):
+                Words.Get("DiskError"),Danger);
+            candidate=null;source.Text=Words.Get("Channels");
         }finally{
             if(local!=null)WindowsUpdates.Remove(local);
             running=false;
             if(!IsDisposed && !token.IsCancellationRequested){
-                progress.Visible=false;close.Text="关闭";action.Enabled=true;
-                action.Text=candidate!=null?"下载并安装":"重新检查";
+                progress.Visible=false;close.Text=Words.Get("Close");action.Enabled=true;
+                action.Text=candidate!=null?Words.Get("Install"):Words.Get("RetryCheck");
             }
         }
     }
     bool ConfirmStop()=>MessageBox.Show(this,
-        "安装会停止本次电脑投送和双端混音。配对与设置会保留。继续下载并安装吗？",
-        "投送正在运行",MessageBoxButtons.OKCancel,MessageBoxIcon.Information,MessageBoxDefaultButton.Button2)==DialogResult.OK;
+        Words.Get("StopConfirm"),
+        Words.Get("CastingNow"),MessageBoxButtons.OKCancel,MessageBoxIcon.Information,MessageBoxDefaultButton.Button2)==DialogResult.OK;
 }

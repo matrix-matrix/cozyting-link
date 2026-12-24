@@ -201,12 +201,12 @@ internal sealed partial class MainForm
     void UpdateVolumeLabel()
     {
         if (session == null || testing) return;
-        if (volumeUnavailable) route.Text = "系统音量联动不可用，请用窝爱听·Link总音量。";
+        if (volumeUnavailable) route.Text = Words.Get("NoLink");
         else if (systemVolume != null) {
-            var output = config.Virtual ? CableName : "系统回环 · 电脑也会出声";
+            var output = config.Virtual ? CableName : Words.Get("LoopLocal");
             route.Text = systemVolume.Muted
-                ? $"{output}   ·   Windows 已静音"
-                : $"{output}   ·   Windows 控制音箱总音量";
+                ? Words.Get("SystemMuted", output)
+                : Words.Get("SystemMaster", output);
         }
     }
 

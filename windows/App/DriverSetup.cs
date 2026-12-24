@@ -14,9 +14,9 @@ internal sealed record DriverState(bool Registered, CablePort? Primary, CablePor
     internal bool Present=>Registered || DeviceFound || Primary!=null || Extra!=null;
     internal bool Managed=>Primary!=null && Owner==Primary.Id;
     internal bool Ready=>Primary?.State==DeviceState.Active;
-    internal string Detail=>!Present?"可在这里安装原厂驱动，安装完成后再开始投送。":
-        Primary==null?"未找到立体声输出，请检查设备或重启电脑。":
-        $"{Primary.Description}  ·  {(Ready?"可用":"未启用")}    /    16 声道{(Extra==null?"未检测到":Extra.State==DeviceState.Active?"已启用":"已隐藏")}";
+    internal string Detail=>!Present?Words.Get("DriverTip"):
+        Primary==null?Words.Get("StereoMissing"):
+        Words.Get("CableStatus", Primary.Description, (Ready?Words.Get("AvailableCable"):Words.Get("Inactive")), (Extra==null?Words.Get("Missing"):Extra.State==DeviceState.Active?Words.Get("Enabled"):Words.Get("Hidden")));
     internal bool OfferInstall(bool requested)=>requested && !Present;
     internal static string? OwnerAfter(DriverState before,DriverState after,bool launched) =>
         !before.Present && launched && after.Primary!=null ? after.Primary.Id : before.Owner;
@@ -52,11 +52,11 @@ internal static class DriverSetup
     internal static string Unpack(byte[] bytes,string folder)
     {
         if(Convert.ToHexString(SHA256.HashData(bytes))!=PackageHash)
-            throw new InvalidDataException("原厂压缩包校验不通过，已停止。请检查窝爱听·Link更新。");
+            throw new InvalidDataException(Words.Get("BadArchive"));
         using var stream=new MemoryStream(bytes,false);
         ZipFile.ExtractToDirectory(stream,folder);
         var tool=Path.Combine(folder,Tool);
-        if(!Trusted(tool))throw new InvalidDataException("原厂工具校验不通过。");
+        if(!Trusted(tool))throw new InvalidDataException(Words.Get("BadTool"));
         return tool;
     }
     internal static async Task<byte[]> Fetch(Action? retry=null,CancellationToken cancel=default)
@@ -84,42 +84,42 @@ internal static class DriverSetup
     {
         string? temp=null;
         bool launched=false;
-        using var prompt=new Form{Text="VB-CABLE  ·  窝爱听·Link",Font=Theme.Face(),
+        using var prompt=new Form{Text=Words.Get("DriverTitle"),Font=Theme.Face(),
             FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterScreen,
             AutoScaleDimensions=new SizeF(96,96),AutoScaleMode=AutoScaleMode.Dpi,
             ControlBox=false,ClientSize=new Size(490,138)};
-        var status=new Label{Text="正在从 VB-Audio 官网下载并校验原厂安装包…",
+        var status=new Label{Text=Words.Get("DriverDownloading"),
             Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleCenter,Padding=new Padding(15)};
         prompt.Controls.Add(status);
         using var cancel=new CancellationTokenSource();
-        var stop=new Button{Text="取消下载",Dock=DockStyle.Bottom,Height=34};
+        var stop=new Button{Text=Words.Get("CancelDownload"),Dock=DockStyle.Bottom,Height=34};
         stop.Click+=(_,_)=>cancel.Cancel();
         prompt.Controls.Add(stop);
         prompt.Shown+=async(_,_)=>{
             try{
                 string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"VB","CABLE",Tool);
                 if(!remove || !Trusted(path)){
-                    byte[] bytes=await Fetch(()=>status.Text="网络连接中断，正在重试下载…",cancel.Token);
+                    byte[] bytes=await Fetch(()=>status.Text=Words.Get("RetryDownload"),cancel.Token);
                     cancel.Token.ThrowIfCancellationRequested();
                     temp=Directory.CreateTempSubdirectory("CozyTing-Cable-").FullName;
                     path=Unpack(bytes,temp);
                 }
                 stop.Visible=false;
                 if(!remove && Inspect().Present){
-                    MessageBox.Show(prompt,"已检测到 VB-CABLE，跳过重复安装。","驱动检查");
+                    MessageBox.Show(prompt,Words.Get("CableExists"),Words.Get("CheckDriver"));
                     return;
                 }
-                status.Text=remove?"请在原厂窗口点击 Remove Driver。\n确认其他程序不再需要使用此声卡。":
-                    "请在原厂窗口点击 Install Driver。\n建议先完成窝爱听·Link安装，再按原厂提示重启。";
+                status.Text=remove?Words.Get("RemoveDriver"):
+                    Words.Get("InstallDriver");
                 status.Refresh();
                 using var child=Process.Start(new ProcessStartInfo(path){
                     UseShellExecute=true,Verb="runas",WorkingDirectory=Path.GetDirectoryName(path)!
-                })??throw new IOException("无法启动原厂工具。");
+                })??throw new IOException(Words.Get("DriverStartError"));
                 await child.WaitForExitAsync();
                 launched=true;
             }catch(System.ComponentModel.Win32Exception ex) when(ex.NativeErrorCode==1223){}
             catch(OperationCanceledException) when(cancel.IsCancellationRequested){}
-            catch(Exception ex){MessageBox.Show(prompt,ex.Message+"\n可稍后在「设置 → 高级设置」重试。","原厂工具未完成");}
+            catch(Exception ex){MessageBox.Show(prompt,ex.Message+Words.Get("RetryAdvanced"),Words.Get("DriverIncomplete"));}
             finally{
                 if(temp!=null){
                     // Only the fresh per-run directory created above, never a supplied path.
@@ -186,28 +186,28 @@ internal static class DriverSetup
 
     internal static void Repair(IWin32Window owner)
     {
-        if(MessageBox.Show(owner,"将原名为 CABLE Input 的设备改为「小米妙播」，并隐藏 CABLE In 16ch。其他软件也会看到此变化。已自定义的名称会保留。","修复声卡配置",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
+        if(MessageBox.Show(owner,Words.Get("RepairQuestion",Devices.CableAlias),Words.Get("RepairTitle"),MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
         bool ok=Install(owner,false,true,true);
-        MessageBox.Show(owner,ok?"已检查声卡名称和 16 声道设备。":"配置未全部完成，请检查 Windows 声音设置。","虚拟声卡");
+        MessageBox.Show(owner,ok?Words.Get("CableChecked"):Words.Get("CheckSound"),Words.Get("VirtualDevice"));
     }
 
     internal static void OfferRemoval(IWin32Window? owner,bool uninstall)
     {
         var state=Inspect();
         if(!state.Present)return;
-        string source=state.Managed?"此驱动由窝爱听·Link引导安装。":"此驱动原已存在或归属未确认，建议保留。";
-        string question=uninstall?"是否一并打开原厂工具卸载 VB-CABLE？":"要打开原厂工具移除 VB-CABLE 吗？";
-        if(MessageBox.Show(owner,$"{source}\n\n{question}\n其他软件可能依赖该驱动。选择「否」将保留驱动。选择「是」后仍需在原厂窗口点击 Remove Driver。若本机缺少原厂工具，将从官网下载并校验。","共享虚拟声卡",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+        string source=state.Managed?Words.Get("DriverOwned"):Words.Get("DriverShared");
+        string question=uninstall?Words.Get("RemoveWithApp"):Words.Get("RemoveQuestion");
+        if(MessageBox.Show(owner,Words.Get("RemoveDetails", source, question),Words.Get("SharedCable"),MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
         if(RunVendor(owner,true) && !Inspect().Present){
             using var key=Registry.CurrentUser.OpenSubKey(Devices.Key,true);
-            foreach(string n in new[]{Origin,Pending,"CableSetupTime","RenamedEndpoint","HiddenCable16Endpoint"})key?.DeleteValue(n,false);
+            foreach(string n in new[]{Origin,Pending,"CableSetupTime","RenamedEndpoint","RenamedAlias","HiddenCable16Endpoint"})key?.DeleteValue(n,false);
         }
     }
     internal static void Manage(IWin32Window owner)
     {
         if(Inspect().Present)OfferRemoval(owner,false);
-        else if(MessageBox.Show(owner,"从 VB-Audio 官网下载并校验 VB-CABLE，打开原厂安装器？请在原厂窗口选择 Install Driver。安装后将自动改名并隐藏 16 声道设备，可能需要重启。","安装虚拟声卡",MessageBoxButtons.OKCancel)==DialogResult.OK){
-            if(!Install(owner,true,true,true))MessageBox.Show(owner,"安装或配置未完成。可以使用系统回环，或重启后再检查声卡。","虚拟声卡");
+        else if(MessageBox.Show(owner,Words.Get("SetupQuestion"),Words.Get("SetupTitle"),MessageBoxButtons.OKCancel)==DialogResult.OK){
+            if(!Install(owner,true,true,true))MessageBox.Show(owner,Words.Get("SetupIncomplete"),Words.Get("VirtualDevice"));
         }
     }
 }

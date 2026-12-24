@@ -1,19 +1,19 @@
-# 构建与校验 · v1.0.6
+# 构建与校验 · v1.0.7
 
-[项目主页](../../README.md) · [发布文件](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.6) · [修改范围](changes.md)
+[项目主页](../../README.md) · [发布文件](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.7) · [修改范围](changes.md)
 
-本次发布提供 Windows x64 安装程序、Android ARM64 APK、两个平台的源码包、更新清单和 SHA-256 校验值。也可在仓库检出 `v1.0.6`。平台源码包只保留各自的构建材料，共用的 Rust 核心随两包提供。完整代码及上游记录请查看 Git 标签。
+本次发布提供 Windows x64 安装程序、Android ARM64 APK、两个平台的源码包、更新清单和 SHA-256 校验值。也可在仓库检出 `v1.0.7`。平台源码包只保留各自的构建材料，共用的 Rust 核心随两包提供。完整代码及上游记录请查看 Git 标签。
 
 ## 安装前校验
 
-在下载目录打开 PowerShell，分别执行下列命令，将输出与 [SHA256SUMS.txt](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.6/SHA256SUMS.txt) 的同名文件逐字比较。
+在下载目录打开 PowerShell，分别执行下列命令，将输出与 [SHA256SUMS.txt](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/SHA256SUMS.txt) 的同名文件逐字比较。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\CozyTing-Windows-1.0.6-x64-Setup.exe
-Get-FileHash -Algorithm SHA256 .\CozyTing-Link-Android-1.0.6-arm64-v8a.apk
+Get-FileHash -Algorithm SHA256 .\CozyTing-Windows-1.0.7-x64-Setup.exe
+Get-FileHash -Algorithm SHA256 .\CozyTing-Link-Android-1.0.7-arm64-v8a.apk
 ```
 
-Windows 程序使用 Inno Setup 打包，无商业代码签名。Android 包名为 `io.github.matrixmatrix.cozyting.link`，版本号 76，证书标识为 `CN=CozyTing Link, O=matrix-matrix`。可用 Android SDK Build Tools 中的 `apksigner verify --verbose --print-certs` 核对。此处列的是 **APK 签名证书** 的 SHA-256，和 APK 文件本身的哈希值不同。
+Windows 程序使用 Inno Setup 打包，无商业代码签名。Android 包名为 `io.github.matrixmatrix.cozyting.link`，版本号 77，证书标识为 `CN=CozyTing Link, O=matrix-matrix`。可用 Android SDK Build Tools 中的 `apksigner verify --verbose --print-certs` 核对。此处列的是 **APK 签名证书** 的 SHA-256，和 APK 文件本身的哈希值不同。
 
 ```text
 6E:CA:AA:90:5E:CD:B7:26:12:AC:C8:35:04:70:A7:D0:10:43:79:D8:7B:A4:BF:95:1F:41:0D:9F:CC:27:08:4A
@@ -80,29 +80,26 @@ GitHub 为正式发布源。CNB 的 `codex/cnb-sync` 分支运行 `.cnb.yml` 和
 - 请勿并行手动上传同一版本的附件。程序在申请上传地址、传输文件、确认上传前分别重查草稿和重名文件。上传中断后可接续已核实的草稿。如果只有标签而没有对应发布，先查明是草稿创建中断还是正式版本被删除，核实后由管理员处理。无法验证已有附件时先检查草稿。GitHub 的不可变设置只适用于开启后发布的版本，历史附件依靠独立备份和比对。CNB 权限限制不能阻止管理员误操作。
 - 本地运行 `python3 tests/check_mirror.py` 可离线检查删除、替换、标签移动和分阶段发布等情形。测试使用模拟数据，不创建真实版本。
 
-客户端保留清单中的 GitHub 地址及原始签名数据，只在传输时根据固定的仓库、标签和文件名选择镜像。两端只通过 HTTPS 下载，校验不通过时终止安装。Windows 验证清单签名、大小、SHA-256 和安装程序版本。Android 验证大小、SHA-256、包名及签名证书。Windows 可用 `GroupTests.exe --verify-channels 1.0.6` 做在线检查。Android 设置环境变量 `LINK_PROBE_VERSION=1.0.6` 后运行 `LinkUpdateRoutesTest` 进行同版下载测试。这两项均不启动安装器。
+客户端保留清单中的 GitHub 地址及原始签名数据，只在传输时根据固定的仓库、标签和文件名选择镜像。两端只通过 HTTPS 下载，校验不通过时终止安装。Windows 验证清单签名、大小、SHA-256 和安装程序版本。Android 验证大小、SHA-256、包名及签名证书。Windows 可用 `GroupTests.exe --verify-channels 1.0.7` 做在线检查。Android 设置环境变量 `LINK_PROBE_VERSION=1.0.7` 后运行 `LinkUpdateRoutesTest` 进行同版下载测试。这两项均不启动安装器。
 
 ## 分平台维护更新清单
 
-发布 Windows 版本时，使用 [Windows 构建说明](../../windows/BUILD.md)中的脚本更新 JSON 顶层的 windows 记录。Android 保留 channels.stable 及其独立的版本和下载地址。本次 Windows 为 1.0.6，Android 为 1.0.6。若只更新 Android，保留上一版已签名的 windows 对象。不要将总发布标签直接写到两个平台。
+发布 Windows 版本时，使用 [Windows 构建说明](../../windows/BUILD.md)中的脚本更新 JSON 顶层的 windows 记录。Android 保留 channels.stable 及其独立的版本和下载地址。本次 Windows 为 1.0.7，Android 为 1.0.7。若只更新 Android，保留上一版已签名的 windows 对象。不要将总发布标签直接写到两个平台。
 
 GitHub Actions 运行 Android 测试时，优先从 [Google Cloud 的 Maven Central 镜像](https://docs.cloud.google.com/docs/buildpacks/java)解析中央仓库依赖和 Robolectric 运行环境。本地构建与客户端更新源不变。
 
 ## 版本核对
 
-Windows 和 Android 同步发布 1.0.6。本版核对双端音频补帧、恢复本地播放及异常静音处理。两个平台仍独立判断版本。
+本次 1.0.7 使用模拟接收端和独立测试配置，不覆盖用户已安装的客户端。音频核心沿用 1.0.6 的同一份二进制。
 
-| 项目 | 结果 |
-| --- | --- |
-| Windows 核心 | 108 项通过 |
-| Windows 手动更新 | 34 项通过，覆盖平台版本、签名、下载、取消和校验失败 |
-| 安装器端点识别与恢复 | 26 项通过，覆盖检测、归属、改名、隐藏、取消、恢复及网络重试 |
-| 混音、播放去向和发现 | 149 项通过，覆盖播放去向、接管判断、断线重入、缓冲变化与音源混合 |
-| 配对与传输 | 33 项通过，包括加密备用通道、手动配对、配对邀请、错误码拒绝和权限恢复 |
-| 界面 | 29 项通过，包括配对引导、房间、设备名、音源名称和播放去向、长名称、卡片间距、多设备滚动、托盘、独立设置与窄屏 |
-| 两个模拟接收端与系统音量 | 47 项通过，覆盖接管、分音量、静音、保护阈值、恢复和重连 |
-| Android 标准调试版单元测试 | 407 项通过，无失败或跳过 |
-| Android Lint | 0 个错误，85 条警告，包含本地化和证书校验等提示 |
+| 项目 | 覆盖范围 |
+|---|---|
+| Windows 界面 | 语言切换、简体中文和其他系统语言的选择规则、设备原名、主窗口、配对与设置布局 |
+| Windows 虚拟声卡 | 受管名称双向切换、旧版名称、保留自定义名称、卸载还原 |
+| 投送 | 两个模拟接收端、静音期间连接和分音量、旧会话指令、恢复播放 |
+| Android | 中英文协同界面、亮色和深色主页、遥控静音、音量恢复与异常退出 |
+
+### 以往版本验证记录
 
 **1.0.6 发布前验证**　使用相同的到达时间分别模拟 125、231、427、710、852 和 1057 毫秒的传输停顿。150 和 400 毫秒档测试中，备用数据能及时到达时未发生输入取空。两路同时中断时仍会有缺口。模拟测试未增加启动等待或改变音箱缓冲目标。Android 测试覆盖异常中断、已有静音、用户音量变化、恢复失败、设备环境变化和存疑时选择保持静音。
 

@@ -21,39 +21,79 @@ internal static partial class Devices
         return Describe(d);
     }
 
-    public const string CableAlias="小米妙播";
+    internal const string ChineseAlias="小米妙播", EnglishAlias="Mi Play";
+    public static string CableAlias => Words.English ? EnglishAlias : ChineseAlias;
     internal const string OriginalName="CABLE Input";
     internal const string Key=@"Software\CozyTing.Windows";
     public static Endpoint? Cable() => Active().Where(x=>x.IsCable && !x.Name.StartsWith("CABLE In 16ch",StringComparison.OrdinalIgnoreCase))
-        .OrderByDescending(x=>x.Name.StartsWith(CableAlias,StringComparison.Ordinal))
+        .OrderByDescending(x=>x.Name.StartsWith(ChineseAlias,StringComparison.Ordinal) || x.Name.StartsWith(EnglishAlias,StringComparison.Ordinal))
         .ThenByDescending(x=>x.Name.StartsWith(OriginalName,StringComparison.OrdinalIgnoreCase))
         .ThenBy(x=>x.Name.Contains("16ch",StringComparison.OrdinalIgnoreCase))
         .FirstOrDefault();
 
-    public static bool RenameCable(bool undo=false)
+    // Only the installer may claim a stock endpoint. An ownership record
+    // predating bilingual aliases always referred to the Chinese default.
+    internal static string? CableNameChange(string? current,string? lastAlias,
+        bool owned,bool undo,bool managedOnly,string desired)
+    {
+        if(!owned)return !managedOnly && !undo && current==OriginalName ? desired : null;
+        if(current!=(lastAlias??ChineseAlias) || current is not (ChineseAlias or EnglishAlias))return null;
+        return undo?OriginalName:current==desired?null:desired;
+    }
+
+    public static bool RenameCable(bool undo=false) => WriteAlias(undo,false);
+    internal static bool FollowLanguage()
+    {
+#if GROUP_TEST
+        // Layout tests must never touch the user's audio settings.
+        return true;
+#else
+        try { return WriteAlias(false,true); }
+        catch { return false; }
+#endif
+    }
+
+    static bool WriteAlias(bool undo,bool managedOnly)
     {
         using var reg=Registry.CurrentUser.CreateSubKey(Key);
         var owned=reg.GetValue("RenamedEndpoint") as string;
-        if(undo && owned==null) return true;
-        var target=undo?Active().FirstOrDefault(e=>e.Id==owned && e.IsCable):Cable();
-        if(target==null || (!undo && owned!=null && target.Id!=owned)) return false;
+        var last=reg.GetValue("RenamedAlias") as string;
+        if((undo || managedOnly) && owned==null)return true;
+        var target=owned!=null ? Active().FirstOrDefault(e=>e.Id==owned && e.IsCable) : Cable();
+        if(target==null)return false;
         using var device=Open(target.Id);
-        device.GetPropertyInformation(StorageAccessMode.ReadWrite);
         var key=PropertyKeys.PKEY_Device_DeviceDesc;
         var old=device.Properties[key].Value as string;
-        if(old!=(undo?CableAlias:OriginalName)) {
-            if(undo) reg.DeleteValue("RenamedEndpoint",false);
-            return true; // Already configured or renamed by the user.
+        var newName=CableNameChange(old,last,owned!=null,undo,managedOnly,CableAlias);
+        void ForgetName(){
+            reg.DeleteValue("RenamedEndpoint",false);
+            reg.DeleteValue("RenamedAlias",false);
         }
-        var newName=undo?OriginalName:CableAlias;
-        if(!undo){reg.SetValue("RenamedEndpoint",target.Id);reg.Flush();}
-        var value=new PropVariant {vt=(short)VarEnum.VT_LPWSTR, pointerValue=Marshal.StringToCoTaskMemUni(newName)};
-        try { device.Properties.SetValue(key,value); device.Properties.Commit(); }
-        finally { Marshal.FreeCoTaskMem(value.pointerValue); }
-        using var check=Open(target.Id);
-        if(check.Properties[key].Value as string!=newName) return false;
-        if(undo) reg.DeleteValue("RenamedEndpoint",false);
-        return true;
+        if(newName==null){
+            if(owned!=null && (undo || old!=null && old!=(last??ChineseAlias)))ForgetName();
+            return old!=null;
+        }
+        device.GetPropertyInformation(StorageAccessMode.ReadWrite);
+        if(device.Properties[key].Value as string!=old)return false;
+        // Keep the restore record if Windows closes the process during a rename.
+        if(!undo){reg.SetValue("RenamedEndpoint",target.Id);reg.SetValue("RenamedAlias",newName);reg.Flush();}
+        try {
+            var value=new PropVariant {vt=(short)VarEnum.VT_LPWSTR, pointerValue=Marshal.StringToCoTaskMemUni(newName)};
+            try { device.Properties.SetValue(key,value); device.Properties.Commit(); }
+            finally { Marshal.FreeCoTaskMem(value.pointerValue); }
+            using var check=Open(target.Id);
+            if(check.Properties[key].Value as string!=newName)return false;
+            if(undo)ForgetName();
+            return true;
+        } finally {
+            if(!undo){
+                using var verify=Open(target.Id);
+                if(verify.Properties[key].Value as string==old){
+                    if(owned==null)ForgetName();
+                    else reg.SetValue("RenamedAlias",old!);
+                }
+            }
+        }
     }
 
     public static List<Endpoint> Active(DataFlow flow=DataFlow.Render)
@@ -71,7 +111,7 @@ internal static partial class Devices
         var d=e.GetDevice(id);
         if(d.DataFlow!=DataFlow.Render || d.State!=DeviceState.Active) {
             d.Dispose();
-            throw new InvalidOperationException("播放设备已断开，请重新选择输出设备");
+            throw new InvalidOperationException(Words.Get("Reselect"));
         }
         return d;
     }
@@ -99,7 +139,7 @@ internal static partial class Devices
     public static readonly Role[] MediaRoles=[Role.Console,Role.Multimedia];
     public static void Switch(string id)
     {
-        if(!Active().Any(d=>d.Id==id)) throw new InvalidOperationException("指定的播放设备已断开");
+        if(!Active().Any(d=>d.Id==id)) throw new InvalidOperationException(Words.Get("OutputGone"));
         foreach(var r in MediaRoles) if(Default(DataFlow.Render,r)?.Id!=id) SetDefault(id,r);
     }
 }
@@ -116,6 +156,7 @@ internal sealed class Settings
     static string FileName => Path.Combine(Folder,"options.json");
     public Speaker? Target {get;set;}
     public List<Speaker>? Targets {get;set;}
+    public string Language {get;set;}="system";
     public bool Protect {get;set;}=true;
     public int Threshold {get;set;}=60;
     public int? Master {get;set;}
@@ -160,6 +201,7 @@ internal sealed class Settings
     {
         try {
             var o=JsonSerializer.Deserialize<Settings>(File.ReadAllText(FileName))!;
+            if(o.Language is not ("zh-CN" or "en"))o.Language="system";
             if(!Enum.IsDefined(o.Capture)) o.Capture=CapturePreference.Automatic;
             o.Link??=new(); o.Link.Normalize();
             o.Delay=Math.Clamp(o.Delay,50,3000);
@@ -188,7 +230,7 @@ internal sealed class Settings
     }
     public void Route(Endpoint cable)
     {
-        if(!cable.IsCable) throw new InvalidOperationException("没有可用的虚拟声卡");
+        if(!cable.IsCable) throw new InvalidOperationException(Words.Get("NoCable"));
         Remember();
         Routed=true;
         Save();

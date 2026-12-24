@@ -150,6 +150,7 @@ class CastService : Service() {
         @Volatile var localMuteStatusZh: String = "本机出声（未尝试静音）"
         @Volatile var localMuteStatus: LocalOutputMute.Status = LocalOutputMute.Status.IDLE
         @Volatile var localMuteStatusResId: Int = R.string.cast_mute_status_idle
+        internal val speakerGate = com.cozyting.app.cast.SpeakerGate()
         val running = AtomicBoolean(false)
 
         fun localizedLocalMuteStatus(context: Context): String {
@@ -568,6 +569,7 @@ class CastService : Service() {
         // Android 14+：先进入对应类型的 FGS，再 getMediaProjection（无感模式仅用 mediaPlayback）
         startForegroundCompat()
 
+        speakerGate.begin()
         running.set(true)
         paused = false
         lastFailMessage = ""
@@ -944,7 +946,7 @@ class CastService : Service() {
 
     private fun endRelay() {
         if (!DeskLink.relay) return
-        DeskLink.invite(this, getString(R.string.link_relay_ended))
+        DeskLink.invite(this, R.string.link_relay_ended)
         stopCast(nextOutput = "pc")
         stopSelf()
     }
@@ -1038,6 +1040,7 @@ class CastService : Service() {
                 remoteVolume=null
                 DeskLink.clearAudio()
                 DeskLink.mixSession=""
+                speakerGate.begin(speakerGate.muted)
                 DeskLink.relay=true
                 DeskLink.suspended=false
                 handle=fresh
@@ -1090,6 +1093,7 @@ class CastService : Service() {
         val levels=ids.associateWith { VolumeSafetyGuard.clampForColdStartRestore(policy,saved[it]?:master) }
         val initial=levels.values.minOrNull()?:0
         DeskLink.recovering=true
+        speakerGate.begin(speakerGate.muted)
         DeskLink.mixSession=""
         DeskLink.relay=false
         DeskLink.suspended=false
@@ -1109,7 +1113,7 @@ class CastService : Service() {
                 DeskLink.recovering=false
                 val data=result.getOrNull()
                 if(data==null || !data.contains("\"receivers\"")){
-                    DeskLink.invite(this,"直投重连失败，请检查家庭网络后点恢复上次")
+                    DeskLink.invite(this,R.string.desk_failed_direct)
                     stopCast(CastStopDiagnostics.TRIGGER_CONNECT_FAILED)
                     stopSelf()
                 }else{
@@ -1679,7 +1683,10 @@ class CastService : Service() {
             enc.resetTiming()
             DeskLink.audio(buf,len)
             pushed++
-        }else enc.encode(buf, len)
+        }else {
+            // Measure capture and local mute recovery before silencing the speaker bus.
+            enc.encode(speakerGate.output(buf,len),len)
+        }
     }
 
     internal fun registerProjectionCallback(createdProjection: MediaProjection): MediaProjection.Callback {
@@ -1744,6 +1751,7 @@ class CastService : Service() {
         synchronized(captureLock) { finishOnDemandSettingsLocked() }
         projectionLifecycleGuard.reset()
         running.set(false)
+        speakerGate.end()
         lastStats = ""
         activeInitialIps = emptyList()
         clearActiveReceiverIps()
@@ -1756,6 +1764,7 @@ class CastService : Service() {
 
     internal fun stopCast(trigger: String = CastStopDiagnostics.SOURCE_UNSPECIFIED, nextOutput: String = "") {
         if (!running.getAndSet(false)) return
+        speakerGate.end()
         if(DeskLink.relay)DeskLink.send(packet("leave","next" to nextOutput))
         DeskLink.mixSession=""
         DeskLink.relay=false

@@ -457,7 +457,65 @@ class MainActivity : Activity() {
     }
 
     private var seenRemoteRevision = CastService.remoteVolumeRevision
+    private lateinit var speakerToggle: android.widget.ImageButton
+    private var mutePending: Pair<String,Boolean>? = null
+    private var muteUntil = 0L
+    private val pcOwnsSpeakers get() = DeskLink.relay || (DeskLink.pcLive && !CastService.running.get())
+
+    private fun updateSpeakerToggle() {
+        if (!::speakerToggle.isInitialized) return
+        val pc = pcOwnsSpeakers
+        val state = DeskLink.state
+        val session = if (pc) state.optString("muteSession") else CastService.speakerGate.id
+        val muted = if (pc) state.optBoolean("castMuted") else CastService.speakerGate.muted
+        val active = session.isNotEmpty() && (if (pc)
+            DeskLink.canControl && DeskLink.pcLive && !state.optBoolean("busy")
+            else CastService.running.get())
+        val pending = mutePending?.takeIf { active && pc && it.first == session && it.second != muted &&
+            android.os.SystemClock.elapsedRealtime() < muteUntil }
+        mutePending = pending
+        val silent = active && (pending?.second ?: muted)
+        speakerToggle.apply {
+            isEnabled = active && pending == null
+            alpha = if (active) 1f else .48f
+            if (tag != silent) {
+                tag = silent
+                if (android.os.Build.VERSION.SDK_INT >= 30) stateDescription = if (silent) getString(R.string.desk_muted) else null
+                setImageResource(if (silent) R.drawable.ic_ui_muted else R.drawable.ic_ui_volume)
+                setColorFilter(if (silent) palette.statusWarning else palette.accent)
+            }
+            val label = getString(when {
+                !active -> R.string.desk_mute_idle
+                silent -> R.string.desk_unmute
+                else -> R.string.desk_mute
+            })
+            if (contentDescription != label) {
+                contentDescription = label
+                tooltipText = label
+            }
+        }
+    }
+
+    private fun toggleSpeakerMute() {
+        val gate = CastService.speakerGate
+        if (pcOwnsSpeakers) {
+            val state = DeskLink.state
+            val id = state.optString("muteSession")
+            val next = !state.optBoolean("castMuted")
+            if (id.isNotEmpty() && DeskLink.canControl && DeskLink.pcLive &&
+                DeskLink.send(packet("castMute", "muteSession" to id, "on" to next))) {
+                mutePending = id to next
+                muteUntil = android.os.SystemClock.elapsedRealtime() + 1600
+            } else android.widget.Toast.makeText(this,R.string.desk_mute_fail,android.widget.Toast.LENGTH_SHORT).show()
+        } else if (CastService.running.get() && !DeskLink.relay) {
+            gate.set(gate.id,!gate.muted)
+            DeskLink.service?.reportMute()
+        }
+        updateSpeakerToggle()
+    }
+
     private fun syncRemoteKeys() {
+        updateSpeakerToggle()
         val revision = CastService.remoteVolumeRevision
         if (!::volumeBar.isInitialized || volumeBar.isPressed || volumeKeyController.previewing ||
             draggingSpeakerVolume || volumeConfirmDialog?.isShowing == true) return
@@ -1106,13 +1164,17 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(6), 0, dp(12))
         }
-        volRow.addView(
-            ImageView(this).apply {
-                setImageResource(R.drawable.ic_ui_volume)
-                setColorFilter(palette.textSecondary)
-                layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(8) }
-            },
-        )
+        speakerToggle = android.widget.ImageButton(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(48))
+            val typed = obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackgroundBorderless))
+            background = typed.getDrawable(0)
+            typed.recycle()
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(10),dp(12),dp(10),dp(12))
+            setOnClickListener { toggleSpeakerMute() }
+        }
+        volRow.addView(speakerToggle)
+        updateSpeakerToggle()
         val masterPolicy = settingsStore.volumeGuardPolicy()
         val masterWarning = VolumeSafetyGuard.isInHighVolumeZone(masterPolicy, masterVolume)
         volumePctView = TextView(this).apply {
