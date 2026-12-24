@@ -13,6 +13,7 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.10.0" />
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <Compile Include="../App/*.cs" />
     <EmbeddedResource Include="../App/Words.resx" Link="Words.resx" LogicalName="CozyTing.Words.resources"/>

@@ -16,27 +16,34 @@
   <a href="https://matrix-matrix.github.io/cozyting-link/?mode=both#demo">双端投送</a> · <a href="https://matrix-matrix.github.io/cozyting-link/?mode=pc#demo">仅电脑</a> · <a href="https://matrix-matrix.github.io/cozyting-link/?mode=phone#demo">仅手机</a> · <a href="https://matrix-matrix.github.io/cozyting-link/?mode=local#demo">各自本地</a>
 </p>
 
-[项目网站](https://matrix-matrix.github.io/cozyting-link/) · [安装指南](https://github.com/matrix-matrix/cozyting-link/blob/main/INSTALL.md) · [兼容性实测](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [反馈问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [使用交流](https://github.com/matrix-matrix/cozyting-link/discussions) · [私密安全报告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
+[项目网站](https://matrix-matrix.github.io/cozyting-link/) · [隐私政策](https://matrix-matrix.github.io/cozyting-link/privacy.html) · [安装指南](https://github.com/matrix-matrix/cozyting-link/blob/main/INSTALL.md) · [兼容性实测](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [反馈问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [使用交流](https://github.com/matrix-matrix/cozyting-link/discussions) · [私密安全报告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
 [![网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml/badge.svg)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) [![Link CI](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml/badge.svg?branch=main)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml)
 
-[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.7) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-手动更新) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
+[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.8) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-手动更新) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
 
 ## 下载
 
-**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.7/CozyTing-Windows-1.0.7-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.7/CozyTing-Link-Android-1.0.7-arm64-v8a.apk) · [源码、使用说明和 SHA-256 校验值](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.7)
+**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.8/CozyTing-Windows-1.0.8-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.8/CozyTing-Link-Android-1.0.8-arm64-v8a.apk) · [源码、使用说明和 SHA-256 校验值](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.8)
 
-无需登录即可下载。两个平台的安装包都与 GitHub 发布的 1.0.7 完全一致。从 1.0.6 起，两端优先从 GitHub 检查更新，连接失败会自动尝试腾讯 CNB。安装包下载中断时也会切换渠道，重新下载同一版本。签名或文件校验不通过会停止安装。
+无需登录即可下载。两个平台的安装包都与 GitHub 发布的 1.0.8 完全一致。从 1.0.6 起，两端优先从 GitHub 检查更新，连接失败会自动尝试腾讯 CNB。安装包下载中断时也会切换渠道，重新下载同一版本。签名或文件校验不通过会停止安装。
 
 **这里是窝爱听·Link 的正式主仓库。** 从 0.7.15 起，源码、安装包、更新清单、网站与反馈都在这里维护。[原 Fork](https://github.com/matrix-matrix/cozyting) 保留上游关系、历史版本和过渡更新。已安装 Link 的用户可直接覆盖升级，无需卸载、重新配对或重装虚拟声卡。[全部发行版](https://github.com/matrix-matrix/cozyting-link/releases) · [安装与迁移](INSTALL.md) · [兼容性](COMPATIBILITY.md)
 
 | 平台 | 安装文件 | 运行条件 |
 | --- | --- | --- |
-| Windows | [下载 1.0.7 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/CozyTing-Windows-1.0.7-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| Android | [下载 1.0.7 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/CozyTing-Link-Android-1.0.7-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
-| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/CozyTing-Windows-1.0.7-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/CozyTing-Android-1.0.7-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.7) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/SHA256SUMS.txt) |
+| Windows | [下载 1.0.8 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Windows-1.0.8-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| Android | [下载 1.0.8 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Link-Android-1.0.8-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
+| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Windows-1.0.8-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Android-1.0.8-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.8) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/SHA256SUMS.txt) |
 
-Windows 安装程序未经商业代码签名，请先核对文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
+Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
+
+### 给另一台设备安装 Link
+
+- **从电脑获取 Android 版**　打开「设置 → 关于 → 获取 Android 版」，用手机相机扫码下载 APK。也可放大或保存二维码，或复制下载链接。手机不在线时，右侧「手机协同」也有这个入口。
+- **从手机获取 Windows 版**　在「关于」或尚未配对的「电脑协同」页点「获取 Windows 版」，复制或分享链接到电脑，打开链接下载 x64 安装程序。
+
+打开配套下载窗口时，Link 会查询 GitHub 和腾讯 CNB 的版本清单，检查下载链接是否可用。二维码在电脑本地生成，只含公开下载地址。请在目标设备上[核对文件](https://matrix-matrix.github.io/cozyting-link/privacy.html#verify)后安装。安装完成后再[输入六位码配对](#一起播放)。
 
 ### Windows 手动更新
 
@@ -94,7 +101,7 @@ Windows 安装程序未经商业代码签名，请先核对文件哈希。使用
 | 音频 | 默认优先使用小米妙播。没有可用虚拟声卡时，自动使用系统回环。也可手选，切换前请先停止电脑投送 |
 | 音量与保护 | 设置保护阈值，或关闭高音量确认。点主界面「总音量」旁的保护按钮也能直达 |
 | 高级设置 | 修复音箱连接、查看声卡来源和 16 声道状态、安装或维护驱动 |
-| 关于 | 查看当前 Windows 版本，手动检查更新，打开使用说明和开源许可 |
+| 关于 | 检查 Windows 更新、获取 Android 版、查看使用说明、隐私政策与开源许可 |
 
 <p align="center">
   <a href="docs/link/windows-audio.png"><img src="docs/link/windows-audio.png" width="48%" alt="Windows 音频设置，默认自动选择小米妙播"></a>
@@ -181,7 +188,7 @@ Windows 安装程序未经商业代码签名，请先核对文件哈希。使用
 
 **手机何时恢复声音？**　切到「仅电脑投送」或「各自本地」时，手机解除本次投送设置的静音。投送前已经静音的手机会保留静音。异常退出后，能确认是 Link 临时静音时自动恢复，存疑时在手机首页选择「恢复原音量」或「保持静音」。[恢复条件和限制](docs/link/android.md#手机静音恢复)
 
-**遇到卡顿时**　请把手机和电脑都更新到 1.0.7。双端混音优先用手机的无损主路。主路来不及时，电脑可以用已到达的加密 UDP 备用包补帧。备用包采用轻量有损压缩。探测不通时自动使用两条 TCP 连接，不用另开防火墙端口。所有通道都依赖局域网，持续断网仍会有声音缺口。手机直投和电脑单独投送不经过这条备用通道。
+**遇到卡顿时**　请先把手机和电脑都更新到最新正式版。双端混音优先用手机的无损主路。主路来不及时，电脑可以用已到达的加密 UDP 备用包补帧。备用包采用轻量有损压缩。探测不通时自动使用两条 TCP 连接，不用另开防火墙端口。所有通道都依赖局域网，持续断网仍会有声音缺口。手机直投和电脑单独投送不经过这条备用通道。
 
 Windows 显示的发送端估算是从编码后的音频入队到计划播放的时间。首次连接需要预读，数值可能高于设置值。手机采集、无线传输、混音排队和音箱内部处理还会增加等待时间。混音时，极速、低延迟、均衡档的手机输入缓冲目标分别约为 42、64、85 毫秒。短时缺包不会逐步加大目标。实际排队和出声时间仍会随网络波动。手机采集和网络完全中断时，无法恢复未到达的声音。如果设备之间有回声，给先响的设备增加延迟补偿。[查看实测和估算范围](docs/link/build.md#版本核对)
 

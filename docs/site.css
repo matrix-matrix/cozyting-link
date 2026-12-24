@@ -101,3 +101,22 @@ h1{font-size:clamp(37px,11vw,62px)}.scene{padding:21px}.demo{width:100%;max-widt
 @media(max-width:620px){h1{font-size:clamp(36px,11vw,53px)}nav{display:none}.brand{font-size:19px}.brand img{width:32px;height:32px}.git{font-size:13px}.hero{padding-top:38px;gap:29px}.downloads{gap:10px;margin:24px 0 16px}.downloads a{flex:1;padding:12px 5px;font-size:14px;gap:7px;justify-content:center;text-align:left;border-radius:12px}.downloads svg{width:19px}.downloads small{font-size:11px}.inline{font-size:13px;gap:11px}.kicker{font-size:13px}.lead{font-size:15px}.demo{border-radius:21px;padding:6px}.scene{border-radius:16px;padding:14px 12px 10px}.sceneHead{font-size:12px}.soundscape{margin-top:8px}.soundscape text{font-size:26px}.routeKeys{margin:9px 0 0;gap:1px;padding:4px}.routeKeys button,.tabs button{font-size:13px;min-height:39px;padding-inline:2px}#where{font-size:13px;margin-top:9px}.tabs{width:100%}.tabs button{flex:1}.guide{gap:26px}.screen{padding:12px;min-height:0}.phones{height:clamp(275px,100vw,405px)}.mixshot{min-height:155px}.devices strong{font-size:16px}.footlinks{gap:16px;flex-wrap:wrap}.section,.band{padding:44px 0}.sectionHead{gap:14px}.help .inline{gap:9px}}
 @media(max-width:360px){#devices .families code{font-size:12px}h1{font-size:10.8vw}.downloads a{font-size:12px}.downloads svg{width:15px}.routeKeys button{font-size:12px}.footlinks{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Language navigation, localized start pages and privacy policy */
+.reading-head,.lang-links,.reading-links,.footlinks{flex-wrap:wrap}
+.reading-head{gap:12px 24px;padding-block:14px}
+.lang-links,.reading-links{display:flex;align-items:center;gap:8px 20px;font-size:15px}
+.lang-links a,.reading-links a,.reading section a,.caption a{color:#194fc3;text-decoration:underline;text-underline-offset:4px}
+.lang-links [aria-current]{font-weight:650}
+.reading{max-width:780px;padding:clamp(36px,6vw,72px) 0;overflow-wrap:anywhere}
+.reading h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.025em;margin-block:12px 20px}
+.reading-lead{font-size:clamp(17px,2vw,20px);line-height:1.8}
+.reading-links{margin:24px 0 32px;gap:10px 24px}
+.reading section{padding:28px 0;border-top:1px solid var(--edge)}
+.reading h2{font-size:clamp(22px,3vw,28px);letter-spacing:-.01em}
+.reading section p{margin-top:14px;color:#354b6b;line-height:1.88}
+.reading strong{color:var(--ink)}
+.reading code{font:.93em/1.7 ui-monospace,Consolas,monospace}
+.reading .fingerprint{display:block;padding:14px 18px;margin-top:12px;border-radius:12px;background:var(--pale);word-break:break-all;direction:ltr}
+.reading-date{font-size:14px;color:var(--text)}
+@media(max-width:480px){.reading-links{gap:8px 16px}.lang-links{font-size:14px;gap:8px 14px}.reading .downloads a{padding:13px}}

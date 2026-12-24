@@ -12,6 +12,7 @@ import com.cozyting.app.ui.*
 import com.cozyting.app.compat.WindowInsetsApplyCompat
 
 class DeskActivity:Activity() {
+    private val windowsDownloads = WindowsDownloadSheet(this)
     override fun attachBaseContext(newBase:Context) {
         super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
     }
@@ -87,6 +88,7 @@ class DeskActivity:Activity() {
     }
     override fun onPause(){discovery.stop();main.removeCallbacks(update);super.onPause()}
     override fun onDestroy(){
+        windowsDownloads.dismiss()
         if(isFinishing && !DeskLink.paired(this) && !DeskLink.online)DeskLink.service?.disconnect(false)
         super.onDestroy()
     }
@@ -249,6 +251,7 @@ class DeskActivity:Activity() {
         }
         if(!paired) {
             pairing(current,host)
+            button(current, getString(R.string.windows_get)) { windowsDownloads.show(palette) }
         }else{
             val actions=row(current)
             actions.layoutParams=LinearLayout.LayoutParams(-1,-2)

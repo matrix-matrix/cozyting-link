@@ -22,17 +22,20 @@ object UpdateHttpClient {
         data class HttpError(val code: Int, val message: String) : FetchResult()
     }
 
+    enum class Probe { HEAD, FIRST_BYTE }
+
     fun getText(
         url: String,
         etag: String? = null,
         accept: String = "application/json, application/vnd.github+json",
         maxBytes: Int = UpdateConfig.MAX_MANIFEST_BYTES,
+        timeoutMs: Int = UpdateConfig.READ_TIMEOUT_MS,
     ): FetchResult {
         val conn = openHttpsWithRedirects(
             initialUrl = url,
             etag = etag,
             accept = accept,
-            readTimeoutMs = UpdateConfig.READ_TIMEOUT_MS,
+            readTimeoutMs = timeoutMs,
         )
         return try {
             val code = conn.responseCode
@@ -59,20 +62,24 @@ object UpdateHttpClient {
         etag: String? = null,
         accept: String = "*/*",
         readTimeoutMs: Int = UpdateConfig.READ_TIMEOUT_MS,
+        probe: Probe? = null,
     ): HttpsURLConnection {
         var current = initialUrl.trim()
         var redirects = 0
         while (true) {
+            if (Thread.currentThread().isInterrupted) throw java.io.InterruptedIOException()
             if (!LinkUpdateRoutes.allowed(initialUrl, current)) {
                 throw SecurityException("拒绝不受信任的更新地址")
             }
             val rawConn = URL(current).openConnection()
             val conn = rawConn as? HttpsURLConnection
                 ?: throw SecurityException("拒绝非 HTTPS 连接：$current")
-            conn.requestMethod = "GET"
+            conn.requestMethod = if (probe == Probe.HEAD) "HEAD" else "GET"
+            if (probe != null) conn.setRequestProperty("Accept-Encoding", "identity")
+            if (probe == Probe.FIRST_BYTE) conn.setRequestProperty("Range", "bytes=0-0")
             conn.instanceFollowRedirects = false
             conn.useCaches = false
-            conn.connectTimeout = UpdateConfig.CONNECT_TIMEOUT_MS
+            conn.connectTimeout = minOf(readTimeoutMs, UpdateConfig.CONNECT_TIMEOUT_MS)
             conn.readTimeout = readTimeoutMs
             conn.setRequestProperty("User-Agent", UpdateConfig.USER_AGENT)
             conn.setRequestProperty("Accept", accept)
@@ -109,6 +116,7 @@ object UpdateHttpClient {
             val buf = ByteArray(8192)
             var total = 0
             while (true) {
+                if (Thread.currentThread().isInterrupted) throw java.io.InterruptedIOException()
                 val n = stream.read(buf)
                 if (n < 0) break
                 total += n

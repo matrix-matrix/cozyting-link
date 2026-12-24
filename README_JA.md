@@ -2,13 +2,17 @@
 
 ここが CozyTing Link のメインリポジトリです。0.7.15 以降に上書き更新すると、次回から両アプリがこのリポジトリで更新を確認します。1.0.6 以降は GitHub に接続できない場合、CNB ミラーに自動で切り替わります。両方の配布元で同じ署名とハッシュ値を検証します。
 
-[紹介サイト](https://matrix-matrix.github.io/cozyting-link/) · [対応機器](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [不具合の報告](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [質問](https://github.com/matrix-matrix/cozyting-link/discussions) · [セキュリティ報告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
+[紹介サイト](https://matrix-matrix.github.io/cozyting-link/ja/) · [プライバシーポリシー](https://matrix-matrix.github.io/cozyting-link/ja/privacy.html) · [対応機器](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [不具合の報告](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [質問](https://github.com/matrix-matrix/cozyting-link/discussions) · [セキュリティ報告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.7) · [ビルド手順](docs/link/build.md)
+[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.8) · [ビルド手順](docs/link/build.md)
 
 スマートフォンで朗読を、PC で音楽を再生。CozyTing Link は二つの音声を Windows でミックスし、家庭内 LAN を通じて複数の MiPlay 対応スピーカーやスマートディスプレイに配信できます。
 
-[Windows 1.0.7 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/CozyTing-Windows-1.0.7-x64-Setup.exe) · [Android 1.0.7 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/CozyTing-Link-Android-1.0.7-arm64-v8a.apk) · [中国国内向けダウンロード（CNB）](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.7) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/SHA256SUMS.txt)
+[Windows 1.0.8 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Windows-1.0.8-x64-Setup.exe) · [Android 1.0.8 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Link-Android-1.0.8-arm64-v8a.apk) · [中国国内向けダウンロード（CNB）](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.8) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/SHA256SUMS.txt)
+
+**もう一方の端末にインストールする**　Windows の **Settings → About → Get Android app** で QR コードを表示し、スマートフォンで読み取ります。コードの拡大、保存、APK リンクのコピーもできます。Android のアプリ情報で「Windows 版を入手」を選ぶと、x64 インストーラーのリンクを PC に送ったりコピーしたりできます。ペア設定前は連携画面からも入手できます。
+
+この機能を開くと GitHub と CNB のリリース情報とリンクの有効性を確認します。PC 内で作る QR コードには公開 URL だけが含まれます。対象の端末で[ファイルを照合](https://matrix-matrix.github.io/cozyting-link/ja/privacy.html#verify)してインストールし、6 桁のコードでペア設定を行います。
 
 **録音範囲の切り替え**　ホーム画面には同じ幅のボタンが 2 つ並びます。左は PC 連携、右は現在の録音範囲です。Android 13 以降のワイヤレスモードでは右のボタンで切り替えられます。音源選択と自動検出は単一アプリのときだけ表示し、全体メディアでも再生操作は使えます。設定では左が全体メディア、右が単一アプリです。互換モードで「全体メディア」をタップすると説明が表示されます。「設定を開く」で録音方式の項目に移動できます。Android 13 以降で単一アプリを選ぶ場合は、サイレントモードに切り替えてください。
 
@@ -34,7 +38,7 @@ Android の通知では、PC との連携時に「スマホ」と「PC」の配�
 
 **遅延の設定**　朗読には「低延迟」（250 ミリ秒）がおすすめです。音が途切れたら「均衡」（既定の 400 ミリ秒）または「标准」（800 ミリ秒）をお試しください。「极速」（150 ミリ秒）は安定した回線で 1 台のスピーカーを使う場合に適しています。150 ミリ秒未満は実験用です。両端末から配信するときは、どちらで操作しても PC 側の共通バッファが変わります。両端末の配信とスマホ単独の配信を直接切り替えると、現在のグループ遅延を引き継ぎます。表示される推定値にはスマホからの転送、ミックス待ち、スピーカー内部の処理時間は含まれません。
 
-両方を 1.0.7 に更新すると、PC はスマホのロスレス音声を優先し、遅れた部分を暗号化された UDP の圧縮音声で補えます。UDP が使えない場合は 2 本の TCP 接続を使います。ネットワーク全体が途切れると音が切れる場合があります。スマホの一時ミュートは配信終了時に解除されます。異常終了後に理由を確認できない場合はホーム画面で音量を戻すか、ミュートを維持するかを選べます。
+両方を最新版に更新すると、PC はスマホのロスレス音声を優先し、遅れた部分を暗号化された UDP の圧縮音声で補えます。UDP が使えない場合は 2 本の TCP 接続を使います。ネットワーク全体が途切れると音が切れる場合があります。スマホの一時ミュートは配信終了時に解除されます。異常終了後に理由を確認できない場合はホーム画面で音量を戻すか、ミュートを維持するかを選べます。
 
 **接続が切れたとき**　スマホは約 15 秒間、元のミックスへの復帰を試みます。自動でスマホの直接配信に切り替わることはありません。PC を終了する前に「スマホのみ配信」を選ぶと、スマホで再生を続けられます。スピーカーから切り替え通知が届いた場合、PC は送信状況と機器の応答を確認します。
 
@@ -59,8 +63,8 @@ Windows の「Settings → General → Language」ではシステム設定、簡
 
 1. PC、スマートフォン、MiPlay 対応機器を同じ家庭内 LAN に接続します。Windows 10 バージョン 2004 以降と [.NET 8 デスクトップ ランタイム x64](https://dotnet.microsoft.com/download/dotnet/8.0) が必要です。システムのループバックか、インストール時に選択した [VB-CABLE](https://vb-audio.com/Cable/) を使用します。
 2. Android 10 以降では、システムで画面共有を許可すると対象メディアの音声を送れます。Android 11 以降ではワイヤレス デバッグのペアリングが利用できます。アプリごとの分離は Android 13 以降に対応します。Google Play 版の番茄小説で切り替え前から再生中の音声を扱う処理も追加しました。
-3. スマホのロックを解除して CozyTing Link のホーム画面を開き、Windows の「手机协同」で「搜索手机」を押します。スマホを選んで「开始配对」を押し、パソコンに表示される 6 桁のコードをスマホに入力します。画面が開かない場合はスマホの「电脑协同」を押してください。信頼できる端末だけをペアリングしてください。初回は相互のリモコン操作とスマホ音声の受信が有効になります。無感モードの設定後は、ロック中でもパソコンから配信を開始できます。ペアリングだけでは配信は始まりません。個別に無効にした設定は再接続後も維持されます。
-4. PC でミックスした同じステレオ音声を各機器に送ります。音源ごとの音量と、機器ごとの音量・遅延を調整できます。機器と音量はメイン画面で操作します。キャスト中の遅延と機器ごとの補正も両方のメイン画面から調整できます。リモコン操作を許可した状態でスマホから更新すると、PC でも再検索します。[Windows のリモコン](docs/link/windows-source.png) にキャプチャモード、アプリ名、配信先が表示されます。単一アプリで配信中は「选择投送音源App」で登録したアプリを切り替えられます。5 台以上のスピーカーがあるときは、主音量を表示したまま一覧を縦にスクロールできます。「PC のみ配信」ではスマートフォンでローカル再生し、「スマホのみ配信」ではスマートフォンから直接キャストします。「個別に再生」では接続を維持して配信を停止します。
+3. スマホのロックを解除して CozyTing Link のホーム画面を開き、Windows の「Phone link」で「Find phone」を押します。スマホを選んで「Pair」を押し、パソコンに表示される 6 桁のコードをスマホに入力します。画面が開かない場合はスマホの「PC 連携」を押してください。信頼できる端末だけをペアリングしてください。初回は相互のリモコン操作とスマホ音声の受信が有効になります。無感モードの設定後は、ロック中でもパソコンから配信を開始できます。ペアリングだけでは配信は始まりません。個別に無効にした設定は再接続後も維持されます。
+4. PC でミックスした同じステレオ音声を各機器に送ります。音源ごとの音量と、機器ごとの音量・遅延を調整できます。機器と音量はメイン画面で操作します。キャスト中の遅延と機器ごとの補正も両方のメイン画面から調整できます。リモコン操作を許可した状態でスマホから更新すると、PC でも再検索します。[Windows のリモコン](docs/link/windows-source.png) にキャプチャモード、アプリ名、配信先が表示されます。単一アプリで配信中は「Choose audio app」で登録したアプリを切り替えられます。5 台以上のスピーカーがあるときは、主音量を表示したまま一覧を縦にスクロールできます。「PC のみ配信」ではスマートフォンでローカル再生し、「スマホのみ配信」ではスマートフォンから直接キャストします。「個別に再生」では接続を維持して配信を停止します。
 
 [![機器と音量の設定を左側、スマートフォンとの連携とミキサーを右側に表示](docs/link/windows-rooms.png)](docs/link/windows-rooms.png)
 
@@ -68,7 +72,7 @@ Windows の「Settings → General → Language」ではシステム設定、簡
 
 音量キー補助は Android のユーザー補助設定で手動で有効にできます。この補助機能とワイヤレス デバッグの自動切り替えには、強力な `WRITE_SECURE_SETTINGS` 権限と対応する OS が必要です。[設定と権限の取り消し手順（中国語）](docs/link/android.md) を確認してください。
 
-実機でのミックス再生は Xiaomi Smart Home Screen 10 一台で確認しました。複数台の同期と再接続は二台の模擬受信機で検証しています。[変更点](docs/link/changes.md) · [AGPL-3.0-only](LICENSE)
+実機でのミックス再生は Xiaomi Smart Home Screen 10 一台で確認した後、[二台の同時再生](COMPATIBILITY.md) も確認しました。複数台の同期と再接続は二台の模擬受信機で検証しています。[変更点](docs/link/changes.md) · [AGPL-3.0-only](LICENSE)
 
 ## Android の任意の権限
 

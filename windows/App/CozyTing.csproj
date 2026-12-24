@@ -8,8 +8,8 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.0.7</Version>
-    <InformationalVersion>1.0.7</InformationalVersion>
+    <Version>1.0.8</Version>
+    <InformationalVersion>1.0.8</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <AssemblyTitle>窝爱听·Link</AssemblyTitle>
     <Product>窝爱听·Link</Product>
@@ -20,6 +20,7 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.10.0" />
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <None Include="../../.local/rust-target/release/cozyting_core.dll" Link="cozyting_core.dll" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../../LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />

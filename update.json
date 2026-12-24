@@ -1,39 +1,40 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-24T17:56:59Z",
+  "generated_at": "2026-12-24T18:32:25Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.0.7",
-      "version": "1.0.7",
+      "tag": "v1.0.8",
+      "version": "1.0.8",
       "prerelease": false,
-      "published_at": "2026-12-24T17:56:58Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.7",
-      "notes": "补齐电脑协同、配对、通知与混音控制的英文和日文。点总音量旁的喇叭可静音或恢复全部投送设备，保留各自音量。电脑仍在投送时，手机退出或重连不会解除静音。两端更新后可互相控制。",
+      "published_at": "2026-12-24T18:32:25Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.8",
+      "notes": "在「关于」或未配对的「电脑协同」中获取 Windows 版，复制或分享腾讯 CNB、GitHub 官方直链。新增隐私政策、权限撤销和安装包核验说明。",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.0.7-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/CozyTing-Link-Android-1.0.7-arm64-v8a.apk",
-            "size_bytes": 3025961,
-            "sha256": "5a30052e81a34ce051aeed7549f1aafad2839622beec289da9b48d57c96a94e2",
-            "signed": true
+            "name": "CozyTing-Link-Android-1.0.8-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Link-Android-1.0.8-arm64-v8a.apk",
+            "size_bytes": 3029693,
+            "sha256": "3e2d67e2e5e42082fd1598022c66f7efff9a0dbcde84e65f9fac3e4c402d7f24",
+            "signed": true,
+            "link_signature": "KhpUqxy+AGTrhYmiOffXdFH0GQH0/6QiVFLUtRKb/YyRsauPjxGPhHiY6/xvbqiCe331MVO+yVnwY7UBN5RjgQ=="
           }
         ]
       }
     }
   },
   "windows": {
-    "version": "1.0.7",
-    "tag": "v1.0.7",
+    "version": "1.0.8",
+    "tag": "v1.0.8",
     "arch": "x64",
-    "name": "CozyTing-Windows-1.0.7-x64-Setup.exe",
-    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.7/CozyTing-Windows-1.0.7-x64-Setup.exe",
-    "size_bytes": 3199321,
-    "sha256": "00c3d28b304e6ee0fbca7346a709eea2788929cd4990f9e69635c12390eedbc6",
-    "notes": "在设置的常规页切换跟随系统、简体中文或 English。Link 命名的虚拟声卡随语言显示「小米妙播」或「Mi Play」。点击总音量左侧的喇叭可静音和恢复。Settings → General → Language. Click the speaker by Master to mute or unmute all speakers.",
-    "signature": "yFEuKlQKAdEmDVrgKDQcmgpykvwa6A+OIjK4Wg6QSxJJD4Yhjz2Pu+1wT94VjDPRjLYaqh7axw08ZIy3iT2r2Q=="
+    "name": "CozyTing-Windows-1.0.8-x64-Setup.exe",
+    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.8/CozyTing-Windows-1.0.8-x64-Setup.exe",
+    "size_bytes": 3456484,
+    "sha256": "ed7b40695fa37991fb251f7646a4a9ca38fdbfca2bada29478072a93a0e8a150",
+    "notes": "在「关于」或未连接的「手机协同」中扫码获取 Android 版。可切换腾讯 CNB 与 GitHub，复制下载链接或保存二维码。新增隐私政策。Scan the QR code in About or Phone link to get the Android app. Switch between CNB and GitHub, copy the link or save the QR code.",
+    "signature": "m7lsj/ObxzhWQUCKpZFgqnnPOj7tB7AF8nMu7zFgSmqwkqTCoem7zcc2mS9vh4t+vNEzLEp6mlcEuMOygKDb9w=="
   }
 }

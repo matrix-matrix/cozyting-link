@@ -69,13 +69,13 @@ internal sealed class WindowsUpdates
             ? u.Host is "cnb.cool" or "asset.cnb.cool"
             : u.Host is "github.com" or "raw.githubusercontent.com"
             or "release-assets.githubusercontent.com" or "objects.githubusercontent.com");
-    async Task<HttpResponseMessage> Open(string url,CancellationToken token)
+    async Task<HttpResponseMessage> Open(string url,CancellationToken token, bool head=false)
     {
         bool mirror=url.StartsWith(WindowsRelease.Mirror+"/",StringComparison.Ordinal);
         var uri=new Uri(url);
         for(int i=0;i<6;i++){
             if(!Allowed(uri,mirror))throw new InvalidDataException(Words.Get("UnsupportedUrl"));
-            using var req=new HttpRequestMessage(HttpMethod.Get,uri);
+            using var req=new HttpRequestMessage(head ? HttpMethod.Head : HttpMethod.Get,uri);
             req.Headers.UserAgent.ParseAdd("CozyTing-Windows-Updater");
             req.Headers.CacheControl=new(){NoCache=true};
             using var headers=CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -112,6 +112,25 @@ internal sealed class WindowsUpdates
             if(percent!=next){progress?.Report(next);percent=next;}
         }
     }
+    internal Task<byte[]> CompanionFeedAsync(bool mirror, CancellationToken token) =>
+        ReadFeedAsync(Feeds[mirror ? 1 : 0],token);
+
+    async Task<byte[]> ReadFeedAsync(string url, CancellationToken token)
+    {
+        using var res=await Open(url,token).ConfigureAwait(false);
+        using var data=new MemoryStream();
+        await CopyLimited(res.Content,data,MaxFeed,null,token).ConfigureAwait(false);
+        return data.ToArray();
+    }
+
+    internal async Task<bool> CompanionAvailableAsync(string url, long bytes, CancellationToken token)
+    {
+        using var res=await Open(url,token,head:true).ConfigureAwait(false);
+        var mime=res.Content.Headers.ContentType?.MediaType?.ToLowerInvariant()??"";
+        return res.Content.Headers.ContentLength==bytes &&
+            !mime.StartsWith("text/",StringComparison.Ordinal) && mime is not ("application/json" or "application/xhtml+xml");
+    }
+
     public async Task<WindowsRelease?> CheckAsync(CancellationToken token)
     {
         bool missing=false;
@@ -119,10 +138,7 @@ internal sealed class WindowsUpdates
             using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
             try{
-                using var res=await Open(source,timeout.Token).ConfigureAwait(false);
-                using var data=new MemoryStream();
-                await CopyLimited(res.Content,data,MaxFeed,null,timeout.Token).ConfigureAwait(false);
-                var r=WindowsRelease.Parse(data.ToArray());
+                var r=WindowsRelease.Parse(await ReadFeedAsync(source,timeout.Token).ConfigureAwait(false));
                 if(r!=null)return r with {FromMirror=source==Feeds[1]};
                 missing=true;
                 if(source==Feeds[1])return null;

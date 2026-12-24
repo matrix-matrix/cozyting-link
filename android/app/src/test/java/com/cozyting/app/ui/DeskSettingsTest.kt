@@ -85,6 +85,7 @@ class DeskSettingsTest {
                     val texts=all(page.findViewById(android.R.id.content)).filterIsInstance<TextView>()
                         .map{it.text.toString().trim()}
                     assertTrue(texts.contains("PC link"))
+                    assertEquals(!paired, texts.contains("Get the Windows app"))
                     assertTrue(texts.none { text -> text.any { it.code in 0x4e00..0x9fff } })
                     if (paired) {
                         assertTrue(texts.contains("Play/pause"))

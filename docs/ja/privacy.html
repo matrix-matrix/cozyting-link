@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>プライバシーポリシー · CozyTing Link</title>
+<meta name="description" content="Android と Windows 向け CozyTing Link の音声転送、ペア設定、更新時の通信について。権限の取り消し、データの削除、インストールファイルの検証手順も紹介します。">
+<link rel="canonical" href="https://matrix-matrix.github.io/cozyting-link/ja/privacy.html">
+<link rel="alternate" hreflang="zh-CN" href="https://matrix-matrix.github.io/cozyting-link/privacy.html">
+<link rel="alternate" hreflang="en" href="https://matrix-matrix.github.io/cozyting-link/en/privacy.html">
+<link rel="alternate" hreflang="ja" href="https://matrix-matrix.github.io/cozyting-link/ja/privacy.html">
+<link rel="alternate" hreflang="x-default" href="https://matrix-matrix.github.io/cozyting-link/privacy.html">
+<meta property="og:title" content="プライバシーポリシー · CozyTing Link">
+<meta property="og:description" content="Android と Windows 向け CozyTing Link の音声転送、ペア設定、更新時の通信について。権限の取り消し、データの削除、インストールファイルの検証手順も紹介します。">
+<meta property="og:url" content="https://matrix-matrix.github.io/cozyting-link/ja/privacy.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="https://matrix-matrix.github.io/cozyting-link/assets/windows-rooms.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/link.ico">
+<link rel="stylesheet" href="../site.css?v=7">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"プライバシーポリシー · CozyTing Link","url":"https://matrix-matrix.github.io/cozyting-link/ja/privacy.html","inLanguage":"ja","description":"Android と Windows 向け CozyTing Link の音声転送、ペア設定、更新時の通信について。権限の取り消し、データの削除、インストールファイルの検証手順も紹介します。","dateModified":"2026-12-25"}</script>
+</head>
+<body>
+<a class="skip" href="#start">本文へ</a>
+<header><div class="wrap top reading-head">
+<a class="brand" href="./"><img src="../assets/link.ico" alt="" width="36" height="36"><span>CozyTing <b>Link</b></span></a>
+<div class="lang-links"><a lang="zh-CN" hreflang="zh-CN" href="../privacy.html">简体中文</a><a lang="en" hreflang="en" href="../en/privacy.html">English</a><span aria-current="page">日本語</span></div>
+</div></header>
+<main class="wrap reading" id="start">
+<div class="kicker">CozyTing Link · 1.0.8</div>
+<h1>プライバシーポリシー</h1>
+<p class="reading-lead">CozyTing Link は Android や Windows で再生中の音声を、同じ LAN 上で選択した MiPlay 対応機器に送ります。両方から同時に送るときは、ペア設定済みの PC がスマートフォンの音声と PC の音声をミックスしてからスピーカーに送ります。アカウントは不要です。Link は音声を録音したり、クラウドに送信したりしません。</p>
+<div class="reading-links"><a href="#network">どの機器にデータが届きますか？</a><a href="#permissions">権限は何に使い、どこで解除できますか？</a><a href="#storage">データはいつまで残りますか？</a><a href="#downloads">いつインターネットに接続しますか？</a><a href="#verify">配布ファイルを確認するには？</a><a href="#contact">問い合わせ先</a></div>
+<section id="network">
+<h2>どの機器にデータが届きますか？</h2>
+<p><strong>検索とペア設定。</strong> LAN 内の検索に機器名、ネットワークアドレス、ポートを使います。未登録のスマートフォンはアプリのホーム画面または PC 連携画面を開いている間、PC からの検索に応答します。信頼できるネットワークで相手の PC を確認し、その PC に表示された 6 桁のコードをスマートフォンに入力してください。コードは公開しないでください。</p>
+<p><strong>リモコンとミックス。</strong> 連携中は再生状態や遅延の情報を交換します。遠隔操作を許可すると機器名、部屋名、ローカルアドレス、機器の選択状態、音量も同期します。単一アプリの音声を送信中は、選択中の音源やよく使うアプリの名前とパッケージ名も PC に伝わります。スマートフォンと PC の主接続には TLS、補完用の音声パケットには AES-GCM を使います。スピーカーとは個別に MiPlay で接続します。</p>
+<p><strong>停止と切断。</strong> 新規ペア設定時に双方向の遠隔操作と PC でのスマートフォン音声の受信が有効になります。ペア設定だけでは音声の取得は始まりません。無線デバッグを使う音声取得の設定後は、許可した PC からスマートフォンのロック中にも送信を開始できます。両方をローカル再生に戻すと送信が止まります。権限は両端の連携画面で取り消せます。一時切断ではペア設定が残ります。</p>
+</section>
+<section id="permissions">
+<h2>権限は何に使い、どこで解除できますか？</h2>
+<p><strong>再生音声の取得。</strong> 全体メディアでは複数のアプリの音が含まれる場合があります。単一アプリでは選択したアプリだけが対象です。Android のシステム共有機能を使う場合は録音権限と共有の確認が必要です。Link は画面やマイクの内容を記録しません。システムから共有を停止し、アプリの権限設定で録音を無効にできます。Windows では選択した仮想出力またはシステムのループバックを使います。</p>
+<p><strong>通知とバックグラウンド動作。</strong> 実行中の通知に接続状態と操作ボタンを表示します。別途「通知へのアクセス」を許可すると、メディアセッションから曲名や音源を取得し、再生操作に利用します。通知、通知へのアクセス、電池の最適化の除外は Android の設定で個別に解除できます。送信を止めるには再生先を切り替えてください。</p>
+<p><strong>ワイヤレス デバッグとユーザー補助。</strong> スマートフォン内でのデバッグのペア設定は音声取得に必要なデバッグ権限を与えるもので、PC とのペア設定とは別です。任意のペア設定補助はペア設定中だけシステム画面のポートとコードを読み取ります。音量キー補助は送信中に音量ボタンの操作を処理します。どちらも「ユーザー補助」で停止できます。デバッグ権限を解除する場合は「ワイヤレス デバッグ」で該当する登録を確認し、削除してください。</p>
+<p><strong>自動化。</strong> <code>WRITE_SECURE_SETTINGS</code> はシステムの広範な設定を変更できる権限です。Link はワイヤレス デバッグと自身の音量キー補助を必要なときに切り替えるために使います。送信と遠隔操作を停止し、ワイヤレス デバッグを手動で有効にして Link の自動化設定から権限を取り消します。その後、不要なサービスとデバッグを停止します。<a href="https://github.com/matrix-matrix/cozyting-link/blob/main/README_JA.md">権限の設定手順</a>。</p>
+<p><strong>PC の接続。</strong> Windows ファイアウォールで許可すると、指定したスマートフォンやスピーカーのアドレスからプライベート ネットワーク上の Link に接続できます。ペア設定の解除後やアンインストール後に規則を確認できます。任意の VB-CABLE ドライバーは VB-Audio が提供し、Link と一緒に削除できます。</p>
+</section>
+<section id="storage">
+<h2>データはいつまで残りますか？</h2>
+<p>再生音声は一時的にバッファーに保持します。設定、機器リスト、ペア情報は次回のために端末内に保存します。連携用の認証情報は Android Keystore または Windows の現在のユーザー向けのデータ保護機能で保護します。信頼関係を解消するには両方の端末でペア設定を解除してください。</p>
+<p>診断ログには機器名、ローカルアドレス、アプリの情報や操作時刻が含まれる場合があります。Android ではサイズに応じてログを入れ替えます。Windows の <code>playback.log</code> と <code>input-gaps.log</code> はそれぞれ約 128 KB を超えると上書きします。ログは自動送信しません。Android でアプリのストレージを消去すると設定とペア情報がリセットされます。Windows のアンインストーラーは現在のユーザーの設定、ペア情報、所定のログを削除します。別途保存したダウンロード、書き出したファイル、共有済みのコピーはそれぞれの保存先で削除してください。</p>
+</section>
+<section id="downloads">
+<h2>いつインターネットに接続しますか？</h2>
+<p><strong>更新の確認。</strong> Android は起動時に通常 24 時間間隔で自動確認し、手動でも確認できます。Windows は手動のみです。HTTPS で GitHub のリリース情報を取得し、接続できない場合は Tencent CNB からの取得を試みます。ダウンロードとインストールには操作が必要です。Android の「不明なアプリのインストール」はシステムの特別なアプリアクセスで解除できます。</p>
+<p><strong>もう一方のアプリの入手。</strong> ダウンロード案内を開くと、GitHub と CNB の公開リリース情報を取得し、対象の配布情報の署名を検証します。HEAD リクエストでリンクを確認し、必要に応じて Android からファイルの先頭 1 バイトも要求します。QR コードは端末内で作ります。コピーや共有の対象は公開 URL だけで、ペア設定コードは含みません。リンクは選択したブラウザーや共有先で処理されます。読み取り後に自分でダウンロードします。</p>
+<p><strong>サイトと外部サービス。</strong> このサイトは GitHub Pages で公開しています。中国語のトップページは公開の更新情報も取得します。追加ドライバーの取得時には VB-Audio に接続します。各事業者はそれぞれの方針に従い、IP アドレス、接続時刻、クライアント情報などを処理する場合があります。Link は広告や行動分析サービスを利用しません。</p>
+</section>
+<section id="verify">
+<h2>配布ファイルを確認するには？</h2>
+<p><a href="https://github.com/matrix-matrix/cozyting-link/releases">GitHub Releases</a> または <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases">Tencent CNB</a> から入手してください。手動でダウンロードした場合は <code>Get-FileHash -Algorithm SHA256</code> の後にファイルのパスを指定し、同じリリースの <code>SHA256SUMS.txt</code> で同名のファイルと照合します。一致しない場合はインストールを中止してください。</p>
+<p>Windows インストーラーには Authenticode 署名がありません。アプリ内の更新では更新情報の署名、ファイルサイズ、ハッシュ、バージョンを検証します。Android ではサイズ、ハッシュ、パッケージ名、署名証明書を検証します。以下は Android 署名証明書の SHA-256 フィンガープリントです。APK ファイル自体のハッシュはファイルごとに異なります。<a href="https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/build.md">検証コマンド</a>。<code class="fingerprint">6E:CA:AA:90:5E:CD:B7:26:12:AC:C8:35:04:70:A7:D0:10:43:79:D8:7B:A4:BF:95:1F:41:0D:9F:CC:27:08:4A</code></p>
+</section>
+<section id="contact">
+<h2>問い合わせ先</h2>
+<p>管理者は <a href="https://github.com/matrix-matrix">@matrix-matrix</a> です。脆弱性、情報漏えい、ファイルの改ざんが疑われる場合は<a href="https://github.com/matrix-matrix/cozyting-link/security/advisories/new">非公開で報告</a>してください。一般的な質問や不具合は <a href="https://github.com/matrix-matrix/cozyting-link/issues/new/choose">GitHub の公開 Issue</a> で受け付けます。個人情報、アドレス、ペア設定コード、再生履歴は事前に除いてください。端末内のデータを消去しても GitHub 上の投稿は残ります。</p>
+</section>
+<p class="reading-date"><time datetime="2026-12-25">2026 年 12 月 25 日更新</time></p>
+</main>
+<footer><div class="wrap">
+<a class="brand" href="./"><img src="../assets/link.ico" width="32" height="32" alt=""><span>CozyTing <b>Link</b></span></a>
+<div class="footlinks"><a href="https://github.com/matrix-matrix/cozyting-link">ソースコード</a><a href="https://github.com/matrix-matrix/cozyting-link/blob/main/README_JA.md">使い方</a><a href="privacy.html">プライバシーポリシー</a><a href="https://github.com/matrix-matrix/cozyting-link/security/advisories/new">非公開で報告</a></div>
+<p><a href="https://github.com/JasirVoriya/cozyting">JasirVoriya/cozyting</a> を基に <a href="https://github.com/matrix-matrix">@matrix-matrix</a> が独自に開発しています。Xiaomi との提携関係はありません。 <a href="https://github.com/matrix-matrix/cozyting-link/blob/main/LICENSE">AGPL-3.0-only</a></p>
+</div></footer>
+</body>
+</html>

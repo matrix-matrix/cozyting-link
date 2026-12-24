@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="windows_get">Get the Windows app</string>
+    <string name="windows_get_hint">Send the installer link to your PC, then install and pair</string>
+    <string name="windows_version">Windows x64 · v%1$s · Signed manifest verified</string>
+    <string name="windows_cnb">CNB (China)</string>
+    <string name="windows_github">GitHub</string>
+    <string name="windows_one_source">The latest installer could only be confirmed on one source.</string>
+    <string name="windows_send_hint">Send the link to your PC. Open it on Windows to install the app.\n%1$s</string>
+    <string name="windows_copy">Copy link</string>
+    <string name="windows_share">Share link</string>
+    <string name="windows_browser">Download in browser</string>
+    <string name="windows_checking">Checking Windows releases and links on CNB and GitHub…</string>
+    <string name="windows_unavailable">Could not verify a link to the latest Windows installer. Check your connection and try again.</string>
+    <string name="windows_retry">Try again</string>
+    <string name="windows_copied">Windows download link copied</string>
+    <string name="link_no_handler">No app can open this link</string>
+    <string name="link_privacy_title">Privacy policy</string>
+    <string name="link_privacy_hint">How audio, pairing data and permissions are used</string>
+</resources>

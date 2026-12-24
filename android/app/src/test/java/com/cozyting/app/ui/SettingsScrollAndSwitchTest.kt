@@ -199,6 +199,8 @@ class SettingsScrollAndSwitchTest {
         assertTrue(allTexts.contains(activity.getString(R.string.about_check_updates_title)))
         assertTrue(allTexts.contains(activity.getString(R.string.about_beta_updates_title)))
         assertTrue(allTexts.contains(activity.getString(R.string.about_releases_title)))
+        assertTrue(allTexts.contains(activity.getString(R.string.windows_get)))
+        assertTrue(allTexts.contains(activity.getString(R.string.link_privacy_title)))
 
         val betaRow = findSwitchRowByTitle(activity.window.decorView, activity.getString(R.string.about_beta_updates_title))
         assertNotNull(betaRow)

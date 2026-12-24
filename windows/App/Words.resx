@@ -501,4 +501,23 @@
   <data name="MuteOffline" xml:space="preserve"><value>请先连接允许遥控的新版客户端</value></data>
   <data name="PcMuteActive" xml:space="preserve"><value>投送已静音，点击总音量旁的喇叭恢复。</value></data>
   <data name="AliasPending" xml:space="preserve"><value>虚拟声卡暂时无法改名。请检查声卡状态，启动时会重试。</value></data>
+  <data name="GetAndroid" xml:space="preserve"><value>获取 Android 版</value></data>
+  <data name="PrivacyPolicy" xml:space="preserve"><value>隐私政策</value></data>
+  <data name="AndroidQrTitle" xml:space="preserve"><value>扫码下载 Android 版</value></data>
+  <data name="AndroidQrGuide" xml:space="preserve"><value>用手机相机扫码下载 APK。安装后打开「电脑协同」即可配对。</value></data>
+  <data name="AndroidLoading" xml:space="preserve"><value>正在检查 Android 版本…</value></data>
+  <data name="AndroidUnavailable" xml:space="preserve"><value>暂时无法获取安装包</value></data>
+  <data name="AndroidTryAgain" xml:space="preserve"><value>请检查网络连接后重试。</value></data>
+  <data name="AndroidQrFailed" xml:space="preserve"><value>二维码生成失败，请复制下载链接。</value></data>
+  <data name="AndroidOnlySource" xml:space="preserve"><value>当前仅 {0} 可用。</value></data>
+  <data name="AndroidSaveQr" xml:space="preserve"><value>保存二维码</value></data>
+  <data name="AndroidEnlarge" xml:space="preserve"><value>放大二维码</value></data>
+  <data name="AndroidCopy" xml:space="preserve"><value>复制下载链接</value></data>
+  <data name="AndroidCopied" xml:space="preserve"><value>已复制 APK 下载链接。</value></data>
+  <data name="AndroidSaved" xml:space="preserve"><value>已保存二维码图片。</value></data>
+  <data name="AndroidCopyFailed" xml:space="preserve"><value>无法复制，请手动选中链接并复制。</value></data>
+  <data name="AndroidSaveFailed" xml:space="preserve"><value>无法保存，请选择其他文件夹后重试。</value></data>
+  <data name="AndroidUrl" xml:space="preserve"><value>APK 下载链接</value></data>
+  <data name="AndroidQr" xml:space="preserve"><value>Android 安装包下载二维码</value></data>
+  <data name="AndroidGithub" xml:space="preserve"><value>GitHub</value></data>
 </root>

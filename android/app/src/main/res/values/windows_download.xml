@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="windows_get">获取 Windows 版</string>
+    <string name="windows_get_hint">将安装包链接发到电脑，安装后即可配对</string>
+    <string name="windows_version">Windows x64 · v%1$s · 版本清单签名已验证</string>
+    <string name="windows_cnb">CNB 国内镜像</string>
+    <string name="windows_github">GitHub</string>
+    <string name="windows_one_source">另一渠道暂时无法确认最新版安装包。</string>
+    <string name="windows_send_hint">把链接发到电脑，在 Windows 上打开并安装。\n%1$s</string>
+    <string name="windows_copy">复制链接</string>
+    <string name="windows_share">分享链接</string>
+    <string name="windows_browser">在浏览器中下载</string>
+    <string name="windows_checking">正在核对 CNB 和 GitHub 的 Windows 版本与下载链接…</string>
+    <string name="windows_unavailable">暂时无法验证最新的 Windows 安装包链接。请检查网络后重试。</string>
+    <string name="windows_retry">重新检查</string>
+    <string name="windows_copied">已复制 Windows 版下载链接</string>
+    <string name="link_no_handler">没有可打开此链接的应用</string>
+    <string name="link_privacy_title">隐私说明</string>
+    <string name="link_privacy_hint">了解音频、配对信息和系统权限的用途</string>
+</resources>

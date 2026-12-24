@@ -1,10 +1,16 @@
 # Android 采集、音量键与首次授权
 
-[返回项目主页](../../README.md) · [下载配套客户端](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.7)
+[返回项目主页](../../README.md) · [下载配套客户端](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.8)
 
 [Link 问题反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [使用咨询](https://github.com/matrix-matrix/cozyting-link/discussions) · [私密安全报告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
 **快捷导航**　[手动路径](#手动路径) · [免电脑授权](#在手机上授权) · [USB 备用方法](#通过电脑授权) · [权限范围](#授权前要知道什么) · [撤销权限](#撤销权限) · [常见报错](#常见报错)
+
+## 获取 Windows 客户端
+
+在未配对的「电脑协同」页或「设置 → 关于」点「获取 Windows 版」。选择腾讯 CNB 或 GitHub，复制或分享安装程序直链到电脑。只有选择「在浏览器中下载」才会打开外部下载地址。请在 Windows 上安装。配对操作另行完成。
+
+[隐私政策与权限管理](https://matrix-matrix.github.io/cozyting-link/privacy.html) · [校验安装包](build.md)
 
 ## 选择设备和调节音量
 

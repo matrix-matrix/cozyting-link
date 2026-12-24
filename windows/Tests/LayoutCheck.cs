@@ -18,6 +18,38 @@ internal static class LayoutCheck
         config.SaveLevel(a,45);config.SaveLevel(b,30);
         config.SetTrim(b,120);
         config.Save();
+        void PreviewDownloads(string language)
+        {
+            var apk=new AndroidDownload("1.0.8",100,"");
+            var cn=new CompanionAsset(apk.Version,apk.Url(true));
+            var gh=new CompanionAsset(apk.Version,apk.Url(false));
+            foreach (var variant in new[]{"both","github","error"}){
+                var available=new CompanionChoices(variant=="both"?cn:null,variant=="error"?null:gh);
+                using var view=new CompanionDialog(available);
+                Realize(view);view.PerformLayout();
+                var field=view.Controls.Find("AndroidUrl",true).Single();
+                var picture=(PictureBox)view.Controls.Find("AndroidQr",true).Single();
+                var expected=available.Cnb??available.GitHub;
+                if(field.Text!=(expected?.Url??"") || (picture.Image!=null)!=(expected!=null) ||
+                    view.Controls.Find("CopyLink",true).Single().Enabled!=(expected!=null))
+                    throw new Exception("QR source selection "+variant);
+                if(picture.Image!=null && !picture.ClientSize.IsEmpty && picture.Image.Width>picture.ClientSize.Width)
+                    throw new Exception("QR cropped");
+                using var canvas=new Bitmap(view.Width,view.Height);
+                view.DrawToBitmap(canvas,new Rectangle(Point.Empty,view.Size));
+                canvas.Save(Path.Combine(Settings.Folder,$"qr-{language}-{variant}.png"));
+                if(variant=="both"){
+                    var click=typeof(Control).GetMethod("OnClick",BindingFlags.Instance|BindingFlags.NonPublic)!;
+                    foreach (string name in new[]{"GitHubSource","CnbSource"}){
+                        click.Invoke(view.Controls.Find(name,true).Single(),[EventArgs.Empty]);
+                        if(field.Text!=(name=="GitHubSource"?gh:cn).Url || picture.Image==null)
+                            throw new Exception("Manual QR source change");
+                    }
+                }
+            }
+            Console.WriteLine("PASS Android downloads dialog, both sources and offline · "+language);
+        }
+        PreviewDownloads("zh");
         foreach(var variant in new[]{"first","retry","move","code"}){
             using var preview=new LinkServer();
             using var guide=new PairingGuide(variant=="move",variant=="code"?preview:null,variant=="retry");
@@ -238,6 +270,8 @@ internal static class LayoutCheck
                 if(page.AccessibleName!=tabs[i] || page.Bottom>content.Height || page.Right>content.Width ||
                     page.Controls.OfType<Control>().Any(c=>c.Bottom>page.Height || c.Right>page.Width))
                     throw new InvalidOperationException("Settings layout "+tabs[i]);
+                if(i==4 && (page.Controls.Find("AndroidPrivacy",true).Length!=1 || page.Controls.Find("AndroidDownload",true).Length!=1))
+                    throw new Exception("About download and privacy shortcuts");
                 using var preview=new Bitmap(prefsWindow.Width,prefsWindow.Height);
                 prefsWindow.DrawToBitmap(preview,new Rectangle(Point.Empty,preview.Size));
                 preview.Save(Path.Combine(Settings.Folder,$"settings-{i}.png"));
@@ -276,6 +310,7 @@ internal static class LayoutCheck
             if(!Words.English || Settings.Load().Language!="en" || form.Text!="CozyTing Link" ||
                 prefsWindow.Text!="Settings  ·  CozyTing Link" || !lines[0].Pick.Text.Contains("客厅"))
                 throw new Exception("Live English translation / device name");
+            PreviewDownloads("en");
             var gate=new CastSilence();
             if(gate.Muted || !gate.Set(gate.Id,true) || gate.Set("",false) || !gate.Muted)
                 throw new Exception("Session gate");
