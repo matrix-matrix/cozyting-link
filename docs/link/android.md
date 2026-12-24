@@ -1,6 +1,6 @@
 # Android 采集、音量键与首次授权
 
-[返回项目主页](../../README.md) · [下载配套客户端](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.5)
+[返回项目主页](../../README.md) · [下载配套客户端](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.6)
 
 [Link 问题反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [使用咨询](https://github.com/matrix-matrix/cozyting-link/discussions) · [私密安全报告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 

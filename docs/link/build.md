@@ -1,19 +1,19 @@
-# 构建与校验 · v1.0.5
+# 构建与校验 · v1.0.6
 
-[项目主页](../../README.md) · [发布文件](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.5) · [修改范围](changes.md)
+[项目主页](../../README.md) · [发布文件](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.6) · [修改范围](changes.md)
 
-本次发布提供 Windows x64 安装程序、Android ARM64 APK、两个平台的源码包、更新清单和 SHA-256 校验值。也可在仓库检出 `v1.0.5`。平台源码包只保留各自的构建材料，共用的 Rust 核心随两包提供。完整代码及上游记录请查看 Git 标签。
+本次发布提供 Windows x64 安装程序、Android ARM64 APK、两个平台的源码包、更新清单和 SHA-256 校验值。也可在仓库检出 `v1.0.6`。平台源码包只保留各自的构建材料，共用的 Rust 核心随两包提供。完整代码及上游记录请查看 Git 标签。
 
 ## 安装前校验
 
-在下载目录打开 PowerShell，分别执行下列命令，将输出与 [SHA256SUMS.txt](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/SHA256SUMS.txt) 的同名文件逐字比较。
+在下载目录打开 PowerShell，分别执行下列命令，将输出与 [SHA256SUMS.txt](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.6/SHA256SUMS.txt) 的同名文件逐字比较。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\CozyTing-Windows-1.0.5-x64-Setup.exe
-Get-FileHash -Algorithm SHA256 .\CozyTing-Link-Android-1.0.5-arm64-v8a.apk
+Get-FileHash -Algorithm SHA256 .\CozyTing-Windows-1.0.6-x64-Setup.exe
+Get-FileHash -Algorithm SHA256 .\CozyTing-Link-Android-1.0.6-arm64-v8a.apk
 ```
 
-Windows 程序使用 Inno Setup 打包，无商业代码签名。Android 包名为 `io.github.matrixmatrix.cozyting.link`，版本号 75，证书标识为 `CN=CozyTing Link, O=matrix-matrix`。可用 Android SDK Build Tools 中的 `apksigner verify --verbose --print-certs` 核对。此处列的是 **APK 签名证书** 的 SHA-256，和 APK 文件本身的哈希值不同。
+Windows 程序使用 Inno Setup 打包，无商业代码签名。Android 包名为 `io.github.matrixmatrix.cozyting.link`，版本号 76，证书标识为 `CN=CozyTing Link, O=matrix-matrix`。可用 Android SDK Build Tools 中的 `apksigner verify --verbose --print-certs` 核对。此处列的是 **APK 签名证书** 的 SHA-256，和 APK 文件本身的哈希值不同。
 
 ```text
 6E:CA:AA:90:5E:CD:B7:26:12:AC:C8:35:04:70:A7:D0:10:43:79:D8:7B:A4:BF:95:1F:41:0D:9F:CC:27:08:4A
@@ -61,15 +61,23 @@ java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapp
 
 APK 位于 `app/build/outputs/apk/standard/release`。没有配置发布签名时输出未签名包。使用自有 keystore 和 Android SDK 的 `apksigner` 完成签名，不要把密钥、密码、配对资料、诊断日志和本地配置提交到 Git。
 
+## 双渠道发布与回退
+
+GitHub 为正式发布源。CNB 的 `codex/cnb-sync` 分支运行 `.cnb.yml` 和 `scripts/cnb_mirror.py`，每小时第 7、22、37 和 52 分钟检查新发布。也可在 CNB 构建页选择这个分支手动触发。同步逻辑有变动时，先审核再单独更新同步分支。流水线使用 CNB 注入的临时令牌。密钥只用于本地签名。
+
+正式发布应一次上传两个安装包、两个平台源码包、`update.json` 和 `SHA256SUMS.txt`。同步任务核对标签、清单、文件大小和摘要，将版本写入 CNB 草稿，附件齐全后设为正式版，再匿名下载核对。已发布的版本不覆盖。中断后复用草稿，若已有同名文件内容不同，请先查明原因。
+
+客户端保留清单中的 GitHub 地址及原始签名数据，只在传输时根据固定的仓库、标签和文件名选择镜像。两端只通过 HTTPS 下载，校验不通过时终止安装。Windows 验证清单签名、大小、SHA-256 和安装程序版本。Android 验证大小、SHA-256、包名及签名证书。Windows 可用 `GroupTests.exe --verify-channels 1.0.6` 做在线检查。Android 设置环境变量 `LINK_PROBE_VERSION=1.0.6` 后运行 `LinkUpdateRoutesTest` 进行同版下载测试。这两项均不启动安装器。
+
 ## 分平台维护更新清单
 
-发布 Windows 版本时，使用 [Windows 构建说明](../../windows/BUILD.md)中的脚本更新 JSON 顶层的 windows 记录。Android 保留 channels.stable 及其独立的版本和下载地址。本次 Windows 为 1.0.5，Android 为 1.0.5。若只更新 Android，保留上一版已签名的 windows 对象。不要将总发布标签直接写到两个平台。
+发布 Windows 版本时，使用 [Windows 构建说明](../../windows/BUILD.md)中的脚本更新 JSON 顶层的 windows 记录。Android 保留 channels.stable 及其独立的版本和下载地址。本次 Windows 为 1.0.6，Android 为 1.0.6。若只更新 Android，保留上一版已签名的 windows 对象。不要将总发布标签直接写到两个平台。
 
 GitHub Actions 运行 Android 测试时，优先从 [Google Cloud 的 Maven Central 镜像](https://docs.cloud.google.com/docs/buildpacks/java)解析中央仓库依赖和 Robolectric 运行环境。本地构建与客户端更新源不变。
 
 ## 版本核对
 
-Windows 和 Android 同步发布 1.0.5。本版核对双端音频补帧、恢复本地播放及异常静音处理。两个平台仍独立判断版本。
+Windows 和 Android 同步发布 1.0.6。本版核对双端音频补帧、恢复本地播放及异常静音处理。两个平台仍独立判断版本。
 
 | 项目 | 结果 |
 | --- | --- |
@@ -83,9 +91,9 @@ Windows 和 Android 同步发布 1.0.5。本版核对双端音频补帧、恢复
 | Android 标准调试版单元测试 | 407 项通过，无失败或跳过 |
 | Android Lint | 0 个错误，85 条警告，包含本地化和证书校验等提示 |
 
-**1.0.5 发布前验证**　使用相同的到达时间分别模拟 125、231、427、710、852 和 1057 毫秒的传输停顿。150 和 400 毫秒档测试中，备用数据能及时到达时未发生输入取空。两路同时中断时仍会有缺口。模拟测试未增加启动等待或改变音箱缓冲目标。Android 测试覆盖异常中断、已有静音、用户音量变化、恢复失败、设备环境变化和存疑时选择保持静音。
+**1.0.6 发布前验证**　使用相同的到达时间分别模拟 125、231、427、710、852 和 1057 毫秒的传输停顿。150 和 400 毫秒档测试中，备用数据能及时到达时未发生输入取空。两路同时中断时仍会有缺口。模拟测试未增加启动等待或改变音箱缓冲目标。Android 测试覆盖异常中断、已有静音、用户音量变化、恢复失败、设备环境变化和存疑时选择保持静音。
 
-**1.0.5 真机切换**　Windows x64 和 Android 覆盖安装正式包后保留原配对。两台家庭屏 10 使用 150 毫秒档。手机正在朗读时从「双端投送」切到「仅电脑投送」，Android 记录到 Link 解除媒体静音，媒体音量回到投送前的值，朗读音轨继续在手机扬声器上运行。暂停后恢复双端混音，两台设备的音量保持不变。验证依据为系统音轨、路由和客户端日志，未使用麦克风测量。异常中断用自动化测试模拟。
+**1.0.6 真机切换**　Windows x64 和 Android 覆盖安装正式包后保留原配对。两台家庭屏 10 使用 150 毫秒档。手机正在朗读时从「双端投送」切到「仅电脑投送」，Android 记录到 Link 解除媒体静音，媒体音量回到投送前的值，朗读音轨继续在手机扬声器上运行。暂停后恢复双端混音，两台设备的音量保持不变。验证依据为系统音轨、路由和客户端日志，未使用麦克风测量。异常中断用自动化测试模拟。
 
 **1.0.4 发布前验证**　使用 Android 16 手机、Windows x64 电脑与两台家庭屏 10。开发构建实测手机停在首页时被发现，电脑开始配对后手机自动打开输入页，输码配对成功。实测断开后首页显示两键，重新连接恢复四键。新配对默认开启三项协同权限、拒绝错误配对码、保留手动关闭项分别由 Windows 本地连接测试与 Android 状态测试覆盖。正式安装包在保留配对的设备上覆盖安装，核对应用名称、快捷方式和 150 毫秒双端投送。缓冲值不代表实际出声延迟。
 

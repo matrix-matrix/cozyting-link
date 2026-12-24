@@ -105,6 +105,7 @@ class AppUpdateManagerTest {
             calls += url to etag
             when (url) {
                 UpdateConfig.MANIFEST_PRIMARY_URL,
+                LinkUpdateRoutes.CNB_FEED,
                 UpdateConfig.MANIFEST_SECONDARY_URL,
                 -> UpdateHttpClient.FetchResult.HttpError(503, "HTTP 503")
                 else -> UpdateHttpClient.FetchResult.Ok("[{\"tag_name\":\"v0.9.6\"}]", null)

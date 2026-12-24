@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * 进程级 App 更新检测协调器：
  * - 单飞（single-flight）去重，避免主界面与设置页并发重复发起网络请求；
- * - 优先请求 Link 的 GitHub Release 清单，其次 GitHub raw `update.json`（均支持 ETag 304），再回退 Releases API；
+ * - 优先请求 Link 的 GitHub Release 清单，其次腾讯 CNB，再尝试 GitHub raw `update.json`（均支持 ETag 304），再回退 Releases API；
  * - 全部版本号比较、通道过滤与跨版本区间日志聚合均委托给 L1 Rust `NativeBridge.evaluateUpdateJson`；
  * - 严格遵守「自动检测 24h 节流」「验收包禁止自动弹窗」「零遥测」与「不打扰投送」边界。
  */
@@ -209,11 +209,12 @@ object AppUpdateManager {
         val now = clockMs()
         var primaryError: String? = null
 
-        // 1–2. 边缘清单 → GitHub raw 清单（均支持 ETag 304）
+        // ETags belong to the primary URL only. Never reuse a mirror ETag on GitHub.
         val cachedJson = settings.cachedUpdateManifestJson
         val sendEtag = if (cachedJson.isNotBlank()) settings.updateEtag.takeIf { it.isNotBlank() } else null
         val manifestUrls = listOf(
             UpdateConfig.MANIFEST_PRIMARY_URL,
+            LinkUpdateRoutes.CNB_FEED,
             UpdateConfig.MANIFEST_SECONDARY_URL,
         )
         for ((index, manifestUrl) in manifestUrls.withIndex()) {
@@ -221,7 +222,7 @@ object AppUpdateManager {
             try {
                 when (val res = transport.getText(manifestUrl, etagForRequest)) {
                     is UpdateHttpClient.FetchResult.NotModified -> {
-                        if (cachedJson.isNotBlank()) {
+                        if (etagForRequest != null && cachedJson.isNotBlank()) {
                             val decision = evaluateRaw(settings, cachedJson, respectIgnored = !manual)
                             if (decision.status != UpdateDecisionStatus.ERROR) {
                                 settings.lastUpdateCheckMs = now
@@ -233,9 +234,12 @@ object AppUpdateManager {
                         val decision = evaluateRaw(settings, res.body, respectIgnored = !manual)
                         if (decision.status != UpdateDecisionStatus.ERROR) {
                             settings.cachedUpdateManifestJson = res.body
-                            settings.updateEtag = res.etag.orEmpty()
+                            settings.updateEtag = if (index == 0) res.etag.orEmpty() else ""
                             settings.lastUpdateCheckMs = now
-                            return UpdateCheckState.Ready(decision, now, fromCache = false)
+                            return UpdateCheckState.Ready(
+                                decision.copy(fromMirror = manifestUrl == LinkUpdateRoutes.CNB_FEED),
+                                now, fromCache = false,
+                            )
                         } else {
                             primaryError = decision.error
                         }
@@ -250,7 +254,7 @@ object AppUpdateManager {
             }
         }
 
-        // 3. 兜底：公开分发仓 GitHub Releases REST API（最近 30 条，同样支持跨版本区间日志）
+        // 4. 兜底：公开分发仓 GitHub Releases REST API（最近 30 条，同样支持跨版本区间日志）
         val locCtx = AppLocaleManager.localizedContext(context)
         try {
             when (val res = transport.getText(UpdateConfig.RELEASES_FALLBACK_API_URL, null)) {

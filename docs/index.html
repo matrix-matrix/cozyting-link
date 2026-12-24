@@ -37,12 +37,12 @@
 <h1>手机和电脑，<br>一起投到<span>全屋<span class="period">。</span></span></h1>
 <p class="lead">手机读小说，电脑放音乐，两路声音还可以合并。小米音箱/小米家庭屏同时播放来自手机和电脑的声音（支持不同型号混合组网同步播放）。每个设备的音量都能单独调节。</p>
 <div class="downloads">
-<a data-os="windows" href="https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Windows-1.0.5-x64-Setup.exe"><svg aria-hidden="true"><use href="#windows"/></svg><span>下载 Windows 版<small>1.0.5 · x64</small></span></a>
-<a data-os="android" href="https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Link-Android-1.0.5-arm64-v8a.apk"><svg aria-hidden="true"><use href="#android"/></svg><span>下载 Android 版<small>1.0.5 · ARM64</small></span></a>
+<a data-os="windows" href="https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.6/CozyTing-Windows-1.0.6-x64-Setup.exe"><svg aria-hidden="true"><use href="#windows"/></svg><span>下载 Windows 版<small>1.0.6 · x64</small></span></a>
+<a data-os="android" href="https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.6/CozyTing-Link-Android-1.0.6-arm64-v8a.apk"><svg aria-hidden="true"><use href="#android"/></svg><span>下载 Android 版<small>1.0.6 · ARM64</small></span></a>
 </div>
 <div class="inline mirror" aria-label="腾讯 CNB 国内下载">
-<a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.5">国内下载 · CNB <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a data-cn-os="windows" href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.5/CozyTing-Windows-1.0.5-x64-Setup.exe">Windows x64</a><span></span><a data-cn-os="android" href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.5/CozyTing-Link-Android-1.0.5-arm64-v8a.apk">Android APK</a>
+<a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.6">国内下载 · CNB <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a data-cn-os="windows" href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.6/CozyTing-Windows-1.0.6-x64-Setup.exe">Windows x64</a><span></span><a data-cn-os="android" href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.6/CozyTing-Link-Android-1.0.6-arm64-v8a.apk">Android APK</a>
 </div>
 <div class="inline"><a href="https://github.com/matrix-matrix/cozyting-link/blob/main/INSTALL.md">安装指南</a><span></span><a href="https://github.com/matrix-matrix/cozyting-link/releases/latest">版本说明与文件校验 <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
 </div>
@@ -211,7 +211,7 @@
 <details><summary>配对后电脑能控制手机吗？</summary><p>请只与信任的设备配对。无感模式配置完成后，电脑可以在手机锁屏时发起投送。配对本身不会开始采音。在手机「电脑协同」可关闭遥控、暂时断开或解除配对。断开时首页保留「手机投送」和「本机播放」。</p></details>
 <details><summary>能只装手机端或电脑端吗？</summary><p>可以。单端选中音箱即可投送。只有双端混音、互相遥控时才需要安装并配对两端。</p></details>
 <details><summary>为什么发现了音箱却连不上？</summary><p>确认设备能互访，排除访客隔离、固件升级和其他设备抢占。Windows 可能需要允许已选音箱在专用网络回连。不要关闭整个防火墙。</p></details>
-<details><summary>双端混音时偶尔断音，怎么排查？</summary><p>请将两端都更新到 1.0.5。主路没赶上时，电脑可以用加密 UDP 备用包补帧。网络不支持 UDP 时会自动回退到两条 TCP 连接。长时间断网仍会中断播放。可试「仅手机投送」和「仅电脑投送」，区分音源和网络问题。</p></details>
+<details><summary>双端混音时偶尔断音，怎么排查？</summary><p>请将两端都更新到 1.0.6。主路没赶上时，电脑可以用加密 UDP 备用包补帧。网络不支持 UDP 时会自动回退到两条 TCP 连接。长时间断网仍会中断播放。可试「仅手机投送」和「仅电脑投送」，区分音源和网络问题。</p></details>
 <details><summary>切到「仅电脑投送」后，手机会恢复声音吗？</summary><p>会解除这次投送施加的静音。如果手机原本就静音，会保留原设置。异常退出后若无法确认静音来源，请解锁并打开 Link 首页，选择「恢复原音量」或「保持静音」。</p></details>
 <details><summary>两台设备有回声，怎么调？</summary><p>听书可从 250 毫秒档试起。给先响的设备增加 10 毫秒补偿，等几秒再听。网络卡顿时可以试 400 毫秒。缓冲档位不等于实际出声延迟。</p></details>
 <details><summary>多设备同步播放能当作 5.1 环绕声吗？</summary><p>各设备同步播放同一份立体声节目。当前不支持把左右声道或环绕声分配到不同设备。</p></details>

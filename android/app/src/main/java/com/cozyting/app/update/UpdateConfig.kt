@@ -5,7 +5,7 @@ import java.net.URI
 /**
  * 窝爱听（CozyTing）公开仓库与更新检测只读只走 HTTPS 的配置常量。
  *
- * 本衍生版使用独立签名。更新只查询 Link 主仓库，避免把上游 APK 提供给用户。
+ * 本衍生版使用独立签名。更新只查询 Link 主仓库和指定的 CNB 镜像，避免把上游 APK 提供给用户。
  * 更新检查可以在启动时运行，沿用上游的 24 小时冷却期。
  */
 object UpdateConfig {

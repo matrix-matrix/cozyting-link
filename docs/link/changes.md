@@ -1,5 +1,11 @@
 # 双端协同版变更记录
 
+## [v1.0.6](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.6) · 2026-12-24
+
+- GitHub 发布正式版后，CNB 定时同步源码标签、安装包、更新清单、校验值和使用说明。
+- Windows 和 Android 先从 GitHub 检查更新。网络故障时自动尝试腾讯 CNB，下载过程中也支持切换。两端仍分别检查平台版本。
+- 切换时不拼接不同来源的文件。两端使用相同校验规则，Android 读取不到已安装应用的签名时也停止安装。
+
 ## [v1.0.5](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.5) · 2026-12-24
 
 - 双端混音优先使用无损主路。主路来不及时，可使用经配对连接协商的加密 UDP 备用包补帧。备用音频采用 IMA ADPCM 独立帧。UDP 不通时自动回退到两条 TCP 连接。
