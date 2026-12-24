@@ -53,6 +53,15 @@ class MirrorTest(unittest.TestCase):
         with patch.object(sync,'request',return_value=json.dumps(rows)):
             self.assertEqual([r['tag_name'] for r in sync.published((1,0,6))],['v1.0.9','v1.0.10'])
 
+    def test_mirror_notes_use_domestic_attachments(self):
+        gh = sync.PROJECT
+        tag = 'v1.0.6'
+        body = f'{gh}/releases/download/{tag}/update.json {gh}/blob/{tag}/INSTALL.md {gh}/issues'
+        result = sync.domestic_notes(body,tag)
+        self.assertEqual(result, f'{sync.PUBLIC}/download/{tag}/update.json '
+                         f'https://cnb.cool/{sync.CN}/-/blob/{tag}/INSTALL.md {gh}/issues')
+        self.assertEqual(result,sync.domestic_notes(result,tag))
+
     def test_credential_scope(self):
         for url in ['https://other.invalid/',sync.API+'.invalid',sync.API.replace('https://','http://')]:
             with self.assertRaises(ValueError):

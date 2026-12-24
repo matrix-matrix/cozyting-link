@@ -181,6 +181,14 @@ def upload(release, name, data):
     request(check, 'POST', private=True)
 
 
+def domestic_notes(body, tag):
+    # Only translate our own download and documentation links. Keep the canonical
+    # signed metadata, source attribution and links to other projects intact.
+    version(tag)
+    return (body.replace(PROJECT + '/releases/download/', PUBLIC + '/download/')
+            .replace(PROJECT + '/blob/' + tag + '/', 'https://cnb.cool/' + CN + '/-/blob/' + tag + '/'))
+
+
 def mirror(row):
     tag = row['tag_name']
     print('Checking',tag,flush=True)
@@ -195,7 +203,7 @@ def mirror(row):
         intro = (f'[安装与使用说明](https://cnb.cool/{CN}/-/blob/{tag}/INSTALL.md) · '
                  f'[GitHub 正式版]({PROJECT}/releases/tag/{tag})\n\n')
         release = api('', 'POST', dict(tag_name=tag, target_commitish=sha,
-                      name=row['name'], body=intro+(row.get('body') or ''), draft=True,
+                      name=row['name'], body=intro+domestic_notes(row.get('body') or '', tag), draft=True,
                       prerelease=False, make_latest='false'))
     path = '/'+str(release['id'])
     existing = {a['name'] for a in (api(path).get('assets') or [])}
