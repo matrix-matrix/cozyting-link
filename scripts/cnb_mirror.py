@@ -50,6 +50,7 @@ def request(url, method='GET', body=None, private=False, limit=LIMIT):
     headers = {'User-Agent':'CozyTing-Link-Release-Mirror'}
     if private:
         require(url.startswith(API+'/') or url == API or url.startswith(API+'?'), 'invalid CNB API')
+        headers['Accept'] = 'application/vnd.cnb.api+json'
         headers['Authorization'] = 'Bearer ' + os.environ['CNB_TOKEN']
     elif method == 'GET':
         require(urlsplit(url).hostname in SOURCES, 'invalid public origin')
@@ -147,7 +148,7 @@ def fetch(row):
     files = {}
     for asset in entries:
         name = asset['name']
-        require(re.fullmatch(r'CozyTing-[\w.-]{1,110}|SHA256SUMS.txt|update.json', name,re.ASCII),
+        require(re.fullmatch(r'CozyTing-[\w.-]{1,110}|SHA256SUMS\.txt|update\.json', name,re.ASCII),
                 'unexpected asset name')
         data = request(f'{PROJECT}/releases/download/{tag}/{name}')
         require(len(data)==asset.get('size',len(data)), 'incomplete release file')
@@ -208,7 +209,7 @@ def mirror(row):
     for a in assets:
         data = files[a['name']]
         require(a['size']==len(data),'remote size mismatch')
-        if a.get('hash_algo','').lower().replace('-','')=='sha256':
+        if (a.get('hash_algo') or '').lower().replace('-','')=='sha256':
             require(a['hash_value'].lower()==sha256(data).hexdigest(),'remote digest mismatch')
     require(current() < version(tag),'newer release present')
     api(path,'PATCH',dict(draft=False,prerelease=False,make_latest='true'))
