@@ -21,6 +21,7 @@ internal static class GroupTests
     [STAThread]
     static int Main(string[] args)
     {
+        if(args is ["--verify-channels",var version]) return UpdateCheck.Probe(version).GetAwaiter().GetResult();
         if(args is ["--update"]) return UpdateCheck.Run().GetAwaiter().GetResult();
         if(args is ["--verify-release"] or ["--verify-release",_,_]) return UpdateCheck.VerifyBuild(args).GetAwaiter().GetResult();
         if(args is ["--vendor-check"]) return DriverCheck.VerifyVendor().GetAwaiter().GetResult();

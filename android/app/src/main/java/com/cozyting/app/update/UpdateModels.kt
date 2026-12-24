@@ -113,6 +113,7 @@ data class UpdateDecision(
     val errorCode: String = "",
     val errorDetail: String = "",
     val notesIsFallback: Boolean = false,
+    val fromMirror: Boolean = false,
 ) {
     val hasNewerVersion: Boolean
         get() = status == UpdateDecisionStatus.UPDATE_AVAILABLE ||

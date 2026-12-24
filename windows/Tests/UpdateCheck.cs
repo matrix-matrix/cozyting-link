@@ -75,6 +75,21 @@ internal static class UpdateCheck
         await Invalid(Record(test,arch:"arm64"),"architecture mismatch");
         await Invalid(Record(test,repo:"matrix-matrix/cozyting"),"legacy channel must not override Link");
         await Invalid(Record(test,repo:"other/cozyting"),"wrong repository");
+        Check(r.MirrorUrl.EndsWith("/v0.7.7/"+r.FileName),"mirror preserves the signed platform version");
+        Check(r.SignedPayload().SequenceEqual((r with{FromMirror=true}).SignedPayload()),"source does not change signature");
+        var badSignature=new Responses(()=>Bytes(input),()=>Bytes(phone));
+        using var badClient=new HttpClient(badSignature);
+        await Refused(()=>new WindowsUpdates(badClient).CheckAsync(default),"invalid signature blocks fallback");
+        Check(badSignature.Count==1,"no retry on trust failure");
+        var failover=new Responses(()=>new(HttpStatusCode.ServiceUnavailable),()=>Redirect("https://asset.cnb.cool/sample"),()=>Bytes(data));
+        using var failoverClient=new HttpClient(failover);
+        var saved=await new WindowsUpdates(failoverClient).DownloadAsync(r,null,default);
+        try{using var s=File.OpenRead(saved);WindowsUpdates.Verify(s,r);
+            Check(failover.Count==3,"retry CNB from byte zero and verify original SHA-256");
+        }finally{WindowsUpdates.Remove(saved);}
+        var unsafeMirror=new Responses(()=>Redirect("https://example.com/fake"));
+        using var untrusted=new HttpClient(unsafeMirror);
+        await Refused(()=>new WindowsUpdates(untrusted).DownloadAsync(r with{FromMirror=true},null,default),"CNB host allowlist");
         var attempts=new Responses(()=>new(HttpStatusCode.ServiceUnavailable),()=>Bytes(phone));
         using var http=new HttpClient(attempts);
         var client=new WindowsUpdates(http);
@@ -83,13 +98,13 @@ internal static class UpdateCheck
         var redirects=new Responses(()=>Redirect("https://example.org/pkg"));
         using var unsafeHttp=new HttpClient(redirects);
         await Refused(()=>new WindowsUpdates(unsafeHttp).CheckAsync(default),"unknown redirect refused");
-        var inactive=new Responses(()=>new(HttpStatusCode.NotFound),()=>new(HttpStatusCode.RequestTimeout));
+        var inactive=new Responses(()=>new(HttpStatusCode.NotFound),()=>new(HttpStatusCode.RequestTimeout),()=>new(HttpStatusCode.BadGateway));
         using var down=new HttpClient(inactive);
         await Refused(()=>new WindowsUpdates(down).CheckAsync(default),"network failure is not up-to-date");
         using var tooLarge=new HttpClient(new Responses(()=>Bytes(new byte[524289])));
         await Refused(()=>new WindowsUpdates(tooLarge).CheckAsync(default),"manifest size bounded");
         var body=new Responses(()=>Redirect("https://release-assets.githubusercontent.com/payload"),()=>Bytes(data),
-            ()=>Bytes(data[..^1]),()=>Bytes(new byte[data.Length+1]));
+            ()=>Bytes(data[..^1]),()=>Bytes(new byte[data.Length+1]),()=>Bytes(new byte[data.Length+1]));
         using var assets=new HttpClient(body);
         var fetch=new WindowsUpdates(assets);
         var path=await fetch.DownloadAsync(r,null,default);
@@ -102,6 +117,43 @@ internal static class UpdateCheck
         await Refused(()=>{WindowsUpdates.Verify(new MemoryStream(new byte[data.Length]),r);return Task.CompletedTask;},"wrong file hash");
         await Refused(()=>fetch.DownloadAsync(r,null,new CancellationToken(true)),"cancel download");
         Check(!Directory.EnumerateFiles(WindowsUpdates.Folder).Any(),"test downloads removed");
+        return 0;
+    }
+
+    // Simulate only the failed hop. Every successful response comes from the public host.
+    sealed class ProbeHandler(string mode):DelegatingHandler(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})
+    {
+        public readonly List<string> Requests=[];
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token){
+            var u=request.RequestUri!;
+            bool feed=u.AbsolutePath.EndsWith("/update.json",StringComparison.Ordinal);
+            bool cn=u.Host=="cnb.cool";
+            if(cn || u.Host=="github.com"){
+                string stage=(cn?"CN":"GH")+(feed?"Feed":"File");
+                if(Requests.LastOrDefault()!=stage)Requests.Add(stage);
+                if((!cn && (mode=="CN" || (mode=="file" && !feed) || (mode=="back" && feed))) ||
+                   (cn && !feed && mode=="back"))
+                    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+            }
+            return base.SendAsync(request,token);
+        }
+    }
+    public static async Task<int> Probe(string version)
+    {
+        foreach(var (mode,trace) in new Dictionary<string,string>{
+            ["GH"]="GHFeed GHFile",["CN"]="GHFeed CNFeed CNFile",
+            ["file"]="GHFeed GHFile CNFile",["back"]="GHFeed CNFeed CNFile GHFile"}){
+            var h=new ProbeHandler(mode);
+            using var http=new HttpClient(h);
+            var updater=new WindowsUpdates(http);
+            var r=await updater.CheckAsync(default)??throw new Exception("missing release");
+            Check(r.Version==version,"signed "+r.Source+" "+r.Version);
+            var path=await updater.DownloadAsync(r,null,default);
+            try{
+                using var locked=WindowsUpdates.VerifiedFile(path,r);
+                Check(string.Join(" ",h.Requests)==trace,trace+" SHA-256, size and product version; observed "+string.Join(" ",h.Requests));
+            }finally{WindowsUpdates.Remove(path);}
+        }
         return 0;
     }
 

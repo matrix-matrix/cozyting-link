@@ -18,6 +18,11 @@ internal sealed record WindowsRelease(string Version, long Size, string Sha256, 
     public string Tag=>"v"+Version;
     public string FileName=>$"CozyTing-Windows-{Version}-x64-Setup.exe";
     public string Url=>$"https://github.com/{Repo}/releases/download/{Tag}/{FileName}";
+    // The transport is not part of the signed metadata. Always verify the canonical URL.
+    internal const string Mirror = "https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases";
+    internal bool FromMirror { get; init; }
+    public string Source => FromMirror ? "腾讯 CNB" : "GitHub";
+    public string MirrorUrl => $"{Mirror}/download/{Tag}/{FileName}";
     public bool NewerThan(Version installed) => System.Version.Parse(Version)>new Version(installed.Major,installed.Minor,Math.Max(installed.Build,0));
     public byte[] SignedPayload()=>Encoding.UTF8.GetBytes(string.Join("\n",
         "CozyTing.Windows.x64/1",Repo,Tag,Version,FileName,Url,Size.ToString(CultureInfo.InvariantCulture),Sha256,Notes));
@@ -51,6 +56,7 @@ internal sealed class WindowsUpdates
     const int MaxFeed=512*1024;
     static readonly string[] Feeds=[
         $"https://github.com/{WindowsRelease.Repo}/releases/latest/download/update.json",
+        $"{WindowsRelease.Mirror}/latest/download/update.json",
         $"https://raw.githubusercontent.com/{WindowsRelease.Repo}/main/update.json"];
     static readonly HttpClient Client=new(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false,UseDefaultCredentials=false})
         {Timeout=Timeout.InfiniteTimeSpan};
@@ -58,25 +64,30 @@ internal sealed class WindowsUpdates
     public WindowsUpdates()=>http=Client;
     internal WindowsUpdates(HttpClient testClient)=>http=testClient;
 
-    static bool Allowed(Uri u) => u.IsAbsoluteUri && u.Scheme==Uri.UriSchemeHttps && u.IsDefaultPort &&
-        string.IsNullOrEmpty(u.UserInfo) && u.Host is "github.com" or "raw.githubusercontent.com"
-            or "release-assets.githubusercontent.com" or "objects.githubusercontent.com";
+    static bool Allowed(Uri u,bool mirror) => u.IsAbsoluteUri && u.Scheme==Uri.UriSchemeHttps && u.IsDefaultPort &&
+        string.IsNullOrEmpty(u.UserInfo) && (mirror
+            ? u.Host is "cnb.cool" or "asset.cnb.cool"
+            : u.Host is "github.com" or "raw.githubusercontent.com"
+            or "release-assets.githubusercontent.com" or "objects.githubusercontent.com");
     async Task<HttpResponseMessage> Open(string url,CancellationToken token)
     {
+        bool mirror=url.StartsWith(WindowsRelease.Mirror+"/",StringComparison.Ordinal);
         var uri=new Uri(url);
         for(int i=0;i<6;i++){
-            if(!Allowed(uri))throw new InvalidDataException("更新地址不属于允许的 GitHub 下载服务。");
+            if(!Allowed(uri,mirror))throw new InvalidDataException("更新地址不属于允许的下载服务。");
             using var req=new HttpRequestMessage(HttpMethod.Get,uri);
             req.Headers.UserAgent.ParseAdd("CozyTing-Windows-Updater");
             req.Headers.CacheControl=new(){NoCache=true};
-            var res=await http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,token).ConfigureAwait(false);
+            using var headers=CancellationTokenSource.CreateLinkedTokenSource(token);
+            headers.CancelAfter(TimeSpan.FromSeconds(8));
+            var res=await http.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,headers.Token).ConfigureAwait(false);
             if(res.StatusCode==HttpStatusCode.OK)return res;
             using(res){
                 if((int)res.StatusCode is 301 or 302 or 303 or 307 or 308 && res.Headers.Location is Uri location){
                     uri=new Uri(uri,location);
                     continue;
                 }
-                throw new HttpRequestException("GitHub 下载不可用。",null,res.StatusCode);
+                throw new HttpRequestException("更新服务器不可用。",null,res.StatusCode);
             }
         }
         throw new InvalidDataException("下载重定向次数过多。");
@@ -90,7 +101,9 @@ internal sealed class WindowsUpdates
         int percent=-1;
         long total=0;
         while(true){
-            int n=await stream.ReadAsync(buffer.AsMemory(),token).ConfigureAwait(false);
+            using var idle=CancellationTokenSource.CreateLinkedTokenSource(token);
+            idle.CancelAfter(TimeSpan.FromSeconds(15));
+            int n=await stream.ReadAsync(buffer.AsMemory(),idle.Token).ConfigureAwait(false);
             if(n==0)break;
             total+=n;
             if(total>max)throw new InvalidDataException("下载内容超出预期大小。");
@@ -110,11 +123,12 @@ internal sealed class WindowsUpdates
                 using var data=new MemoryStream();
                 await CopyLimited(res.Content,data,MaxFeed,null,timeout.Token).ConfigureAwait(false);
                 var r=WindowsRelease.Parse(data.ToArray());
-                if(r!=null)return r;
+                if(r!=null)return r with {FromMirror=source==Feeds[1]};
                 missing=true;
+                if(source==Feeds[1])return null;
             }
             catch(Exception e) when(!token.IsCancellationRequested && (e is HttpRequestException or IOException or OperationCanceledException)
-                && e is not InvalidDataException && (source==Feeds[0] || missing)){ }
+                && e is not InvalidDataException && (source!=Feeds[^1] || missing)){ }
         }
         token.ThrowIfCancellationRequested();
         return null;
@@ -133,15 +147,29 @@ internal sealed class WindowsUpdates
     }
     public async Task<string> DownloadAsync(WindowsRelease release,IProgress<int>? progress,CancellationToken token)
     {
+        var urls=release.FromMirror ? new[]{release.MirrorUrl,release.Url} : new[]{release.Url,release.MirrorUrl};
+        try{
+            return await DownloadFileAsync(urls[0],release,progress,token).ConfigureAwait(false);
+        }catch(Exception ex) when(!token.IsCancellationRequested &&
+            ex is HttpRequestException or OperationCanceledException or EndOfStreamException or HttpIOException){
+            token.ThrowIfCancellationRequested();
+            progress?.Report(0);
+            return await DownloadFileAsync(urls[1],release,progress,token).ConfigureAwait(false);
+        }
+    }
+
+    async Task<string> DownloadFileAsync(string url,WindowsRelease release,IProgress<int>? progress,CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromMinutes(3));
-        using var res=await Open(release.Url,timeout.Token).ConfigureAwait(false);
+        using var res=await Open(url,timeout.Token).ConfigureAwait(false);
         Directory.CreateDirectory(Folder);
         string path=Path.Combine(Folder,$"Link-{Guid.NewGuid():N}.exe");
         using var output=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None,65536,FileOptions.Asynchronous);
         try{
             await CopyLimited(res.Content,output,release.Size,progress,timeout.Token).ConfigureAwait(false);
-            if(output.Length!=release.Size)throw new InvalidDataException("安装包下载不完整。");
+            if(output.Length!=release.Size)throw new EndOfStreamException("安装包下载不完整。");
             return path;
         }catch{output.Dispose();Remove(path);throw;}
     }

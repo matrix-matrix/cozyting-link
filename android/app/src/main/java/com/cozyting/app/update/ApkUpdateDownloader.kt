@@ -37,7 +37,8 @@ object ApkUpdateDownloader {
         cancelled: AtomicBoolean,
         onProgress: (ApkDownloadProgress) -> Unit,
     ): DownloadResult {
-        if (!decision.installable || !UpdateConfig.isAllowedHttpsUrl(decision.downloadUrl)) {
+        val urls = LinkUpdateRoutes.apkUrls(decision)
+        if (!decision.installable || urls.isEmpty() || decision.assetSizeBytes !in 1..UpdateConfig.MAX_APK_BYTES) {
             return DownloadResult.Failed("当前版本未提供可应用内直装的已签名 APK，请使用浏览器前往发布页下载")
         }
 
@@ -54,7 +55,7 @@ object ApkUpdateDownloader {
         val tmpFile = File(dir, "$safeName.part")
 
         // 若缓存中已有且 SHA-256 与签名完全通过，直接复用避免重复下载
-        if (targetFile.isFile) {
+        if (targetFile.isFile && targetFile.length() == decision.assetSizeBytes) {
             onProgress(ApkDownloadProgress(targetFile.length(), targetFile.length(), ApkDownloadProgress.Stage.VERIFYING))
             if (ApkIntegrityVerifier.verifyApkForUpgrade(context, targetFile, expectedSha256) is ApkIntegrityVerifier.VerifyResult.Ok) {
                 cleanupOldApks(context, keepFileName = safeName)
@@ -66,70 +67,12 @@ object ApkUpdateDownloader {
         cleanupOldApks(context)
         runCatching { tmpFile.delete() }
 
-        val conn = try {
-            UpdateHttpClient.openHttpsWithRedirects(
-                initialUrl = decision.downloadUrl,
-                accept = "application/vnd.android.package-archive, application/octet-stream, */*",
-                readTimeoutMs = UpdateConfig.DOWNLOAD_READ_TIMEOUT_MS,
-            )
-        } catch (e: Exception) {
-            return DownloadResult.Failed("连接下载服务器失败：${e.message ?: "网络异常"}")
-        }
-
         try {
-            val code = conn.responseCode
-            if (code !in 200..299) {
-                return DownloadResult.Failed("安装包下载失败（HTTP $code），可改用浏览器下载")
+            LinkUpdateRoutes.download(urls, cancelled) { url ->
+                transfer(url, tmpFile, decision.assetSizeBytes, cancelled, onProgress)
             }
-            val contentLength = conn.contentLengthLong.takeIf { it > 0L } ?: decision.assetSizeBytes
-            if (contentLength > UpdateConfig.MAX_APK_BYTES) {
-                return DownloadResult.Failed("安装包体积超出安全限制，已中止下载")
-            }
-
-            var totalRead = 0L
-            var lastReportedBytes = -1L
-            val buf = ByteArray(16 * 1024)
-            conn.inputStream.use { input ->
-                FileOutputStream(tmpFile).use { output ->
-                    while (true) {
-                        if (cancelled.get()) {
-                            runCatching { tmpFile.delete() }
-                            return DownloadResult.Cancelled
-                        }
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        totalRead += n
-                        if (totalRead > UpdateConfig.MAX_APK_BYTES) {
-                            throw IOException("安装包体积超出安全限制")
-                        }
-                        output.write(buf, 0, n)
-                        if (lastReportedBytes < 0L || totalRead - lastReportedBytes >= 64 * 1024L || totalRead == contentLength) {
-                            lastReportedBytes = totalRead
-                            onProgress(
-                                ApkDownloadProgress(
-                                    bytesRead = totalRead,
-                                    totalBytes = contentLength,
-                                    stage = ApkDownloadProgress.Stage.DOWNLOADING,
-                                ),
-                            )
-                        }
-                    }
-                    output.flush()
-                }
-            }
-
-            if (cancelled.get()) {
-                runCatching { tmpFile.delete() }
-                return DownloadResult.Cancelled
-            }
-
-            onProgress(
-                ApkDownloadProgress(
-                    bytesRead = totalRead,
-                    totalBytes = if (contentLength > 0L) contentLength else totalRead,
-                    stage = ApkDownloadProgress.Stage.VERIFYING,
-                ),
-            )
+            if (cancelled.get()) return DownloadResult.Cancelled
+            onProgress(ApkDownloadProgress(tmpFile.length(), decision.assetSizeBytes, ApkDownloadProgress.Stage.VERIFYING))
             when (val verify = ApkIntegrityVerifier.verifyApkForUpgrade(context, tmpFile, expectedSha256)) {
                 is ApkIntegrityVerifier.VerifyResult.Ok -> {
                     if (targetFile.exists()) runCatching { targetFile.delete() }
@@ -147,7 +90,50 @@ object ApkUpdateDownloader {
         } catch (e: Exception) {
             runCatching { tmpFile.delete() }
             if (cancelled.get()) return DownloadResult.Cancelled
-            return DownloadResult.Failed("下载中断：${e.message ?: "网络异常"}，可重试或改用浏览器下载")
+            return DownloadResult.Failed("下载失败，请检查网络后重试")
+        } finally {
+            tmpFile.delete()
+        }
+    }
+
+    internal fun transfer(
+        url: String,
+        tmpFile: File,
+        size: Long,
+        cancelled: AtomicBoolean,
+        progress: (ApkDownloadProgress) -> Unit,
+    ) {
+        require(size in 1..UpdateConfig.MAX_APK_BYTES)
+        val conn = UpdateHttpClient.openHttpsWithRedirects(
+            initialUrl = url,
+            accept = "application/vnd.android.package-archive, application/octet-stream, */*",
+            readTimeoutMs = UpdateConfig.DOWNLOAD_READ_TIMEOUT_MS,
+        )
+        try {
+            if (conn.responseCode != 200) throw IOException("HTTP " + conn.responseCode)
+            require(conn.contentLengthLong <= size)
+            var total = 0L
+            var reported = 0L
+            val buffer = ByteArray(16 * 1024)
+            progress(ApkDownloadProgress(0L, size, ApkDownloadProgress.Stage.DOWNLOADING))
+            conn.inputStream.use { input ->
+                // Always truncate partial output before switching origin.
+                FileOutputStream(tmpFile, false).use { output ->
+                    while (true) {
+                        if (cancelled.get()) throw IOException("cancelled")
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        total += n
+                        require(total <= size)
+                        output.write(buffer, 0, n)
+                        if (total - reported >= 65536L || total == size) {
+                            progress(ApkDownloadProgress(total, size, ApkDownloadProgress.Stage.DOWNLOADING))
+                            reported = total
+                        }
+                    }
+                }
+            }
+            if (total != size) throw IOException("incomplete APK")
         } finally {
             conn.disconnect()
         }

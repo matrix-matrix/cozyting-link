@@ -63,8 +63,8 @@ object UpdateHttpClient {
         var current = initialUrl.trim()
         var redirects = 0
         while (true) {
-            if (!UpdateConfig.isAllowedHttpsUrl(current)) {
-                throw SecurityException("拒绝非 HTTPS 更新请求：$current")
+            if (!LinkUpdateRoutes.allowed(initialUrl, current)) {
+                throw SecurityException("拒绝不受信任的更新地址")
             }
             val rawConn = URL(current).openConnection()
             val conn = rawConn as? HttpsURLConnection
@@ -80,7 +80,12 @@ object UpdateHttpClient {
                 conn.setRequestProperty("If-None-Match", etag)
             }
 
-            val code = conn.responseCode
+            val code = try {
+                conn.responseCode
+            } catch (e: Exception) {
+                conn.disconnect()
+                throw e
+            }
             if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
                 val location = conn.getHeaderField("Location")?.trim().orEmpty()
                 conn.disconnect()

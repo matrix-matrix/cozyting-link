@@ -127,7 +127,7 @@ object UpdateDialogController {
         }
         titleCol.addView(titleRow)
 
-        val metaParts = mutableListOf<String>()
+        val metaParts = mutableListOf(if (decision.fromMirror) "CNB" else "GitHub")
         if (decision.shortDate.isNotBlank()) metaParts += activity.getString(R.string.update_dialog_published_at, decision.shortDate)
         if (decision.assetSizeBytes > 0L) metaParts += activity.getString(R.string.update_dialog_apk_size, formatBytes(decision.assetSizeBytes))
         if (decision.versionsBehind > 1) metaParts += activity.getString(R.string.update_dialog_versions_behind, decision.versionsBehind)
@@ -462,6 +462,7 @@ object UpdateDialogController {
             primary = !canInAppInstall,
         ) {
             val targetUrl = decision.releaseUrl.takeIf { UpdateConfig.isAllowedHttpsUrl(it) }
+                ?.let { if (decision.fromMirror) it.replace(UpdateConfig.PUBLIC_RELEASES_WEB_URL, LinkUpdateRoutes.CNB_RELEASES) else it }
                 ?: UpdateConfig.PUBLIC_RELEASES_WEB_URL
             runCatching {
                 activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)))

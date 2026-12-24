@@ -108,7 +108,10 @@ object ApkIntegrityVerifier {
         if (archiveDigests.isEmpty()) {
             return VerifyResult.Failed("下载的 APK 未包含有效签名证书，已拒绝安装")
         }
-        if (installedDigests.isNotEmpty() && installedDigests != archiveDigests) {
+        if (installedDigests.isEmpty()) {
+            return VerifyResult.Failed("无法读取已安装应用的签名，已取消安装")
+        }
+        if (installedDigests != archiveDigests) {
             return VerifyResult.Failed(
                 "安装包签名证书与当前已装版本不一致（例如 Debug 与正式版不可直接覆盖），请卸载旧版后通过浏览器安装",
             )

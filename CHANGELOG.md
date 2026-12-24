@@ -2,6 +2,8 @@
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
+**[v1.0.6](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.6)**　Windows 和 Android 支持 GitHub 与腾讯 CNB 双渠道更新。下载遇到网络故障时自动切换，保留原有的文件和签名校验。
+
 **[v1.0.5](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.5)**　改善双端混音遇到网络抖动时的连续性，修复手机在异常退出或覆盖安装后可能残留媒体静音的问题。[查看恢复条件](docs/link/android.md#手机静音恢复)。
 
 **[v1.0.4](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.4)**　统一「窝爱听·Link」名称。Windows 增加分步引导，手机可自动打开配对页。新配对默认开启双向遥控和音频接收，手机离线时显示两种播放去向。[了解默认权限和关闭方法](docs/link/pairing.md)。

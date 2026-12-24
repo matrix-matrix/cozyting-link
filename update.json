@@ -1,24 +1,24 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-24T03:18:10Z",
+  "generated_at": "2026-12-24T06:53:34Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.0.5",
-      "version": "1.0.5",
+      "tag": "v1.0.6",
+      "version": "1.0.6",
       "prerelease": false,
-      "published_at": "2026-12-24T03:18:10Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.5",
-      "notes": "升级前请先停止旧版手机投送。新版会在退出投送或安装应用内更新前解除本次临时静音。异常中断后，能确认静音来源时自动恢复，存疑时在首页询问。搭配 Windows 1.0.5 可在网络抖动时用加密备用音频补帧。",
+      "published_at": "2026-12-24T06:53:33Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.6",
+      "notes": "新增腾讯 CNB 国内更新渠道。优先从 GitHub 检查更新，网络不通时自动切换。安装包下载中断也会换源重试，继续核对文件大小、SHA-256、包名和签名证书。",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.0.5-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Link-Android-1.0.5-arm64-v8a.apk",
-            "size_bytes": 3000981,
-            "sha256": "a99353c4d7cc003c7bb1f53aa7be651ae4d2ff47061cfc7470235568a9e95bb0",
+            "name": "CozyTing-Link-Android-1.0.6-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.6/CozyTing-Link-Android-1.0.6-arm64-v8a.apk",
+            "size_bytes": 3000977,
+            "sha256": "7115956ea5e830a45b39777088bad7e407eebe44bea5d3107ca9a6d23ecf46df",
             "signed": true
           }
         ]
@@ -26,14 +26,14 @@
     }
   },
   "windows": {
-    "version": "1.0.5",
-    "tag": "v1.0.5",
+    "version": "1.0.6",
+    "tag": "v1.0.6",
     "arch": "x64",
-    "name": "CozyTing-Windows-1.0.5-x64-Setup.exe",
-    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Windows-1.0.5-x64-Setup.exe",
-    "size_bytes": 3174242,
-    "sha256": "84c495f3d1154351ea016bc28af10977b7c1f219d622582909316f848a4fee0d",
-    "notes": "搭配 Android 1.0.5，双端投送优先使用无损音频，主路迟到时可用加密备用包补帧。无需提高音箱缓冲。若备用通道不可用，会自动回退到双 TCP 传输。",
-    "signature": "wb7Rq+WdU3nfjKyH+nz0+XhLNKsWirkFYJHppcP7RzvLF0IBDq+0JhV6JcdkRdpDmzu/90u/kPGgkGb3adPqyA=="
+    "name": "CozyTing-Windows-1.0.6-x64-Setup.exe",
+    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.6/CozyTing-Windows-1.0.6-x64-Setup.exe",
+    "size_bytes": 3174893,
+    "sha256": "09ab69a94f2b1675bd4d81e621b02d120be68db79c7c2896dcf77fea3a76a078",
+    "notes": "新增腾讯 CNB 国内更新渠道。GitHub 连接失败时自动切换，下载中断也能换源重试。保留清单签名与安装包校验。",
+    "signature": "hrGPHsWQyPBQcTnigFi98wlYRQGNTdm6Dw94dIpzeI6oEWOjrRhwW4eezUbwZ3hNOA8WBuLszxB5whdAqBaHmQ=="
   }
 }
