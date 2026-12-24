@@ -1,0 +1,48 @@
+package com.cozyting.app
+
+import com.cozyting.app.ui.PrefsCastSettingsStore
+
+/** Only the two local, opt-in preferences are eligible for continuation. */
+internal enum class OnDemandFeature(val reason: Int, val done: Int) {
+    WIRELESS(R.string.access_need_wifi_demand, R.string.access_wifi_enabled),
+    VOLUME_KEYS(R.string.access_need_keys_demand, R.string.access_keys_enabled);
+
+    fun enableIfGranted(prefs: PrefsCastSettingsStore, verified: Boolean): Boolean {
+        if (!verified) return false
+        when (this) {
+            WIRELESS -> prefs.wirelessDebugOnDemand = true
+            VOLUME_KEYS -> prefs.volumeKeysOnDemand = true
+        }
+        return true
+    }
+}
+
+/** Activity-local and one-shot. No extras, disk state or unrelated permission checks can select an option. */
+internal class OnDemandReturn {
+    enum class From { PAIRING, SETTINGS }
+    data class Request(val feature: OnDemandFeature, val from: From)
+
+    private var away: Request? = null
+    private var returned: Request? = null
+
+    fun leave(feature: OnDemandFeature, from: From) {
+        clear()
+        away = Request(feature, from)
+    }
+
+    fun onResult() {
+        val request = away ?: return
+        away = null
+        returned = request
+    }
+
+    fun take(focused: Boolean, busy: Boolean): Request? {
+        if (!focused || busy) return null
+        return returned.also { returned = null }
+    }
+
+    fun clear() {
+        away = null
+        returned = null
+    }
+}

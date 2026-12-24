@@ -1024,6 +1024,10 @@ class SettingsActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == AutomationAccess.REQUEST_SETUP) {
+            automation.setupReturned()
+            return
+        }
         if (requestCode == CaptureScopeUi.PICK_FOR_SINGLE) {
             if (resultCode == RESULT_OK) CaptureScopeUi.change(this, settingsStore, CaptureScopeMode.SINGLE_APP)
             return
@@ -1198,15 +1202,23 @@ class SettingsActivity : Activity() {
             context = this, palette = palette, title = demandTitle, subtitle = demandHelp, flat = true,
             initialChecked = allowTemporaryKeys && settingsStore.volumeKeysOnDemand,
         ) { checked ->
-            if (allowTemporaryKeys && hasWindowFocus() && !isFinishing && !isDestroyed) {
-                settingsStore.volumeKeysOnDemand = checked
-                refreshKeySwitch()
+            if (hasWindowFocus() && !isFinishing && !isDestroyed) {
+                if (WirelessDebugControl.canWrite(this)) {
+                    settingsStore.volumeKeysOnDemand = checked
+                    refreshKeySwitch()
+                } else {
+                    renderUi()
+                    if (checked) automation.offer(OnDemandFeature.VOLUME_KEYS)
+                }
             }
         }.apply {
             filterTouchesWhenObscured = true
-            isEnabled = allowTemporaryKeys
-            if (!allowTemporaryKeys) alpha = 0.7f
-            contentDescription = "$demandTitle。$demandHelp"
+            tag = R.string.cast_keys_on_demand
+            if (!allowTemporaryKeys) {
+                // Replace the switch's optimistic toggle. An ungranted option stays off.
+                setOnClickListener { automation.offer(OnDemandFeature.VOLUME_KEYS) }
+            }
+            contentDescription = "$demandTitle\n$demandHelp"
             accessibilityDelegate = object : View.AccessibilityDelegate() {
                 override fun onInitializeAccessibilityNodeInfo(
                     host: View, info: android.view.accessibility.AccessibilityNodeInfo,
@@ -1349,8 +1361,10 @@ class SettingsActivity : Activity() {
             host.addView(UiComponents.switchRow(this, palette, getString(label),
                 initialChecked = checked, flat = true) { target ->
                 if (editable && hasWindowFocus() && !isFinishing && !isDestroyed &&
-                    settingsStore.captureEngineMode == CaptureEngineMode.WIRELESS_DEBUG &&
-                    WirelessDebugControl.canWrite(this)) action(target)
+                    settingsStore.captureEngineMode == CaptureEngineMode.WIRELESS_DEBUG) {
+                    if (WirelessDebugControl.canWrite(this)) action(target)
+                    else if (label == R.string.wifi_debug_auto && target) automation.offer(OnDemandFeature.WIRELESS)
+                }
                 // Always redraw from the actual system state, including after a rejected request.
                 renderedDebugState = null
                 refreshDebugButton()
@@ -1367,9 +1381,11 @@ class SettingsActivity : Activity() {
                     }
                 }
                 filterTouchesWhenObscured = true
-                isEnabled = editable
+                val needsAccess = label == R.string.wifi_debug_auto && !granted
+                if (needsAccess) setOnClickListener { automation.offer(OnDemandFeature.WIRELESS) }
+                isEnabled = editable || needsAccess
                 minimumHeight = dp(48)
-                if (!editable) alpha = .6f
+                if (!isEnabled) alpha = .6f
             })
         }
         row(R.string.wifi_debug_usual, state.usual, state.manualAllowed) { target ->
