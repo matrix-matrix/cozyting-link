@@ -2,7 +2,7 @@
 
 **旧版升级**　Windows 和 Android 均可覆盖安装。0.7.15 起由此主仓库提供后续更新。旧设备也可以从[原发布渠道](https://github.com/matrix-matrix/cozyting/releases/tag/v0.7.15)升级到过渡版。原有的配对、音量和音箱选择无需手动清除。仍在用 Android 0.7.7 或更早版本的用户，请从本页的正式版下载入口手动覆盖升级一次。
 
-[项目首页](README.md) · [国内下载（腾讯 CNB，免登录）](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
+[项目首页](README.md) · [国内下载 · Android 1.0.10](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.10) · [国内下载 · Windows 1.0.9](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
 **更新渠道**　1.0.6 起，电脑和手机优先访问 GitHub。获取清单失败时尝试腾讯 CNB。安装包下载遇到网络错误时，从另一个渠道重新下载同一份文件，校验失败就停止安装。镜像每 15 分钟检查一次正式发布，附件上传和复核还需要时间。两端各自比较版本，单端更新不会让另一端重复提示。
 
@@ -22,9 +22,11 @@
 
 Windows 1.0.9 默认勾选「设置 → 关于 → 每 24 小时自动检查 Windows 更新」。每 24 小时最多自动检查一次，只提醒本平台的新版。点击主窗口标题下方的版本提示即可查看，也能从托盘菜单或「关于」进入。关闭自动检查后仍可手动检查。下载和安装都需要你主动确认。
 
-1. Windows 打开「设置 → 关于 → 检查更新」，核对版本 1.0.9 后选择「下载并安装」。两端分开判断版本，可分别更新。
-2. Android 打开「设置 → 关于窝爱听·Link → 检查更新」。确认找到 1.0.9，下载完成后，在系统安装界面确认更新。如果系统要求允许该来源安装应用，请先核对来源为窝爱听·Link，升级后可在系统设置中撤销。
+1. **本次仅更新 Android。** Windows 仍为 1.0.9，已安装该版本的电脑无需操作。更早的 Windows 客户端可在「设置 → 关于 → 检查更新」中选择「下载并安装」。
+2. Android 打开「设置 → 关于窝爱听·Link → 检查更新」。确认找到 1.0.10，下载完成后，在系统安装界面确认更新。如果系统要求允许该来源安装应用，请先核对来源为窝爱听·Link，升级后可在系统设置中撤销。
 3. 覆盖安装会短暂中断这一端的投送。无需卸载、清除配对或重装虚拟声卡。两端重新连接后，按「房间·设备名」核对所选音箱和分音量，再选择「双端投送」。点手机通知主体或控制中心的「窝爱听·Link」磁贴可直接返回首页。
+
+**Android 1.0.10 的按需开关**　在「设置 → 投送与系统权限」点想使用的无线调试或音量键辅助按需开关。缺少「高级自动化权限」时，先阅读用途，再决定是否授权。免电脑授权需要在可信 Wi-Fi 下开启无线调试并完成本机配对。验证成功后只启用所选按需项。取消或未通过验证时保留原设置。也可以[手动操作系统开关](docs/link/android.md#手动路径)，无需这项额外权限。
 
 **两端版本可以不同。** 手机和电脑在局域网内建立经过身份验证的连接时，会交换各自的版本和支持的功能。协同页显示对方提供的版本号。只有确认对方缺少投送总静音等功能时，Link 才会建议更新。旧客户端未提供版本号不影响正常连接。
 
@@ -45,7 +47,7 @@ Windows 1.0.9 默认勾选「设置 → 关于 → 每 24 小时自动检查 Win
 1. 在 Android 10 及以上的 64 位 ARM 手机安装名称以 `CozyTing-Link-Android-` 开头、以 `-arm64-v8a.apk` 结尾的文件。第一次安装请核对[发布证书与哈希](https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/build.md)。
 2. **全局模式**　选择「全局媒体」，手机上所有可共享的媒体声音都会投送到指定音箱。
 3. **单 App 模式**　在支持的 Android 13 及以上设备上按引导完成无线调试配对，选择「单 App 隔离」。仅指定 App 的声音投送到音箱，其他声音仍在手机本地播放。[单 App 模式示例](docs/assets/windows-source.png)
-4. 在首页刷新、选中音箱后播放。只有需要后台控制或自动化时再考虑通知使用权、音量键辅助或写入系统设置授权。[手动及自动路径、权限范围和撤销方法](https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/android.md)
+4. 在首页刷新、选中音箱后播放。根据需要开启通知使用权或音量键辅助。[手动及自动路径、权限范围和撤销方法](https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/android.md)
 
 ## 手机与电脑一起听
 

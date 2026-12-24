@@ -18,6 +18,7 @@ import com.cozyting.app.capture.shell.PairingNotificationGuide
 import com.cozyting.app.capture.shell.WirelessAdbDiscovery
 import com.cozyting.app.capture.shell.WirelessAdbShellClient
 import com.cozyting.app.capture.shell.WirelessDebugGuideActivity
+import com.cozyting.app.ui.PrefsCastSettingsStore
 import com.cozyting.app.ui.UiComponents
 import com.cozyting.app.ui.UiPalette
 import java.util.concurrent.atomic.AtomicBoolean
@@ -27,6 +28,7 @@ import kotlin.concurrent.thread
 internal class AutomationAccess(private val activity: Activity, private val redraw: () -> Unit) {
     internal enum class Step { BUSY, ALREADY, STOP_FIRST, PAIR, ENABLE, CONFIRM }
     companion object {
+        internal const val REQUEST_SETUP = 46
         private val working = AtomicBoolean(false)
         private const val LINK = "io.github.matrixmatrix.cozyting.link"
 
@@ -48,6 +50,7 @@ internal class AutomationAccess(private val activity: Activity, private val redr
         }
     }
 
+    private val continuation = OnDemandReturn()
     private val main = Handler(Looper.getMainLooper())
     private var dialog: AlertDialog? = null
     private var rendered: List<Boolean>? = null
@@ -66,6 +69,7 @@ internal class AutomationAccess(private val activity: Activity, private val redr
     }
 
     fun refreshIfChanged() {
+        resumeSetup()
         if (rendered != null && usable() && rendered != state()) redraw()
     }
 
@@ -122,23 +126,110 @@ internal class AutomationAccess(private val activity: Activity, private val redr
         }
     }
 
+    /** Called only for an explicit tap on a disabled-by-permission feature. */
+    fun offer(feature: OnDemandFeature) {
+        if (!usable() || !activity.hasWindowFocus() || dialog?.isShowing == true) return
+        if (activity.packageName != LINK || Build.VERSION.SDK_INT < 30) {
+            message(R.string.access_manual_only)
+            return
+        }
+        if (working.get()) { message(R.string.access_busy); return }
+        continuation.clear()
+        if (granted()) { complete(feature); return }
+        val guide = AlertDialog.Builder(activity)
+            .setTitle(R.string.access_needed_title)
+            .setMessage(activity.getString(feature.reason) + "\n\n" + activity.getString(R.string.access_after_grant))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.access_continue, null)
+            .create()
+        showGuarded(guide) { proceed(true, feature) }
+    }
+
+    private fun showGuarded(d: AlertDialog, proceed: () -> Unit) {
+        dialog = d
+        d.show()
+        d.getButton(AlertDialog.BUTTON_POSITIVE).apply {
+            filterTouchesWhenObscured = true
+            setOnClickListener {
+                if (!usable() || dialog !== d || !d.isShowing || !hasWindowFocus()) return@setOnClickListener
+                d.dismiss()
+                proceed()
+            }
+        }
+    }
+
+    private fun complete(feature: OnDemandFeature) {
+        val prefs = PrefsCastSettingsStore(activity)
+        val ok = feature.enableIfGranted(prefs, granted())
+        redraw()
+        message(when {
+            !ok -> R.string.access_failed
+            feature == OnDemandFeature.VOLUME_KEYS && !prefs.remoteKeys -> R.string.access_keys_need_remote
+            else -> feature.done
+        })
+    }
+
+    private fun launchSetup(intent: Intent, feature: OnDemandFeature?, from: OnDemandReturn.From) {
+        runCatching {
+            if (feature == null) {
+                activity.startActivity(intent)
+            } else {
+                continuation.leave(feature, from)
+                activity.startActivityForResult(intent, REQUEST_SETUP)
+            }
+        }.onFailure {
+            continuation.clear()
+            message(R.string.access_manual_only)
+        }
+    }
+
+    fun setupReturned() {
+        continuation.onResult()
+        // Android delivers the result before onResume. The foreground ticker also
+        // retries if the pairing guide is still finishing a permission request.
+        main.post { resumeSetup() }
+    }
+
+    private fun resumeSetup() {
+        if (!usable() || dialog?.isShowing == true) return
+        val request = continuation.take(activity.hasWindowFocus(), working.get()) ?: return
+        when {
+            granted() -> complete(request.feature)
+            !paired() -> redraw()
+            request.from == OnDemandReturn.From.SETTINGS && !WirelessDebugControl.enabled(activity) -> redraw()
+            else -> proceed(true, request.feature)
+        }
+    }
+
     private fun request(grant: Boolean) {
         if (!usable() || !activity.hasWindowFocus() || dialog?.isShowing == true) return
+        continuation.clear()
+        proceed(grant, null)
+    }
+
+    private fun proceed(grant: Boolean, feature: OnDemandFeature?) {
         when (step(grant, granted(), paired(), WirelessDebugControl.enabled(activity), active(), working.get())) {
-            Step.BUSY, Step.ALREADY -> { redraw(); return }
+            Step.BUSY -> { message(R.string.access_busy); return }
+            Step.ALREADY -> {
+                if (feature != null) complete(feature) else redraw()
+                return
+            }
             Step.STOP_FIRST -> { message(R.string.access_stop_first); return }
             Step.PAIR -> {
-                activity.startActivity(Intent(activity, WirelessDebugGuideActivity::class.java))
+                launchSetup(Intent(activity, WirelessDebugGuideActivity::class.java),
+                    feature, OnDemandReturn.From.PAIRING)
                 return
             }
             Step.ENABLE -> {
-                dialog = AlertDialog.Builder(activity).setTitle(R.string.access_open)
-                    .setMessage(R.string.access_turn_on)
+                val enable = AlertDialog.Builder(activity).setTitle(R.string.access_open)
+                    .setMessage(if (feature == null) R.string.access_turn_on else R.string.access_return_from_debug)
                     .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.access_open) { _, _ ->
-                        runCatching { activity.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
-                            .onFailure { message(R.string.access_turn_on) }
-                    }.show()
+                    .setPositiveButton(R.string.access_open, null)
+                    .create()
+                showGuarded(enable) {
+                    launchSetup(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
+                        feature, OnDemandReturn.From.SETTINGS)
+                }
                 return
             }
             Step.CONFIRM -> Unit
@@ -149,23 +240,20 @@ internal class AutomationAccess(private val activity: Activity, private val redr
             .setNegativeButton(if (grant) R.string.access_skip else android.R.string.cancel, null)
             .setPositiveButton(if (grant) R.string.access_grant_now else R.string.access_revoke_now, null)
             .create()
-        dialog = d
-        d.show()
-        d.getButton(AlertDialog.BUTTON_POSITIVE).apply {
-            filterTouchesWhenObscured = true
-            setOnClickListener {
-                if (!usable() || !d.isShowing || !hasWindowFocus()) return@setOnClickListener
-                d.dismiss()
-                if (!grant && active()) { message(R.string.access_stop_first); return@setOnClickListener }
-                if (!working.compareAndSet(false, true)) return@setOnClickListener
-                val ticket = generation
-                val context = activity.applicationContext
-                redraw()
-                thread(name = "link-local-permission") {
-                    val result = runCatching { applyConfirmed(context, grant, ticket) }.getOrDefault(R.string.access_no_adb)
+        showGuarded(d) {
+            if (!grant && active()) { message(R.string.access_stop_first); return@showGuarded }
+            if (!working.compareAndSet(false, true)) return@showGuarded
+            val ticket = generation
+            val context = activity.applicationContext
+            redraw()
+            thread(name = "link-local-permission") {
+                val result = runCatching { applyConfirmed(context, grant, ticket) }.getOrDefault(R.string.access_no_adb)
+                main.post {
                     working.set(false)
-                    main.post {
-                        if (ticket == generation && usable()) {
+                    if (ticket == generation && usable()) {
+                        if (feature != null && grant && result == R.string.access_ok) {
+                            complete(feature)
+                        } else {
                             redraw()
                             message(result)
                         }

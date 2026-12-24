@@ -2,6 +2,8 @@
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
+**[v1.0.10](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.10)**　仅更新 Android。首次打开无线调试或音量键辅助的按需开关时，可直接查看「高级自动化权限」的用途并前往授权。验证通过只启用所选项，取消或失败会保留原设置。Windows 保持 1.0.9。
+
 **[v1.0.9](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.9)**　Windows 默认每 24 小时最多自动检查一次本平台更新，只提醒，不自动下载或安装。手机和电脑连接后可查看对方版本。只有确认对方缺少远程静音等功能时才建议更新，不影响正在进行的投送。
 
 **[v1.0.8](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.8)**　电脑扫码获取 Android 版，手机分享 Windows 安装包直链。配对前和「关于」页都能找到下载入口。新增[隐私政策、权限说明和联系方式](https://matrix-matrix.github.io/cozyting-link/privacy.html)。

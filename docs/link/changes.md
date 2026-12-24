@@ -1,5 +1,12 @@
 # 双端协同版变更记录
 
+## [v1.0.10](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.10) · 2026-12-25
+
+- Android 1.0.10（构建 80）统一使用「高级自动化权限」这一名称，沿用 `WRITE_SECURE_SETTINGS`，未新增系统权限。
+- 在「设置 → 投送与系统权限」点任一尚未授权的按需开关，即可查看为什么需要权限，并选择是否前往授权。无线调试和音量键辅助可以分别启用。
+- 从开关发起授权，验证通过后只打开所选按需项。取消或验证失败时两项偏好都不变。免电脑授权需要开启无线调试并完成本机配对，也可[手动操作系统开关](android.md#手动路径)。
+- Windows 保持 [1.0.9](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.9)。已安装该版本的电脑无需更新。
+
 ## [v1.0.9](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.9) · 2026-12-25
 
 - Android 在「无线调试配对」下方合并显示系统状态、平时开关和按需开关。小字会根据配对、授权、开发者选项和投送状态变化。开启按需模式后，空闲时可将系统无线调试保持关闭。
