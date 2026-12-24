@@ -2,7 +2,7 @@
 
 **旧版升级**　Windows 和 Android 均可覆盖安装。0.7.15 起由此主仓库提供后续更新。旧设备也可以从[原发布渠道](https://github.com/matrix-matrix/cozyting/releases/tag/v0.7.15)升级到过渡版。原有的配对、音量和音箱选择无需手动清除。仍在用 Android 0.7.7 或更早版本的用户，请从本页的正式版下载入口手动覆盖升级一次。
 
-[项目首页](README.md) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
+[项目首页](README.md) · [国内下载（腾讯 CNB，免登录）](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.5) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
 先确认音箱支持小米妙播，将要使用的设备接入能互访的家庭网络。从较低音量开始。只用手机或电脑时，不需要安装另一端。
 

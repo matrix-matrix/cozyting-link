@@ -144,6 +144,20 @@ class Portal(unittest.TestCase):
         self.assertEqual(len(list(forms.glob("0*.yml"))), 6)
         self.assertTrue((forms / "04-device.yml").exists())
 
+    def test_cnb_downloads(self):
+        mirror = "https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases"
+        github = {a["data-os"]: a["href"] for _, a in self.page.elements if "data-os" in a}
+        cn = {a["data-cn-os"]: a["href"] for _, a in self.page.elements if "data-cn-os" in a}
+        self.assertEqual(set(cn), {"windows", "android"})
+        readme = (ROOT / "README.md").read_text(encoding="utf8")
+        for platform, url in cn.items():
+            self.assertEqual(url, github[platform].replace(CODE + "/releases", mirror))
+            self.assertIn(url, readme)
+            release = mirror + "/tag/" + url.split("/")[-2]
+            self.assertIn(release, self.urls)
+            for name in ("README.md", "README_EN.md", "README_JA.md", "INSTALL.md"):
+                self.assertIn(release, (ROOT / name).read_text(encoding="utf8"))
+
     def test_markdown_links(self):
         for file in (ROOT / name for name in ("README.md", "INSTALL.md", "COMPATIBILITY.md", "CONTRIBUTING.md", "SECURITY.md", "README_EN.md", "README_JA.md")):
             for href in re.findall(r'(?:\]\(|src=")([^)" ]+)', file.read_text(encoding="utf8")):

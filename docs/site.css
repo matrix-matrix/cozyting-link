@@ -16,7 +16,12 @@ h1,h2,h3{font-weight:780;text-wrap:balance;line-height:1.23}h1{font-size:clamp(4
 .downloads a:last-child{background:#14264b;box-shadow:0 8px 24px #14264b16}
 .downloads a:hover{transform:translateY(-3px)}.downloads svg{width:24px;height:24px;flex-shrink:0}
 .downloads small{display:block;font-size:12px;font-weight:500;opacity:.88;letter-spacing:.02em;margin-top:2px}
-.inline{font-size:14px;gap:14px;color:#365378;font-weight:570;flex-wrap:wrap}.inline a{gap:4px}.inline span{height:13px;width:1px;background:#cdd6e4}
+.inline{font-size:14px;gap:14px;color:#365378;font-weight:570;flex-wrap:wrap}.inline a{gap:4px}
+.inline.mirror{margin:0 0 12px;column-gap:10px;row-gap:5px}
+.mirror a[data-cn-os]{color:var(--blue)}
+.mirror a:hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:390px){.inline.mirror{column-gap:7px;font-size:12px}}
+@media(max-width:344px){.mirror a:first-child{flex-basis:100%;justify-content:center}}.inline span{height:13px;width:1px;background:#cdd6e4}
 .demo{position:relative;border:1px solid #dfe6f2;background:white;padding:9px;border-radius:29px;box-shadow:0 22px 42px -22px #142d6359,0 2px 6px #2332530b}
 .demo:before{position:absolute;content:"";width:112%;height:116%;border-radius:46%;z-index:-1;left:-6%;top:-8%;background:radial-gradient(ellipse,#b1d6ff9e,transparent 70%)}
 .scene{background:radial-gradient(circle at 23% -13%,#536be2 0%,transparent 62%),linear-gradient(117deg,#182d72,#18276e 53%,#202d7b);border-radius:21px;color:#fff;padding:22px 22px 14px;overflow:hidden}

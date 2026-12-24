@@ -8,7 +8,7 @@ This is the main CozyTing Link repository. Upgrade in place to 0.7.15 or later. 
 
 Play an audiobook on your phone and music on your computer. CozyTing Link can mix the two on Windows and send the same stereo program to every selected MiPlay speaker or smart display on your home network.
 
-[Windows 1.0.5 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Windows-1.0.5-x64-Setup.exe) · [Android 1.0.5 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Link-Android-1.0.5-arm64-v8a.apk) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/SHA256SUMS.txt)
+[Windows 1.0.5 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Windows-1.0.5-x64-Setup.exe) · [Android 1.0.5 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Link-Android-1.0.5-arm64-v8a.apk) · [Download from the CNB mirror in China](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.5) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/SHA256SUMS.txt)
 
 **Capture scope.** The home screen has two equal buttons. PC link opens the collaboration panel. Tap the scope on the right to switch between Global Media and Single App in wireless mode on Android 13 or later. Only Single App shows the source picker and automatic selection switch. Global Media keeps playback controls. In Settings, Global Media is on the left. In compatibility mode, tap Global Media to see why only global capture is available. Choose Open Settings to find the capture engine. On Android 13 or later, switch to Seamless mode to enable Single App.
 

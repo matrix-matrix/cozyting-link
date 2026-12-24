@@ -8,7 +8,7 @@
 
 スマートフォンで朗読を、PC で音楽を再生。CozyTing Link は二つの音声を Windows でミックスし、家庭内 LAN を通じて複数の MiPlay 対応スピーカーやスマートディスプレイに配信できます。
 
-[Windows 1.0.5 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Windows-1.0.5-x64-Setup.exe) · [Android 1.0.5 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Link-Android-1.0.5-arm64-v8a.apk) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/SHA256SUMS.txt)
+[Windows 1.0.5 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Windows-1.0.5-x64-Setup.exe) · [Android 1.0.5 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/CozyTing-Link-Android-1.0.5-arm64-v8a.apk) · [中国国内向けダウンロード（CNB）](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.5) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.5/SHA256SUMS.txt)
 
 **録音範囲の切り替え**　ホーム画面には同じ幅のボタンが 2 つ並びます。左は PC 連携、右は現在の録音範囲です。Android 13 以降のワイヤレスモードでは右のボタンで切り替えられます。音源選択と自動検出は単一アプリのときだけ表示し、全体メディアでも再生操作は使えます。設定では左が全体メディア、右が単一アプリです。互換モードで「全体メディア」をタップすると説明が表示されます。「設定を開く」で録音方式の項目に移動できます。Android 13 以降で単一アプリを選ぶ場合は、サイレントモードに切り替えてください。
 
