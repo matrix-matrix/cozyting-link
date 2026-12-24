@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from xml.etree import ElementTree
@@ -61,3 +62,5 @@ def verify(feed, folder=None):
 if __name__ == "__main__":
     verify(json.loads((ROOT / "update.json").read_text(encoding="utf-8")),
            Path(sys.argv[1]) if len(sys.argv) > 1 else None)
+    if len(sys.argv) == 1:
+        subprocess.run([sys.executable, str(ROOT / "tests/check_mirror.py")], check=True)

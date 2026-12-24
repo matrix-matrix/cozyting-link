@@ -1,11 +1,20 @@
 # A dedicated CNB branch controls publication. No origin pushes or tag events on main.
 "codex/cnb-sync":
-  push: &sync
+  "crontab: 7,22,37,52 * * * *":
     - name: mirror-link-releases
       docker:
         image: python:3.12-bookworm
       stages:
         - name: Verify and mirror official Link releases
           script: python3 scripts/cnb_mirror.py
-  "crontab: 7,22,37,52 * * * *": *sync
-  web_trigger: *sync
+  push: &verify
+    - name: mirror-and-audit-downloads
+      docker:
+        image: python:3.12-bookworm
+      stages:
+        - name: Check mirror safeguards
+          script: python3 tests/check_mirror.py
+        - name: Verify downloads and mirror official Link releases
+          script: python3 scripts/cnb_mirror.py --verify-downloads
+  "crontab: 15 4 * * *": *verify
+  web_trigger: *verify

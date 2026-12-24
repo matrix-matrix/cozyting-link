@@ -1,0 +1,917 @@
+{
+  "tags": {
+    "link-v0.6.1": "a8e7dcd69e225c7ddd7d6c9b0da2354fc20dc423",
+    "link-v0.6.2": "7528e9e6f04e0941fd3f1dd8d23f22d15fa28203",
+    "link-v0.6.3": "82579528996bcb142b028b2baf41e3e6642eaebc",
+    "v0.7.0": "3d190621f82ad599fe0660bb15a55aeceff8966e",
+    "v0.7.1": "2680ae24924f1dd9b92d66fc485b60944293c1b8",
+    "v0.7.10": "f4e72fffcd2698765e2b9906c08f3cf58ae93531",
+    "v0.7.11": "c34c4f426dae119f41f9ee5c420804f71d59b659",
+    "v0.7.12": "2a6a6ad18b5937d988d75c70f37d5836c9946d04",
+    "v0.7.13": "0337a9d14634531eae8aa0c3cf1656c68016d619",
+    "v0.7.14": "474bd66ace3f28b7a69ab3c8b4a0fa711b3a7d33",
+    "v0.7.15": "211b1936c455fa9fd43b74c3443261d501a633b8",
+    "v0.7.2": "124fdbe370c93e55f128f0a05a94799613a964b0",
+    "v0.7.3": "00e4fd26f4bde907309b855dbbe38f56a9ffe8ac",
+    "v0.7.4": "98165a0ffd8c262a4c583994a0ed5fe1250819f0",
+    "v0.7.5": "7baacc33fb1ffc33a7be97016e8758b3ee6f7854",
+    "v0.7.6": "c74b625af11b188fda8b7fe8d2cbdd8e2ed5eb53",
+    "v0.7.7": "08a44215c0194f156a47989929036e2981d45c41",
+    "v0.7.8": "c8032fb645fde2a1612aafc04b5ffcac0e7ef253",
+    "v0.7.9": "ba0c0109aaa5b47b1854b4f13821439ee86db5c1",
+    "v1.0.0": "d6e93702a7f4866738b95a5d047e69be8accfea9",
+    "v1.0.1": "8883999f9401a25241b08c0a27d933599ac56f84",
+    "v1.0.2": "7fc705541924612ecd56386b3651968fdec8ccc3",
+    "v1.0.3": "d7e45c5c13b08a1fb9ac1caf40821865aa16b9ee",
+    "v1.0.4": "c044d8fef538a5c1ab57e87c3d93724de36e504e",
+    "v1.0.5": "2c6292e2dcd347eff6e8bb74e5cdec037f6e8999",
+    "v1.0.6": "eed998ee4ebe76d8d882f685913272a88c7e849b"
+  },
+  "releases": {
+    "v0.7.0": {
+      "id": 494582587,
+      "files": {
+        "CozyTing-Android-smart15-source.zip": [
+          928030304,
+          3823202,
+          "00ac1a9d7283598946633a2c824ebe59741685b3264636e71eb511d0fb123261"
+        ],
+        "CozyTing-Link-Android-0.9.14-smart15-arm64-v8a.apk": [
+          928030298,
+          3253336,
+          "bd8afb8c150e28ac081ac60a85340886e65ef33905506f3677783e1acb1a7e3f"
+        ],
+        "CozyTing-Windows-0.7.0-source.zip": [
+          928030296,
+          2203376,
+          "3b1e7f63c00619cd9cfe3980b1a426765dc530096718f8b270e7ff79b25e4aca"
+        ],
+        "CozyTing-Windows-0.7.0-x64-Setup.exe": [
+          928030303,
+          3107656,
+          "bbdb1eff0b7858807e25d8deaa441fa11d4a3161c299a475d4edb2d913c6969e"
+        ],
+        "SHA256SUMS.original.txt": [
+          928030311,
+          500,
+          "726d53d427f82b26a2564dbae9abdd9b1ef4c3a9409bf6aa13af9e434fb8044d"
+        ],
+        "SHA256SUMS.txt": [
+          928030409,
+          677,
+          "4236e8d5074b80730c73bf4e4fd2f3dd62c7b8abb8b281670634ed21551fc08b"
+        ],
+        "update.json": [
+          928030499,
+          1184,
+          "e962252daedf9f6f117fd49e673f652f43d3b14a8370d7eaffeb72bb5c0cf587"
+        ],
+        "update.original.json": [
+          928030530,
+          1199,
+          "eb7047805353c8addaece901168000079f2db5550683f12354e9ebd35bbc41f8"
+        ]
+      }
+    },
+    "v0.7.1": {
+      "id": 494582750,
+      "files": {
+        "CozyTing-Android-smart17-source.zip": [
+          928030878,
+          3894504,
+          "74e2b49830d4ec491b80a0b7f1687117c5404d365f6d7740d7cfec774b6e8d55"
+        ],
+        "CozyTing-Link-Android-0.9.14-smart17-arm64-v8a.apk": [
+          928030881,
+          3273984,
+          "e3200ae5711a35b9637506f81058bdbac5aa887bc2a4ff0fd922dac0c3d8bbc8"
+        ],
+        "CozyTing-Windows-0.7.0-source.zip": [
+          928030869,
+          2263046,
+          "6d994dcefa60430531c16a13c5b2c7a347bfe60428016178307a653075a8e376"
+        ],
+        "CozyTing-Windows-0.7.0-x64-Setup.exe": [
+          928030867,
+          3107656,
+          "bbdb1eff0b7858807e25d8deaa441fa11d4a3161c299a475d4edb2d913c6969e"
+        ],
+        "SHA256SUMS.original.txt": [
+          928030872,
+          500,
+          "7f68c0834f946424e0fa86688e93a1bbb9c6f2bb4f1bdda26431fcdcf9e798ab"
+        ],
+        "SHA256SUMS.txt": [
+          928030986,
+          677,
+          "949e2a8fbe7aa6d6bfa3837df118f36287da3f4f6e08e3b19e5d16810a5e8957"
+        ],
+        "update.json": [
+          928031017,
+          1255,
+          "e969dfedbea8f305492a6cf95c108d7858a0b122db62a95cad87511f2a07adcd"
+        ],
+        "update.original.json": [
+          928031031,
+          1270,
+          "f5478f50a55e0bccb99c812cf469ebaa6c852dc70578ed038fdeea1aa271f807"
+        ]
+      }
+    },
+    "v0.7.2": {
+      "id": 494582863,
+      "files": {
+        "CozyTing-Android-smart18-source.zip": [
+          928031351,
+          3899009,
+          "faefc61d3ee8ca3deff02d3176c8dd963efe95c3ac8f3e20385f4ee9b52024e7"
+        ],
+        "CozyTing-Link-Android-0.9.14-smart18-arm64-v8a.apk": [
+          928031356,
+          3278080,
+          "a309973fbcdb7c84b70811cadd9a6a5ddd476a0244685f7fa4db35830709487f"
+        ],
+        "CozyTing-Windows-0.7.0-source.zip": [
+          928031345,
+          2264269,
+          "3c824ab40a9b2ea19319450ffcc095165902bee6e64a2f43b7f32a71629ac1bb"
+        ],
+        "CozyTing-Windows-0.7.0-x64-Setup.exe": [
+          928031349,
+          3107656,
+          "bbdb1eff0b7858807e25d8deaa441fa11d4a3161c299a475d4edb2d913c6969e"
+        ],
+        "SHA256SUMS.original.txt": [
+          928031352,
+          500,
+          "758d0a42f248bb1f8861e80e5620a6eebac005e59d418aa4c915d615b74052c2"
+        ],
+        "SHA256SUMS.txt": [
+          928031421,
+          677,
+          "3c81b9d062a220bf0c68c638777d30012514f13557c819a7ff63c4685d4ee333"
+        ],
+        "update.json": [
+          928031471,
+          1111,
+          "9471f3c382ff5b9fa5f2686b633fdb9146926c30d0e2c0073a8499dd086a4900"
+        ],
+        "update.original.json": [
+          928031484,
+          1126,
+          "4aed51258cd17b994abe58a23c3c672af1556f5c535fce42b4500e802452c3f3"
+        ]
+      }
+    },
+    "v0.7.3": {
+      "id": 494582980,
+      "files": {
+        "CozyTing-Android-0.7.3-source.zip": [
+          928031760,
+          3610762,
+          "24cc332b2dd578a08fae6e751f209e32ebb80b47529cbe7280ee0db4998c2ad3"
+        ],
+        "CozyTing-Link-Android-0.7.3-arm64-v8a.apk": [
+          928031765,
+          2974864,
+          "0ddb839c6402296c35e5325c03c13446030011546644a87ea1d8d874b2d18483"
+        ],
+        "CozyTing-Windows-0.7.0-source.zip": [
+          928031758,
+          2264968,
+          "eb46b830009c51e43718f13cacf58043a7d079389e4639f45817206f8b60d8c5"
+        ],
+        "CozyTing-Windows-0.7.0-x64-Setup.exe": [
+          928031759,
+          3107656,
+          "bbdb1eff0b7858807e25d8deaa441fa11d4a3161c299a475d4edb2d913c6969e"
+        ],
+        "SHA256SUMS.original.txt": [
+          928031764,
+          489,
+          "1ef42b33c7744f06d04495b8311c46eb7141d97cdd9271a8cf788f1373b88af0"
+        ],
+        "SHA256SUMS.txt": [
+          928031835,
+          666,
+          "766abbab22f6e4a4b0e411b59d01e31b0c536304c65cb93dbd153dff5704ed94"
+        ],
+        "update.json": [
+          928031904,
+          1149,
+          "dd69a5dc56da5d0f64ed8e58db5ce81058284e332c9c43dc82d66cb73de1fac7"
+        ],
+        "update.original.json": [
+          928031941,
+          1164,
+          "86e46a8c7929677a45485382c2240eec84e361a83118de712cd04ae680a1a1fc"
+        ]
+      }
+    },
+    "v0.7.4": {
+      "id": 494583108,
+      "files": {
+        "CozyTing-Android-0.7.4-source.zip": [
+          928032179,
+          4046870,
+          "417dc5cca391c4b1a5bf019bf9150aa56f86e518d13c98356079ac81dd34fde6"
+        ],
+        "CozyTing-Link-Android-0.7.4-arm64-v8a.apk": [
+          928032182,
+          2974864,
+          "3880fa20bbc4d6733082b73833cc4f52697bf94b143e2d5c0eb265e041ef8300"
+        ],
+        "CozyTing-Windows-0.7.4-source.zip": [
+          928032183,
+          2695788,
+          "b9a01ae2b27bbcdbb650f088d62eb4e4b4df7177274b52f5b0c6377b958583a8"
+        ],
+        "CozyTing-Windows-0.7.4-x64-Setup.exe": [
+          928032175,
+          3110388,
+          "39caac1712e7f787b27d19bf213d1b64d510d6f63d1bde6f407035945fea91c3"
+        ],
+        "SHA256SUMS.original.txt": [
+          928032180,
+          489,
+          "fbcf5a9b826013c538d15dda7909fc7202f76c0d26047547bbf1d4e5826adcca"
+        ],
+        "SHA256SUMS.txt": [
+          928032234,
+          666,
+          "dc2de6810cb2e781e69275905f492c1932d57dde79262e818fdf3f3f5e97504d"
+        ],
+        "update.json": [
+          928032291,
+          1130,
+          "5a2374ebf7feb014956fb8889edb8755a50c7f43a4d460aaae79b709c67fcda3"
+        ],
+        "update.original.json": [
+          928032296,
+          1145,
+          "5d6f8e6c2b22fa05d53719de357c4a58e4776a8e72664d8df3fcab7ee2f533d0"
+        ]
+      }
+    },
+    "v0.7.5": {
+      "id": 494583213,
+      "files": {
+        "CozyTing-Android-0.7.4-source.zip": [
+          928032640,
+          4046870,
+          "417dc5cca391c4b1a5bf019bf9150aa56f86e518d13c98356079ac81dd34fde6"
+        ],
+        "CozyTing-Link-Android-0.7.4-arm64-v8a.apk": [
+          928032642,
+          2974864,
+          "3880fa20bbc4d6733082b73833cc4f52697bf94b143e2d5c0eb265e041ef8300"
+        ],
+        "CozyTing-Windows-0.7.5-source.zip": [
+          928032654,
+          2702567,
+          "4c396c42b3f245c510b382f31e0bac257ca44b84fb6ef9593c7477620935324a"
+        ],
+        "CozyTing-Windows-0.7.5-x64-Setup.exe": [
+          928032652,
+          3113243,
+          "9e47d5cfe46eb8429d886f16efe9521c072e3306e03cc24717614aa12b3ebe1b"
+        ],
+        "SHA256SUMS.original.txt": [
+          928032653,
+          489,
+          "f4471d44eaa9776cb88dd979f82ec9d471207ac260bb8b32b9faa722603f4bb0"
+        ],
+        "SHA256SUMS.txt": [
+          928032724,
+          666,
+          "8c013021a1a60962dcd72e67928862c0b4026084f7b75a646039c6859273f1de"
+        ],
+        "update.json": [
+          928032768,
+          1130,
+          "5a2374ebf7feb014956fb8889edb8755a50c7f43a4d460aaae79b709c67fcda3"
+        ],
+        "update.original.json": [
+          928032774,
+          1145,
+          "5d6f8e6c2b22fa05d53719de357c4a58e4776a8e72664d8df3fcab7ee2f533d0"
+        ]
+      }
+    },
+    "v0.7.6": {
+      "id": 494583320,
+      "files": {
+        "CozyTing-Android-0.7.4-source.zip": [
+          928033059,
+          4046870,
+          "417dc5cca391c4b1a5bf019bf9150aa56f86e518d13c98356079ac81dd34fde6"
+        ],
+        "CozyTing-Link-Android-0.7.4-arm64-v8a.apk": [
+          928033070,
+          2974864,
+          "3880fa20bbc4d6733082b73833cc4f52697bf94b143e2d5c0eb265e041ef8300"
+        ],
+        "CozyTing-Windows-0.7.6-source.zip": [
+          928033067,
+          2707812,
+          "2a2b3a834d2deb6b716f17d8352a32a3d95e4fa7b4a0885e3d545284ad45beb0"
+        ],
+        "CozyTing-Windows-0.7.6-x64-Setup.exe": [
+          928033066,
+          3115684,
+          "8ca46f891cf5953bfaa0e46219e465015d27ffe3a2c79a5623fbc69a22839cea"
+        ],
+        "SHA256SUMS.original.txt": [
+          928033077,
+          489,
+          "b74e1b817a77b5e0277b8418c69e03c8d7d4cb7eec0df6a31bd56141bf0f6230"
+        ],
+        "SHA256SUMS.txt": [
+          928033202,
+          666,
+          "a516f4944db2c4c34b14f1b1b52645d886eb70c95486666763caa45d710c5ce1"
+        ],
+        "update.json": [
+          928033261,
+          1130,
+          "5a2374ebf7feb014956fb8889edb8755a50c7f43a4d460aaae79b709c67fcda3"
+        ],
+        "update.original.json": [
+          928033264,
+          1145,
+          "5d6f8e6c2b22fa05d53719de357c4a58e4776a8e72664d8df3fcab7ee2f533d0"
+        ]
+      }
+    },
+    "v0.7.7": {
+      "id": 494583448,
+      "files": {
+        "CozyTing-Android-0.7.7-source.zip": [
+          928033552,
+          4054887,
+          "4f33fe5fd1abccbbbc1b2a7efc8ed68ac16e25cff52e57c3417a80213a3724d5"
+        ],
+        "CozyTing-Link-Android-0.7.7-arm64-v8a.apk": [
+          928033565,
+          2974864,
+          "31a5e692c0a67c22ec854ba3e5f20002a2109d8f952d2418d64d55b835c97648"
+        ],
+        "CozyTing-Windows-0.7.7-source.zip": [
+          928033569,
+          2716603,
+          "01e4653f15b9f5331a1a95aac60112fddb8dd6726afd9b1d3e92399364647285"
+        ],
+        "CozyTing-Windows-0.7.7-x64-Setup.exe": [
+          928033553,
+          3119395,
+          "9647ab171142eaa1e8d8ec59adbef576033caba9edfe43b4349c56301cbba9bd"
+        ],
+        "SHA256SUMS.original.txt": [
+          928033554,
+          489,
+          "1f8834a00b7a8231e7f54067b398678a1dfea22b18884bad647795bee7cf5a1f"
+        ],
+        "SHA256SUMS.txt": [
+          928033668,
+          666,
+          "7691e04e62449849b9027e3d50e56435d72a17b5b4b4abd77d10f7e4fecb4048"
+        ],
+        "update.json": [
+          928033737,
+          1119,
+          "5dc834962144577cace71476044789ed6c594af8cd012c94db8c53b3c1d63760"
+        ],
+        "update.original.json": [
+          928033755,
+          1134,
+          "fd15c040a8a0b20bdb5a7cd9a6be747f2eb9b29dbb3f31b055390a3aabf3ea61"
+        ]
+      }
+    },
+    "v0.7.8": {
+      "id": 494583582,
+      "files": {
+        "CozyTing-Android-0.7.8-source.zip": [
+          928034197,
+          4056155,
+          "3498c647a135f172112216f764bf6846d1c6a9c47779d04bcca160401c1658ca"
+        ],
+        "CozyTing-Link-Android-0.7.8-arm64-v8a.apk": [
+          928034188,
+          2974864,
+          "3bb07071afcac0fd672de088b088a6cfca990d11fa8f862ec7c7e25813e9b0a1"
+        ],
+        "CozyTing-Windows-0.7.7-source.zip": [
+          928034191,
+          2716603,
+          "01e4653f15b9f5331a1a95aac60112fddb8dd6726afd9b1d3e92399364647285"
+        ],
+        "CozyTing-Windows-0.7.7-x64-Setup.exe": [
+          928034192,
+          3119395,
+          "9647ab171142eaa1e8d8ec59adbef576033caba9edfe43b4349c56301cbba9bd"
+        ],
+        "SHA256SUMS.txt": [
+          928034194,
+          489,
+          "55b859c744c266a8b4d7aaaefd0f495a04433b30ccb474316eae7e533a1d6ab2"
+        ],
+        "update.json": [
+          928034284,
+          1045,
+          "fba0c75c9af00b29764a2deeb5c2d5072a1da02d64c490041efa38eb9db63611"
+        ]
+      }
+    },
+    "v0.7.9": {
+      "id": 494583719,
+      "files": {
+        "CozyTing-Android-0.7.8-source.zip": [
+          928034655,
+          4056155,
+          "3498c647a135f172112216f764bf6846d1c6a9c47779d04bcca160401c1658ca"
+        ],
+        "CozyTing-Link-Android-0.7.8-arm64-v8a.apk": [
+          928034673,
+          2974864,
+          "3bb07071afcac0fd672de088b088a6cfca990d11fa8f862ec7c7e25813e9b0a1"
+        ],
+        "CozyTing-Windows-0.7.9-source.zip": [
+          928034654,
+          2731054,
+          "710ebdf45ed0d8ffe42892dcb6059e2b2f67ce3e621e7591199e3fc932719a81"
+        ],
+        "CozyTing-Windows-0.7.9-x64-Setup.exe": [
+          928034657,
+          3128198,
+          "17e6563bac7c5062f355fb64efc53f609fee9407779e15ebf3394d2c36071f16"
+        ],
+        "SHA256SUMS.txt": [
+          928034691,
+          489,
+          "5d8eaf22c151cfe11ef224d1cf86c1b79341d59a666a81a05e10dbd5355d8e92"
+        ],
+        "update.json": [
+          928034769,
+          1673,
+          "ce3a69e2821e7eab76ce201e9dac0f40aa9e73eeac002e88513aca2bb8ef92f1"
+        ]
+      }
+    },
+    "v0.7.10": {
+      "id": 494583834,
+      "files": {
+        "CozyTing-Android-0.7.10-source.zip": [
+          928035068,
+          4001774,
+          "ce4388f8cc8a7a0fd1675078875338195235e120efb57cd86db3c1b27ed07b01"
+        ],
+        "CozyTing-Link-Android-0.7.10-arm64-v8a.apk": [
+          928035060,
+          2974920,
+          "f8e9f760e6437972a4210919fb1f9b3f117c5293f800db87477d13c693c2b18c"
+        ],
+        "CozyTing-Windows-0.7.9-source.zip": [
+          928035062,
+          2731054,
+          "710ebdf45ed0d8ffe42892dcb6059e2b2f67ce3e621e7591199e3fc932719a81"
+        ],
+        "CozyTing-Windows-0.7.9-x64-Setup.exe": [
+          928035058,
+          3128198,
+          "17e6563bac7c5062f355fb64efc53f609fee9407779e15ebf3394d2c36071f16"
+        ],
+        "SHA256SUMS.txt": [
+          928035059,
+          491,
+          "2af6fb23e37abe35de66d9ce0b0c52773d5843203eed5a0a9cd99c9701c50c08"
+        ],
+        "update.json": [
+          928035177,
+          1708,
+          "b3692f39b01517ce2187f8ee80837a8359d8ffbb20cbd69c87d8b121dbaadd65"
+        ]
+      }
+    },
+    "v0.7.11": {
+      "id": 494584030,
+      "files": {
+        "CozyTing-Android-0.7.11-source.zip": [
+          928035672,
+          4001563,
+          "6fbeb720bf29bf3652cbe5138374b5bc56fe86dd1fd2de0b44796b6a5ecfbdc4"
+        ],
+        "CozyTing-Link-Android-0.7.11-arm64-v8a.apk": [
+          928035676,
+          2974920,
+          "12510a78c1eb84297eaf2d5c5ada1577180d872fd0379582989617240a2980fc"
+        ],
+        "CozyTing-Windows-0.7.11-source.zip": [
+          928035677,
+          2671263,
+          "06c4f2655b1d751f11a8ef136d8dbeef7b90f57efd8d0c24237dcf8a6d1c0f9e"
+        ],
+        "CozyTing-Windows-0.7.11-x64-Setup.exe": [
+          928035669,
+          3136825,
+          "9dbfa8a7e137c2187109ab1c13f58e9a923839e3ec3e253cc4d30e73670ae728"
+        ],
+        "SHA256SUMS.txt": [
+          928035679,
+          493,
+          "fddd784429faab8717fa2b2e9bc4036bdd38dd27339442f0b999c1dbc92676a6"
+        ],
+        "update.json": [
+          928035847,
+          1804,
+          "15bd849679d849c6793256bd1db81becf766d92e760c47b0602a507e11956597"
+        ]
+      }
+    },
+    "v0.7.12": {
+      "id": 494584204,
+      "files": {
+        "CozyTing-Android-0.7.11-source.zip": [
+          928036290,
+          4001563,
+          "6fbeb720bf29bf3652cbe5138374b5bc56fe86dd1fd2de0b44796b6a5ecfbdc4"
+        ],
+        "CozyTing-Link-Android-0.7.11-arm64-v8a.apk": [
+          928036278,
+          2974920,
+          "12510a78c1eb84297eaf2d5c5ada1577180d872fd0379582989617240a2980fc"
+        ],
+        "CozyTing-Windows-0.7.12-source.zip": [
+          928036280,
+          2755537,
+          "64bde897c3465dc1c0ca29f3f7809dd9eeb6bfff0494a5b45bc5721c6b65c6ad"
+        ],
+        "CozyTing-Windows-0.7.12-x64-Setup.exe": [
+          928036289,
+          3144846,
+          "68d71b18437868786153fae7c195f2819a4f657c30487043fbef706aa92d9556"
+        ],
+        "SHA256SUMS.txt": [
+          928036283,
+          493,
+          "d8b6ebebc752eee2f2524e79ff880a0c36d6dbe25a1886f0242ea8ec33c43f83"
+        ],
+        "update.json": [
+          928036364,
+          1865,
+          "97be33e977bafb8e740dbcc33d120507f925ebb2622363b29982d4e45cb8f81a"
+        ]
+      }
+    },
+    "v0.7.13": {
+      "id": 494584345,
+      "files": {
+        "CozyTing-Android-0.7.13-source.zip": [
+          928036798,
+          4096257,
+          "75e425f1807232365dd2c5041d6f58bb1516b5252aaad008b0fecaec1b013325"
+        ],
+        "CozyTing-Link-Android-0.7.13-arm64-v8a.apk": [
+          928036802,
+          2995400,
+          "31f546118122d627f2cb7d4dfe712909295568614ccd1cd78d62537b0970c6a3"
+        ],
+        "CozyTing-Windows-0.7.13-source.zip": [
+          928036803,
+          2775538,
+          "5b3648afbce3f6c8581c45c011e3a577f2f54b53693fef89dc254235a7842a76"
+        ],
+        "CozyTing-Windows-0.7.13-x64-Setup.exe": [
+          928036805,
+          3155452,
+          "b22f5b4eddad379fa69241dc14b47baa4f7ba15571f224a753fd3ff6ec556b04"
+        ],
+        "SHA256SUMS.txt": [
+          928036811,
+          493,
+          "0786948c042a786d016ae48bde6a0d51e74fdc0e761fcc83720692546b8865a6"
+        ],
+        "update.json": [
+          928036919,
+          1970,
+          "c6be9052ac5d795c673a3ac3cda50ab8d15275dc5141daf4d258747362a1b95f"
+        ]
+      }
+    },
+    "v0.7.14": {
+      "id": 494584534,
+      "files": {
+        "CozyTing-Android-0.7.13-source.zip": [
+          928037462,
+          4096257,
+          "75e425f1807232365dd2c5041d6f58bb1516b5252aaad008b0fecaec1b013325"
+        ],
+        "CozyTing-Link-Android-0.7.13-arm64-v8a.apk": [
+          928037425,
+          2995400,
+          "31f546118122d627f2cb7d4dfe712909295568614ccd1cd78d62537b0970c6a3"
+        ],
+        "CozyTing-Windows-0.7.14-source.zip": [
+          928037428,
+          2789854,
+          "4ae387fe79c09f4f96a3bb7ba0e8cc2c47db2ed004c78e5333a5206c13686671"
+        ],
+        "CozyTing-Windows-0.7.14-x64-Setup.exe": [
+          928037440,
+          3155750,
+          "8335b241a6baa49bbc7efdc4f19be8875820b166c6adb0d102fa7885dc82489a"
+        ],
+        "SHA256SUMS.txt": [
+          928037423,
+          493,
+          "7b4cf5ade3cb9969b06a3c8709bc02d544c4191e20a80b42033bc5782384bce7"
+        ],
+        "update.json": [
+          928037583,
+          1892,
+          "b3121b1fe719b12185b03a7875c2ede87e809cc549492a714eac3e4a8b6da4fb"
+        ]
+      }
+    },
+    "v0.7.15": {
+      "id": 494597054,
+      "files": {
+        "CozyTing-Android-0.7.15-source.zip": [
+          928080207,
+          4125004,
+          "525599fdc21079cd9df665255359561a3842dcc33d12e42f4b225de15b369f94"
+        ],
+        "CozyTing-Link-Android-0.7.15-arm64-v8a.apk": [
+          928080215,
+          2986941,
+          "1f28172e07e555e7fa4307deeea67ba2483438525d1e2d4b833a635d916cfc2b"
+        ],
+        "CozyTing-Windows-0.7.15-source.zip": [
+          928080205,
+          2829740,
+          "879262af1bb706485adb1dd57c9005432cbef1ce233742d1b49e92e6faf26cc7"
+        ],
+        "CozyTing-Windows-0.7.15-x64-Setup.exe": [
+          928080204,
+          3156353,
+          "47688133377961d468007588f4ad6e8e8f13136578c9e0e551c8ca0e8844fdd1"
+        ],
+        "SHA256SUMS.txt": [
+          928080211,
+          493,
+          "47caf37f772453a15b26de79d6ffb48fc36d41000c62fef0717e6e63cd15b207"
+        ],
+        "update.json": [
+          928080330,
+          1688,
+          "ab6955e4314c524e0a5b14021fe4ad6542b04280ab9dd37a2657a4b09540cb8e"
+        ]
+      }
+    },
+    "v1.0.0": {
+      "id": 494655965,
+      "files": {
+        "CozyTing-Android-1.0.0-source.zip": [
+          928287175,
+          4104979,
+          "2026be7e92680058621bc6692647ba13a3741f37e856924f6e541f23a58cd8f4"
+        ],
+        "CozyTing-Link-Android-1.0.0-arm64-v8a.apk": [
+          928287186,
+          2969345,
+          "2cc5df4f0f1029c64d78492a07796ebd065dc5c2f228e6b28280dbc9aedb5782"
+        ],
+        "CozyTing-Windows-1.0.0-source.zip": [
+          928287171,
+          2828074,
+          "31a102e57f35a557bee860867fbf60299732acbad18a0303ae5cea2ada99c05c"
+        ],
+        "CozyTing-Windows-1.0.0-x64-Setup.exe": [
+          928287182,
+          3156348,
+          "f9fa71aacb12168ca3895a05f6b2dd586bcc571078b3ee2a0cc785cf5635d841"
+        ],
+        "SHA256SUMS.txt": [
+          928287178,
+          489,
+          "9f89eb7dbf104fa369d459090f5b0643499b83364154b0ba8a30f79276861a03"
+        ],
+        "update.json": [
+          928287265,
+          1779,
+          "730a3860cdff96d6103cefbf4919fcce6b88434e6ada8773751eb4f6a03dde23"
+        ]
+      }
+    },
+    "v1.0.1": {
+      "id": 494697576,
+      "files": {
+        "CozyTing-Android-1.0.1-source.zip": [
+          928438912,
+          4106466,
+          "74ef4db057c432eae0cba75b700e78d4daa86f95f07a10f0ee8b5f516167fc50"
+        ],
+        "CozyTing-Link-Android-1.0.1-arm64-v8a.apk": [
+          928438919,
+          2969513,
+          "5cdc28f53e2c7d3b4b5e9f8bc3e76f373823c1e46fd6e800cc044b97c5f4e0fd"
+        ],
+        "CozyTing-Windows-1.0.0-source.zip": [
+          928438915,
+          2828074,
+          "31a102e57f35a557bee860867fbf60299732acbad18a0303ae5cea2ada99c05c"
+        ],
+        "CozyTing-Windows-1.0.0-x64-Setup.exe": [
+          928438910,
+          3156348,
+          "f9fa71aacb12168ca3895a05f6b2dd586bcc571078b3ee2a0cc785cf5635d841"
+        ],
+        "SHA256SUMS.txt": [
+          928438907,
+          489,
+          "1bf8d812f6c7203e5cd51ed415418635fc34140f8dab123f0cb49e996c661d4a"
+        ],
+        "update.json": [
+          928438979,
+          1745,
+          "a7509df535dfcacfc806c1b499694c798f2f292f8831a0b4bfe58b4ff1301e64"
+        ]
+      }
+    },
+    "v1.0.2": {
+      "id": 494816517,
+      "files": {
+        "CozyTing-Android-1.0.2-source.zip": [
+          928857392,
+          4122843,
+          "ffd70ca772fbb6140942ad9f17f6e2cae32d7cf09e0257418ef49984d074e1e1"
+        ],
+        "CozyTing-Link-Android-1.0.2-arm64-v8a.apk": [
+          928857395,
+          2971821,
+          "26b3fb6398d370788e148c8e99abf1006bc43b0737104071601da9333e2bb74e"
+        ],
+        "CozyTing-Windows-1.0.2-source.zip": [
+          928857411,
+          2837184,
+          "3fcd018b2662cb14732d1973b6c197706fe5441478914ea6b11dd817c7ff52a8"
+        ],
+        "CozyTing-Windows-1.0.2-x64-Setup.exe": [
+          928857398,
+          3156688,
+          "ece98101a89487e88a86fc944ab51603a62469afde3fbf1aae3cca698239a963"
+        ],
+        "SHA256SUMS.txt": [
+          928857393,
+          489,
+          "f3fa6cb3520da8e5e3bf1e2ad3875728c87eedfa5b4fb6f1ae342caefb82d112"
+        ],
+        "update.json": [
+          928857476,
+          1853,
+          "8ae3a25c40e995a4b7bd4c98d299a614950bc21c4d537a135103127aba59c100"
+        ]
+      }
+    },
+    "v1.0.3": {
+      "id": 494967453,
+      "files": {
+        "CozyTing-Android-1.0.3-source.zip": [
+          929432265,
+          4133494,
+          "80eda4905e3a2748c077cd6175b5eddd3852cb85e88b619854f4e1919c397e75"
+        ],
+        "CozyTing-Link-Android-1.0.3-arm64-v8a.apk": [
+          929432262,
+          2974509,
+          "c5b3d07cd1f947d7ae46c6ddbbe8bac4eaf71beff48a15449e8de2cc4d722021"
+        ],
+        "CozyTing-Windows-1.0.3-source.zip": [
+          929432261,
+          2848510,
+          "aca20ec73d0ad83719dbae4a70f39c2b0772ed9af71567b4c24da8981f7803dc"
+        ],
+        "CozyTing-Windows-1.0.3-x64-Setup.exe": [
+          929432268,
+          3164476,
+          "ff6c688e239493e5d3f97788506b7a75f7c65535b45bde10206ec47426425465"
+        ],
+        "SHA256SUMS.txt": [
+          929432260,
+          489,
+          "0cfdeaf3ef20d919ca1b918622ae2539619d6f3864ff133103c1a2ab5c282578"
+        ],
+        "update.json": [
+          929432332,
+          1814,
+          "613f0ec25035fc76007bec189e6f548fcb0907f3a5e46246f0765aaf3e1c4de9"
+        ]
+      }
+    },
+    "v1.0.4": {
+      "id": 495508782,
+      "files": {
+        "CozyTing-Android-1.0.4-source.zip": [
+          931766755,
+          4510324,
+          "3d45d8a9adba47742f9faeb0da5c014a8888702e1dbe7ed79433c0acb7eab75b"
+        ],
+        "CozyTing-Link-Android-1.0.4-arm64-v8a.apk": [
+          931766762,
+          2999773,
+          "cfda45f611cbf37e68f3f3cd50f548c8cd83078dba8be9f6534efa43ec4cd92b"
+        ],
+        "CozyTing-Windows-1.0.4-source.zip": [
+          931766754,
+          3224847,
+          "dd798c247bf3f47a1b1b72c2bc4de06af6ba8b1bc7e5e79f071ca2415f07a51b"
+        ],
+        "CozyTing-Windows-1.0.4-x64-Setup.exe": [
+          931766760,
+          3169484,
+          "9fc5d32cbf7ba748e0b4df19e1f761326cff7bf960ded43df8510a5ee0c537ff"
+        ],
+        "SHA256SUMS.txt": [
+          931766757,
+          489,
+          "898477980fa3aaf0e928889728fc9e3cf7cd682b85130dcacc616ed543c2243f"
+        ],
+        "update.json": [
+          931766853,
+          1833,
+          "0d3f9605fb8a8c7e0c7793608bc4a2a4d8feb98dca86192c453a71f074f286aa"
+        ]
+      }
+    },
+    "v1.0.5": {
+      "id": 495565090,
+      "files": {
+        "CozyTing-Android-1.0.5-source.zip": [
+          932054422,
+          4523473,
+          "f6f784f736c2ae049c505e71a6ef10c472255a4defd579c9fc173846ed3b9804"
+        ],
+        "CozyTing-Link-Android-1.0.5-arm64-v8a.apk": [
+          932054414,
+          3000981,
+          "a99353c4d7cc003c7bb1f53aa7be651ae4d2ff47061cfc7470235568a9e95bb0"
+        ],
+        "CozyTing-Windows-1.0.5-source.zip": [
+          932054423,
+          3234638,
+          "fb8e91b276497d983d0591986817abfb65e6c2c620ec09c661c6084f8b639270"
+        ],
+        "CozyTing-Windows-1.0.5-x64-Setup.exe": [
+          932054424,
+          3174242,
+          "84c495f3d1154351ea016bc28af10977b7c1f219d622582909316f848a4fee0d"
+        ],
+        "SHA256SUMS.txt": [
+          932054417,
+          489,
+          "9dde164b9a97edd102bf795dc2f6425b8c8700a96dcb3f4afa650426444287da"
+        ],
+        "update.json": [
+          932054496,
+          1856,
+          "49dfa524a13d89a7926ff7dff5908cbc3cb732c0253a273aae777d31a6c4d014"
+        ]
+      }
+    },
+    "v1.0.6": {
+      "id": 495747241,
+      "files": {
+        "CozyTing-Android-1.0.6-source.zip": [
+          932928958,
+          4529139,
+          "6afa6fbe47b032f408122f1578378af5dd3977b19e4d8a03b38903aec01ca366"
+        ],
+        "CozyTing-Link-Android-1.0.6-arm64-v8a.apk": [
+          932928965,
+          3000977,
+          "7115956ea5e830a45b39777088bad7e407eebe44bea5d3107ca9a6d23ecf46df"
+        ],
+        "CozyTing-Windows-1.0.6-source.zip": [
+          932928968,
+          3237712,
+          "16288f30572a1b38032fdc708c5e71f5d3c765bf084c0c18ed8fd4a04ae4b8ad"
+        ],
+        "CozyTing-Windows-1.0.6-x64-Setup.exe": [
+          932928964,
+          3174893,
+          "09ab69a94f2b1675bd4d81e621b02d120be68db79c7c2896dcf77fea3a76a078"
+        ],
+        "SHA256SUMS.txt": [
+          932928955,
+          489,
+          "50b53a6e49eb7aff3e390fe64bfb7fddb7564881d1f62ca64dda5c343e6c26aa"
+        ],
+        "update.json": [
+          932929023,
+          1734,
+          "a451c2dda09155e22c29190fc7b23a21b1570b4678adcada73f825a6a9aec352"
+        ]
+      }
+    }
+  }
+}
