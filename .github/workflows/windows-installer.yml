@@ -1,0 +1,63 @@
+name: Windows installer
+on:
+  push:
+    branches: [main]
+    paths: ['windows/**', 'core/**', 'Cargo.toml', 'Cargo.lock', 'LICENSE', '.github/workflows/windows-installer.yml']
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+    paths: ['windows/**', 'core/**', 'Cargo.toml', 'Cargo.lock', 'LICENSE', '.github/workflows/windows-installer.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: Windows x64 installer and uninstall check
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Select .NET 8 and record the hosted toolchain
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Hosted runner required' }
+          '{"sdk":{"version":"8.0.400","rollForward":"latestPatch"}}' | Set-Content global.json -Encoding ascii
+          dotnet --version
+          rustc -Vv
+          python --version
+      - name: Build the x64 binaries and unsigned installer with the hosted Inno Setup 6 compiler
+        run: |
+          $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $iscc)) { $iscc = (Get-Command ISCC.exe -CommandType Application -ErrorAction Stop).Source }
+          Get-FileHash -LiteralPath $iscc -Algorithm SHA256
+          & .\windows\Build.ps1 -Iscc $iscc
+      - name: Check metadata, install without the driver, compare files and uninstall
+        run: |
+          & .\windows\tools\Check-Installer.ps1 -HostedSmokeTest
+      - name: Store the unsigned candidate for inspection only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-x64-unsigned-${{ github.sha }}
+          path: |
+            .local/unsigned/CozyTing-Windows-*-x64-Setup.exe
+            .local/unsigned/COMPONENTS.md
+            .local/unsigned/build-info.json
+            .local/unsigned/SHA256SUMS.txt
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
