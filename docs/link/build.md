@@ -61,6 +61,19 @@ java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapp
 
 APK 位于 `app/build/outputs/apk/standard/release`。没有配置发布签名时输出未签名包。使用自有 keystore 和 Android SDK 的 `apksigner` 完成签名，不要把密钥、密码、配对资料、诊断日志和本地配置提交到 Git。
 
+## 维护 README 图片
+
+编辑仓库根目录的 `README.md`、`README_EN.md` 或 `README_JA.md` 后，运行以下命令。GitHub 主页优先读取 `.github/` 下的渲染版本，三种语言的截图和两种宽度的动画均从项目网站加载。CNB 使用根目录中的文档，图片指向国内仓库。两处内容由同一份原稿生成。
+
+```bash
+python3 scripts/build_readme.py
+python3 tests/check_portal.py
+```
+
+将修改过的原稿和生成文件一起提交。新增图片时在 `scripts/readme_images.py` 中登记文件，并同步调整测试中的预期布局。先发布图片，确认网址可用，再切换文档引用。动画源文件变更后，先运行 `node scripts/build-demo.cjs`。
+
+Pages 部署完成后和每天北京时间 09:23 的定时任务会匿名检查官网、CNB 图片和状态徽章。手动复查可运行 `python3 scripts/readme_images.py --online`。若只有一处报错，按日志里的地址检查响应类型和文件内容。CNB 跟随正式发布，巡检会检查图片格式和完整性，允许截图版本暂时不同。
+
 ## 双渠道发布与回退
 
 GitHub 为正式发布源。CNB 的 `codex/cnb-sync` 分支运行 `.cnb.yml` 和 `scripts/cnb_mirror.py`，每小时第 7、22、37 和 52 分钟检查新发布。也可在 CNB 构建页选择这个分支手动触发。同步逻辑有变动时，先审核再单独更新同步分支。流水线使用 CNB 注入的临时令牌。密钥只用于本地签名。

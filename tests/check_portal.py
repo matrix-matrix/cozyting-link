@@ -16,6 +16,7 @@ CODE = "https://github.com/matrix-matrix/cozyting-link"
 PORTAL = CODE
 sys.path.insert(0, str(ROOT / "scripts"))
 import readme_images as images
+import build_readme
 
 
 class Markup(HTMLParser):
@@ -91,6 +92,50 @@ class Portal(unittest.TestCase):
                        if tag == "img" and attrs["src"] == "assets/mix-global.png")
         self.assertIn("全局媒体", preview["alt"])
 
+    def test_readme_hosts_and_layout(self):
+        build_readme.run(check=True)
+        for path, host in ((ROOT, images.CNB), (ROOT / ".github", images.PAGES)):
+            url = lambda name: host + (images.FILES[name] if path == ROOT else name)
+            for name in build_readme.NAMES:
+                text = (path / name).read_text(encoding="utf8")
+                elements = Markup(text).elements
+                html = [a for t, a in elements if t == "img"]
+                inline = re.findall(r'!\[([^\]]*)\]\(([^)]+)\)', text)
+                for a in html:
+                    self.assertTrue(a["alt"].strip() and a["width"])
+                self.assertTrue(all(alt.strip() for alt, _ in inline))
+                actual = [a["src"] for a in html] + [src for _, src in inline]
+                expected = [url(x) for x in images.SCREENS[:3]]
+                if name == "README.md":
+                    expected = [url(x) for x in (*images.SCREENS, "playback.svg")]
+                    if path != ROOT:
+                        expected.extend(images.BADGES)
+                    self.assertEqual([a for t, a in elements if t == "source"],
+                                     [{"media": "(max-width: 660px)", "srcset": url("playback-mobile.svg")}])
+                    self.assertIn('<picture>', text)
+                    self.assertIn('<img src="' + url("playback.svg") + '" width="100%"', text)
+                    self.assertIn('href="https://matrix-matrix.github.io/cozyting-link/#demo"', text)
+                self.assertCountEqual(actual, expected)
+                for _, target in build_readme.LINKS.findall(text):
+                    value = urlsplit(target)
+                    if value.path.endswith((".png", ".svg")) and target not in images.BADGES:
+                        self.assertEqual(target, url(Path(value.path).name))
+                    if value.path and not value.netloc:
+                        dest = (path / unquote(value.path)).resolve()
+                        self.assertTrue(dest.is_relative_to(ROOT) and dest.exists(), target)
+                self.assertNotIn("raw.githubusercontent.com", text)
+
+    def test_guide_images(self):
+        used = set()
+        for filename in ("android.md", "pairing.md"):
+            text = (DOCS / "link" / filename).read_text(encoding="utf8")
+            for _, target in build_readme.LINKS.findall(text):
+                if urlsplit(target).path.endswith(".png"):
+                    name = Path(target).name
+                    self.assertEqual(target, images.CNB + images.FILES[name])
+                    used.add(name)
+        self.assertTrue(set(images.GUIDES).issubset(used))
+
     def test_image_publication(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -112,7 +157,7 @@ class Portal(unittest.TestCase):
         subprocess.run(["node", "scripts/build-demo.cjs", "--check"], cwd=ROOT, check=True)
         readme = (ROOT / "README.md").read_text(encoding="utf8")
         for filename in ("playback.svg", "playback-mobile.svg"):
-            self.assertIn("docs/assets/" + filename, readme)
+            self.assertIn(images.CNB + images.FILES[filename], readme)
             svg = (DOCS / "assets" / filename).read_text(encoding="utf8")
             root = ElementTree.fromstring(svg)
             ids = [el.get("id") for el in root.iter() if el.get("id")]

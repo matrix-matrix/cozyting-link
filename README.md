@@ -7,8 +7,8 @@
 <p align="center">
   <a href="https://matrix-matrix.github.io/cozyting-link/#demo">
     <picture>
-      <source media="(max-width: 660px)" srcset="https://raw.githubusercontent.com/matrix-matrix/cozyting-link/main/docs/assets/playback-mobile.svg">
-      <img src="docs/assets/playback.svg" width="100%" alt="窝爱听·Link 播放去向动画，展示双端投送、仅电脑、仅手机和各自本地。点击进入互动演示。">
+      <source media="(max-width: 660px)" srcset="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/assets/playback-mobile.svg">
+      <img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/assets/playback.svg" width="100%" alt="窝爱听·Link 播放去向动画，展示双端投送、仅电脑、仅手机和各自本地。点击进入互动演示。">
     </picture>
   </a>
 </p>
@@ -18,7 +18,7 @@
 
 [项目网站](https://matrix-matrix.github.io/cozyting-link/) · [隐私政策](https://matrix-matrix.github.io/cozyting-link/privacy.html) · [安装指南](https://github.com/matrix-matrix/cozyting-link/blob/main/INSTALL.md) · [兼容性实测](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [反馈问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [使用交流](https://github.com/matrix-matrix/cozyting-link/discussions) · [私密安全报告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[![网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml/badge.svg)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) [![Link CI](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml/badge.svg?branch=main)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml)
+[网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) · [Link CI](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml)
 
 [**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.12) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
 
@@ -85,8 +85,8 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 手机上每台音箱的第一行显示名称和选择状态。第二行显示连接状态，点右侧的延迟与补偿框可以微调这台音箱。第三行是分音量，拖动滑块或点 **− / +** 每次微调 1 个百分点。首页上方的总音量控制所有选中的设备。
 
 <p align="center">
-  <a href="docs/link/home-day.png"><img src="docs/link/home-day.png" width="285" alt="窝爱听·Link 手机首页，浅色模式"></a>
-  <a href="docs/link/home-night.png"><img src="docs/link/home-night.png" width="285" alt="窝爱听·Link 手机首页，深色模式"></a>
+  <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/home-day.png"><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/home-day.png" width="285" alt="窝爱听·Link 手机首页，浅色模式"></a>
+  <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/home-night.png"><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/home-night.png" width="285" alt="窝爱听·Link 手机首页，深色模式"></a>
 </p>
 
 *点击截图可查看大图。界面由 Android 客户端渲染，书名、房间、设备地址和音量均为示例。*
@@ -97,7 +97,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 左侧「输出设备」选设备、调音箱总音量和单台延迟。右侧「手机协同」直接切换播放去向、调节两路音量，或遥控手机播放器。「遥控手机」的上一曲、播放 / 暂停、下一曲只操作手机播放器。要停投并保持连接，选上方「各自本地」。窗口较窄时，协同区会排到下面。右键任务栏中的「窝爱听·Link」可直接切换去向。手机在线时显示四项，离线时只显示「电脑投送」和「电脑本地」。
 
-[![Windows 主窗口左侧是两台音箱，右侧是四种播放去向、混音、遥控和配对](docs/link/windows-rooms.png)](docs/link/windows-rooms.png)
+[![Windows 主窗口左侧是两台音箱，右侧是四种播放去向、混音、遥控和配对](https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-rooms.png)](https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-rooms.png)
 
 *图为布局测试生成的配对前界面。示例使用两个模拟接收端和回环地址。配对并允许遥控后，当前去向会出现蓝色对勾。*
 
@@ -114,8 +114,8 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 | 关于 | 开关自动检查、手动检查 Windows 更新、获取 Android 版、查看使用说明、隐私政策与开源许可 |
 
 <p align="center">
-  <a href="docs/link/windows-audio.png"><img src="docs/link/windows-audio.png" width="48%" alt="Windows 音频设置，默认自动选择小米妙播"></a>
-  <a href="docs/link/windows-advanced.png"><img src="docs/link/windows-advanced.png" width="48%" alt="高级设置，确认连接规则与虚拟声卡状态"></a>
+  <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-audio.png"><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-audio.png" width="48%" alt="Windows 音频设置，默认自动选择小米妙播"></a>
+  <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-advanced.png"><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-advanced.png" width="48%" alt="高级设置，确认连接规则与虚拟声卡状态"></a>
 </p>
 
 ### 安装和卸载虚拟声卡
@@ -154,7 +154,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 - 手机使用单 App 模式且有常用音源时，可以在「选择投送音源App」下拉框里切换应用。全局媒体模式下隐藏此选项。
 - Windows「输出设备」列表能完整显示 4 台。第 5 台起可用滚轮或右侧滚动条查看其他设备，列表外的总音量保持固定。
 
-![Windows 遥控手机和选择投送音源App](docs/link/windows-source.png)
+![Windows 遥控手机和选择投送音源App](https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-source.png)
 
 在手机「设置 → 投送与系统权限」中，「无线调试配对」下方显示当前无线调试状态、平时开关和按需开关。可选的「高级自动化权限」供无线调试和音量键辅助共用。「音量键控制」将后台按键、辅助服务和按需开关放在一起。
 
@@ -263,7 +263,7 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 
 手机投送与电脑协同共用一条通知。两端各自本地播放时，标题显示「已连接电脑」。同时投送到多个音箱或家庭屏时，设备名从右向左匀速滚动，左侧音源和右侧「等 2 台」保持不动。短名称能放下时静止显示。
 
-<p><img src="docs/link/notification-dark.png" width="365" alt="手机和电脑都在投送，标题显示音源、房间和设备数量"> <img src="docs/link/notification-local.png" width="365" alt="手机和电脑各自本地播放，电脑仍保持连接"></p>
+<p><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/notification-dark.png" width="365" alt="手机和电脑都在投送，标题显示音源、房间和设备数量"> <img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/notification-local.png" width="365" alt="手机和电脑各自本地播放，电脑仍保持连接"></p>
 
 **点通知主体返回首页**，可选择音箱、调整音量和延迟。点下方开关只切换对应音源，不弹出页面。展开箭头、滑动和长按仍由系统处理。也可用[手机音量键](docs/link/android.md#手动路径)调节音量。
 

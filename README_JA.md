@@ -38,7 +38,7 @@ Android の通知では、PC との連携時に「スマホ」と「PC」の配�
 
 **機器の選択と音量**　両方で同じスピーカーを検出し、双方向のリモコン操作を許可してください。片方で機器を選ぶともう一方にも反映されます。再生先は別に指定できます。− / + ボタンで音量を 1 ポイントずつ調整できます。PC のみで配信するときは、スマートフォンの画面でスピーカー全体と各機器の音量を操作できます。本体の音量キーはスマートフォン側に作用します。新しいスピーカーのアドレスを許可するときは Windows で管理者の確認が必要です。
 
-**Windows の設定**　専用ウィンドウから起動設定、音声、音量保護、接続の修復、更新情報を確認できます。音声は仮想デバイスを優先し、利用できない場合はシステムのループバックを使います。トレイではスマホ接続時に 4 項目、未接続時に 2 項目から選択できます。[音声](docs/link/windows-audio.png) · [詳細設定](docs/link/windows-advanced.png)
+**Windows の設定**　専用ウィンドウから起動設定、音声、音量保護、接続の修復、更新情報を確認できます。音声は仮想デバイスを優先し、利用できない場合はシステムのループバックを使います。トレイではスマホ接続時に 4 項目、未接続時に 2 項目から選択できます。[音声](https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-audio.png) · [詳細設定](https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-advanced.png)
 
 **ドライバーの導入**　既存の VB-CABLE を検出します。未導入の場合は、公式パッケージのダウンロードと検証を選択し、メーカーの画面で Install Driver を押します。初期設定では CABLE Input を「小米妙播」に変更し、独自の名前は維持します。アンインストール時は Link の変更を復元します。共有ドライバーは明示的に Remove Driver を選択しない限り保持されます。
 
@@ -53,8 +53,8 @@ Android の通知では、PC との連携時に「スマホ」と「PC」の配�
 **Windows の音量とミュート**　PC 単独または同時配信でシステム音量が連動しているときは、機器ごとの音量を保ったまま Windows の音量がグループの主音量に合います。主音量を 50% から 55% に上げると、30% と 50% の機器は 35% と 55% になります。元の最低値 30% より下げると、両方が主音量にそろいます。その後は機器の個別調整や選択の変更まで同じ音量で動きます。個別調整では主音量は変わりません。ミュートはスマホ音声を含む配信全体に適用されます。保護上限を超えるときはアプリ内で確認してください。スマホのみの配信やローカル再生に戻すと、PC の出力先、音量、ミュート状態が元に戻ります。
 
 <p align="center">
-  <a href="docs/link/home-day.png"><img src="docs/link/home-day.png" width="285" alt="Android · Light"></a>
-  <a href="docs/link/home-night.png"><img src="docs/link/home-night.png" width="285" alt="Android · Dark"></a>
+  <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/home-day.png"><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/home-day.png" width="285" alt="Android · Light"></a>
+  <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/home-night.png"><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/home-night.png" width="285" alt="Android · Dark"></a>
 </p>
 
 *スマホのホーム画面。再生情報と機器名は表示例です。*
@@ -77,9 +77,9 @@ PC 単独またはスマートフォンとの同時配信中に、Windows の既
 1. PC、スマートフォン、MiPlay 対応機器を同じ家庭内 LAN に接続します。Windows 10 バージョン 2004 以降と [.NET 8 デスクトップ ランタイム x64](https://dotnet.microsoft.com/download/dotnet/8.0) が必要です。システムのループバックか、インストール時に選択した [VB-CABLE](https://vb-audio.com/Cable/) を使用します。
 2. Android 10 以降では、システムで画面共有を許可すると対象メディアの音声を送れます。Android 11 以降ではワイヤレス デバッグのペアリングが利用できます。アプリごとの分離は Android 13 以降に対応します。Google Play 版の番茄小説で切り替え前から再生中の音声を扱う処理も追加しました。
 3. スマホのロックを解除して CozyTing Link のホーム画面を開き、Windows の「Phone link」で「Find phone」を押します。スマホを選んで「Pair」を押し、パソコンに表示される 6 桁のコードをスマホに入力します。画面が開かない場合はスマホの「PC 連携」を押してください。信頼できる端末だけをペアリングしてください。初回は相互のリモコン操作とスマホ音声の受信が有効になります。無感モードの設定後は、ロック中でもパソコンから配信を開始できます。ペアリングだけでは配信は始まりません。個別に無効にした設定は再接続後も維持されます。
-4. PC でミックスした同じステレオ音声を各機器に送ります。音源ごとの音量と、機器ごとの音量・遅延を調整できます。機器と音量はメイン画面で操作します。キャスト中の遅延と機器ごとの補正も両方のメイン画面から調整できます。リモコン操作を許可した状態でスマホから更新すると、PC でも再検索します。[Windows のリモコン](docs/link/windows-source.png) にキャプチャモード、アプリ名、配信先が表示されます。単一アプリで配信中は「Choose audio app」で登録したアプリを切り替えられます。5 台以上のスピーカーがあるときは、主音量を表示したまま一覧を縦にスクロールできます。「PC のみ配信」ではスマートフォンでローカル再生し、「スマホのみ配信」ではスマートフォンから直接キャストします。「個別に再生」では接続を維持して配信を停止します。
+4. PC でミックスした同じステレオ音声を各機器に送ります。音源ごとの音量と、機器ごとの音量・遅延を調整できます。機器と音量はメイン画面で操作します。キャスト中の遅延と機器ごとの補正も両方のメイン画面から調整できます。リモコン操作を許可した状態でスマホから更新すると、PC でも再検索します。[Windows のリモコン](https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-source.png) にキャプチャモード、アプリ名、配信先が表示されます。単一アプリで配信中は「Choose audio app」で登録したアプリを切り替えられます。5 台以上のスピーカーがあるときは、主音量を表示したまま一覧を縦にスクロールできます。「PC のみ配信」ではスマートフォンでローカル再生し、「スマホのみ配信」ではスマートフォンから直接キャストします。「個別に再生」では接続を維持して配信を停止します。
 
-[![機器と音量の設定を左側、スマートフォンとの連携とミキサーを右側に表示](docs/link/windows-rooms.png)](docs/link/windows-rooms.png)
+[![機器と音量の設定を左側、スマートフォンとの連携とミキサーを右側に表示](https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-rooms.png)](https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-rooms.png)
 
 *ペアリング前の画面例です。レイアウトテスト用の二つの模擬受信機を使用しています。*
 

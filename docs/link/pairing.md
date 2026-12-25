@@ -4,7 +4,7 @@
 
 手机会从首页进入配对页。在手机输入电脑显示的 **6 位配对码**，点 **确认配对**。配对码 2 分钟内有效，失效后点电脑上的「重新生成」。只在自己发起配对时输入。想多核对一步，可以在两端点「核对设备（可选）」，如果编号不同，请取消配对。
 
-![Windows 首次搜索手机的三个步骤和手动填写地址入口](pairing-guide.png)
+![Windows 首次搜索手机的三个步骤和手动填写地址入口](https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/pairing-guide.png)
 
 ## 配对会允许哪些操作
 
@@ -47,6 +47,6 @@ Android 的局域网访问要求取决于系统、应用目标版本和厂商设
 
 这里的离线指手机尚未与电脑建立协同连接。手机仍需连到音箱所在的局域网。点「手机投送」可恢复上次选择的设备，点「本机播放」停止投送。图中设备和音量为演示数据。
 
-<p><img src="offline-day.png" width="280" alt="浅色模式的两种播放去向"> <img src="offline-night.png" width="280" alt="深色模式的两种播放去向"></p>
+<p><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/offline-day.png" width="280" alt="浅色模式的两种播放去向"> <img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/offline-night.png" width="280" alt="深色模式的两种播放去向"></p>
 
 [返回项目说明](../../README.md#一起播放)
