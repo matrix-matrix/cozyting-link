@@ -1,5 +1,11 @@
 # 双端协同版变更记录
 
+## [v1.0.12](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.12) · 2026-12-25
+
+- 仅更新 Windows。选择「仅电脑投送」或「双端投送」，Windows 默认输出与 Link 当前投送使用的设备一致、系统音量联动正常时，键盘媒体静音键、任务栏静音、电脑端总音量喇叭和获准遥控的手机端总音量喇叭共用一个投送静音状态。
+- 可从任一入口静音，从任一入口恢复。双端投送时两路声音一起静音，分音量保持不变。结束电脑投送后恢复电脑原音量和原静音状态。
+- 仅手机投送时，电脑按键只控制电脑。手机响铃静音和勿扰模式不参与联动。[Android 1.0.11](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.11) 无需重新安装。
+
 ## [v1.0.11](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.11) · 2026-12-25
 
 - Android 1.0.11（构建 81）开启「投送时按需开启音量键辅助」时，会同时打开「后台音量键控制音箱」。尚未授权时先说明用途，验证成功后才打开。取消或失败时偏好不变。

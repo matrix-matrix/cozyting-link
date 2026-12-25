@@ -29,7 +29,7 @@
 <div class="lang-links"><span aria-current="page">简体中文</span><a lang="en" hreflang="en" href="./en/privacy.html">English</a><a lang="ja" hreflang="ja" href="./ja/privacy.html">日本語</a></div>
 </div></header>
 <main class="wrap reading" id="start">
-<div class="kicker">Android 1.0.11 · Windows 1.0.9</div>
+<div class="kicker">Android 1.0.11 · Windows 1.0.12</div>
 <h1>隐私政策</h1>
 <p class="reading-lead">窝爱听·Link 在你的局域网内把 Android 或 Windows 正在播放的音频送到选中的 MiPlay 设备。双端投送时，手机先把音频发给配对的电脑，电脑混音后再发往音箱。投送无需登录，Link 不将音频上传到云端，也不保存录音。</p>
 <div class="reading-links"><a href="#network">哪些设备能收到数据？</a><a href="#permissions">权限用在哪里，怎样撤销？</a><a href="#storage">数据保留多久？</a><a href="#downloads">什么时候会访问互联网？</a><a href="#verify">如何核对安装包？</a><a href="#contact">联系维护者</a></div>
@@ -38,6 +38,7 @@
 <p><strong>搜索和配对。</strong> 局域网发现使用设备名称、网络地址和端口。未配对的手机停留在首页或电脑协同页时，可以响应电脑搜索。只在可信网络使用，确认电脑身份后，在手机输入该电脑显示的六位码。不要公开配对码。</p>
 <p><strong>版本和功能。</strong> 手机和电脑在局域网内建立经过身份验证的连接时，交换 Link 版本号和支持的功能。两端据此显示对方版本，并判断是否支持投送总静音、备用音频补帧和投送设备同步。旧客户端可能不提供版本号。版本号不同不会让投送中断。</p>
 <p><strong>遥控和混音。</strong> 配对后，两端交换播放状态和延迟等信息。允许遥控时还会同步设备名称、房间、局域网地址、选择和音量。单 App 投送时，电脑可见当前音源和常用音源的应用名称与包名。手机与电脑之间的主连接使用 TLS，备用音频数据包使用 AES-GCM。音箱使用各自的 MiPlay 连接。</p>
+<p><strong>投送静音。</strong> 电脑参与投送、当前默认输出与投送设备绑定且系统音量联动正常时，Windows 的媒体静音状态会与投送静音同步。已获电脑遥控权限的手机能查看并切换该状态。结束电脑投送后，Link 恢复电脑原音量和静音状态。手机响铃静音和勿扰模式不参与联动。</p>
 <p><strong>随时停止。</strong> 新配对默认开启双向遥控和电脑接收手机声音。配对本身不会开始采音。无感模式配置好后，获准的电脑可在手机锁屏时发起投送。选「各自本地」停止投送。在两端协同页关闭相应权限或解除配对。暂时断开会保留配对。</p>
 </section>
 <section id="permissions">

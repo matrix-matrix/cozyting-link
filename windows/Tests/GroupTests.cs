@@ -55,7 +55,7 @@ internal static class GroupTests
             RoomSelection.Match(restored,[left,newRight]);
             Ensure(restored.Trim(newRight)==120 && restored.Targets?.Last().Id==newRight.Id,"delay follows unique room after DHCP");
             MiPlay.Guard(true,60);
-            using var stream=new Streamer(null,400);
+            using var stream=new Streamer(null,400,waitForRoute:true);
             stream.Adjust(b.Ip,120);
             var start=await stream.Connect([a.Ip,b.Ip,a.Ip],400);
             Ensure(start.Receivers.Length==2 && a.Multi && b.Multi,"multi_room handshake and deduplication");
@@ -63,6 +63,11 @@ internal static class GroupTests
             Ensure(b.Offsets.Last()-a.Offsets.Last()==120000,"startup offset +120 ms");
             stream.Adjust(b.Ip,0);await Until(()=>b.Offsets.Count>=2);
             Ensure(b.Offsets.Last()==a.Offsets.Last() && a.Offsets.Count==1,"zeroing B leaves A unchanged");
+            int connecting=stream.Frames;
+            await stream.TestSound();
+            Ensure(stream.Active==0 && stream.Frames>connecting+40,
+                "pending endpoint binding cannot leak the first audio packets");
+            stream.RouteReady();
             await stream.TestSound();
             await Until(()=>a.Packets.Count>=85 && b.Packets.Count>=85);
             var pa=a.Packets.ToArray();var pb=b.Packets.ToArray();

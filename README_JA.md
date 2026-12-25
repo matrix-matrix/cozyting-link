@@ -4,13 +4,13 @@
 
 [紹介サイト](https://matrix-matrix.github.io/cozyting-link/ja/) · [プライバシーポリシー](https://matrix-matrix.github.io/cozyting-link/ja/privacy.html) · [対応機器](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [不具合の報告](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [質問](https://github.com/matrix-matrix/cozyting-link/discussions) · [セキュリティ報告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.11) · [ビルド手順](docs/link/build.md)
+[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.12) · [ビルド手順](docs/link/build.md)
 
 スマートフォンで朗読を、PC で音楽を再生。二つの音声をミックスし、複数の Xiaomi スピーカーやスマートディスプレイで同時に再生できます。MiPlay 対応なら異なる機種も組み合わせられ、音量は機器ごとに調整できます。
 
-[Windows 1.0.9 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe) · [Android 1.0.11 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk) · [CNB · Windows 1.0.9](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9) · [CNB · Android 1.0.11](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/SHA256SUMS.txt)
+[Windows 1.0.12 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.12/CozyTing-Windows-1.0.12-x64-Setup.exe) · [Android 1.0.11 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk) · [CNB · Windows 1.0.12](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.12) · [CNB · Android 1.0.11](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.12/SHA256SUMS.txt)
 
-**Android 1.0.11** では、Link で[音量キー補助](#android-の任意の権限)を有効にすると、バックグラウンド音量操作もオンになります。Windows は引き続き 1.0.9 で、PC の更新は不要です。
+**Windows 1.0.12** では、PC のキーボードでミュートし、スマートフォンの Link から解除できます。今回は Windows 版のみの更新です。Android 1.0.11 はそのまま使えます。
 
 **もう一方の端末にインストールする**　Windows の **Settings → About → Get Android app** で QR コードを表示し、スマートフォンで読み取ります。コードの拡大、保存、APK リンクのコピーもできます。Android のアプリ情報で「Windows 版を入手」を選ぶと、x64 インストーラーのリンクを PC に送ったりコピーしたりできます。ペア設定前は連携画面からも入手できます。
 
@@ -48,7 +48,7 @@ Android の通知では、PC との連携時に「スマホ」と「PC」の配�
 
 **接続が切れたとき**　スマホは約 15 秒間、元のミックスへの復帰を試みます。自動でスマホの直接配信に切り替わることはありません。PC を終了する前に「スマホのみ配信」を選ぶと、スマホで再生を続けられます。スピーカーから切り替え通知が届いた場合、PC は送信状況と機器の応答を確認します。
 
-**Windows の音量とミュート**　PC のみ、または両方の配信を開始すると、機器ごとの音量を保ったまま Windows の音量がグループの主音量に合います。主音量を 50% から 55% に上げると、30% と 50% の機器は 35% と 55% になります。元の最低値 30% より下げると、両方が主音量にそろいます。その後は機器の個別調整や選択の変更まで同じ音量で動きます。個別調整では主音量は変わりません。ミュートはスマホ音声を含む配信全体に適用されます。保護上限を超えるときはアプリ内で確認してください。スマホのみの配信やローカル再生に戻すと、PC の出力先、音量、ミュート状態が元に戻ります。
+**Windows の音量とミュート**　PC 単独または同時配信でシステム音量が連動しているときは、機器ごとの音量を保ったまま Windows の音量がグループの主音量に合います。主音量を 50% から 55% に上げると、30% と 50% の機器は 35% と 55% になります。元の最低値 30% より下げると、両方が主音量にそろいます。その後は機器の個別調整や選択の変更まで同じ音量で動きます。個別調整では主音量は変わりません。ミュートはスマホ音声を含む配信全体に適用されます。保護上限を超えるときはアプリ内で確認してください。スマホのみの配信やローカル再生に戻すと、PC の出力先、音量、ミュート状態が元に戻ります。
 
 <p align="center">
   <a href="docs/link/home-day.png"><img src="docs/link/home-day.png" width="285" alt="Android · Light"></a>
@@ -66,7 +66,9 @@ Android の設定では、ワイヤレス デバッグの状態と通常時・�
 
 Windows の「Settings → General → Language」ではシステム設定、簡体字中国語、英語を選べます。既定では簡体字中国語の環境のみ中国語、それ以外は英語です。Link が名前を付けた出力は「小米妙播」または「Mi Play」に切り替わります。ユーザーが変更した名前は維持されます。
 
-マスター音量の横にあるスピーカーを押すと、各機器の音量を保ったまま全出力をミュートできます。もう一度押すと解除されます。PC から配信中にスマホが終了してもミュートは続きます。再接続後はどちらからでも解除でき、配信を終了するとリセットされます。
+PC 単独またはスマートフォンとの同時配信中に、Windows の既定の出力先が Link で使っている機器と一致していることを確認してください。システム音量の連動が有効なときは、キーボードのメディアミュートキー、タスクバーのミュート、PC 版 Link の主音量横のスピーカー、遠隔操作を許可したスマートフォンの Link から、同じ配信音声をミュートできます。どこからでも解除できます。
+
+ミュート中も再生は進み、各機器の音量はそのままです。PC が配信中ならスマートフォンの Link を終了してもミュートは続きます。再接続後はスマートフォンでも解除できます。着信音の消音や通知のミュートモードは連動しません。PC からの配信を終了すると元の音量とミュート状態に戻ります。スマートフォン単独で配信しているときは、PC の音量キーで PC 本体の音を操作できます。
 
 ## 使い方
 

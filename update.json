@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-25T00:58:38Z",
+  "generated_at": "2026-12-25T01:17:31Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
@@ -9,7 +9,7 @@
       "prerelease": false,
       "published_at": "2026-12-25T00:58:38Z",
       "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.11",
-      "notes": "开启按需音量键辅助时，会同时开启后台音量键控制。关闭后台控制会一并关闭按需辅助，单独关闭辅助仍可使用基础控制。新增番茄小说等前台应用的提示。Windows 保持 1.0.9。",
+      "notes": "开启按需音量键辅助时，会同时开启后台音量键控制。关闭后台控制会一并关闭按需辅助，单独关闭辅助仍可使用基础控制。新增番茄小说等前台应用的提示。",
       "android": {
         "min_sdk": 29,
         "assets": [
@@ -27,14 +27,14 @@
     }
   },
   "windows": {
-    "version": "1.0.9",
-    "tag": "v1.0.9",
+    "version": "1.0.12",
+    "tag": "v1.0.12",
     "arch": "x64",
-    "name": "CozyTing-Windows-1.0.9-x64-Setup.exe",
-    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe",
-    "size_bytes": 3459920,
-    "sha256": "e971293103ea700b74fde33441750789fb09a639aa6ab5200411f53d7b67d11a",
-    "notes": "默认每 24 小时自动检查 Windows 更新，可在「设置 → 关于」关闭。只提示，不自动下载安装。手机协同会显示对方提供的版本，仅在缺少功能时提示更新。Automatic checks only notify you. Disable them in Settings → About. Compatible peers can use different versions.",
-    "signature": "0gr7arYgh9vN+Umpz0H9JP1ofciiLCaxebAvcfG7wk35kBQAikxjjiL+7bjgW0fNAhJgHpAdGkw45bFV8+iXIw=="
+    "name": "CozyTing-Windows-1.0.12-x64-Setup.exe",
+    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.12/CozyTing-Windows-1.0.12-x64-Setup.exe",
+    "size_bytes": 3460426,
+    "sha256": "286dcdc50869383439c6aa6f0b607d7e017632dee7be7e398ee04711bf966a4c",
+    "notes": "电脑参与投送时，Windows 静音键、任务栏音量、电脑端喇叭和手机遥控可互相静音与恢复。保留各设备音量，结束投送后恢复原系统状态。Windows mute and speaker controls now work together during PC casting. Unmuting preserves individual speaker levels.",
+    "signature": "bqqbZbZ/mNBg8pBS7JriPqrs/fp2K8sSluNNarjhvxouIAbz95P/DPYQt0+PmGzVGYKZWjuFmQBPZiDU6tAHnA=="
   }
 }

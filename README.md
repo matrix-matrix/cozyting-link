@@ -20,21 +20,23 @@
 
 [![网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml/badge.svg)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) [![Link CI](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml/badge.svg?branch=main)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml)
 
-[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
+[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.12) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
 
 ## 下载
 
-**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk) · [Android 1.0.11 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11) · [Windows 1.0.9 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9)
+**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.12/CozyTing-Windows-1.0.12-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk) · [Android 1.0.11 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11) · [Windows 1.0.12 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.12)
 
-**本次更新仅适用于 Android。** 手机端 1.0.11 开启[投送音量键辅助](#手动和自动授权)时，会一并打开后台音量键控制。Windows 仍为 1.0.9，无需重装。国内镜像无需登录，安装包与 GitHub 对应版本一致。从 1.0.6 起，两端优先从 GitHub 检查更新，连接失败会自动尝试腾讯 CNB。安装包下载中断时也会切换渠道，重新下载同一版本。签名或文件校验不通过会停止安装。
+**本次只更新 Windows。** 1.0.12 支持[系统静音与投送静音联动](#用-windows-音量控制音箱)。例如，按电脑键盘静音后，可以在手机上恢复整个投送。Android 仍为 1.0.11，无需重新安装。
+
+国内镜像无需登录，安装包与 GitHub 对应版本一致。从 1.0.6 起，两端优先从 GitHub 检查更新，连接失败会自动尝试腾讯 CNB。安装包下载中断时也会切换渠道，重新下载同一版本。签名或文件校验不通过会停止安装。
 
 **这里是窝爱听·Link 的正式主仓库。** 从 0.7.15 起，源码、安装包、更新清单、网站与反馈都在这里维护。[原 Fork](https://github.com/matrix-matrix/cozyting) 保留上游关系、历史版本和过渡更新。已安装 Link 的用户可直接覆盖升级，无需卸载、重新配对或重装虚拟声卡。[全部发行版](https://github.com/matrix-matrix/cozyting-link/releases) · [安装与迁移](INSTALL.md) · [兼容性](COMPATIBILITY.md)
 
 | 平台 | 安装文件 | 运行条件 |
 | --- | --- | --- |
-| Windows | [下载 1.0.9 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| Windows | [下载 1.0.12 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.12/CozyTing-Windows-1.0.12-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
 | Android | [下载 1.0.11 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
-| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/CozyTing-Android-1.0.11-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.11) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/SHA256SUMS.txt) |
+| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.12/CozyTing-Windows-1.0.12-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/CozyTing-Android-1.0.11-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.12) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.12/SHA256SUMS.txt) |
 
 Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
 
@@ -63,7 +65,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 **语言与虚拟声卡**　Windows 在「设置 → 常规 → 语言」中切换，默认跟随系统。简体中文系统显示中文，其他系统显示英文，也可手选简体中文或 English。由 Link 命名的虚拟声卡随应用切换为「小米妙播」或「Mi Play」。系统输出列表也会更新，用户自定义名称保留。Android 的「电脑协同」和配对、混音、通知提示会使用手机端所选语言。
 
-**一键静音和恢复**　投送时点总音量左侧的喇叭，所有投送设备一起静音。再点一次恢复播放，设备连接和各自音量都保留。两端升级后，已允许遥控的设备可以互相控制静音。电脑仍在投送时，手机意外退出不会解除静音，重新连接后两端都能恢复。停止整次投送会清除这次静音。手机本地媒体音量的异常恢复单独判断。
+**一键静音和恢复**　点总音量旁的喇叭，让所有投送设备一起静音。播放进度继续，各设备的分音量保持原值。只要电脑仍在投送，手机退出不会解除静音。重连后可以从任一端恢复。停止整次投送会清除这次静音。
 
 ## Android 手机首页
 
@@ -204,7 +206,7 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 
 ### 用 Windows 音量控制音箱
 
-选择「仅电脑投送」或「双端投送」后，Windows 的音量滑块自动对齐窝爱听·Link总音量。连接时保留各设备原有音量。**调总音量时，各设备增减相同的百分点。** 单独调节某台设备或更改设备列表后，按新的分音量重新确定基准。总音量向下调到低于原来的最低分音量时，所有设备统一到新值。调到 0 时全部静音。
+选择「仅电脑投送」或「双端投送」后，请确认 Windows 默认输出仍是 Link 正在使用的设备。系统音量联动正常时，Windows 的音量滑块会对齐窝爱听·Link 的总音量。连接时保留各设备原有音量。**调总音量时，各设备增减相同的百分点。** 单独调节某台设备或更改设备列表后，按新的分音量重新确定基准。总音量向下调到低于原来的最低分音量时，所有设备统一到新值。调到 0 时，所有设备的音量都会变成 0。要暂时静音并保留各设备的音量，请用喇叭按钮。
 
 假设总音量为 50%，设备 A 为 30%，设备 B 为 50%。各设备的实际音量限制在 0% 到 100%。
 
@@ -221,8 +223,10 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 | --- | --- |
 | 调整键盘音量键或 Windows 主音量 | 控制窝爱听·Link总音量及所有已选音箱。高音量保护开启时，跨越阈值会停在阈值。需要更高音量时在窝爱听·Link内确认。 |
 | 在电脑或手机遥控端调整电脑投送的总音量 | Windows 主音量同步更新。单独调某台设备时，主音量不变。 |
-| 按 Windows 静音键 | 暂时静音整个投送，包括混入的手机声音。取消静音后保留各设备的音量。 |
+| 按键盘媒体静音键、点 Windows 任务栏音量面板的喇叭、点电脑端总音量喇叭或用获准遥控的手机点 Link 总音量喇叭 | 四个入口共用一个静音状态。用任一入口静音，可从任一入口恢复。双端投送时同时静音两路声音，分音量不变。 |
 | 选择「仅手机投送」「各自本地」或退出 | 电脑恢复投送前的本地输出、音量及静音状态。此后系统音量只调电脑。 |
+
+**手机的响铃静音和勿扰模式不参与联动。** 仅手机投送时，电脑静音键和任务栏音量只控制电脑本机。如果投送中手动更换了 Windows 默认输出，请先检查当前设备，必要时用 Link 的总音量喇叭调节投送静音。
 
 「小米妙播」虚拟声卡与本地播放设备各自保留原音量。使用系统回环时，电脑本身也可能出声，调 Windows 音量会同时影响该播放设备。系统音量合成器里的单个应用音量仍然只调对应的应用。
 

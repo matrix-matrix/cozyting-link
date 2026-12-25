@@ -2,7 +2,7 @@
 
 **旧版升级**　Windows 和 Android 均可覆盖安装。0.7.15 起由此主仓库提供后续更新。旧设备也可以从[原发布渠道](https://github.com/matrix-matrix/cozyting/releases/tag/v0.7.15)升级到过渡版。原有的配对、音量和音箱选择无需手动清除。仍在用 Android 0.7.7 或更早版本的用户，请从本页的正式版下载入口手动覆盖升级一次。
 
-[项目首页](README.md) · [国内下载 · Android 1.0.11](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11) · [国内下载 · Windows 1.0.9](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
+[项目首页](README.md) · [国内下载 · Android 1.0.11](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11) · [国内下载 · Windows 1.0.12](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.12) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
 **更新渠道**　1.0.6 起，电脑和手机优先访问 GitHub。获取清单失败时尝试腾讯 CNB。安装包下载遇到网络错误时，从另一个渠道重新下载同一份文件，校验失败就停止安装。镜像每 15 分钟检查一次正式发布，附件上传和复核还需要时间。两端各自比较版本，单端更新不会让另一端重复提示。
 
@@ -20,10 +20,10 @@
 
 ## 从应用内升级
 
-Windows 1.0.9 默认勾选「设置 → 关于 → 每 24 小时自动检查 Windows 更新」。每 24 小时最多自动检查一次，只提醒本平台的新版。点击主窗口标题下方的版本提示即可查看，也能从托盘菜单或「关于」进入。关闭自动检查后仍可手动检查。下载和安装都需要你主动确认。
+Windows 默认勾选「设置 → 关于 → 每 24 小时自动检查 Windows 更新」。每 24 小时最多自动检查一次，只提醒本平台的新版。点击主窗口标题下方的版本提示即可查看，也能从托盘菜单或「关于」进入。关闭自动检查后仍可手动检查。下载和安装都需要你主动确认。
 
-1. **本次仅更新 Android。** Windows 仍为 1.0.9，已安装该版本的电脑无需操作。更早的 Windows 客户端可在「设置 → 关于 → 检查更新」中选择「下载并安装」。
-2. Android 打开「设置 → 关于窝爱听·Link → 检查更新」。确认找到 1.0.11，下载完成后，在系统安装界面确认更新。如果系统要求允许该来源安装应用，请先核对来源为窝爱听·Link，升级后可在系统设置中撤销。
+1. **本次只更新 Windows。** 在电脑端打开「设置 → 关于 → 检查更新」，核对版本 1.0.12，选择「下载并安装」。
+2. Android 保持 1.0.11。已装该版本的手机无需操作。升级较早版本时可在「设置 → 关于窝爱听·Link → 检查更新」下载并确认安装。若系统要求允许该来源安装应用，请先核对来源，升级后可在系统设置中撤销。
 3. 覆盖安装会短暂中断这一端的投送。无需卸载、清除配对或重装虚拟声卡。两端重新连接后，按「房间·设备名」核对所选音箱和分音量，再选择「双端投送」。点手机通知主体或控制中心的「窝爱听·Link」磁贴可直接返回首页。
 
 **Android 1.0.11 的音量键控制**　在「设置 → 投送与系统权限 → 音量键控制」里先试「后台音量键控制音箱」。手机参与投送时，桌面和锁屏通常可用。如果番茄小说等 App 在前台时侧键仍调手机，可选「投送时按需开启音量键辅助」。能否生效取决于系统和前台应用。
@@ -38,7 +38,9 @@ Windows 1.0.9 默认勾选「设置 → 关于 → 每 24 小时自动检查 Win
 
 **语言与虚拟声卡**　Windows 在「设置 → 常规 → 语言」中切换，默认跟随系统。简体中文系统显示中文，其他系统显示英文，也可手选简体中文或 English。由 Link 命名的虚拟声卡随应用切换为「小米妙播」或「Mi Play」。系统输出列表也会更新，用户自定义名称保留。Android 的「电脑协同」和配对、混音、通知提示会使用手机端所选语言。
 
-**一键静音和恢复**　投送时点总音量左侧的喇叭，所有投送设备一起静音。再点一次恢复播放，设备连接和各自音量都保留。两端升级后，已允许遥控的设备可以互相控制静音。电脑仍在投送时，手机意外退出不会解除静音，重新连接后两端都能恢复。停止整次投送会清除这次静音。手机本地媒体音量的异常恢复单独判断。
+**试一下静音联动。** 选择「仅电脑投送」或「双端投送」，确认 Windows 默认输出是 Link 正在使用的设备。系统音量联动正常时，按键盘媒体静音键或点任务栏音量面板的喇叭，即可让整个投送静音。用电脑端总音量喇叭或已获遥控权限的手机端总音量喇叭即可恢复。也可以反过来操作，分音量不变。
+
+结束电脑投送会恢复电脑原有音量和静音状态。仅手机投送时，电脑按键只控制电脑。手机响铃静音、勿扰模式和本地媒体音量的异常恢复各自独立。
 
 1. 在 Windows 10 2004 或更新的 x64 系统安装 [Microsoft .NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)。下载名称以 `CozyTing-Windows-` 开头、以 `-x64-Setup.exe` 结尾的安装程序。
 2. 安装程序没有商业代码签名。可在 PowerShell 中运行 `Get-FileHash -Algorithm SHA256 .\文件名.exe` 并与同一 Release 的 `SHA256SUMS.txt` 核对。如不一致，请勿运行。

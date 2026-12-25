@@ -429,7 +429,7 @@
   <data name="OffsetNote" xml:space="preserve"><value>{0}  ·  Per-device offset</value></data>
   <data name="NoLink" xml:space="preserve"><value>Volume link unavailable. Use the master slider.</value></data>
   <data name="LoopLocal" xml:space="preserve"><value>Loopback · PC also plays</value></data>
-  <data name="SystemMuted" xml:space="preserve"><value>{0}  ·  Windows muted</value></data>
+  <data name="SystemMuted" xml:space="preserve"><value>{0}  ·  Cast muted with Windows</value></data>
   <data name="SystemMaster" xml:space="preserve"><value>{0}  ·  Windows controls master</value></data>
   <data name="TrayBoth" xml:space="preserve"><value>Mix both    Phone and PC on speakers</value></data>
   <data name="TrayPc" xml:space="preserve"><value>PC only    Phone plays locally</value></data>

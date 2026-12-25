@@ -14,7 +14,6 @@ internal sealed class Loop : IDisposable
     readonly ISampleProvider source;
     volatile Exception? fault;
     bool stopping;
-    public bool Muted => device.AudioEndpointVolume.Mute;
     public Loop(string id)
     {
         device=Devices.Open(id);
@@ -119,7 +118,6 @@ internal sealed class Streamer : IDisposable
     volatile float level;
     // Post-mix mute covers the phone as well as the PC. Never replace
     // room volume settings with zero or pause the shared stream.
-    public volatile bool OutputMuted;
     public CastSilence Silence {get;}=new();
     int frames,active;
     public int Frames => Volatile.Read(ref frames);
@@ -128,8 +126,13 @@ internal sealed class Streamer : IDisposable
     public int Dropped => player.Dropped;
     readonly bool silentTest;
     readonly AudioMix? mixer;
-    public Streamer(string? id,int delay,bool silent=false,AudioMix? mixer=null)
+    // Keep the connection warm with silence until the UI has routed the
+    // endpoint and checked its mute. Volume control stays on the UI thread.
+    volatile bool waitingForRoute;
+    public void RouteReady() => waitingForRoute=false;
+    public Streamer(string? id,int delay,bool silent=false,AudioMix? mixer=null,bool waitForRoute=false)
     {
+        waitingForRoute=waitForRoute;
         endpoint=id;silentTest=silent;this.mixer=mixer;
         player=new(delay);
         pump=Task.Factory.StartNew(Feed,CancellationToken.None,TaskCreationOptions.LongRunning,TaskScheduler.Default);
@@ -186,7 +189,7 @@ internal sealed class Streamer : IDisposable
                     chime?.Read(pcm,0,pcm.Length);
                 }
                 mixer?.Process(pcm);
-                if (OutputMuted || Silence.Muted) Array.Clear(pcm);
+                if (waitingForRoute || Silence.Muted) Array.Clear(pcm);
                 float peak=0;
                 for(int k=0;k<pcm.Length;k++){
                     float v=Math.Clamp(pcm[k],-1,1);

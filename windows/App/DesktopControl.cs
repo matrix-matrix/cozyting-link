@@ -247,7 +247,7 @@ internal sealed partial class MainForm
             var o=config.Link;
             switch(op){
                 case "castMute":
-                    if(session?.Silence.Handle(msg)==true) ShowCastMute();
+                    if(session?.Silence.Handle(msg)==true) MirrorCastMute();
                     break;
                 case "media":MediaKey(msg.Text("key"));break;
                 case "output":

@@ -429,7 +429,7 @@
   <data name="OffsetNote" xml:space="preserve"><value>{0}   ·   单台补偿单独设置</value></data>
   <data name="NoLink" xml:space="preserve"><value>系统音量联动不可用，请用窝爱听·Link总音量。</value></data>
   <data name="LoopLocal" xml:space="preserve"><value>系统回环 · 电脑也会出声</value></data>
-  <data name="SystemMuted" xml:space="preserve"><value>{0}   ·   Windows 已静音</value></data>
+  <data name="SystemMuted" xml:space="preserve"><value>{0}   ·   投送已静音（与 Windows 同步）</value></data>
   <data name="SystemMaster" xml:space="preserve"><value>{0}   ·   Windows 控制音箱总音量</value></data>
   <data name="TrayBoth" xml:space="preserve"><value>双端投送　　手机和电脑同时投到音箱</value></data>
   <data name="TrayPc" xml:space="preserve"><value>仅电脑投送　手机本地播放</value></data>

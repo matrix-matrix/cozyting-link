@@ -4,13 +4,13 @@ This is the main CozyTing Link repository. Upgrade in place to 0.7.15 or later. 
 
 [Project site](https://matrix-matrix.github.io/cozyting-link/en/) · [Privacy policy](https://matrix-matrix.github.io/cozyting-link/en/privacy.html) · [Device support](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [Report an issue](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [Discussions](https://github.com/matrix-matrix/cozyting-link/discussions) · [Private security report](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.11) · [Build instructions](docs/link/build.md)
+[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.12) · [Build instructions](docs/link/build.md)
 
 Play an audiobook on your phone and music on your PC. Mix both on Windows and play them in sync across multiple compatible Xiaomi speakers and smart displays, even of different models. Set the volume separately for each device.
 
-[Windows 1.0.9 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe) · [Android 1.0.11 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk) · [CNB · Windows 1.0.9](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9) · [CNB · Android 1.0.11](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/SHA256SUMS.txt)
+[Windows 1.0.12 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.12/CozyTing-Windows-1.0.12-x64-Setup.exe) · [Android 1.0.11 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk) · [CNB · Windows 1.0.12](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.12) · [CNB · Android 1.0.11](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.12/SHA256SUMS.txt)
 
-**Android 1.0.11** turns on background speaker control when you enable the [volume key helper](#optional-android-permission) in Link. Windows remains at 1.0.9. No PC update is needed.
+**Windows 1.0.12** lets you mute with your keyboard and unmute in Link on your phone. Only Windows changed. Android 1.0.11 needs no update.
 
 **Get the other app.** On Windows, open **Settings → About → Get Android app** and scan the QR code with your phone. You can enlarge or save the code, or copy the APK link. On Android, open **About → Get the Windows app** and copy or share the x64 installer link with your PC. These options also appear in the link panels before pairing.
 
@@ -18,7 +18,9 @@ Opening this tool checks GitHub and CNB for the release and tests the download l
 
 **Language and audio output.** Open Settings → General → Language on Windows. System default uses Chinese for Simplified Chinese display languages and English elsewhere. You can also select 简体中文 or English. An output named by Link follows the app language, appearing as 小米妙播 or Mi Play in Windows. Your custom names stay unchanged. On Android, PC link, pairing and mixer controls follow the selected app language.
 
-**Mute all speakers.** Click the speaker beside Master or tap the speaker by the main volume slider on Android. Tap again to unmute. This keeps each device connected at its own volume. Update both clients for remote mute. If the phone closes while the PC keeps casting, the speakers stay muted. Reconnect to unmute from either device. Ending the session clears the mute.
+**Mute or unmute from either device.** In **PC only** or **Both**, check that the default Windows output is the one Link uses for casting. When system volume control is active, the keyboard’s media mute key, the Windows taskbar speaker control, the speaker beside Master in Link and the Link speaker control on an authorized phone share the same mute state. You can mute with any one and unmute with another.
+
+Mute silences the entire mix, including phone audio. Playback continues and each speaker keeps its level. If you close the phone app while the PC keeps casting, the speakers stay muted. Reconnect to unmute from the phone. Phone silent mode and Do Not Disturb are independent. When PC casting ends, Link restores the original PC volume and mute state. In **Phone only**, the PC’s keys control local audio.
 
 **Capture scope.** The home screen has two equal buttons. PC link opens the collaboration panel. Tap the scope on the right to switch between Global Media and Single App in wireless mode on Android 13 or later. Only Single App shows the source picker and automatic selection switch. Global Media keeps playback controls. In Settings, Global Media is on the left. In compatibility mode, tap Global Media to see why only global capture is available. Choose Open Settings to find the capture engine. On Android 13 or later, switch to Seamless mode to enable Single App.
 
@@ -52,7 +54,7 @@ Update both clients to the latest release. The PC prefers lossless phone audio a
 
 **If the link drops.** The PC keeps its speaker session while the phone tries to rejoin the same mix for about 15 seconds. The phone will not start a competing cast on its own. Choose Phone only before leaving the PC. A takeover notice is checked against audio transmission and receiver feedback.
 
-**Windows volume keys and mute.** While the PC casts alone or mixes both sources, Windows follows the group master without changing individual speaker levels. Adjusting the master changes each speaker by the same number of percentage points. For example, raising the master from 50% to 55% moves speakers at 30% and 50% to 35% and 55%. Lowering the master below the original minimum of 30% sets both speakers to the new value. They then move together until you adjust one separately or change the group. Changing one speaker leaves the master alone. Windows mute silences the whole mix and preserves the levels. With protection enabled, use CozyTing to confirm increases above the limit. Switching to phone-only or local playback restores the PC output, volume and mute state.
+**Windows volume keys and mute.** While the PC casts alone or mixes both sources with system volume control active, Windows follows the group master without changing individual speaker levels. Adjusting the master changes each speaker by the same number of percentage points. For example, raising the master from 50% to 55% moves speakers at 30% and 50% to 35% and 55%. Lowering the master below the original minimum of 30% sets both speakers to the new value. They then move together until you adjust one separately or change the group. Changing one speaker leaves the master alone. Windows mute silences the whole mix and preserves the levels. With protection enabled, use CozyTing to confirm increases above the limit. Switching to phone-only or local playback restores the PC output, volume and mute state.
 
 <p align="center">
   <a href="docs/link/home-day.png"><img src="docs/link/home-day.png" width="285" alt="Android · Light"></a>
