@@ -1,0 +1,120 @@
+using System.Net.NetworkInformation;
+
+namespace CozyTing;
+
+// A disconnected LAN costs no retry time. The 60 s budget starts only when the
+// sender is back online and none of its intended speakers is playing.
+internal sealed class NetworkRecovery
+{
+    long? since;
+    long next;
+    int attempts;
+    public string Status { get; private set; } = "";
+    public void Reset() { since=null; next=0; attempts=0; Status=""; }
+    public string Observe(long now,bool lan,int live,int selected)
+    {
+        if(!lan){Reset();return Status="wifi";}
+        if(selected<=0 || live>=selected){Reset();return Status;}
+        if(live>0){since=null;return Status="partial";}
+        if(!since.HasValue){since=now;attempts=0;next=0;}
+        return Status=now-since.Value>=60_000?"local":"retry";
+    }
+    public bool Probe(long now)
+    {
+        if(Status is not ("retry" or "partial") || now<next)return false;
+        next=now+(++attempts switch {1=>4000,2=>7000,_=>Status=="partial"?30000:12000});
+        return true;
+    }
+    public static string? Label(string? status) => status switch {
+        "wifi"=>Words.Get("RouteNetwork"),"retry"=>Words.Get("RouteRetry"),"partial"=>Words.Get("RoutePartial"),
+        "mix"=>Words.Get("RouteMix"),"local"=>Words.Get("NetworkFallback"),_=>null
+    };
+    public static Speaker? Match(Speaker old,IReadOnlyList<Speaker> selected,IReadOnlyList<Speaker> available)
+    {
+        if(string.IsNullOrWhiteSpace(old.Name) || old.Name==old.Id)return null;
+        bool Same(Speaker d)=>d.Room==old.Room && d.Name==old.Name;
+        var matches=available.Where(Same).ToArray();
+        var exact=matches.FirstOrDefault(d=>d.Id==old.Id);
+        if(exact!=null)return exact;
+        return !string.IsNullOrWhiteSpace(old.Room) && matches.Length==1 && selected.Count(Same)==1 &&
+            selected.All(d=>d.Id!=matches[0].Id)?matches[0]:null;
+    }
+}
+
+internal sealed partial class MainForm
+{
+    readonly NetworkRecovery recovery=new();
+    int routeGeneration;
+    bool verifying;
+    void ResetRecovery(){
+        ++routeGeneration;
+        recovery.Reset();
+        verifying=false;
+        if(!testing)session?.Verify([]);
+    }
+    void NetworkChanged(object? sender,EventArgs e)=>OnUi(()=>{
+        if(closing || session==null || testing)return;
+        ResetRecovery();
+        if(!MiPlay.HasLan)recovery.Observe(Environment.TickCount64,false,0,joined.Count);
+        UpdateUi();
+    });
+    void CheckRoutes(int live)
+    {
+        if(testing || session==null || closing || busy)return;
+        var status=recovery.Status;
+        long now=Environment.TickCount64;
+        var lan=live==joined.Count && live>0 || MiPlay.HasLan;
+        var state=recovery.Observe(now,lan,live,joined.Count);
+        if(status!=state){
+            TraceRoute($"recovery={state} live={live} selected={joined.Count}");
+            if(state=="wifi")session.Verify([]);
+            UpdateUi();Share();
+        }
+        if(state=="local"){
+            // A discrete PAUSE can never resume an already paused player.
+            if(feeding)link.Send(new{op="lostSpeakers"});
+            MediaKey("pause");
+            _=Disconnect(Words.Get("NetworkFallback"));
+            return;
+        }
+        if(!verifying && !scanning && recovery.Probe(now))
+            _=VerifySpeakers(session,routeGeneration);
+    }
+
+    async Task VerifySpeakers(Streamer owner,int generation)
+    {
+        verifying=true;
+        var before=Selected.ToList();
+        try {
+            var found=await Task.Run(MiPlay.Discover);
+            if(generation!=routeGeneration || closing || session!=owner || busy || !MiPlay.HasLan ||
+                !Selected.SequenceEqual(before))return;
+            var permits=new List<string>();
+            foreach(var old in before){
+                if(!joined.Contains(old.Id) || !reports.TryGetValue(old.Id,out var previous) ||
+                   previous.Streaming || previous.Error=="taken_over")continue;
+                var match=NetworkRecovery.Match(old,before,found);
+                if(match==null)continue;
+                if(match.Id==old.Id) { permits.Add(old.Id); continue; }
+                // The old address is never reused for a different room. Use
+                // the normal per-address firewall check before any new join.
+                if(SpeakerFirewall.Check([match]).Length>0){
+                    failed=Words.Get("AddressAccess"); UpdateUi(); continue;
+                }
+                var wanted=Selected.Select(d=>d.Id==old.Id?match:d).ToList();
+                config.SetTrim(match,config.Trim(old));
+                if(config.SavedLevel(old) is int gain) config.SaveLevel(match,gain);
+                owner.Adjust(match.Id,config.Trim(match));
+                owner.Leave(old.Id);
+                joined.Remove(old.Id);reports.Remove(old.Id);applied.Remove(old.Id);health.Remove(old.Id);
+                owner.Join(match.Id);joined.Add(match.Id);
+                config.Select(wanted);config.Save();
+                destinations.RemoveAll(d=>d.Id==old.Id || d.Id==match.Id);destinations.Add(match);
+                if(relayWindow.Interrupted)relayWindow.Clear();
+                DisplayList();Share();
+            }
+            if(permits.Count>0) owner.Verify(permits);
+        } catch(Exception ex){TraceRoute($"recover-check {ex.GetType().Name}");}
+        finally {if(generation==routeGeneration)verifying=false;}
+    }
+}

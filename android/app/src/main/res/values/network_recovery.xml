@@ -1,0 +1,8 @@
+<resources>
+    <string name="net_wifi">等待 Wi-Fi 恢复</string>
+    <string name="net_retry">正在重连设备</string>
+    <string name="net_mix">等待恢复混音</string>
+    <string name="net_local">连接失败，已请求暂停并切回本地</string>
+    <string name="net_partial">部分设备重连中</string>
+    <string name="net_count">投送中 · %1$d/%2$d 台</string>
+</resources>

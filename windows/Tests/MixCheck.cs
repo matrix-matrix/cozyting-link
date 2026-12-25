@@ -10,6 +10,27 @@ internal static class MixCheck
         Console.WriteLine($"PASS {name}");
     }
     public static int Run(){
+        var network=new NetworkRecovery();
+        Check(network.Observe(0,false,0,2)=="wifi" && !network.Probe(0),"LAN outage consumes no retry");
+        const long morning=25511429L;
+        Check(network.Observe(morning,true,0,2)=="retry" && network.Probe(morning),"overnight verified retry");
+        Check(network.Observe(morning+59999,true,0,2)=="retry" &&
+              network.Observe(morning+60000,true,0,2)=="local","pause and release at sixty seconds");
+        Check(network.Observe(morning+61000,true,1,2)=="partial" &&
+              network.Observe(morning+126000,true,1,2)=="partial","do not release a healthy member");
+        var original=new Speaker("a","Screen","Living");
+        Check(NetworkRecovery.Match(original,[original],[original with {Id="b"}])?.Id=="b","DHCP address");
+        Check(NetworkRecovery.Match(original,[original],[original with {Id="b"},original with {Id="c"}])==null,
+            "reject ambiguous devices");
+        var longGap=new RelayWindow();
+        longGap.Join();var mixId=longGap.Session;
+        longGap.Lost(0,["a","b"]);
+        Check(!longGap.Resume(mixId,morning,true,true,["a","b"],["a","c"]),"changed target blocks old mix");
+        Check(!longGap.Resume(mixId,morning,true,true,["a"],["a","b"]),"different phone selection blocks resume");
+        Check(!longGap.Resume(mixId,morning,true,false,["a","b"],["a","b"]),"auth revoked during overnight outage");
+        Check(longGap.Resume(mixId,morning,true,true,["a","b"],["b","a"]),"same rooms and session restore overnight");
+        longGap.Lost(morning,["a","b"]);longGap.Clear();
+        Check(!longGap.Resume(mixId,morning+1000,true,true,["a","b"],["a","b"]),"manual choice wins");
         LivePcmCheck.Run();
         var once = new Remote("test","streaming",null,["123ms seize=2"],40,40,140,20,10,1,0,0);
         var guard = new StreamHealth();

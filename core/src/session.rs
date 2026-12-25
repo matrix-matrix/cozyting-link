@@ -295,6 +295,8 @@ pub struct ReceiverStats {
     pub video_latency_msgs: u64,
     pub rtsp_runtime_requests: u64,
     pub heartbeat_acks: u64,
+    /// Local snapshot only. Stale seize history must not veto an unrelated outage.
+    pub takeover_probe: Option<(i64,u64,u64,u64)>,
     pub notifies: Vec<String>,
     pub aus_written: u64,
     pub max_send_gap_ms: u64,
@@ -747,6 +749,9 @@ struct Inner {
     /// 正在握手连接中的接收端统计与单次尝试取消令牌（供 UI 展示连接转圈并隔离“取消后立即重勾”）。
     connecting: Mutex<Vec<(Ipv4Addr, Arc<Mutex<ReceiverStats>>, Arc<AtomicBool>)>>,
     /// 断线待重连成员的最后统计（重连计数延续）。
+    // Link clients grant a single retry after re-discovering an intended peer.
+    // Other callers retain the original bounded supervisor.
+    verified_routes: Mutex<Option<HashMap<Ipv4Addr, Instant>>>,
     pending: Mutex<Vec<(Ipv4Addr, ReceiverStats)>>,
     /// 起播前冲刷掉的连接期积压 AU 数。
     feed_flushed_at_start: AtomicU64,
@@ -1102,6 +1107,10 @@ fn connect_receiver(
                 c::RESUME_ACK => { s.resumes_acked += 1; s.notifies.push(format!("{}ms resume-ack", now_us() / 1000)); }
                 c::NOTIFY => {
                     let txt = decode_notify(&f.payload).map(|(l, v)| format!("{l}={}", opt(&v))).unwrap_or_else(|| format!("raw:{:02x?}", f.payload));
+                    if txt.starts_with("seize=") {
+                        s.takeover_probe = (txt == "seize=2").then_some(
+                            (now_us()/1000, s.aus_written, s.timer_requests, s.heartbeat_acks));
+                    }
                     log::info!("[{ip}] notify {txt}");
                     s.notifies.push(format!("{}ms {txt}", now_us() / 1000));
                 }
@@ -1233,7 +1242,20 @@ impl Inner {
             joined_late: true,
             ..Default::default()
         };
-        if let Some(p) = prior { init.reconnects = p.reconnects + 1; init.volume_original = p.volume_original; }
+        if let Some(p) = prior {
+            init.reconnects = p.reconnects + 1;
+            init.volume_original = p.volume_original;
+            // Initial group gain is the quietest member. Never substitute
+            // that for the last confirmed per-device level after an outage.
+            if self.verified_routes.lock().unwrap().is_some() {
+                if let Some(last) = p.volume_now {
+                    let (level, _) = crate::volume_guard::enforce_engine_volume(
+                        crate::volume_guard::global_policy(), 0, last as i32, false);
+                    cfg.volume_after_play = Some(level);
+                    if cfg.premute != Some(0) { cfg.premute = Some(level); }
+                }
+            }
+        }
         let stats = Arc::new(Mutex::new(init));
         let cancelled = Arc::new(AtomicBool::new(false));
         {
@@ -1372,6 +1394,7 @@ impl CastSession {
             removed: Mutex::new(vec![]),
             control_lock: Mutex::new(()),
             connecting: Mutex::new(vec![]),
+            verified_routes: Mutex::new(None),
             pending: Mutex::new(initial_pending),
             feed_flushed_at_start: AtomicU64::new(flushed_at_start),
         });
@@ -1456,6 +1479,29 @@ impl CastSession {
         }, all_stats))
     }
 
+    /// Discovery must not open a second control connection to a live speaker.
+    /// A disconnected, managed member needs its actual name/room queried before a retry.
+    pub(crate) fn can_probe_metadata(&self, ip: Ipv4Addr) -> bool {
+        if !self.inner.verified_routes.lock().unwrap().as_ref().is_some_and(|a| !a.contains_key(&ip)) {
+            return false;
+        }
+        let pending=self.inner.pending.lock().unwrap().iter().any(|(addr,r)|
+            *addr==ip && r.error.as_deref()!=Some("taken_over"));
+        pending && !self.inner.connecting.lock().unwrap().iter().any(|(addr,_,_)| *addr==ip)
+    }
+
+    pub fn verify_routes(&self, ips: &[Ipv4Addr]) {
+        let pending = self.inner.pending.lock().unwrap();
+        let mut routes = self.inner.verified_routes.lock().unwrap();
+        let allowed = routes.get_or_insert_with(HashMap::new);
+        allowed.clear();
+        for ip in ips {
+            if pending.iter().any(|(addr, r)| addr == ip && r.error.as_deref() != Some("taken_over")) {
+                allowed.insert(*ip, Instant::now());
+            }
+        }
+    }
+
     pub fn add_receiver(&self, ip: Ipv4Addr) -> Result<ReceiverStats> {
         self.inner.removed.lock().unwrap().retain(|x| *x != ip);
         match self.inner.add_receiver(ip, None) {
@@ -1497,6 +1543,9 @@ impl CastSession {
                 }
             }
             c.retain(|(i, _, _)| *i != ip);
+        }
+        if let Some(allowed) = self.inner.verified_routes.lock().unwrap().as_mut() {
+            allowed.remove(&ip);
         }
         self.inner.pending.lock().unwrap().retain(|(i, _)| *i != ip);
         let removed_handle = {
@@ -1780,6 +1829,24 @@ impl CastSession {
     }
 }
 
+fn recent_takeover(st: &ReceiverStats, now: i64) -> bool {
+    st.takeover_probe.is_some_and(|(at, written, timers, acks)| {
+        let progress = now-at >= 1200 && st.aus_written > written &&
+            (st.timer_requests > timers || st.heartbeat_acks > acks);
+        !progress
+    })
+}
+
+#[test]
+fn later_healthy_audio_cancels_an_old_seize_notice() {
+    let mut st=ReceiverStats { takeover_probe: Some((100, 110, 6, 1)), ..Default::default() };
+    assert!(recent_takeover(&st, 2000));
+    st.aus_written=300;
+    assert!(recent_takeover(&st, 2000));
+    st.heartbeat_acks=2;
+    assert!(!recent_takeover(&st, 2000));
+}
+
 /// 监督线程：每秒检查成员健康；15 s 没收到控制帧或连接出错 → 尽力发送 CLOSE 并强制关闭全部连接，
 /// 常规重试耗尽后，仅对仍有其他成员播放的组内网络故障安排两次低频恢复。
 fn supervise(inner: Arc<Inner>) {
@@ -1801,13 +1868,23 @@ fn supervise(inner: Arc<Inner>) {
             }
         }
         for (ip, st) in dead {
+            if inner.verified_routes.lock().unwrap().is_some() && recent_takeover(&st, now_us() / 1000) {
+                let mut released = st;
+                released.phase = "failed".into();
+                released.error = Some("taken_over".into());
+                pending_insert(&inner, ip, released);
+                backoff.remove(&ip);
+                continue;
+            }
             backoff.entry(ip).or_insert((Instant::now() + Duration::from_secs(2), 0));
             pending_insert(&inner, ip, st);
         }
         {
             let p = inner.pending.lock().unwrap();
             for (ip, st) in p.iter() {
-                if !st.phase.eq_ignore_ascii_case("failed") {
+                if !st.phase.eq_ignore_ascii_case("failed") ||
+                    (st.error.as_deref() != Some("taken_over") &&
+                     inner.verified_routes.lock().unwrap().as_ref().is_some_and(|set| set.contains_key(ip))) {
                     backoff.entry(*ip).or_insert((Instant::now() + Duration::from_secs(2), 0));
                 }
             }
@@ -1820,6 +1897,11 @@ fn supervise(inner: Arc<Inner>) {
             if prior.is_none() || inner.stop.load(Ordering::Relaxed) {
                 backoff.remove(&ip);
                 continue;
+            }
+            // No route, no handshake and no consumed attempts. A discovery
+            // cannot authorize later outages or a room removed while offline.
+            if let Some(set) = inner.verified_routes.lock().unwrap().as_mut() {
+                if !set.remove(&ip).is_some_and(|at| at.elapsed() < Duration::from_secs(15)) { continue; }
             }
             log::info!("[{ip}] reconnecting");
             match inner.add_receiver(ip, prior.clone()) {

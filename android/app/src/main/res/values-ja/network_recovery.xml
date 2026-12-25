@@ -1,0 +1,8 @@
+<resources>
+    <string name="net_wifi">Wi-Fi 復旧待ち</string>
+    <string name="net_retry">機器に再接続中</string>
+    <string name="net_mix">ミックスの復旧待ち</string>
+    <string name="net_local">接続に失敗し、一時停止を要求して本体出力に戻しました</string>
+    <string name="net_partial">一部の機器に再接続中</string>
+    <string name="net_count">送信中 · %1$d/%2$d 台</string>
+</resources>

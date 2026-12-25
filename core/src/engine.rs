@@ -191,6 +191,7 @@ fn active_cast_ips() -> HashSet<String> {
         if eng.stopped.load(Ordering::Relaxed) {
             continue;
         }
+        let current = eng.session.lock().unwrap().clone();
         let coord = eng.coord.lock().unwrap();
         for ip in coord
             .desired
@@ -199,7 +200,9 @@ fn active_cast_ips() -> HashSet<String> {
             .chain(coord.pending_connecting.iter())
             .chain(coord.in_flight_add.iter())
         {
-            out.insert(ip.to_string());
+            if !current.as_ref().is_some_and(|session| session.can_probe_metadata(*ip)) {
+                out.insert(ip.to_string());
+            }
         }
     }
     out
@@ -778,6 +781,13 @@ pub fn set_volume(handle: i64, ip_raw: &str, volume: i32) -> String {
                 .join(";")
         })
         .unwrap_or_else(|| "no session".into())
+}
+
+pub fn verify_routes(handle: i64, csv: &str) {
+    if let Some(s) = session(handle) {
+        let ips: Vec<Ipv4Addr> = csv.split(',').filter_map(|ip| ip.trim().parse().ok()).collect();
+        s.verify_routes(&ips);
+    }
 }
 
 pub fn add_receiver(handle: i64, ip_raw: &str) -> String {

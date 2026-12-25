@@ -158,6 +158,7 @@ internal sealed class Streamer : IDisposable
     }
     public int Volume(string ip,int v,bool confirmed)=>player.Volume(ip,v,confirmed);
     public void Join(string ip)=>player.Join(ip);
+    public void Verify(IEnumerable<string> ids)=>player.Verify(ids);
     public void Leave(string ip)=>player.Leave(ip);
     public void Adjust(string ip,int ms)=>player.Adjust(ip,ms);
     public void Delay(int ms)=>player.Delay(ms);

@@ -51,6 +51,7 @@ internal object DeskLink {
     @Volatile var pcPeer: PcPeer? = null
     @Volatile var invitation=0
     @Volatile var relay=false
+    @Volatile var awaitingResume=false
     @Volatile var suspended=false
     @Volatile var recovering=false
     @Volatile var mixSession=""
@@ -90,7 +91,7 @@ internal object DeskLink {
         return if (on) send(packet("start")) else send(packet("output", "virtual" to false))
     }
     fun audio(buf:ByteArray,n:Int){
-        if(online && relay && !suspended && state.optBoolean("receiving"))service?.audio(buf,n)
+        if(online && relay && !awaitingResume && !suspended && state.optBoolean("receiving"))service?.audio(buf,n)
     }
     val sharedRooms get() = if (canControl) service?.selection?.selected else null
     val desktopOnly: Boolean get() = pcLive && canControl && !CastService.running.get() &&
@@ -213,6 +214,7 @@ internal class DeskService:Service(){
         online = DeskLink.online,
         canControl = DeskLink.canControl,
         pcLive = DeskLink.pcLive,
+        network=if(DeskLink.pcLive) DeskLink.state.optString("networkStatus") else "",
         mixing = DeskLink.relay,
         suspended = DeskLink.suspended,
         recovering = DeskLink.recovering,
@@ -315,7 +317,7 @@ internal class DeskService:Service(){
                     val peer=PcPeer.fromWelcome(welcome)
                     DeskLink.pcPeer=peer
                     queue=tx;DeskLink.host=host;DeskLink.online=true;DeskLink.status=R.string.desk_connected;DeskLink.receivedAt=SystemClock.elapsedRealtime()
-                    fun canSendPcm()=live && queue===tx && DeskLink.relay && !DeskLink.suspended &&
+                    fun canSendPcm()=live && queue===tx && DeskLink.relay && !DeskLink.awaitingResume && !DeskLink.suspended &&
                         DeskLink.state.optBoolean("receiving")
                     if(dual)repair?.start(s,welcome,tx,::canSendPcm)
                     val copy=if(dual)AudioLane(this,host,tx,ticket,::canSendPcm) else null
@@ -420,6 +422,7 @@ internal class DeskService:Service(){
         return packet("state","muteSession" to gate?.id.orEmpty(),"castMuted" to (gate?.muted==true),"volumeAck" to phoneVolumeAck,"captureGap" to (queue?.captureGapMs?:0),"txSkip" to (queue?.skipped?:0),
             "txPeak" to (queue?.txPeak?:0),"copyPeak" to (queue?.copyPeak?:0),"copySkip" to (queue?.copySkip?:0),
             "roomSync" to 1,"routes" to true,"directRoutes" to true,"direct" to direct,"relay" to DeskLink.relay,"suspended" to DeskLink.suspended,
+            "networkStatus" to CastService.networkStatus,
             "paused" to CastService.paused,"control" to control,"rooms" to rooms,"sources" to sources,
             "singleApp" to (control && CastService.running.get() && CastService.activeScopeMode==CaptureScopeMode.SINGLE_APP),
             "sourceId" to (if(sources.length()>0)CastService.targetPackage else ""),
@@ -496,10 +499,10 @@ internal class DeskService:Service(){
                     gate.set(gate.id,msg.optBoolean("castMuted"))
                 }
                 syncSelection(msg)
-                if (DeskLink.relay && msg.optBoolean("receiving")) {
+                if (DeskLink.relay && !DeskLink.awaitingResume && msg.optBoolean("receiving")) {
                     DeskLink.mixSession = msg.optString("mixSession").take(64)
                 }
-                if(DeskLink.relay)DeskLink.castAction?.invoke("sync")
+                if(DeskLink.relay && !DeskLink.awaitingResume)DeskLink.castAction?.invoke("sync")
                 DeskLink.volumeObservers.toList().forEach { it() }
                 refreshNotice()
                 return
@@ -519,6 +522,7 @@ internal class DeskService:Service(){
                 if(DeskLink.relay) DeskLink.castAction?.invoke(if (msg.optBoolean("explicit")) "direct" else "endRelay")
                 return
             }
+            "lostSpeakers"->{if(DeskLink.relay)DeskLink.castAction?.invoke("lostSpeakers");return}
             "endRelay"->{
                 if (DeskLink.relay) DeskLink.castAction?.invoke("endRelay")
                 return

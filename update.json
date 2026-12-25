@@ -1,40 +1,40 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-25T01:17:31Z",
+  "generated_at": "2026-12-25T23:24:28Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.0.11",
-      "version": "1.0.11",
+      "tag": "v1.0.13",
+      "version": "1.0.13",
       "prerelease": false,
-      "published_at": "2026-12-25T00:58:38Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.11",
-      "notes": "开启按需音量键辅助时，会同时开启后台音量键控制。关闭后台控制会一并关闭按需辅助，单独关闭辅助仍可使用基础控制。新增番茄小说等前台应用的提示。",
+      "published_at": "2026-12-25T23:24:28Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.13",
+      "notes": "飞行模式结束后自动重新查找音箱，保留各设备音量和延迟。无网络时等待，联网后 60 秒仍全部不可用则请求暂停并恢复本地输出。两端一起更新，可重新加入原电脑上仍在运行的同一场混音。",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.0.11-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk",
-            "size_bytes": 3056261,
-            "sha256": "d9bab75a0847ee6b1d529815bb252f4e2c8cd8deb1077832ccf50f6f72725a7f",
+            "name": "CozyTing-Link-Android-1.0.13-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.13/CozyTing-Link-Android-1.0.13-arm64-v8a.apk",
+            "size_bytes": 3096453,
+            "sha256": "2d702a8221a03c9e8eab25b894088094e3f306dedc0738bc3cbdd2426e3137a8",
             "signed": true,
-            "link_signature": "mSbnFFoKCgXwJ50PpajF98oZ8G/GYBc2yFhxdsPWLi3CJWWO4wg3q7z69+wXu8EhSxtido/4CE43dLnSuQZQSQ=="
+            "link_signature": "tFzJAFpagCaG3wfQlvYVGzuv+6tc2RI1wAgAYX2x9McHFyQ4JIFa/UZv58W7CRyUr9AuRPxjBIAbHB3jApFRYg=="
           }
         ]
       }
     }
   },
   "windows": {
-    "version": "1.0.12",
-    "tag": "v1.0.12",
+    "version": "1.0.13",
+    "tag": "v1.0.13",
     "arch": "x64",
-    "name": "CozyTing-Windows-1.0.12-x64-Setup.exe",
-    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.12/CozyTing-Windows-1.0.12-x64-Setup.exe",
-    "size_bytes": 3460426,
-    "sha256": "286dcdc50869383439c6aa6f0b607d7e017632dee7be7e398ee04711bf966a4c",
-    "notes": "电脑参与投送时，Windows 静音键、任务栏音量、电脑端喇叭和手机遥控可互相静音与恢复。保留各设备音量，结束投送后恢复原系统状态。Windows mute and speaker controls now work together during PC casting. Unmuting preserves individual speaker levels.",
-    "signature": "bqqbZbZ/mNBg8pBS7JriPqrs/fp2K8sSluNNarjhvxouIAbz95P/DPYQt0+PmGzVGYKZWjuFmQBPZiDU6tAHnA=="
+    "name": "CozyTing-Windows-1.0.13-x64-Setup.exe",
+    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.13/CozyTing-Windows-1.0.13-x64-Setup.exe",
+    "size_bytes": 3484508,
+    "sha256": "4f8f87b5356cca9eeba42a71bf332c7259d6c522a4547f6c184fe9989eb0533c",
+    "notes": "网络恢复后重新查找音箱，按设备恢复音量和补偿。两端更新后，手机可重新加入仍在运行的原混音。联网后 60 秒仍无音箱恢复时，请求暂停并恢复本地输出。Link can reconnect after a network interruption and resume the same authorized mix.",
+    "signature": "rtzPbKwEvtpOvucp4KSkw8iIJoWUyFfPdEp9qKCL2LXsGMDrvpx3d+zDXX+LcRfItrqA+TZhUTNkCxFf8YeWig=="
   }
 }

@@ -85,6 +85,8 @@ int32_t cozyting_engine_mix_wait_ms(int64_t handle, int32_t requested_ms);
 
 /* 协调式增删接收端与调音量（支持在首台建连期间排队并自动 reconcile）。 */
 char *cozyting_engine_add_receiver(int64_t handle, const char *ip);
+/* Opt into verified reconnects. An empty list holds all pending receivers. */
+void cozyting_engine_verify_routes(int64_t handle, const char *verified_ipv4_csv);
 bool cozyting_engine_remove_receiver(int64_t handle, const char *ip);
 char *cozyting_engine_set_volume(int64_t handle, const char *ip, int32_t volume);
 /* 带二次确认标志的协调式调音量：confirmed=true 放行已确认超限值，false 时按安全上限兜底钳制。 */

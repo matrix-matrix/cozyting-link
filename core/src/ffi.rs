@@ -188,6 +188,13 @@ mod android {
     }
 
     #[no_mangle]
+    pub extern "system" fn Java_com_cozyting_app_NativeBridge_verifyRoutes(
+        mut env: JNIEnv, _c: JClass, h: jlong, ips: JString,
+    ) {
+        engine::verify_routes(h, &jstr(&mut env, &ips));
+    }
+
+    #[no_mangle]
     pub extern "system" fn Java_com_cozyting_app_NativeBridge_queueAddReceiver(
         mut env: JNIEnv,
         _c: JClass,

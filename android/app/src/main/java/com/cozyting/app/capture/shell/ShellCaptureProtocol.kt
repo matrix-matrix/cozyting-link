@@ -29,6 +29,7 @@ object ShellCaptureProtocol {
     const val CMD_START_GLOBAL_MEDIA = "start_global_media"
     const val CMD_UPDATE_UID = "update_uid"
     const val CMD_PING = "ping"
+    const val CMD_PARK_GLOBAL = "park_global"
     const val CMD_STOP = "stop"
 
     fun generateRandomTokenBytes(): ByteArray =

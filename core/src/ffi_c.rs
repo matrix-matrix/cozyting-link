@@ -206,6 +206,11 @@ pub unsafe extern "C" fn cozyting_engine_push_aac(
 }
 
 #[no_mangle]
+pub unsafe extern "C" fn cozyting_engine_verify_routes(handle: i64, ips: *const c_char) {
+    engine::verify_routes(handle, cstr_to_str(ips))
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn cozyting_engine_add_receiver(handle: i64, ip: *const c_char) -> *mut c_char {
     into_c_string(engine::queue_add_receiver(handle, cstr_to_str(ip)))
 }

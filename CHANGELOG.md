@@ -2,6 +2,8 @@
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
+**[v1.0.13](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.13)**　Android 和 Windows 同步更新。断网期间，Link 会保留投送选择，等局域网恢复后重新查找原设备。只要还有一台音箱在播放，就继续投送。联网后 60 秒仍无设备恢复时，Link 会请求音源暂停，再恢复本地输出。不支持系统暂停的应用仍可能出声。
+
 **[v1.0.12](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.12)**　仅更新 Windows。电脑参与投送且系统音量联动正常时，键盘媒体静音键、任务栏静音、电脑端总音量喇叭与已授权的手机遥控共用一个静音状态，换个入口也能恢复。Android 保持 1.0.11。
 
 **[v1.0.11](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.11)**　仅更新 Android。开启按需音量键辅助，或在 Link 内成功打开平时辅助时，会一并开启后台音量键控制。关闭后台控制会取消按需辅助，保留手动开启的系统服务。Windows 保持 1.0.9。

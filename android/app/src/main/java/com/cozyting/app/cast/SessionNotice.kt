@@ -30,7 +30,7 @@ internal class SessionNotice {
         val shared = SessionNotice()
     }
 
-    data class Cast(val copy: CastNotificationFormatter.NotificationCopy, val paused: Boolean)
+    data class Cast(val copy: CastNotificationFormatter.NotificationCopy, val paused: Boolean, val network:String="")
     data class Desktop(
         val online: Boolean, val canControl: Boolean, val pcLive: Boolean,
         val mixing: Boolean, val suspended: Boolean, val recovering: Boolean,
@@ -38,6 +38,7 @@ internal class SessionNotice {
         val receiving: Boolean = mixing, val mixAllowed: Boolean = canControl,
         val busy: Boolean = false, val pcReady: Boolean = true,
         val roomNames: List<String> = emptyList(),
+        val network: String = "",
         val routeStatus: String = "",
     )
 
@@ -154,6 +155,7 @@ internal class SessionNotice {
         displayLine(ctx, cast, desk).title
 
     private fun displayLine(ctx: Context, cast: Cast?, desk: Desktop?): DeviceLine {
+        com.cozyting.app.CastService.routeLabel(ctx,cast?.network ?: desk?.network.orEmpty())?.let { return DeviceLine(it) }
         val source = cast?.copy?.title ?: ctx.getString(when {
             desk == null -> R.string.notice_local_route
             desk.online && desk.pcLive -> R.string.notice_pc_source

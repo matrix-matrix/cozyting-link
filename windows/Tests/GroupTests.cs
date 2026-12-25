@@ -147,6 +147,22 @@ internal static class GroupTests
             b.Drop();
             await Until(()=>b.Sessions>=3 && stream.Stats().Receivers.Count(x=>x.Streaming)==2,14500);
             Ensure(a.Sessions==1 && b.Offsets.Last()-a.Offsets.Last()==220000,"recovery after dropped B connection retains offset");
+            var keptA=a.Volume;var keptB=b.Volume;
+            stream.Verify([]);
+            var first=a.Sessions;var second=b.Sessions;
+            a.Drop();b.Drop();
+            await Until(()=>stream.Stats().Receivers.Count(r=>r.Phase=="reconnecting")==2);
+            await Task.Delay(3300);
+            Ensure(first==a.Sessions && second==b.Sessions,"no retry while offline");
+            stream.Verify([a.Ip]);
+            await Until(()=>a.Sessions==first+1 && stream.Stats().Receivers.Count(r=>r.Streaming)==1,12000);
+            Ensure(b.Sessions==second,"only the verified speaker returns");
+            stream.Verify([b.Ip]);
+            await Until(()=>b.Sessions==second+1 && stream.Stats().Receivers.Count(r=>r.Streaming)==2,12000);
+            var sent=a.Packets.Count;
+            await Until(()=>a.Packets.Count>sent+20 && stream.Stats().Receivers.All(r=>r.Written>15));
+            Ensure(keptA==a.Volume && keptB==b.Volume,"independent room levels survive both reconnects");
+            Ensure(a.Sessions==first+1 && b.Sessions==second+1,"both recovered on the original stream");
             return 0;
         } catch(Exception ex){
             Console.Error.WriteLine(ex);
