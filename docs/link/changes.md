@@ -1,5 +1,12 @@
 # 双端协同版变更记录
 
+## [v1.0.11](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.11) · 2026-12-25
+
+- Android 1.0.11（构建 81）开启「投送时按需开启音量键辅助」时，会同时打开「后台音量键控制音箱」。尚未授权时先说明用途，验证成功后才打开。取消或失败时偏好不变。
+- 在 Link 内成功打开「平时开启投送音量键辅助」时，也会打开后台控制。关闭后台控制会取消按需辅助，保留手动开启的系统无障碍服务。只关闭按需辅助则保留后台控制。
+- 桌面和锁屏通常只需基础控制。如果番茄小说等 App 在前台时系统优先调手机音量，可试用按需辅助。下次手机参与投送时生效，实际效果取决于系统和前台应用。[设置与手动路径](android.md#音量键和共用权限)
+- 仅更新 Android。Windows 保持 [1.0.9](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.9)，无需重新安装。
+
 ## [v1.0.10](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.10) · 2026-12-25
 
 - Android 1.0.10（构建 80）统一使用「高级自动化权限」这一名称，沿用 `WRITE_SECURE_SETTINGS`，未新增系统权限。

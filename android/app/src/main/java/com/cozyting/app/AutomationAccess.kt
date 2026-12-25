@@ -50,6 +50,9 @@ internal class AutomationAccess(private val activity: Activity, private val redr
         }
     }
 
+    // Do not let an in-flight grant override a later opt-out on this same card.
+    var grantingVolumeKeys = false
+        private set
     private val continuation = OnDemandReturn()
     private val main = Handler(Looper.getMainLooper())
     private var dialog: AlertDialog? = null
@@ -162,11 +165,7 @@ internal class AutomationAccess(private val activity: Activity, private val redr
         val prefs = PrefsCastSettingsStore(activity)
         val ok = feature.enableIfGranted(prefs, granted())
         redraw()
-        message(when {
-            !ok -> R.string.access_failed
-            feature == OnDemandFeature.VOLUME_KEYS && !prefs.remoteKeys -> R.string.access_keys_need_remote
-            else -> feature.done
-        })
+        message(if (ok) feature.done else R.string.access_failed)
     }
 
     private fun launchSetup(intent: Intent, feature: OnDemandFeature?, from: OnDemandReturn.From) {
@@ -183,8 +182,8 @@ internal class AutomationAccess(private val activity: Activity, private val redr
         }
     }
 
-    fun setupReturned() {
-        continuation.onResult()
+    fun setupReturned(ok: Boolean) {
+        continuation.onResult(ok)
         // Android delivers the result before onResume. The foreground ticker also
         // retries if the pairing guide is still finishing a permission request.
         main.post { resumeSetup() }
@@ -243,12 +242,14 @@ internal class AutomationAccess(private val activity: Activity, private val redr
         showGuarded(d) {
             if (!grant && active()) { message(R.string.access_stop_first); return@showGuarded }
             if (!working.compareAndSet(false, true)) return@showGuarded
+            grantingVolumeKeys = grant && feature == OnDemandFeature.VOLUME_KEYS
             val ticket = generation
             val context = activity.applicationContext
             redraw()
             thread(name = "link-local-permission") {
                 val result = runCatching { applyConfirmed(context, grant, ticket) }.getOrDefault(R.string.access_no_adb)
                 main.post {
+                    grantingVolumeKeys = false
                     working.set(false)
                     if (ticket == generation && usable()) {
                         if (feature != null && grant && result == R.string.access_ok) {

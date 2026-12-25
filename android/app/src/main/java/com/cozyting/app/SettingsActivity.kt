@@ -99,6 +99,7 @@ class SettingsActivity : Activity() {
         val pending: Boolean?,
         val failed: Boolean,
         val remoteKeys: Boolean,
+        val granting: Boolean,
         val casting: Boolean,
         val temporary: Boolean,
         val onDemand: Boolean,
@@ -1025,7 +1026,7 @@ class SettingsActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == AutomationAccess.REQUEST_SETUP) {
-            automation.setupReturned()
+            automation.setupReturned(resultCode == RESULT_OK)
             return
         }
         if (requestCode == CaptureScopeUi.PICK_FOR_SINGLE) {
@@ -1185,22 +1186,22 @@ class SettingsActivity : Activity() {
             setTypeface(null, Typeface.BOLD)
             textSize = 15f
         })
-        group.addView(UiComponents.switchRow(
-            context=this,palette=palette,title=getString(R.string.cast_remote_title),
-            subtitle=getString(R.string.cast_remote_help),flat=true,initialChecked=settingsStore.remoteKeys
-        ) { on -> settingsStore.remoteKeys=on; refreshKeySwitch() })
-        val keyHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        keySwitchHost = keyHost
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        group.addView(rows)
+        keySwitchHost = rows
         keySwitchRender = null
-        group.addView(keyHost)
         refreshKeySwitch()
-        val allowTemporaryKeys = VolumeKeyServiceControl.state(this).canWrite
+        return group
+    }
+
+    private fun addOnDemandKeys(group: LinearLayout, model: KeySwitchRender) {
+        val allowTemporaryKeys = model.state.canWrite
         val demandTitle = getString(R.string.cast_keys_on_demand)
         val demandHelp = getString(if (allowTemporaryKeys) R.string.cast_keys_on_demand_help
             else R.string.cast_keys_on_demand_grant)
         group.addView(UiComponents.switchRow(
             context = this, palette = palette, title = demandTitle, subtitle = demandHelp, flat = true,
-            initialChecked = allowTemporaryKeys && settingsStore.volumeKeysOnDemand,
+            initialChecked = model.onDemand,
         ) { checked ->
             if (hasWindowFocus() && !isFinishing && !isDestroyed) {
                 if (WirelessDebugControl.canWrite(this)) {
@@ -1214,6 +1215,8 @@ class SettingsActivity : Activity() {
         }.apply {
             filterTouchesWhenObscured = true
             tag = R.string.cast_keys_on_demand
+            isEnabled = !model.granting
+            if (!isEnabled) alpha = 0.7f
             if (!allowTemporaryKeys) {
                 // Replace the switch's optimistic toggle. An ungranted option stays off.
                 setOnClickListener { automation.offer(OnDemandFeature.VOLUME_KEYS) }
@@ -1226,11 +1229,10 @@ class SettingsActivity : Activity() {
                     super.onInitializeAccessibilityNodeInfo(host, info)
                     info.className = android.widget.Switch::class.java.name
                     info.isCheckable = true
-                    info.isChecked = allowTemporaryKeys && settingsStore.volumeKeysOnDemand
+                    info.isChecked = model.onDemand
                 }
             }
         })
-        return group
     }
 
     private fun switchHeader(label: Int, enabled: Boolean?): LinearLayout {
@@ -1259,21 +1261,39 @@ class SettingsActivity : Activity() {
         val host = keySwitchHost ?: return
         val state = VolumeKeyServiceControl.state(this)
         keySwitchRequest?.let { wanted ->
-            if (state.settled(wanted)) {
-                keySwitchRequest = null
-                keySwitchFailed = false
-            } else if (SystemClock.elapsedRealtime() >= keySwitchDeadline) {
+            // A late binding after the activity was paused is no longer evidence
+            // that the user is still completing this in-app request.
+            if (SystemClock.elapsedRealtime() >= keySwitchDeadline) {
                 keySwitchRequest = null
                 keySwitchFailed = true
+            } else if (state.settled(wanted)) {
+                if (wanted && !settingsStore.remoteKeys) settingsStore.remoteKeys = true
+                keySwitchRequest = null
+                keySwitchFailed = false
             }
         }
         val pending = keySwitchRequest
         val model = KeySwitchRender(state, pending, keySwitchFailed, settingsStore.remoteKeys,
+            automation.grantingVolumeKeys,
             CastService.running.get(), CastService.keysTemporarilyEnabled,
             state.canWrite && settingsStore.volumeKeysOnDemand)
         if (keySwitchRender == model) return
         keySwitchRender = model
+        // Rebuild the linked rows together while keeping the card and scroll position.
         host.removeAllViews()
+        host.addView(UiComponents.switchRow(
+            context = this, palette = palette, title = getString(R.string.cast_remote_title),
+            subtitle = getString(R.string.cast_remote_help), flat = true, initialChecked = model.remoteKeys,
+        ) { on ->
+            settingsStore.remoteKeys = on
+            refreshKeySwitch()
+        }.apply {
+            tag = R.string.cast_remote_title
+            filterTouchesWhenObscured = true
+            // A delayed service connection must not undo a newer manual opt-out.
+            isEnabled = pending != true && !model.granting
+            if (!isEnabled) alpha = 0.7f
+        })
         val enabled = state.enabled ?: state.connected
         val checked = enabled && !model.temporary
         val direct = state.enabled != null && (state.canWrite || (enabled && state.connected))
@@ -1282,6 +1302,7 @@ class SettingsActivity : Activity() {
             pending == true -> R.string.cast_keys_starting
             pending == false -> R.string.cast_keys_stopping
             state.enabled == null -> R.string.cast_keys_unreadable
+            model.temporary && !model.remoteKeys -> R.string.cast_keys_temporary_idle
             model.temporary && state.connected -> R.string.cast_keys_temporary
             locked && !enabled -> R.string.cast_keys_locked
             !enabled && model.onDemand && model.remoteKeys -> R.string.cast_keys_ready
@@ -1291,6 +1312,12 @@ class SettingsActivity : Activity() {
             else -> R.string.cast_keys_on
         }
         host.addView(switchHeader(R.string.cast_key_service_title, state.enabled))
+        host.addView(TextView(this).apply {
+            setText(R.string.cast_keys_example)
+            setTextColor(palette.textSecondary)
+            textSize = 12.5f
+            setPadding(0, dp(5), 0, 0)
+        })
         val title = getString(R.string.cast_keys_usual)
         val subtitle = getString(message)
         val row = UiComponents.switchRow(
@@ -1311,6 +1338,7 @@ class SettingsActivity : Activity() {
             refreshKeySwitch()
         }.apply {
             filterTouchesWhenObscured = true
+            tag = R.string.cast_keys_usual
             isEnabled = direct && !locked && pending == null
             alpha = if (isEnabled) 1f else 0.7f
             contentDescription = "$title。$subtitle"
@@ -1339,6 +1367,7 @@ class SettingsActivity : Activity() {
                 runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
             })
         }
+        addOnDemandKeys(host, model)
     }
 
     private fun refreshDebugButton() {

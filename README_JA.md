@@ -4,13 +4,13 @@
 
 [紹介サイト](https://matrix-matrix.github.io/cozyting-link/ja/) · [プライバシーポリシー](https://matrix-matrix.github.io/cozyting-link/ja/privacy.html) · [対応機器](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [不具合の報告](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [質問](https://github.com/matrix-matrix/cozyting-link/discussions) · [セキュリティ報告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.10) · [ビルド手順](docs/link/build.md)
+[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.11) · [ビルド手順](docs/link/build.md)
 
 スマートフォンで朗読を、PC で音楽を再生。二つの音声をミックスし、複数の Xiaomi スピーカーやスマートディスプレイで同時に再生できます。MiPlay 対応なら異なる機種も組み合わせられ、音量は機器ごとに調整できます。
 
-[Windows 1.0.9 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe) · [Android 1.0.10 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.10/CozyTing-Link-Android-1.0.10-arm64-v8a.apk) · [CNB · Windows 1.0.9](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9) · [CNB · Android 1.0.10](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.10) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.10/SHA256SUMS.txt)
+[Windows 1.0.9 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe) · [Android 1.0.11 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk) · [CNB · Windows 1.0.9](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9) · [CNB · Android 1.0.11](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/SHA256SUMS.txt)
 
-**Android 1.0.10** では、[ワイヤレス デバッグと音量キー補助の自動切り替え](#android-の任意の権限)から権限の確認に進めます。Windows は引き続き 1.0.9 で、PC の更新は不要です。
+**Android 1.0.11** では、Link で[音量キー補助](#android-の任意の権限)を有効にすると、バックグラウンド音量操作もオンになります。Windows は引き続き 1.0.9 で、PC の更新は不要です。
 
 **もう一方の端末にインストールする**　Windows の **Settings → About → Get Android app** で QR コードを表示し、スマートフォンで読み取ります。コードの拡大、保存、APK リンクのコピーもできます。Android のアプリ情報で「Windows 版を入手」を選ぶと、x64 インストーラーのリンクを PC に送ったりコピーしたりできます。ペア設定前は連携画面からも入手できます。
 
@@ -85,13 +85,19 @@ Windows の「Settings → General → Language」ではシステム設定、簡
 
 ## Android の任意の権限
 
-**手動**　Link のバックグラウンド音量操作を有効にし、必要なら Android のユーザー補助で Link の音量キー補助を手動でオン・オフします。ワイヤレス デバッグはペア設定後に開発者向けオプションから切り替えます。手動操作には下記の権限は不要です。
+**まず基本の音量操作を試す**　「設定 → キャストとシステム権限 → 音量キーの設定」で「バックグラウンド音量操作」をオンにします。スマートフォンから配信中は通常、ホーム画面やロック画面から音量キーでスピーカーを操作できます。番茄小説などを開くと端末の音量が優先される場合は、音量キー補助を試してください。動作は端末とアプリによって異なります。
+
+**スイッチの連動**　「キャスト中のみ音量キー補助を自動で有効にする」をオンにすると、バックグラウンド音量操作もオンになります。次にスマートフォン単独または PC と同時に配信を始めるときに補助を試みます。Link で「配信していないときも補助をオン」を選び、サービスが起動した場合もバックグラウンド音量操作が有効になります。PC だけで配信中はスマートフォンの音量キーで端末の音量を調整します。
+
+バックグラウンド音量操作をオフにすると、配信時の補助の自動切り替えもオフになります。手動で有効にしたユーザー補助サービスは停止しません。自動切り替えだけをオフにした場合は、バックグラウンド音量操作を引き続き使えます。
+
+**手動操作**　音量キー補助は Android の「ユーザー補助」で、ワイヤレス デバッグはペア設定後に「開発者向けオプション」で切り替えられます。手動操作には下記の権限は不要です。
 
 **スマートフォンで許可する場合（Android 11 以降）**　[WRITE_SECURE_SETTINGS](https://developer.android.com/reference/android/Manifest.permission#WRITE_SECURE_SETTINGS) は、複数のシステム設定を変更できる強い権限です。Link は自分の音量キー補助とワイヤレス デバッグの切り替えに使います。信頼できる APK にのみ許可してください。
 
 1. 信頼できる Wi-Fi に接続し、開発者向けオプションとワイヤレス デバッグを有効にします。Link とこの端末をペア設定します。PC とのペア設定は別に行います。
 2. Link の「設定 → キャストとシステム権限」で「キャスト開始時にワイヤレスデバッグをオンにする」または「キャスト中のみ音量キー補助を自動で有効にする」をタップします。「高度な自動化の権限」をまだ許可していない場合は、選んだ機能に必要な理由が表示されます。どちらも同じ権限を使います。「許可手順へ」を選ぶか、キャンセルして手動で操作できます。
-3. 説明を確認して「許可」を押します。許可を確認できると選んだ項目だけがオンになります。キャンセルや確認の失敗で設定は変わりません。ペア設定直後や権限の項目から個別に許可した場合は、必要な自動切り替えを自分で選びます。音量キー補助を一時的に使うには、バックグラウンドの音量操作をオンにし、通常時の補助をオフにしてください。
+3. 説明を確認して「許可」を押します。許可を確認できると、ワイヤレス デバッグを選んだ場合はその項目だけが、音量キー補助を選んだ場合はバックグラウンド音量操作も一緒にオンになります。キャンセルや確認の失敗で設定は変わりません。ペア設定直後や権限の項目から個別に許可した場合は、必要な自動切り替えを自分で選びます。音量キー補助を一時的に使うには「配信していないときも補助をオン」をオフにしておきます。
 4. 取り消す場合はキャストと音量キーのリモコン操作を終了し、ワイヤレス デバッグをオンにしてから「権限を取り消す → 取り消す」を選びます。必要に応じて Link を開き直し、状態を確認します。設定は保存されます。使用中のサービスは別途確認してください。
 
 **USB 経由で許可する場合**　信頼できる PC に USB デバッグを許可したスマートフォンを一台だけ接続し、[Platform-Tools](https://developer.android.com/tools/releases/platform-tools) のフォルダで PowerShell を開きます。
@@ -101,7 +107,7 @@ Windows の「Settings → General → Language」ではシステム設定、簡
 .\adb.exe -d shell "dumpsys package io.github.matrixmatrix.cozyting.link | grep 'android.permission.WRITE_SECURE_SETTINGS: granted='"
 ```
 
-`granted=true` を確認し、Link で必要な自動設定を選びます。音量キー補助はキャスト前にオフにし、バックグラウンド音量操作はオンにします。ワイヤレス デバッグには初回のペア設定、開発者向けオプションと Wi-Fi 接続が必要です。
+`granted=true` を確認し、Link で必要な自動設定を選びます。音量キー補助を一時的に使うときは、通常時の補助をオフにしておきます。ワイヤレス デバッグには初回のペア設定、開発者向けオプションと Wi-Fi 接続が必要です。
 
 **USB 経由で取り消す場合**　キャストとリモコンを終了し、二つの自動設定をオフにして、Android 側でも不要なサービスを停止します。取り消しだけでは動作中のサービスは止まりません。次のコマンドを実行し、上記の確認を繰り返します。
 

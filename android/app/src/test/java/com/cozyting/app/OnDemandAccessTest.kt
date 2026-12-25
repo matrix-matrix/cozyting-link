@@ -11,34 +11,83 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class OnDemandAccessTest {
+    private val validKeyModes = listOf(false to false, true to false, true to true)
+
     @Test fun unverifiedResultDoesNotChangeAnyPreference() {
         val prefs = PrefsCastSettingsStore(RuntimeEnvironment.getApplication())
-        for (wifi in listOf(true, false)) for (keys in listOf(true, false)) {
+        for (wifi in listOf(true, false)) for ((remote, demand) in validKeyModes) {
             prefs.wirelessDebugOnDemand = wifi
-            prefs.volumeKeysOnDemand = keys
+            prefs.remoteKeys = remote
+            prefs.volumeKeysOnDemand = demand
             for (feature in OnDemandFeature.entries) {
                 assertFalse(feature.enableIfGranted(prefs, false))
                 assertEquals(wifi, prefs.wirelessDebugOnDemand)
-                assertEquals(keys, prefs.volumeKeysOnDemand)
+                assertEquals(remote, prefs.remoteKeys)
+                assertEquals(demand, prefs.volumeKeysOnDemand)
             }
         }
     }
 
-    @Test fun verifiedActionPreservesTheOtherPreferenceAndDoesNotChangeBackgroundControls() {
+    @Test fun wirelessGrantPreservesBothKeyPreferences() {
         val prefs = PrefsCastSettingsStore(RuntimeEnvironment.getApplication())
-        prefs.remoteKeys = false
-        for (other in listOf(false, true)) {
+        for ((remote, demand) in validKeyModes) {
             prefs.wirelessDebugOnDemand = false
-            prefs.volumeKeysOnDemand = other
+            prefs.remoteKeys = remote
+            prefs.volumeKeysOnDemand = demand
             assertTrue(OnDemandFeature.WIRELESS.enableIfGranted(prefs, true))
             assertTrue(prefs.wirelessDebugOnDemand)
-            assertEquals(other, prefs.volumeKeysOnDemand)
-            prefs.wirelessDebugOnDemand = other
-            prefs.volumeKeysOnDemand = false
+            assertEquals(remote, prefs.remoteKeys)
+            assertEquals(demand, prefs.volumeKeysOnDemand)
+        }
+    }
+
+    @Test fun verifiedKeyGrantEnablesBackgroundControlsAndLeavesWirelessChoiceUntouched() {
+        val prefs = PrefsCastSettingsStore(RuntimeEnvironment.getApplication())
+        for (wifi in listOf(false, true)) {
+            prefs.wirelessDebugOnDemand = wifi
+            prefs.remoteKeys = false
             assertTrue(OnDemandFeature.VOLUME_KEYS.enableIfGranted(prefs, true))
+            assertTrue(prefs.remoteKeys)
             assertTrue(prefs.volumeKeysOnDemand)
-            assertEquals(other, prefs.wirelessDebugOnDemand)
-            assertFalse(prefs.remoteKeys)
+            assertEquals(wifi, prefs.wirelessDebugOnDemand)
+        }
+    }
+
+    @Test fun keyPreferenceChangesAreDirectionalAndPersistAcrossNewStoreInstances() {
+        val app = RuntimeEnvironment.getApplication()
+        fun expect(remote: Boolean, demand: Boolean) {
+            val current = PrefsCastSettingsStore(app)
+            assertEquals(remote, current.remoteKeys)
+            assertEquals(demand, current.volumeKeysOnDemand)
+        }
+        val prefs = PrefsCastSettingsStore(app)
+        prefs.remoteKeys = false
+        prefs.volumeKeysOnDemand = true
+        expect(true, true)
+        prefs.volumeKeysOnDemand = false
+        expect(true, false)
+        prefs.volumeKeysOnDemand = true
+        prefs.remoteKeys = false
+        expect(false, false)
+        prefs.remoteKeys = true
+        expect(true, false)
+    }
+
+    @Test fun enablingBackgroundKeysDoesNotReactivateAnIneffectiveLegacyOptIn() {
+        val app = RuntimeEnvironment.getApplication()
+        val raw = app.getSharedPreferences("cozyting_ui_settings", android.content.Context.MODE_PRIVATE)
+        // Exercise the setter both before and after a settings screen has read the old combination.
+        for (readFirst in listOf(false, true)) {
+            raw.edit().putBoolean("cast_remote_keys", false)
+                .putBoolean("volume_keys_on_demand", true).commit()
+            val prefs = PrefsCastSettingsStore(app)
+            if (readFirst) {
+                assertFalse(prefs.remoteKeys)
+                assertFalse(prefs.volumeKeysOnDemand)
+            }
+            prefs.remoteKeys = true
+            assertTrue(prefs.remoteKeys)
+            assertFalse(PrefsCastSettingsStore(app).volumeKeysOnDemand)
         }
     }
 
@@ -46,13 +95,13 @@ class OnDemandAccessTest {
         val next = OnDemandReturn()
         next.leave(OnDemandFeature.VOLUME_KEYS, OnDemandReturn.From.SETTINGS)
         assertNull(next.take(true, false))
-        next.onResult()
+        next.onResult(ok = false)
         assertNull(next.take(false, false))
         assertNull(next.take(true, true))
         val request = requireNotNull(next.take(true, false))
         assertEquals(OnDemandFeature.VOLUME_KEYS, request.feature)
         assertEquals(OnDemandReturn.From.SETTINGS, request.from)
-        next.onResult()
+        next.onResult(ok = true)
         assertNull(next.take(true, false))
     }
 
@@ -60,13 +109,13 @@ class OnDemandAccessTest {
         val next = OnDemandReturn()
         next.leave(OnDemandFeature.WIRELESS, OnDemandReturn.From.SETTINGS)
         next.clear()
-        next.onResult()
+        next.onResult(ok = true)
         assertNull(next.take(true, false))
         next.leave(OnDemandFeature.VOLUME_KEYS, OnDemandReturn.From.PAIRING)
-        next.onResult()
+        next.onResult(ok = true)
         next.leave(OnDemandFeature.WIRELESS, OnDemandReturn.From.SETTINGS)
         assertNull(next.take(true, false))
-        next.onResult()
+        next.onResult(ok = true)
         assertEquals(OnDemandFeature.WIRELESS, next.take(true, false)?.feature)
     }
 }
