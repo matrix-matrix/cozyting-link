@@ -30,10 +30,12 @@ internal class OnDemandReturn {
         away = Request(feature, from)
     }
 
-    fun onResult() {
+    fun onResult(ok: Boolean) {
         val request = away ?: return
         away = null
-        returned = request
+        // Our pairing guide explicitly returns OK on completion. Android developer
+        // settings may return CANCELED even after a change, so check actual state there.
+        returned = request.takeIf { ok || it.from == From.SETTINGS }
     }
 
     fun take(focused: Boolean, busy: Boolean): Request? {

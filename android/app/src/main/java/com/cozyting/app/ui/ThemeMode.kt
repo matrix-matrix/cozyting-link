@@ -68,13 +68,23 @@ class PrefsCastSettingsStore(context: Context) {
         if (pkg.isNotBlank()) prefs.edit().putString("route_mode_$pkg",mode.name).apply()
     }
 
+    // Publish the two preferences together. Older versions allowed an inactive
+    // on-demand flag behind a disabled parent. Never revive it on a parent-only tap.
     var remoteKeys: Boolean
-        get() = prefs.getBoolean("cast_remote_keys",true)
-        set(enabled) = prefs.edit().putBoolean("cast_remote_keys",enabled).apply()
+        get() = prefs.getBoolean("cast_remote_keys", true)
+        set(enabled) {
+            val edit = prefs.edit().putBoolean("cast_remote_keys", enabled)
+            if (!enabled || !remoteKeys) edit.remove("volume_keys_on_demand")
+            edit.apply()
+        }
 
     var volumeKeysOnDemand: Boolean
-        get() = prefs.getBoolean("volume_keys_on_demand", false)
-        set(enabled) = prefs.edit().putBoolean("volume_keys_on_demand", enabled).apply()
+        get() = remoteKeys && prefs.getBoolean("volume_keys_on_demand", false)
+        set(enabled) {
+            val edit = prefs.edit().putBoolean("volume_keys_on_demand", enabled)
+            if (enabled) edit.putBoolean("cast_remote_keys", true)
+            edit.apply()
+        }
 
     var autoDetectAudioSource: Boolean
         get() = prefs.getBoolean(KEY_AUTO_DETECT_SOURCE, true)

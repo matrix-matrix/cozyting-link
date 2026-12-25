@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-24T19:38:28Z",
+  "generated_at": "2026-12-25T00:58:38Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.0.10",
-      "version": "1.0.10",
+      "tag": "v1.0.11",
+      "version": "1.0.11",
       "prerelease": false,
-      "published_at": "2026-12-24T19:38:27Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.10",
-      "notes": "统一「高级自动化权限」说明。未授权时，点无线调试或音量键辅助的按需开关即可查看引导。系统确认授权后，只启用所选项，取消或失败保持原设置。Windows 保持 1.0.9。",
+      "published_at": "2026-12-25T00:58:38Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.11",
+      "notes": "开启按需音量键辅助时，会同时开启后台音量键控制。关闭后台控制会一并关闭按需辅助，单独关闭辅助仍可使用基础控制。新增番茄小说等前台应用的提示。Windows 保持 1.0.9。",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.0.10-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.10/CozyTing-Link-Android-1.0.10-arm64-v8a.apk",
-            "size_bytes": 3054881,
-            "sha256": "be80523cf604d6bd3f79f4d02f04cf50383b24bfbff4358d2ba314741dedbea8",
+            "name": "CozyTing-Link-Android-1.0.11-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk",
+            "size_bytes": 3056261,
+            "sha256": "d9bab75a0847ee6b1d529815bb252f4e2c8cd8deb1077832ccf50f6f72725a7f",
             "signed": true,
-            "link_signature": "O7qWU4Z0YKZ9yEuEvHK9VaQ9gpAfrJAowLvcKlZypr1uCv0t0/pEbqk1vqdnJjk3JPuNO3lSKc9+FL3KNrbf1w=="
+            "link_signature": "mSbnFFoKCgXwJ50PpajF98oZ8G/GYBc2yFhxdsPWLi3CJWWO4wg3q7z69+wXu8EhSxtido/4CE43dLnSuQZQSQ=="
           }
         ]
       }

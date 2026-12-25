@@ -20,21 +20,21 @@
 
 [![网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml/badge.svg)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) [![Link CI](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml/badge.svg?branch=main)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml)
 
-[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.10) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
+[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
 
 ## 下载
 
-**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.10/CozyTing-Link-Android-1.0.10-arm64-v8a.apk) · [Android 1.0.10 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.10) · [Windows 1.0.9 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9)
+**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk) · [Android 1.0.11 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11) · [Windows 1.0.9 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9)
 
-**本次更新仅适用于 Android。** 手机端 1.0.10 改进了[按需开关授权](#手动和自动授权)，Windows 仍为 1.0.9，无需重装。国内镜像无需登录，安装包与 GitHub 对应版本一致。从 1.0.6 起，两端优先从 GitHub 检查更新，连接失败会自动尝试腾讯 CNB。安装包下载中断时也会切换渠道，重新下载同一版本。签名或文件校验不通过会停止安装。
+**本次更新仅适用于 Android。** 手机端 1.0.11 开启[投送音量键辅助](#手动和自动授权)时，会一并打开后台音量键控制。Windows 仍为 1.0.9，无需重装。国内镜像无需登录，安装包与 GitHub 对应版本一致。从 1.0.6 起，两端优先从 GitHub 检查更新，连接失败会自动尝试腾讯 CNB。安装包下载中断时也会切换渠道，重新下载同一版本。签名或文件校验不通过会停止安装。
 
 **这里是窝爱听·Link 的正式主仓库。** 从 0.7.15 起，源码、安装包、更新清单、网站与反馈都在这里维护。[原 Fork](https://github.com/matrix-matrix/cozyting) 保留上游关系、历史版本和过渡更新。已安装 Link 的用户可直接覆盖升级，无需卸载、重新配对或重装虚拟声卡。[全部发行版](https://github.com/matrix-matrix/cozyting-link/releases) · [安装与迁移](INSTALL.md) · [兼容性](COMPATIBILITY.md)
 
 | 平台 | 安装文件 | 运行条件 |
 | --- | --- | --- |
 | Windows | [下载 1.0.9 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| Android | [下载 1.0.10 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.10/CozyTing-Link-Android-1.0.10-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
-| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.10/CozyTing-Android-1.0.10-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.10) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.10/SHA256SUMS.txt) |
+| Android | [下载 1.0.11 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
+| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/CozyTing-Android-1.0.11-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.11) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/SHA256SUMS.txt) |
 
 Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
 
@@ -139,7 +139,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 | 只把一个应用送到音箱 | 在无感模式选「单 App 隔离」与「智能」静音。其他应用可以继续在手机播放，具体效果取决于系统和播放器。 |
 | 把多个应用一起投送 | 选「全局媒体」，同时发送允许共享且正在播放的声音。Windows 支持系统回环和「小米妙播」虚拟声卡。 |
 | 手机和电脑互相遥控 | 手机可控制电脑的播放器、输出设备和音箱组。电脑可控制手机播放器、手机音源和手机直投时的音箱音量。 |
-| 锁屏或阅读时调音量 | 用手机音量键调整当前音箱组。可选按需开启无线调试和音量键辅助，正常停投后恢复之前的开关状态。 |
+| 锁屏或阅读时调音量 | 手机参与投送时，桌面和锁屏通常可用后台音量键控制。在番茄小说等前台 App 里，若侧键仍调手机，可试用投送音量键辅助。 |
 
 ### 在主页管理设备和延迟
 
@@ -251,7 +251,7 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 1. 将手机与音箱接入同一局域网。在首页右上角选择采集范围，再到「输出设备」勾选要投送的音箱。
 2. **全局模式**　选「全局媒体」，把手机上所有可共享的媒体声音投送到指定音箱。
 3. **单 App 模式**　选「单 App 隔离」，只投送指定 App，其他应用的声音仍在手机本地播放。例如在支持的 Android 13 及以上设备上完成无感模式配对后，选「番茄免费小说」作为音源。
-4. 在桌面、锁屏或其他应用中按音量键，先试「后台音量键控制音箱」。部分系统优先调手机，可另开「投送音量键辅助」。**侧键调当前音箱组总音量，单台设备用分音量滑块。**
+4. 在桌面或锁屏时，先试「后台音量键控制音箱」。部分系统在番茄小说等 App 的前台页面会优先调手机，可试用「投送音量键辅助」。**侧键调当前音箱组总音量，单台设备用分音量滑块。**
 
 **如何从通知栏切换播放去向**
 
@@ -272,11 +272,15 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 
 ## 手动和自动授权
 
-**只想用音量键调音箱时，可以先走手动路径。** 在 Link 打开「设置 → 投送与系统权限 → 后台音量键控制音箱」。如果桌面、锁屏和阅读页的侧键都能调音箱，到这里就够了。
+**先试基础控制。** 在 Link 打开「设置 → 投送与系统权限 → 音量键控制 → 后台音量键控制音箱」。手机参与投送时，在桌面和锁屏上通常就能用侧键调音箱。若打开番茄小说等 App 后，侧键又开始调手机音量，可以试试投送音量键辅助。能否接管按键取决于系统和前台应用。
+
+**只在投送时用辅助。** 打开「投送时按需开启音量键辅助」会同时开启后台控制。若尚未授权，先按提示完成授权。下次开始手机投送或双端投送时，Link 才会尝试临时开启辅助。仅电脑投送时，手机侧键仍调本机音量。
+
+**两个开关怎样配合？** 在 Link 内成功打开「平时开启投送音量键辅助」也会同时开启后台控制。关闭后台控制会取消按需辅助，但会保留你手动开启的系统无障碍服务。只关闭按需辅助则保留后台控制。
 
 | 需求 | 手动路径，无需额外 ADB 授权 | 自动路径，需要「高级自动化权限」 |
 | --- | --- | --- |
-| 其他 App 在前台时用侧键控制音箱 | 到手机「设置 → 无障碍 → 已安装的服务」，选择「窝爱听·Link · 投送音量键辅助」并亲自确认。用完可在同处关闭 | 保留「后台音量键控制音箱」。未投送时先关闭「平时开启投送音量键辅助」，再打开「投送时按需开启音量键辅助」。音箱开始播放后临时启用，正常停止后恢复 |
+| 其他 App 在前台时用侧键控制音箱 | 到手机「设置 → 无障碍 → 已安装的服务」，选择「窝爱听·Link · 投送音量键辅助」并亲自确认。用完可在同处关闭 | 希望辅助仅在投送时启用，请在未投送时关闭「平时开启投送音量键辅助」，再打开按需辅助。正常停止后恢复投送前的服务状态 |
 | 无感模式的无线调试 | 在「开发者选项」手动开关「无线调试」，首次按 App 引导完成本机配对 | 保留开发者选项，先完成无线调试配对，再打开「投送时按需开启无线调试」。连接可信 Wi-Fi 后，在应用内或解锁后点通知开关主动开始无感投送时按需启用 |
 
 > [!WARNING]
@@ -286,7 +290,7 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 
 1. 在可信 Wi-Fi 下，打开开发者选项和「无线调试」。在 Link 里按无感模式引导完成**这部手机的无线调试配对**。已配对的手机可以直接继续。电脑协同的配对码只用于连接 Windows。
 2. 在「设置 → 投送与系统权限」点想启用的「投送时按需开启无线调试」或「投送时按需开启音量键辅助」。尚未授权时，Link 会说明这项功能为何需要「高级自动化权限」，可点「前往授权」，也可取消并按上表手动操作。
-3. 阅读说明并点「确认授权」，保持页面打开，等待 Link 核对系统结果。验证通过后，只会打开刚才选择的按需选项，另一项保持原设置。取消、授权失败或未通过验证时，两个选项都保持原样。若从首次配对引导或「高级自动化权限」卡片单独授权，请再选择所需的按需开关。
+3. 阅读说明并点「确认授权」，保持页面打开，等待 Link 核对系统结果。验证通过后，选无线调试就只开无线调试的按需选项，选音量键辅助则一并开启后台音量键控制。取消或验证失败时，原有偏好不变。若从首次配对引导或「高级自动化权限」卡片单独授权，请再选择所需的按需开关。
 4. 若希望投送结束后自动关闭无线调试和辅助，**先在未投送时把这两个系统开关关掉**，保留 Link 的按需选项。下次主动投送时临时启用，正常停止后恢复先前状态。
 
 **在手机撤销**　正常停止投送和音量键遥控，等临时开关恢复。手动开启无线调试，进入「设置 → 投送与系统权限 → 高级自动化权限」，点「撤销授权 → 确认撤销」。若 Android 重启应用，重新打开并点「检测状态」。两项按需偏好会保留，撤权期间不生效。最后在系统里关闭不再需要的服务和调试开关。

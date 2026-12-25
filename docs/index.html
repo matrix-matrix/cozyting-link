@@ -19,7 +19,7 @@
 <link rel="alternate" hreflang="x-default" href="https://matrix-matrix.github.io/cozyting-link/">
 <meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"窝爱听·Link","alternateName":"CozyTing Link","url":"https://matrix-matrix.github.io/cozyting-link/","inLanguage":"zh-CN","operatingSystem":"Android","applicationCategory":"MultimediaApplication","softwareVersion":"1.0.10","license":"https://github.com/matrix-matrix/cozyting-link/blob/main/LICENSE","downloadUrl":"https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.10/CozyTing-Link-Android-1.0.10-arm64-v8a.apk"},{"@type":"SoftwareApplication","name":"窝爱听·Link","alternateName":"CozyTing Link","url":"https://matrix-matrix.github.io/cozyting-link/","inLanguage":"zh-CN","operatingSystem":"Windows","applicationCategory":"MultimediaApplication","softwareVersion":"1.0.9","license":"https://github.com/matrix-matrix/cozyting-link/blob/main/LICENSE","downloadUrl":"https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"窝爱听·Link","alternateName":"CozyTing Link","url":"https://matrix-matrix.github.io/cozyting-link/","inLanguage":"zh-CN","operatingSystem":"Android","applicationCategory":"MultimediaApplication","softwareVersion":"1.0.11","license":"https://github.com/matrix-matrix/cozyting-link/blob/main/LICENSE","downloadUrl":"https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk"},{"@type":"SoftwareApplication","name":"窝爱听·Link","alternateName":"CozyTing Link","url":"https://matrix-matrix.github.io/cozyting-link/","inLanguage":"zh-CN","operatingSystem":"Windows","applicationCategory":"MultimediaApplication","softwareVersion":"1.0.9","license":"https://github.com/matrix-matrix/cozyting-link/blob/main/LICENSE","downloadUrl":"https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe"}]}</script>
 <link rel="icon" href="assets/link.ico">
 <link rel="stylesheet" href="site.css?v=8">
 <script defer src="site.js?v=6"></script>
@@ -45,11 +45,11 @@
 <p class="lead">手机读小说，电脑放音乐，两路声音还可以合并。多台小米音箱/小米家庭屏同时播放来自手机和电脑的声音（支持不同型号混合组网同步播放）。每个设备的音量都能单独调节。</p>
 <div class="downloads">
 <a data-os="windows" href="https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe"><svg aria-hidden="true"><use href="#windows"/></svg><span>下载 Windows 版<small>1.0.9 · x64</small></span></a>
-<a data-os="android" href="https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.10/CozyTing-Link-Android-1.0.10-arm64-v8a.apk"><svg aria-hidden="true"><use href="#android"/></svg><span>下载 Android 版<small>1.0.10 · ARM64</small></span></a>
+<a data-os="android" href="https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk"><svg aria-hidden="true"><use href="#android"/></svg><span>下载 Android 版<small>1.0.11 · ARM64</small></span></a>
 </div>
 <div class="inline mirror" aria-label="腾讯 CNB 国内下载">
-<a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.10">国内下载 · CNB <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-<a data-cn-os="windows" href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe">Windows x64</a><span></span><a data-cn-os="android" href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.10/CozyTing-Link-Android-1.0.10-arm64-v8a.apk">Android APK</a>
+<a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11">国内下载 · CNB <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+<a data-cn-os="windows" href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.9/CozyTing-Windows-1.0.9-x64-Setup.exe">Windows x64</a><span></span><a data-cn-os="android" href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.11/CozyTing-Link-Android-1.0.11-arm64-v8a.apk">Android APK</a>
 </div>
 <div class="inline"><a href="https://github.com/matrix-matrix/cozyting-link/blob/main/INSTALL.md">安装指南</a><span></span><a href="https://github.com/matrix-matrix/cozyting-link/releases/latest">版本说明与文件校验 <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
 </div>
@@ -216,10 +216,12 @@
 <div class="faq">
 <details><summary>如何静音所有投送设备？</summary><p>在手机或电脑点总音量旁的喇叭，再点一次恢复。每台设备的音量保持不变。只要电脑仍在投送，手机退出和重连也会保留静音。</p></details>
 <details><summary>如何切换 Windows 界面语言？</summary><p>打开「设置 → 常规 → 语言」。默认跟随系统，简体中文环境显示中文，其他环境显示英文。由应用命名的虚拟声卡随语言切换为「小米妙播」或「Mi Play」。自定义名称保持不变。</p></details>
-<details><summary>按需开关为什么要先授权？</summary><p>从 Android 1.0.10 起，点「投送时按需开启无线调试」或「投送时按需开启音量键辅助」即可查看授权原因。两项共用可选的「高级自动化权限」。免电脑授权需要先开启无线调试并完成本机配对。验证成功后只启用本次选择的按需项。取消或验证失败会保留原设置。也可以<a href="https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/android.md#手动路径">手动操作系统开关</a>。</p></details>
+<details><summary>为什么听书时，手机侧键调的是手机音量？</summary><p>手机参与投送时，在桌面和锁屏上通常打开「后台音量键控制音箱」就够了。番茄小说等 App 在前台时，系统可能优先调手机。可在「设置 → 投送与系统权限 → 音量键控制」开启「投送时按需开启音量键辅助」。下次手机单独投送或双端投送时，Link 会尝试临时启用辅助。效果取决于系统和前台应用。仅电脑投送时侧键仍调手机。</p></details>
+<details><summary>打开音量键辅助，为什么后台控制也打开了？</summary><p>辅助需要后台控制才能调音箱。Android 1.0.11 开启按需辅助，或在 Link 内成功开启平时辅助时，都会同时开启后台控制。只关闭按需辅助会保留后台控制。关闭后台控制会取消按需辅助，保留你手动开启的系统服务。<a href="https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/android.md#音量键和共用权限">查看开关说明</a></p></details>
+<details><summary>按需开关为什么要先授权？</summary><p>无线调试和音量键辅助共用可选的「高级自动化权限」。点按需开关后，Link 会解释用途。免电脑授权需要打开无线调试并完成本机配对。验证成功后，按需辅助和后台控制才会一起开启。取消或验证失败时原设置不变。也可以<a href="https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/android.md#手动路径">手动操作系统开关</a>。</p></details>
 <details><summary>只装了一端，怎么给另一台设备安装？</summary><p>在电脑「设置 → 关于」点「获取 Android 版」，用手机扫码下载 APK。在手机「关于」点「获取 Windows 版」，把安装包链接发到电脑。配对前也能从两端的协同页进入。下载链接只用于安装，配对时还需输入电脑显示的六位码。<a href="privacy.html#downloads">了解下载和校验方式</a></p></details>
 <details><summary>搜不到手机，或没有弹出配对页？</summary><p>请保持手机解锁，确认手机和电脑在同一家庭网络。在手机点「电脑协同」，也可以把这里的 Wi-Fi 地址填到电脑。电脑协同配对无需打开无线调试。<a href="https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/pairing.md">查看配对指南</a></p></details>
-<details><summary>手机和电脑版本不同，还能一起播吗？</summary><p>可以。<a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.10">Android 1.0.10</a> 可以和 <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9">Windows 1.0.9</a> 配合使用，电脑无需重装。连接后，两端协同页会显示对方提供的版本号。旧客户端可能不提供版本号。只有确认对方缺少投送总静音、备用音频补帧或投送设备同步等功能时才会建议更新，提示不会中断播放。</p></details>
+<details><summary>手机和电脑版本不同，还能一起播吗？</summary><p>可以。<a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11">Android 1.0.11</a> 可以和 <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.9">Windows 1.0.9</a> 配合使用，电脑无需重装。连接后，两端协同页会显示对方提供的版本号。旧客户端可能不提供版本号。只有确认对方缺少投送总静音、备用音频补帧或投送设备同步等功能时才会建议更新，提示不会中断播放。</p></details>
 <details><summary>Windows 会自动安装新版吗？</summary><p>不会。默认每 24 小时最多自动检查一次，只提醒 Windows 新版。可点击主窗口标题下方的版本提示，也可从托盘菜单或「设置 → 关于」手动检查。只有点「下载并安装」才会下载安装包。「设置 → 关于」中可以关闭自动检查。<a href="privacy.html#downloads">了解更新时的网络访问</a></p></details>
 <details><summary>配对后电脑能控制手机吗？</summary><p>请只与信任的设备配对。无感模式配置完成后，电脑可以在手机锁屏时发起投送。配对本身不会开始采音。在手机「电脑协同」可关闭遥控、暂时断开或解除配对。断开时首页保留「手机投送」和「本机播放」。</p></details>
 <details><summary>能只装手机端或电脑端吗？</summary><p>可以。单端选中音箱即可投送。只有双端混音、互相遥控时才需要安装并配对两端。</p></details>

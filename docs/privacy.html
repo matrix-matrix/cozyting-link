@@ -29,7 +29,7 @@
 <div class="lang-links"><span aria-current="page">简体中文</span><a lang="en" hreflang="en" href="./en/privacy.html">English</a><a lang="ja" hreflang="ja" href="./ja/privacy.html">日本語</a></div>
 </div></header>
 <main class="wrap reading" id="start">
-<div class="kicker">Android 1.0.10 · Windows 1.0.9</div>
+<div class="kicker">Android 1.0.11 · Windows 1.0.9</div>
 <h1>隐私政策</h1>
 <p class="reading-lead">窝爱听·Link 在你的局域网内把 Android 或 Windows 正在播放的音频送到选中的 MiPlay 设备。双端投送时，手机先把音频发给配对的电脑，电脑混音后再发往音箱。投送无需登录，Link 不将音频上传到云端，也不保存录音。</p>
 <div class="reading-links"><a href="#network">哪些设备能收到数据？</a><a href="#permissions">权限用在哪里，怎样撤销？</a><a href="#storage">数据保留多久？</a><a href="#downloads">什么时候会访问互联网？</a><a href="#verify">如何核对安装包？</a><a href="#contact">联系维护者</a></div>
@@ -45,7 +45,8 @@
 <p><strong>播放声音。</strong> 全局模式可能包含多个应用的声音。单 App 模式仅投送选定应用。系统投屏模式使用 Android 录音权限和系统共享确认来捕获播放声音，Link 不录制屏幕或麦克风。可在系统中停止共享，并在应用权限中撤销录音。Windows 从所选虚拟声卡或系统回环获取声音。</p>
 <p><strong>通知和后台。</strong> 前台服务通知显示连接和投送控制。另行授予的通知使用权可让 Link 读取媒体会话，用于显示曲目、识别音源和控制播放。可在系统设置分别关闭通知、通知使用权和电池优化豁免。停止投送请用播放去向按钮。</p>
 <p><strong>无线调试和无障碍。</strong> 手机本机无线调试配对为无感采音提供调试权限，与电脑协同配对相互独立。可选的配对辅助仅在配对期间读取系统配对窗口中的端口和配对码。音量键辅助在投送时处理音量加减键。在系统「无障碍」中可分别停用。需要取消本机调试授权时，在「无线调试」中核对并忘记对应记录。</p>
-<p><strong>高级自动化权限。</strong> 无线调试和音量键辅助共用可选的 <code>WRITE_SECURE_SETTINGS</code>，该权限允许修改多项系统安全设置。Link 只用它切换无线调试和自身音量键辅助。点任一未授权的按需开关，可先查看用途，再选择「前往授权」。免电脑授权需要完成本机配对并打开无线调试。验证通过后只启用刚选的按需项，取消或验证失败时保留两项原设置。不授权也可以在系统中手动操作。</p>
+<p><strong>高级自动化权限。</strong> 无线调试和音量键辅助共用可选的 <code>WRITE_SECURE_SETTINGS</code>，该权限允许修改多项系统安全设置。Link 只用它切换无线调试和自身音量键辅助。点任一未授权的按需开关，可先查看用途，再选择「前往授权」。免电脑授权需要完成本机配对并打开无线调试。验证通过后才会更新偏好。取消或验证失败时保留原设置。不授权也可以在系统中手动操作。</p>
+<p><strong>音量键控制。</strong> 开启按需辅助会同时开启后台音量键控制。下一次手机参与投送时，Link 才会尝试临时启用辅助。在 Link 内手动开启平时辅助成功后，也会开启后台控制。只关闭按需辅助会保留后台控制。关闭后台控制会取消按需辅助，但不会停用你手动开启的无障碍服务。可在系统「无障碍」中停用该服务。</p>
 <p><strong>撤销授权。</strong> 先停止投送和遥控，再手动开启无线调试，到「设置 → 投送与系统权限 → 高级自动化权限」撤销授权，最后关闭不需要的服务和调试。<a href="https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/android.md">查看授权和撤销步骤</a>。</p>
 <p><strong>电脑网络。</strong> 允许 Windows 防火墙回连后，指定的手机或音箱地址可在专用网络内连接 Link。解除手机配对或卸载后可检查系统防火墙规则。可选的 VB-CABLE 驱动由 VB-Audio 提供，卸载 Link 时可选择一并移除。</p>
 </section>
