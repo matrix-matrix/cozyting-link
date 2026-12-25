@@ -30,6 +30,9 @@ ChangesAssociations=yes
 VersionInfoVersion={#MyVersion}.0
 VersionInfoDescription=CozyTing Link Setup
 VersionInfoProductName=CozyTing Link
+VersionInfoProductVersion={#MyVersion}.0
+VersionInfoProductTextVersion={#MyVersion}
+VersionInfoCompany=CozyTing Link
 LanguageDetectionMethod=uilanguage
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
@@ -64,6 +67,7 @@ Name: "rename"; Description: "{cm:RenameDevice}"; GroupDescription: "{cm:CableSe
 Name: "hide16"; Description: "{cm:HideDevice}"; GroupDescription: "{cm:CableSettings}"
 [Files]
 Source: "{#Build}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+Source: "COMPONENTS.md"; DestDir: "{app}"
 Source: "NAudio-LICENSE.txt"; DestDir: "{app}"
 Source: "QRCoder-LICENSE.txt"; DestDir: "{app}"
 Source: "Network.ps1"; DestDir: "{app}"

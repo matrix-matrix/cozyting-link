@@ -12,8 +12,8 @@
     <InformationalVersion>1.0.12</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <AssemblyTitle>窝爱听·Link</AssemblyTitle>
-    <Product>窝爱听·Link</Product>
-    <Company>CozyTing</Company>
+    <Product>CozyTing Link</Product>
+    <Company>CozyTing Link</Company>
     <Description>窝爱听·Link · 局域网音频投送</Description>
     <ApplicationIcon Condition="Exists('../Cozy.ico')">../Cozy.ico</ApplicationIcon>
     <DebugType>none</DebugType>

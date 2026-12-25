@@ -1,5 +1,7 @@
 # 从安装到第一次播放
 
+Windows 安装程序目前未附 Authenticode 签名。安装前请核对正式版 SHA-256。[代码签名政策 · Code signing policy](https://matrix-matrix.github.io/cozyting-link/signing.html) · [English](https://matrix-matrix.github.io/cozyting-link/en/signing.html) · [日本語](https://matrix-matrix.github.io/cozyting-link/ja/signing.html)
+
 **旧版升级**　Windows 和 Android 均可覆盖安装。0.7.15 起由此主仓库提供后续更新。旧设备也可以从[原发布渠道](https://github.com/matrix-matrix/cozyting/releases/tag/v0.7.15)升级到过渡版。原有的配对、音量和音箱选择无需手动清除。仍在用 Android 0.7.7 或更早版本的用户，请从本页的正式版下载入口手动覆盖升级一次。
 
 [项目首页](README.md) · [国内下载 · Android 1.0.11](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.11) · [国内下载 · Windows 1.0.12](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.12) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)

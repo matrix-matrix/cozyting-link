@@ -2,11 +2,24 @@
 
 本地构建基于 JasirVoriya/cozyting 的 a0e3357。Windows 客户端和安装脚本位于 windows 目录。单台设备的延迟补偿需要本地配套的 Rust C ABI 扩展和对应的动态库。主程序与安装程序共用 windows/Cozy.ico，由 Android Link 浅蓝色自适应图标渲染为多种尺寸后打包。上游代码和本地修改沿用 AGPL-3.0-only。NAudio 的许可见 NAudio-LICENSE.txt。
 
+## Windows 代码签名与构建核验
+
+[Code signing policy](https://matrix-matrix.github.io/cozyting-link/en/signing.html) · [简体中文](https://matrix-matrix.github.io/cozyting-link/signing.html) · [日本語](https://matrix-matrix.github.io/cozyting-link/ja/signing.html) · [依赖与许可](COMPONENTS.md)
+
+Windows 客户端、手机协同和安装脚本由 Link 开发。客户端经 C ABI 加载单独编译的上游衍生库 `cozyting_core.dll`。拟申请的范围只有 `CozyTing.exe`、`CozyTing.dll` 和最外层安装程序。Rust 库、语言资源、脚本、第三方依赖和外部驱动不在拟签名范围内。当前没有接入证书服务。
+
+[Windows installer](https://github.com/matrix-matrix/cozyting-link/actions/workflows/windows-installer.yml) 在涉及 Windows、核心和构建材料的拉取请求和主分支推送时运行，也支持版本标签和手动运行。它只申请读取仓库的权限，不使用发布密钥或生成 Release。正式下载仍以 [Releases](https://github.com/matrix-matrix/cozyting-link/releases) 为准。
+
+1. 先看运行记录中的分支、提交和编译器。工作流从当前提交重建原生库，以锁定模式还原依赖，核对中文语言文件的 SHA-256 并编译安装程序。
+2. 在一次性托管环境中检查产品名称、版本及未签名状态。禁用驱动与声卡配置选项，静默安装到临时目录。逐个核对安装文件的 SHA-256，卸载后检查文件和卸载注册项。
+3. 从通过的运行记录下载 `windows-x64-unsigned-<commit>`，保留期为 14 天。解压后检查 `build-info.json` 的提交号、`installTest`、文件列表和 `SHA256SUMS.txt`。拉取请求使用测试合并提交，正式候选包以受保护主分支或复核过的标签为准。同版本候选包和已发布文件可能不同。
+4. 在干净的本地 Git 工作树运行下方编译命令后，执行 `pwsh -File windows/tools/Check-Installer.ps1` 做静态检查。安装测试只在 GitHub 托管的 Windows 环境运行。更新依赖后，在完成 Cargo 构建和 NuGet 还原的环境运行 `python windows/tools/components.py --refresh`，逐项复核许可证后再提交清单。普通构建遇到清单变化会停止。
+
 ## 编译
 
 Windows 源码包内含可直接编译的 Cozy.ico。若在完整仓库中修改了手机图标，请先按照 docs/link/build.md 运行 Android 的 :app:testStandardDebugUnitTest，再回到仓库根目录执行 .\windows\Pack-LinkIcon.ps1。脚本将 DesktopLinkAppearanceTest 导出的 10 种尺寸的 PNG 封装到同一个图标文件。普通 Windows 构建无需 Android 环境。
 
-在干净的 Windows x64 环境安装 Rust 稳定版及配套的本机链接器、.NET 8 SDK 和 Inno Setup 6.7.4。MSVC 工具链需要 Visual Studio 的 C++ 桌面开发工具和 Windows SDK。GNU 工具链需可用的 MinGW 链接器和 dlltool。将 cargo、dotnet、ISCC.exe 加入 PATH，或传入 -Dotnet 与 -Iscc 的完整路径。在源码根目录运行以下 PowerShell 命令。
+在干净的 Windows x64 环境安装 Rust 稳定版及配套的本机链接器、.NET 8 SDK、Python 3.11 以上和 Inno Setup 6。本地使用 6.7.4，GitHub 使用 Windows Server 2022 托管镜像内置的 Inno Setup 6。MSVC 工具链需要 Visual Studio 的 C++ 桌面开发工具和 Windows SDK。GNU 工具链需可用的 MinGW 链接器和 dlltool。将 cargo、dotnet、ISCC.exe 加入 PATH，或传入 -Dotnet 与 -Iscc 的完整路径。在源码根目录运行以下 PowerShell 命令。
 
     .\windows\Build.ps1
 

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Code signing policy · CozyTing Link</title>
+<meta name="description" content="Check CozyTing Link for Windows downloads, source provenance, proposed signing scope, release approvals and third-party licenses.">
+<link rel="canonical" href="https://matrix-matrix.github.io/cozyting-link/en/signing.html">
+<link rel="alternate" hreflang="zh-CN" href="https://matrix-matrix.github.io/cozyting-link/signing.html">
+<link rel="alternate" hreflang="en" href="https://matrix-matrix.github.io/cozyting-link/en/signing.html">
+<link rel="alternate" hreflang="ja" href="https://matrix-matrix.github.io/cozyting-link/ja/signing.html">
+<link rel="alternate" hreflang="x-default" href="https://matrix-matrix.github.io/cozyting-link/signing.html">
+<meta property="og:title" content="Code signing policy · CozyTing Link">
+<meta property="og:description" content="Check CozyTing Link for Windows downloads, source provenance, proposed signing scope, release approvals and third-party licenses.">
+<meta property="og:url" content="https://matrix-matrix.github.io/cozyting-link/en/signing.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://matrix-matrix.github.io/cozyting-link/assets/windows-rooms.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/link.ico">
+<link rel="stylesheet" href="../site.css?v=9">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Code signing policy · CozyTing Link","url":"https://matrix-matrix.github.io/cozyting-link/en/signing.html","inLanguage":"en","description":"Check CozyTing Link for Windows downloads, source provenance, proposed signing scope, release approvals and third-party licenses.","dateModified":"2026-12-25"}</script>
+</head>
+<body>
+<a class="skip" href="#start">Skip to content</a>
+<header><div class="wrap top reading-head">
+<a class="brand" href="./"><img src="../assets/link.ico" alt="" width="36" height="36"><span>CozyTing <b>Link</b></span></a>
+<div class="lang-links"><a lang="zh-CN" hreflang="zh-CN" href="../signing.html">简体中文</a><span aria-current="page">English</span><a lang="ja" hreflang="ja" href="../ja/signing.html">日本語</a></div>
+</div></header>
+<main class="wrap reading signing" id="start">
+<div class="kicker">CozyTing Link · Windows x64</div>
+<h1>Code signing policy</h1>
+<p class="reading-lead">Download CozyTing Link from GitHub Releases or the Tencent CNB mirror. Both channels distribute the same files. Compare the SHA-256 digest with the checksum for your release before installing.</p>
+<div class="sign-status"><strong>Current status</strong>　The Windows client and installer have no Authenticode signature. We are evaluating the SignPath Foundation program and have not received approval. Our signed update manifest verifies downloads independently of Windows publisher verification.</div>
+<div class="reading-links"><a href="privacy.html#verify">Verify your download</a><a href="https://github.com/matrix-matrix/cozyting-link/releases">Releases</a><a href="https://github.com/matrix-matrix/cozyting-link/actions/workflows/windows-installer.yml">Build history</a><a href="privacy.html">Privacy policy</a></div>
+<section id="origin">
+<h2>Who maintains the Windows client?</h2>
+<p><a href="https://github.com/matrix-matrix">@matrix-matrix</a> maintains CozyTing Link independently under <a href="https://github.com/matrix-matrix/cozyting-link/blob/main/LICENSE">AGPL-3.0-only</a>. The project preserves the copyright notices and commit history of <a href="https://github.com/JasirVoriya/cozyting">JasirVoriya/cozyting</a>. See the <a href="https://github.com/JasirVoriya/cozyting/tree/a0e3357e9baa71d9eb1594a17f46366be7857fbb">upstream baseline a0e3357</a> and the <a href="https://github.com/matrix-matrix/cozyting">original fork</a>.</p>
+<p>Upstream released a Windows command-line tool. Link introduced the <a href="https://github.com/matrix-matrix/cozyting-link/tree/main/windows">Windows desktop app</a>, system audio capture, PC and phone mixing, remote controls and installer scripts. The app uses a <a href="https://github.com/matrix-matrix/cozyting-link/blob/main/windows/App/MiPlay.cs">C interface</a> to load a separate Rust library. Link modified the upstream core for per-device delay compensation and transmission timing.</p>
+</section>
+<section id="scope">
+<h2>Proposed signing scope</h2>
+<dl class="scope-list">
+<div><dt>Desktop app</dt><dd>We plan to request signing for the <code>CozyTing.exe</code> launcher and <code>CozyTing.dll</code>, which contains the desktop UI and application logic.</dd></div>
+<div><dt>Installer</dt><dd>The request would also cover <code>CozyTing-Windows-*-x64-Setup.exe</code>, built with our Inno Setup script.</dd></div>
+<div><dt>Shared core</dt><dd><code>cozyting_core.dll</code> is built from our modified upstream code. We intend to leave this DLL unsigned and ask the Foundation whether a signed installer may include it.</dd></div>
+<div><dt>Other files</dt><dd>Third-party libraries, satellite resources, maintenance scripts and the Android APK are outside the request. The optional <a href="https://vb-audio.com/Cable/">VB-CABLE</a> driver is downloaded separately from its vendor only if selected. See the <a href="https://github.com/matrix-matrix/cozyting-link/blob/main/windows/COMPONENTS.md">component and license inventory</a>.</dd></div>
+</dl>
+</section>
+<section id="review">
+<h2>Builds, reviews and approvals</h2>
+<p><a href="https://github.com/matrix-matrix">@matrix-matrix</a> is the sole maintainer, committer and reviewer of outside contributions, and makes release decisions. The same maintainer would manually approve each signing request. Before enabling signing, all participants must use multi-factor authentication for repository and signing service access.</p>
+<p><a href="https://github.com/matrix-matrix/cozyting-link/actions/workflows/windows-installer.yml">GitHub Actions</a> builds an unsigned candidate from the selected commit on a temporary hosted Windows runner. It checks product metadata and dependencies, installs without the driver, compares the installed files and verifies removal. The artifact contains <code>build-info.json</code> with the commit and file digests. Test builds can differ from official packages with the same version number.</p>
+<p>The Windows updater checks the manifest signature, file size, SHA-256 digest and product version. If any check fails, stop the installation.</p>
+</section>
+<section id="history">
+<h2>Public records and feedback</h2>
+<ul class="record-list">
+<li><a href="https://github.com/matrix-matrix/cozyting-link/commit/a8e7dcd69e225c7ddd7d6c9b0da2354fc20dc423">First Windows commit</a> · <a href="https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.12">Windows 1.0.12 release</a> · <a href="https://github.com/matrix-matrix/cozyting-link/releases">Full release history</a></li>
+<li><a href="https://github.com/JasirVoriya/cozyting/discussions/120">Maintainer introduction on the upstream forum</a> · <a href="https://github.com/JasirVoriya/cozyting/pull/121">Merged Android audio-source contribution</a>. The Android contribution is separate from Windows signing approval.</li>
+<li>The maintainer published an <a href="https://www.coolapk.com/feed/75775639">overview</a> and a <a href="https://www.coolapk.com/feed/75775863">walkthrough</a> on Coolapk. Reading the full posts may require its mobile app.</li>
+<li>Use <a href="https://github.com/matrix-matrix/cozyting-link/issues/new/choose">GitHub Issues</a> for general feedback. Please <a href="https://github.com/matrix-matrix/cozyting-link/security/advisories/new">report suspected tampering privately</a> and keep pairing codes, credentials and private logs out of public reports.</li>
+</ul>
+</section>
+<p class="reading-date"><time datetime="2026-12-25">Updated December 25, 2026</time></p>
+</main>
+<footer><div class="wrap">
+<a class="brand" href="./"><img src="../assets/link.ico" width="32" height="32" alt=""><span>CozyTing <b>Link</b></span></a>
+<div class="footlinks"><a href="https://github.com/matrix-matrix/cozyting-link">Source code</a><a href="https://github.com/matrix-matrix/cozyting-link/blob/main/README_EN.md">User guide</a><a href="privacy.html">Privacy policy</a><a href="https://github.com/matrix-matrix/cozyting-link/security/advisories/new">Private report</a></div>
+<p>An independent project based on <a href="https://github.com/JasirVoriya/cozyting">JasirVoriya/cozyting</a>, maintained by <a href="https://github.com/matrix-matrix">@matrix-matrix</a>. No affiliation with Xiaomi. <a href="https://github.com/matrix-matrix/cozyting-link/blob/main/LICENSE">AGPL-3.0-only</a></p>
+</div></footer>
+</body>
+</html>

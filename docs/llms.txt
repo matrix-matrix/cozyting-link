@@ -30,3 +30,9 @@
 - [English](https://matrix-matrix.github.io/cozyting-link/en/) · [User guide](https://github.com/matrix-matrix/cozyting-link/blob/main/README_EN.md) · [Privacy policy](https://matrix-matrix.github.io/cozyting-link/en/privacy.html)
 - [日本語](https://matrix-matrix.github.io/cozyting-link/ja/) · [使い方](https://github.com/matrix-matrix/cozyting-link/blob/main/README_JA.md) · [プライバシーポリシー](https://matrix-matrix.github.io/cozyting-link/ja/privacy.html)
 - [Public issue tracker](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [Private security reports](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
+
+## Windows provenance
+
+- [Code signing policy](https://matrix-matrix.github.io/cozyting-link/en/signing.html) · [简体中文](https://matrix-matrix.github.io/cozyting-link/signing.html) · [日本語](https://matrix-matrix.github.io/cozyting-link/ja/signing.html)
+- [Component licenses](https://github.com/matrix-matrix/cozyting-link/blob/main/windows/COMPONENTS.md) · [Unsigned Windows test builds](https://github.com/matrix-matrix/cozyting-link/actions/workflows/windows-installer.yml)
+- Link develops the Windows GUI and installer. Its modified upstream Rust library is built separately. The Windows installer is unsigned. Use GitHub Releases or the CNB mirror for official downloads.

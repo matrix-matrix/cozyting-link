@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Windows 代码签名政策 · 窝爱听·Link</title>
+<meta name="description" content="核对窝爱听·Link Windows 安装包、程序来源和第三方依赖，了解签名范围、发布审批与报告安全问题的方法。">
+<link rel="canonical" href="https://matrix-matrix.github.io/cozyting-link/signing.html">
+<link rel="alternate" hreflang="zh-CN" href="https://matrix-matrix.github.io/cozyting-link/signing.html">
+<link rel="alternate" hreflang="en" href="https://matrix-matrix.github.io/cozyting-link/en/signing.html">
+<link rel="alternate" hreflang="ja" href="https://matrix-matrix.github.io/cozyting-link/ja/signing.html">
+<link rel="alternate" hreflang="x-default" href="https://matrix-matrix.github.io/cozyting-link/signing.html">
+<meta property="og:title" content="Windows 代码签名政策 · 窝爱听·Link">
+<meta property="og:description" content="核对窝爱听·Link Windows 安装包、程序来源和第三方依赖，了解签名范围、发布审批与报告安全问题的方法。">
+<meta property="og:url" content="https://matrix-matrix.github.io/cozyting-link/signing.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://matrix-matrix.github.io/cozyting-link/assets/windows-rooms.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./assets/link.ico">
+<link rel="stylesheet" href="./site.css?v=9">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Windows 代码签名政策 · 窝爱听·Link","url":"https://matrix-matrix.github.io/cozyting-link/signing.html","inLanguage":"zh-CN","description":"核对窝爱听·Link Windows 安装包、程序来源和第三方依赖，了解签名范围、发布审批与报告安全问题的方法。","dateModified":"2026-12-25"}</script>
+</head>
+<body>
+<a class="skip" href="#start">跳到正文</a>
+<header><div class="wrap top reading-head">
+<a class="brand" href="./"><img src="./assets/link.ico" alt="" width="36" height="36"><span>窝爱听·<b>Link</b></span></a>
+<div class="lang-links"><span aria-current="page">简体中文</span><a lang="en" hreflang="en" href="./en/signing.html">English</a><a lang="ja" hreflang="ja" href="./ja/signing.html">日本語</a></div>
+</div></header>
+<main class="wrap reading signing" id="start">
+<div class="kicker">CozyTing Link · Windows x64</div>
+<h1>Windows 代码签名政策</h1>
+<p class="reading-lead">下载时请认准 GitHub 正式发布页或腾讯 CNB 镜像。两个渠道分发相同的文件，安装前可以对照该版本的 SHA-256 核对下载内容。</p>
+<div class="sign-status"><strong>当前状态</strong>　Windows 安装程序和客户端尚无 Authenticode 签名。Link 正在评估 SignPath Foundation 的开源签名计划，尚未获批。应用内的更新清单签名用于核对下载内容，无法提供 Windows 发布者身份。</div>
+<div class="reading-links"><a href="privacy.html#verify">核对下载文件</a><a href="https://github.com/matrix-matrix/cozyting-link/releases">正式版本</a><a href="https://github.com/matrix-matrix/cozyting-link/actions/workflows/windows-installer.yml">查看自动构建</a><a href="privacy.html">隐私政策</a></div>
+<section id="origin">
+<h2>谁开发了 Windows 版</h2>
+<p><a href="https://github.com/matrix-matrix">@matrix-matrix</a> 独立维护窝爱听·Link。项目保留 <a href="https://github.com/JasirVoriya/cozyting">JasirVoriya/cozyting</a> 的版权与提交历史，遵循 <a href="https://github.com/matrix-matrix/cozyting-link/blob/main/LICENSE">AGPL-3.0-only</a>。可查看<a href="https://github.com/JasirVoriya/cozyting/tree/a0e3357e9baa71d9eb1594a17f46366be7857fbb">上游基线 a0e3357</a>和<a href="https://github.com/matrix-matrix/cozyting">原 Fork</a>。</p>
+<p>上游发布过 Windows 命令行工具。Link 新增了<a href="https://github.com/matrix-matrix/cozyting-link/tree/main/windows">图形客户端</a>、系统音频采集、手机与电脑混音、设备遥控和安装脚本。它通过 <a href="https://github.com/matrix-matrix/cozyting-link/blob/main/windows/App/MiPlay.cs">C 接口</a>加载单独编译的 Rust 库。Link 修改了其中的设备延迟补偿和发送时序。</p>
+</section>
+<section id="scope">
+<h2>拟申请的文件范围</h2>
+<dl class="scope-list">
+<div><dt>桌面程序</dt><dd><code>CozyTing.exe</code> 是启动程序，<code>CozyTing.dll</code> 包含主要界面和业务逻辑。这两个文件计划申请签名。</dd></div>
+<div><dt>安装程序</dt><dd>计划同时申请签署 <code>CozyTing-Windows-*-x64-Setup.exe</code>，由 Link 的 Inno Setup 脚本生成。</dd></div>
+<div><dt>共享核心</dt><dd><code>cozyting_core.dll</code> 来自修改后的上游开源代码。计划保持该库未签名，是否可随签名安装程序分发，需基金会确认。</dd></div>
+<div><dt>其他组件</dt><dd>第三方库、语言资源、维护脚本和 Android APK 均排除在申请范围外。可选的 <a href="https://vb-audio.com/Cable/">VB-CABLE</a> 驱动由用户选择后从厂商下载，未包含在安装包内。<a href="https://github.com/matrix-matrix/cozyting-link/blob/main/windows/COMPONENTS.md">查看依赖及许可证清单</a>。</dd></div>
+</dl>
+</section>
+<section id="review">
+<h2>构建、审查与批准</h2>
+<p>当前由 <a href="https://github.com/matrix-matrix">@matrix-matrix</a> 维护源码和构建脚本，审查外部贡献，决定是否发布。未来签名请求也由该维护者逐次人工批准。单人维护期间这些职责由同一人承担。启用签名前，参与者须为代码仓库和签名服务启用多因素认证。</p>
+<p><a href="https://github.com/matrix-matrix/cozyting-link/actions/workflows/windows-installer.yml">GitHub Actions</a> 在临时 Windows 环境从指定提交构建未签名的候选包，核对产品名称、版本和依赖，执行无驱动安装、文件比对及卸载测试。下载构建产物后，可在 <code>build-info.json</code> 查到提交号和各文件的摘要。候选包仅用于核验，即使版本号相同也可能与正式版不同。</p>
+<p>正式更新使用独立的清单签名。客户端会核对签名、文件大小、SHA-256 和版本。遇到不匹配时，请停止安装。</p>
+</section>
+<section id="history">
+<h2>公开记录与反馈</h2>
+<ul class="record-list">
+<li><a href="https://github.com/matrix-matrix/cozyting-link/commit/a8e7dcd69e225c7ddd7d6c9b0da2354fc20dc423">首次提交 Windows 版</a> · <a href="https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.12">Windows 1.0.12 发布记录</a> · <a href="https://github.com/matrix-matrix/cozyting-link/releases">完整发布历史</a></li>
+<li><a href="https://github.com/JasirVoriya/cozyting/discussions/120">上游项目介绍帖</a> · <a href="https://github.com/JasirVoriya/cozyting/pull/121">已合并的上游 Android 音源识别改进</a>。该贡献与 Windows 签名审批无关。</li>
+<li>维护者在酷安发布的<a href="https://www.coolapk.com/feed/75775639">介绍</a>和<a href="https://www.coolapk.com/feed/75775863">图文教程</a>，正文可能需要在酷安 App 内查看。</li>
+<li>一般问题请到 <a href="https://github.com/matrix-matrix/cozyting-link/issues/new/choose">GitHub Issues</a> 反馈。发现可疑安装包或签名异常时，请<a href="https://github.com/matrix-matrix/cozyting-link/security/advisories/new">私下报告</a>，不要公开配对码、密钥或私人日志。</li>
+</ul>
+</section>
+<p class="reading-date"><time datetime="2026-12-25">更新于 2026 年 12 月 25 日</time></p>
+</main>
+<footer><div class="wrap">
+<a class="brand" href="./"><img src="./assets/link.ico" width="32" height="32" alt=""><span>窝爱听·<b>Link</b></span></a>
+<div class="footlinks"><a href="https://github.com/matrix-matrix/cozyting-link">项目源码</a><a href="https://github.com/matrix-matrix/cozyting-link/blob/main/README.md">使用说明</a><a href="privacy.html">隐私政策</a><a href="https://github.com/matrix-matrix/cozyting-link/security/advisories/new">私密报告</a></div>
+<p>基于 <a href="https://github.com/JasirVoriya/cozyting">JasirVoriya/cozyting</a> 的独立衍生项目。由 <a href="https://github.com/matrix-matrix">@matrix-matrix</a> 维护，与小米官方无隶属关系。 <a href="https://github.com/matrix-matrix/cozyting-link/blob/main/LICENSE">AGPL-3.0-only</a></p>
+</div></footer>
+</body>
+</html>

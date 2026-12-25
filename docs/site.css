@@ -123,3 +123,19 @@ h1{font-size:clamp(37px,11vw,62px)}.scene{padding:21px}.demo{width:100%;max-widt
 .hero h1{font-size:clamp(30px,3.64vw,46px);letter-spacing:-.04em;line-height:1.32;text-wrap:initial}
 .hero h1 span{display:block}
 @media(max-width:880px){.hero h1{font-size:min(7.8vw,48px)}}
+
+/* Signing scope and independent verification */
+.sign-status{margin-top:24px;padding:16px 20px;border-left:4px solid #c07613;border-radius:0 12px 12px 0;background:#fff6e4;color:#614010;line-height:1.8}
+.sign-status strong{color:#714000}
+.scope-list{margin:20px 0 0}
+.scope-list>div{display:grid;grid-template-columns:clamp(120px,19vw,170px) 1fr;gap:20px;padding:17px 0;border-top:1px solid var(--edge)}
+.scope-list dt{font-weight:650;color:var(--ink)}
+.scope-list dd,.record-list{margin:0;line-height:1.8;color:#354b6b}
+.signing code{background:var(--pale);border-radius:5px;padding:2px 4px;overflow-wrap:anywhere}
+.record-list{padding-left:1.25em;margin-top:16px}
+.record-list li{padding-left:4px;margin-bottom:10px}
+.record-list li::marker{color:var(--blue)}
+.signing a{overflow-wrap:anywhere}
+.signing section{scroll-margin-top:16px}
+.signing h1{line-height:1.18}
+@media(max-width:580px){.scope-list>div{grid-template-columns:minmax(0,1fr);gap:6px}.sign-status{padding:14px 16px}.signing h1{font-size:clamp(28px,7.7vw,38px)}}
