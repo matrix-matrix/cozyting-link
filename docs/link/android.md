@@ -74,7 +74,7 @@
 
 桌面上的「窝爱听·Link」使用浅青蓝或深海蓝背景。系统主题图标、单色显示或第三方图标包可能会替换底色。
 
-<p align="center"><img src="link-icons.png" width="264" alt="浅青蓝和深海蓝底的小屋图标"></p>
+<p align="center"><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/link-icons.png" width="264" alt="浅青蓝和深海蓝底的小屋图标"></p>
 
 - **应用首页**　左上方「电脑协同」打开遥控与混音，右边等宽标签显示当前采集范围，点击可切换。
 - **通知与控制中心**　点通知主体或「窝爱听·Link」磁贴，直接回到首页。点通知下方的开关只切换声音去向。
@@ -88,8 +88,8 @@
 <summary>查看首页预览 · 深色与浅色</summary>
 
 <p align="center">
-  <a href="home-day.png"><img src="home-day.png" width="285" alt="窝爱听·Link 手机首页，浅色模式"></a>
-  <a href="home-night.png"><img src="home-night.png" width="285" alt="窝爱听·Link 手机首页，深色模式"></a>
+  <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/home-day.png"><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/home-day.png" width="285" alt="窝爱听·Link 手机首页，浅色模式"></a>
+  <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/home-night.png"><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/home-night.png" width="285" alt="窝爱听·Link 手机首页，深色模式"></a>
 </p>
 
 手机首页、通知和 Windows 设备列表都按「房间·设备名」显示。优先使用设备上报的真实名称。未配置房间时只显示设备名。设备名称过长时，可长按卡片查看完整名称。
@@ -131,7 +131,7 @@ Android 11 及以上首次安装默认选择「无感模式」和「全局媒体
 
 ### 电脑已连接并允许手机遥控
 
-<p><img src="notification-dark.png" width="370" alt="双端投送时固定显示音源与数量，设备名在中间滚动"> <img src="notification-local.png" width="370" alt="电脑保持连接，手机和电脑都在本地播放"></p>
+<p><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/notification-dark.png" width="370" alt="双端投送时固定显示音源与数量，设备名在中间滚动"> <img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/notification-local.png" width="370" alt="电脑保持连接，手机和电脑都在本地播放"></p>
 
 两个开关显示**当前**去向。点「手机」只切换手机这一路，点「电脑」只切换电脑这一路。以手机和电脑的实际连接状态更新显示，交接时可能短暂停顿。
 
@@ -146,7 +146,7 @@ Android 11 及以上首次安装默认选择「无感模式」和「全局媒体
 
 ### 手机单独使用
 
-<p><img src="notification-phone.png" width="380" alt="未连接电脑时切换手机投送和本机播放"></p>
+<p><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/notification-phone.png" width="380" alt="未连接电脑时切换手机投送和本机播放"></p>
 
 未连接电脑或未允许遥控时，通知显示「手机投送」和「本机播放」。点「手机投送」恢复上次选择的设备，点「本机播放」停止投送。若找不到上次的设备，请点通知主体回到首页重新选设备。没有协同服务时，停止投送后的快捷通知可以划掉。
 
