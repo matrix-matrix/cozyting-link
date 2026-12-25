@@ -5,6 +5,8 @@ import re
 import json
 import subprocess
 import unittest
+import sys
+import tempfile
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 
@@ -12,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 CODE = "https://github.com/matrix-matrix/cozyting-link"
 PORTAL = CODE
+sys.path.insert(0, str(ROOT / "scripts"))
+import readme_images as images
 
 
 class Markup(HTMLParser):
@@ -86,6 +90,22 @@ class Portal(unittest.TestCase):
         preview = next(attrs for tag, attrs in self.page.elements
                        if tag == "img" and attrs["src"] == "assets/mix-global.png")
         self.assertIn("全局媒体", preview["alt"])
+
+    def test_image_publication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            images.stage(folder)
+            self.assertEqual({p.name for p in folder.iterdir()}, set(images.FILES))
+            png = (folder / "home-day.png").read_bytes()
+            for broken in (png[:-12], b"503 Backend unavailable", png[:18] + b"x" + png[19:]):
+                with self.assertRaises(ValueError):
+                    images.validate_png(broken)
+            svg = (folder / "playback.svg").read_bytes().replace(b"@keyframes step1", b"unused")
+            with self.assertRaises(ValueError):
+                images.validate("playback.svg", svg)
+        manifest = (ROOT / ".github/workflows/portal.yml").read_text(encoding="utf8")
+        for command in ("--stage _site/assets", "--online"):
+            self.assertIn("python3 scripts/readme_images.py " + command, manifest)
 
     def test_readme_preview(self):
         # SVG image documents cannot rely on JavaScript or external artwork.
