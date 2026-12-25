@@ -30,6 +30,8 @@
 
 Windows インストーラーは未署名です。インストールする前に SHA-256 の値を照合してください。
 
+[コード署名ポリシー · Code signing policy](https://matrix-matrix.github.io/cozyting-link/ja/signing.html) · [構成とライセンス](windows/COMPONENTS.md) · [Windows のテストビルド](https://github.com/matrix-matrix/cozyting-link/actions/workflows/windows-installer.yml)
+
 PC がオンラインでスマホからのリモート操作を許可しているときは、ホーム画面の出力先に 4 つのボタンが表示されます。両方、PC のみ、スマホのみ、各端末での再生から選べます。PC を切断すると端末再生の行に戻ります。更新は「設定」のアプリ情報から確認できます。[matrix-matrix/cozyting-link のリリース](https://github.com/matrix-matrix/cozyting-link/releases)が対象です。
 
 Android の通知では、PC との連携時に「スマホ」と「PC」の配信先を個別に切り替えられます。青いボタンが配信中の音源です。複数のスピーカーやスマートディスプレイに配信すると、音源と台数の間で機器名がスクロールします。両アプリとも「部屋名·機器名」の順に表示し、機器が通知した名前をそのまま使います。ペア設定済みのワイヤレス デバッグで配信する場合は、通知を開いたまま切り替えられます。新たに画面共有の許可が必要な場合は通知タイトルから操作します。通知のタイトルや余白、またはクイック設定のタイルをタップすると、ホーム画面が直接開きます。通知内の二つのスイッチは再生先の切り替え専用です。PC と連携していないときは「スマホ配信」「端末で再生」の二択です。ホーム画面で、歯車をタップすると PC 連携の設定を開けます。[画面例](docs/link/android.md#图标和电脑协同入口)
@@ -118,3 +120,5 @@ PC 単独またはスマートフォンとの同時配信中に、Windows の既
 ```
 
 [JasirVoriya/cozyting](https://github.com/JasirVoriya/cozyting) の [v0.9.14](https://github.com/JasirVoriya/cozyting/releases/tag/v0.9.14) と [a0e3357](https://github.com/JasirVoriya/cozyting/tree/a0e3357e9baa71d9eb1594a17f46366be7857fbb) までの修正を基にした非公式フォークです。
+
+[@matrix-matrix](https://github.com/matrix-matrix) が Link 用に Windows の GUI、PC 音声の取り込み、スマホとのミキシング、インストールスクリプトを開発し、保守しています。別途ビルドする `cozyting_core.dll` は、上流の Rust コアに機器別の遅延補正や送信タイミングの変更を加えたものです。上流の著作権表示と [AGPL-3.0-only](LICENSE) を引き継いでいます。

@@ -36,6 +36,8 @@ Mute silences the entire mix, including phone audio. Playback continues and each
 
 The Windows installer has no Authenticode signature. Verify the file against the published SHA-256 checksum before installing.
 
+[Code signing policy](https://matrix-matrix.github.io/cozyting-link/en/signing.html) · [Components and licenses](windows/COMPONENTS.md) · [Windows test builds](https://github.com/matrix-matrix/cozyting-link/actions/workflows/windows-installer.yml)
+
 Once the PC is online and allows remote control, the phone's **Output devices** section replaces the local playback row with four choices. Select both devices, only the PC, only the phone, or local playback on both. Disconnecting the PC restores the local row. Check for updates under **Settings → About**. Link follows [matrix-matrix/cozyting-link releases](https://github.com/matrix-matrix/cozyting-link/releases).
 
 With PC control connected, the Android notification has two switches. Tap **Phone** or **PC** to switch that source between casting and local playback. The blue button indicates that the source is casting. When both devices play locally, the heading reads “Connected to PC”. When casting to multiple speakers or smart displays, the receiver names scroll between the source and the device count. Both apps show the room first and keep the device name as reported. Tap the timing control below a speaker name to adjust its delay. Tap the notification body, including its title and padding, or the Quick Settings tile to open the home screen. The system expand control retains its usual action. The switches work directly in the shade with paired wireless capture. For a new screen-sharing session, tap the title to confirm system consent. Without PC control, the two options are **Cast phone** and **Play locally**. Tap the gear on the home screen to open PC settings. [See the phone controls](docs/link/android.md#图标和电脑协同入口).
@@ -114,3 +116,5 @@ Check for `granted=true`. In Link, separately enable the on-demand switches you 
 ```
 
 This unofficial fork of [JasirVoriya/cozyting](https://github.com/JasirVoriya/cozyting) is based on [v0.9.14](https://github.com/JasirVoriya/cozyting/releases/tag/v0.9.14) and upstream fixes through [a0e3357](https://github.com/JasirVoriya/cozyting/tree/a0e3357e9baa71d9eb1594a17f46366be7857fbb).
+
+[@matrix-matrix](https://github.com/matrix-matrix) developed and maintains the Windows GUI, PC audio capture, phone and PC mixing, and installer scripts for Link. The client loads `cozyting_core.dll`, built separately from the upstream Rust core with Link changes to per-device latency and packet timing. Link retains the upstream notices and [AGPL-3.0-only](LICENSE) license.

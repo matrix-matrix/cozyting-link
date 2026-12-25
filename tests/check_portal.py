@@ -2,6 +2,7 @@
 from html.parser import HTMLParser
 from pathlib import Path
 import re
+import json
 import subprocess
 import unittest
 from urllib.parse import unquote, urlsplit
@@ -164,7 +165,7 @@ class Portal(unittest.TestCase):
         for lang, prefix, name in (("zh-CN", "", "README"), ("en", "en/", "README_EN"), ("ja", "ja/", "README_JA")):
             url = base + prefix + "privacy.html"
             self.assertIn(url, (ROOT / (name + ".md")).read_text(encoding="utf8"))
-            for file in ("index.html", "privacy.html"):
+            for file in ("index.html", "privacy.html", "signing.html"):
                 canonical = base + prefix + (file if file != "index.html" else "")
                 self.assertIn(canonical, sitemap)
                 path = DOCS / prefix / file
@@ -172,6 +173,22 @@ class Portal(unittest.TestCase):
                 page = Markup(raw)
                 self.assertIn(("html", {"lang": lang}), page.elements)
                 self.assertTrue(any(a.get("rel") == "canonical" and a.get("href") == canonical for _, a in page.elements))
+                if file == "signing.html":
+                    self.assertIn(canonical, (ROOT / (name + ".md")).read_text(encoding="utf8"))
+                    self.assertIn(canonical, (ROOT / "INSTALL.md").read_text(encoding="utf8"))
+                    self.assertIn(canonical, (DOCS / "llms.txt").read_text(encoding="utf8"))
+                    alternates = {a["hreflang"] for t, a in page.elements if a.get("rel") == "alternate"}
+                    self.assertEqual(alternates, {"en", "ja", "zh-CN", "x-default"})
+                    data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', raw)[1])
+                    self.assertEqual((data["url"], data["inLanguage"]), (canonical, lang))
+                    for term in ("Authenticode", "SHA-256", "SignPath Foundation", "CozyTing.exe", "CozyTing.dll",
+                                 "cozyting_core.dll", "Setup.exe", "AGPL-3.0-only", "VB-CABLE",
+                                 "windows/COMPONENTS.md", "actions/workflows/windows-installer.yml",
+                                 "github.com/matrix-matrix", "privacy.html#verify",
+                                 "JasirVoriya/cozyting/discussions/120", "JasirVoriya/cozyting/pull/121"):
+                        self.assertIn(term, raw)
+                else:
+                    self.assertIn('href="signing.html"', raw)
                 if file == "privacy.html":
                     for ref in (CODE + "/security/advisories/new", CODE + "/issues/new/choose",
                                 "https://github.com/matrix-matrix", "https://github.com/JasirVoriya/cozyting",
@@ -190,6 +207,15 @@ class Portal(unittest.TestCase):
                         self.assertTrue(dest.is_relative_to(DOCS) and dest.is_file(), (path, u))
                         if u.fragment:
                             self.assertIn('id="' + u.fragment + '"', dest.read_text(encoding="utf8"), (path, u))
+
+    def test_policy_published_with_installer_evidence(self):
+        self.assertTrue((ROOT / "windows/COMPONENTS.md").is_file())
+        self.assertTrue((ROOT / ".github/workflows/windows-installer.yml").is_file())
+        manifest = (ROOT / ".github/workflows/portal.yml").read_text(encoding="utf8")
+        for prefix in ("", "en/", "ja/"):
+            self.assertRegex(manifest, "cp docs/" + prefix + r"\{[^}]*signing\.html")
+        for path in (ROOT / "windows/App/CozyTing.csproj", ROOT / "windows/Setup.iss"):
+            self.assertIn("CozyTing Link", path.read_text(encoding="utf8"))
 
     def test_markdown_links(self):
         for file in (ROOT / name for name in ("README.md", "INSTALL.md", "COMPATIBILITY.md", "CONTRIBUTING.md", "SECURITY.md", "README_EN.md", "README_JA.md")):

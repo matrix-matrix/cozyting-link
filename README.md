@@ -40,6 +40,8 @@
 
 Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
 
+[代码签名政策 · Code signing policy](https://matrix-matrix.github.io/cozyting-link/signing.html) · [组件与许可证](windows/COMPONENTS.md) · [Windows 试构建记录](https://github.com/matrix-matrix/cozyting-link/actions/workflows/windows-installer.yml)
+
 ### 给另一台设备安装 Link
 
 - **从电脑获取 Android 版**　打开「设置 → 关于 → 获取 Android 版」，用手机相机扫码下载 APK。也可放大或保存二维码，或复制下载链接。手机不在线时，右侧「手机协同」也有这个入口。
@@ -322,6 +324,8 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 ## 源码与许可
 
 窝爱听·Link 是 [JasirVoriya/cozyting](https://github.com/JasirVoriya/cozyting) 的独立衍生项目，基于 [v0.9.14](https://github.com/JasirVoriya/cozyting/releases/tag/v0.9.14) 和后续修复，源码基线为 [a0e3357](https://github.com/JasirVoriya/cozyting/tree/a0e3357e9baa71d9eb1594a17f46366be7857fbb)。感谢原作者和贡献者。本项目与小米官方无隶属关系。
+
+Windows 图形客户端、系统声音采集、双端混音和安装脚本由 [@matrix-matrix](https://github.com/matrix-matrix) 在 Link 中独立开发和维护。客户端通过 C 接口加载单独编译的 `cozyting_core.dll`。这个库基于上游 Rust 核心，包含 Link 对设备延迟和音频发送时序的修改。
 
 
 - [构建与校验](docs/link/build.md) · [Windows 安装和卸载](windows/使用说明.txt) · [Android 采集与权限](docs/link/android.md)
