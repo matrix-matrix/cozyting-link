@@ -1,6 +1,6 @@
 # Android 采集、音量键与首次授权
 
-[返回项目主页](../../README.md) · [Android 1.0.11](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.11) · [Windows 1.0.9](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.9)
+[返回项目主页](../../README.md) · [Android 1.0.11](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.11) · [Windows 1.0.12](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.12)
 
 [Link 问题反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [使用咨询](https://github.com/matrix-matrix/cozyting-link/discussions) · [私密安全报告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
@@ -51,7 +51,9 @@
 
 拖动滑块调节音量，或点两侧的 − / + 微调 1 个百分点。总控改变所有已选设备，分控只改变对应设备的音量。电脑协同页的手机和电脑滑块只改变两路声音在混音中的比例。
 
-**一键静音和恢复**　投送时点总音量左侧的喇叭，所有投送设备一起静音。再点一次恢复播放，设备连接和各自音量都保留。两端升级后，已允许遥控的设备可以互相控制静音。电脑仍在投送时，手机意外退出不会解除静音，重新连接后两端都能恢复。停止整次投送会清除这次静音。手机本地媒体音量的异常恢复单独判断。
+**一键静音和恢复**　点总音量旁的喇叭即可静音所有投送设备，再点一次恢复。各设备的分音量不变。手机响铃静音和勿扰模式不参与联动。
+
+**从手机恢复电脑投送的声音**　使用 Windows 1.0.12 的「仅电脑投送」或「双端投送」时，如果 Windows 默认输出仍是 Link 使用的设备且系统音量联动正常，已获电脑遥控权限的手机可在 Link 里解除电脑媒体静音键、任务栏或电脑端总音量喇叭设置的投送静音。也能在手机静音后从电脑恢复。手机退出但电脑仍在投送时，静音保持到主动解除或结束投送。结束电脑投送会恢复电脑原音量和静音状态。仅手机投送时，电脑按键控制电脑本机。
 
 ## 手机静音恢复
 

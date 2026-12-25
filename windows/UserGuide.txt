@@ -1,4 +1,4 @@
-CozyTing Link for Windows
+CozyTing Link for Windows 1.0.12
 
 Start casting
 1. Connect your computer and MiPlay speakers or smart displays to the same home network.
@@ -7,9 +7,10 @@ Start casting
 4. When prompted, allow only the selected speakers to connect on a trusted private network.
 
 Volume and delay
-Click the speaker icon beside Master to silence all cast audio. Click again to unmute. This keeps the connection, master volume and individual levels. Stop casting to end the session.
+In PC only or Both, make sure the default Windows output is the one Link is using. With system volume control active, the keyboard’s media mute key, the taskbar speaker icon, the speaker beside Master in Link and a paired phone with remote control enabled all control one cast mute.
+For example, mute with the keyboard and unmute in Link on the phone. The whole mix goes quiet, including phone audio. Playback continues and each speaker keeps its volume. The phone’s silent mode and Do Not Disturb setting are independent.
 Adjust the group delay and each speaker’s offset independently. If a speaker plays early, increase its offset. If playback stutters, increase the group delay.
-While the computer is casting, Windows volume controls the speaker group. With direct phone casting, Windows controls the PC.
+When you end PC casting, Link restores the original PC volume and mute state. In Phone only, the PC’s volume keys and mute control the PC. If you switch the default output while casting, check the selected output before using system mute.
 
 Get the Android app
 Select Get Android app in Phone link before connecting, or in Settings → About at any time. Scan the code on your phone to download the ARM64 APK. You can enlarge or save the QR code and copy the direct download link. Link checks both release channels on request and prefers Tencent CNB when both are current. Select GitHub to switch. Only the public URL is encoded. Pair separately after installing.

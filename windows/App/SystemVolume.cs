@@ -79,13 +79,13 @@ internal sealed record VolumeSnapshot(string Endpoint, SystemLevel Original)
 internal sealed class SystemVolume : IDisposable
 {
     readonly IRenderLevel device;
-    readonly Action<bool> mute;
+    readonly CastSilence silence;
     readonly Func<int,int> changeMaster;
     SystemLevel observed;
     bool closed;
     long nextCheck;
     public VolumeSnapshot Original { get; }
-    public bool Muted => !closed && observed.Muted;
+    public bool Muted => !closed && silence.Muted;
 
     // A Windows hotkey cannot approve a high-volume dialog. Stop at the
     // configured limit if the master or any quieter room would cross it.
@@ -104,13 +104,48 @@ internal sealed class SystemVolume : IDisposable
         return target;
     }
 
-    public SystemVolume(IRenderLevel device, Action<bool> mute, Func<int,int> changeMaster)
+    public SystemVolume(IRenderLevel device, CastSilence silence, Func<int,int> changeMaster)
     {
         this.device = device;
-        this.mute = mute;
+        this.silence = silence;
         this.changeMaster = changeMaster;
         observed = device.Read();
         Original = new(device.Id, observed);
+        // Preserve a mute inherited from the phone OR one already on this endpoint.
+        if (observed.Muted && device.IsDefault) silence.Set(silence.Id, true);
+    }
+
+    SystemLevel WriteMute(SystemLevel state)
+    {
+        if (state.Muted == silence.Muted) return state;
+        device.SetMute(silence.Muted);
+        var actual = device.Read();
+        if (actual.Muted != silence.Muted)
+            throw new InvalidOperationException("Audio endpoint rejected mute change");
+        return actual;
+    }
+
+    // Invoked only for the current session after an explicit desktop or phone
+    // command. Leave any pending hardware volume adjustment for the next Poll.
+    public void MirrorMute()
+    {
+        if (closed || !device.IsDefault) return;
+        var actual = WriteMute(device.Read());
+        observed = observed with { Muted = actual.Muted };
+    }
+
+    // Sample right before a desktop toggle, even if the driver has not notified us.
+    public void ReadMute()
+    {
+        if (closed || !device.IsDefault) return;
+        TakeMute(device.Read());
+    }
+
+    void TakeMute(SystemLevel state)
+    {
+        if (observed.Muted == state.Muted) return;
+        silence.Set(silence.Id, state.Muted);
+        observed = observed with { Muted = state.Muted };
     }
 
     public void Mirror(int master)
@@ -118,11 +153,16 @@ internal sealed class SystemVolume : IDisposable
         if (closed || !device.IsDefault) return;
         master = Math.Clamp(master, 0, 100);
         var state = device.Read();
+        // A key press can precede its Core Audio callback. Never undo it
+        // when an unrelated volume edit reaches us first.
+        TakeMute(state);
         if (state.Percent != master) device.SetVolume(master / 100f);
         // Hardware steps are not necessarily multiples of 1%. Record what
         // the driver accepted so a self notification cannot flatten room gains.
-        observed = device.Read();
-        mute(observed.Muted);
+        var accepted = device.Read();
+        // A hardware mute arriving during the volume write takes priority.
+        if (!state.Muted && accepted.Muted) silence.Set(silence.Id, true);
+        observed = WriteMute(accepted);
     }
 
     public void Poll()
@@ -132,8 +172,8 @@ internal sealed class SystemVolume : IDisposable
         var now = device.Read();
         if (now == observed || !device.IsDefault) return;
         var before = observed;
+        TakeMute(now);
         observed = now;
-        if (before.Muted != now.Muted) mute(now.Muted);
         if (before.Percent == now.Percent) return;
         var applied = changeMaster(now.Percent);
         if (applied != now.Percent) Mirror(applied);
@@ -162,7 +202,7 @@ internal sealed partial class MainForm
         try {
             device = new(endpoint);
             if (!device.IsDefault) throw new InvalidOperationException();
-            var binding = new SystemVolume(device, muted => stream.OutputMuted = muted, next => {
+            var binding = new SystemVolume(device, stream.Silence, next => {
                 if (session != stream || busy || closing || testing || volumeDialog) return mix.Master ?? level;
                 ApplyVolume(null, next, fromSystem:true);
                 return mix.Master ?? level;
@@ -173,6 +213,7 @@ internal sealed partial class MainForm
             config.Save();
             binding.Mirror(level);
             volumeTick.Start();
+            UpdateVolumeLabel();
         } catch {
             device?.Dispose();
             StopSystemVolume();
@@ -183,17 +224,20 @@ internal sealed partial class MainForm
     void PollSystemVolume()
     {
         if (session == null || busy || closing || testing || volumeDialog || systemVolume == null) return;
-        try {
-            bool wasMuted = systemVolume.Muted;
-            systemVolume.Poll();
-            if (systemVolume?.Muted != wasMuted) UpdateVolumeLabel();
-        } catch { VolumeLinkFailed(); }
+        bool wasMuted = session.Silence.Muted;
+        try { systemVolume.Poll(); }
+        catch { VolumeLinkFailed(); }
+        if (session != null && session.Silence.Muted != wasMuted) {
+            UpdateVolumeLabel();
+            ShowCastMute();
+            Share();
+        }
     }
 
     void VolumeLinkFailed()
     {
         StopSystemVolume();
-        if (session != null) session.OutputMuted = false;
+        // Keep the current cast mute if endpoint linking fails.
         volumeUnavailable = true;
         UpdateVolumeLabel();
     }

@@ -436,7 +436,7 @@ internal sealed partial class MainForm : Form
                 config.Master=mix.Master;
                 masterAuthorized=config.Protect && mix.Master>config.Threshold;
                 if(!fromSystem && systemVolume!=null && mix.Master is int value){
-                    try {systemVolume.Mirror(value);UpdateVolumeLabel();}
+                    try {systemVolume.Mirror(value);UpdateVolumeLabel();ShowCastMute();}
                     catch {VolumeLinkFailed();}
                 }
             }
@@ -640,7 +640,7 @@ internal sealed partial class MainForm : Form
             // Do not forward any unrelated audio during an isolated test.
             mixer.Clear();
             mixer.Incoming.Tune(config.Delay);
-            pending=new Streamer(tone?null:dest?.Id,config.Delay,mixer:tone?null:mixer);
+            pending=new Streamer(tone?null:dest?.Id,config.Delay,mixer:tone?null:mixer,waitForRoute:!tone);
             if(startMuted && !tone) pending.Silence.Set(pending.Silence.Id,true);
             foreach(var d in chosen) pending.Adjust(d.Id,config.Trim(d));
             var report=await pending.Connect(chosen.Select(s=>s.Id).ToArray(),config.Delay);
@@ -658,7 +658,10 @@ internal sealed partial class MainForm : Form
             delayTicks=0;emptyTicks=0;
             lastDevice=dest?.Id;
             ShowStats(report);
-            if(!tone && dest!=null)StartSystemVolume(dest.Id,session);
+            if(!tone && dest!=null) {
+                StartSystemVolume(dest.Id,session);
+                session.RouteReady();
+            }
         } catch(Exception ex) {
             StopSystemVolume();
             failed=Nice(ex);

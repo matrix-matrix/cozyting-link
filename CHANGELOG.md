@@ -2,6 +2,8 @@
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
+**[v1.0.12](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.12)**　仅更新 Windows。电脑参与投送且系统音量联动正常时，键盘媒体静音键、任务栏静音、电脑端总音量喇叭与已授权的手机遥控共用一个静音状态，换个入口也能恢复。Android 保持 1.0.11。
+
 **[v1.0.11](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.11)**　仅更新 Android。开启按需音量键辅助，或在 Link 内成功打开平时辅助时，会一并开启后台音量键控制。关闭后台控制会取消按需辅助，保留手动开启的系统服务。Windows 保持 1.0.9。
 
 **[v1.0.10](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.10)**　仅更新 Android。首次打开无线调试或音量键辅助的按需开关时，可直接查看「高级自动化权限」的用途并前往授权。验证通过只启用所选项，取消或失败会保留原设置。Windows 保持 1.0.9。

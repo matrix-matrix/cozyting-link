@@ -28,12 +28,24 @@ internal sealed partial class MainForm
     bool PhoneCanMute => session==null && link.Online && config.Link.Control &&
         Phone.Yes("direct") && Phone.Yes("control") && Phone.Text("muteSession").Length>0;
 
+    void MirrorCastMute()
+    {
+        try { systemVolume?.MirrorMute(); }
+        catch { VolumeLinkFailed(); }
+        UpdateVolumeLabel();
+        ShowCastMute();
+    }
+
     void ChangeCastMute()
     {
         if(busy || closing || testing)return;
         if(session is { } stream){
+            try { systemVolume?.ReadMute(); }
+            catch { VolumeLinkFailed(); }
             stream.Silence.Set(stream.Silence.Id,!stream.Silence.Muted);
+            MirrorCastMute();
             Share();
+            return;
         } else if(PhoneCanMute){
             bool next=!Phone.Yes("castMuted");
             if(link.Send(new{op="castMute",muteSession=Phone.Text("muteSession"),on=next}))
