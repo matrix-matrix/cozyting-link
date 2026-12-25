@@ -7,6 +7,7 @@ import android.content.Intent
 import com.cozyting.app.link.DeskLink
 import com.cozyting.app.link.packet
 import com.cozyting.app.link.rooms
+import com.cozyting.app.link.linkPrefs
 import android.content.pm.ServiceInfo
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
@@ -132,6 +133,16 @@ class CastService : Service() {
         private val activeReceiverIpsSet = linkedSetOf<String>()
 
         @Volatile var handle = 0L
+        @Volatile var networkStatus: String = ""
+            private set
+        fun routeLabel(ctx: Context, status:String=networkStatus):String? = when(status){
+            "wifi" -> ctx.getString(R.string.net_wifi)
+            "retry" -> ctx.getString(R.string.net_retry)
+            "mix" -> ctx.getString(R.string.net_mix)
+            "local" -> ctx.getString(R.string.net_local)
+            "partial" -> ctx.getString(R.string.net_partial)
+            else -> null
+        }
         @Volatile var lastStats: String = ""
         @Volatile var lastEvent: String = "空闲"
         @Volatile var paused = false
@@ -464,6 +475,7 @@ class CastService : Service() {
                     addActiveReceiverIps(listOf(ip))
                     NativeBridge.adjustRoom(h,ip,DeskLink.roomTrim(this,ip))
                     activeInitialIps = activeReceiverIps().toList()
+                    resetChecks()
                     val res = NativeBridge.queueAddReceiver(h, ip)
                     if (reqVol in 0..100) {
                         VolumeSafetyGuard.syncToNative(settingsStore.volumeGuardPolicy())
@@ -481,6 +493,7 @@ class CastService : Service() {
                 if (ip.isNotEmpty() && h != 0L) {
                     removeActiveReceiverIp(ip)
                     activeInitialIps = activeReceiverIps().toList()
+                    resetChecks()
                     NativeBridge.queueRemoveReceiver(h, ip)
                     lastStats = NativeBridge.stats(h)
                     event("协调移除 $ip")
@@ -715,9 +728,18 @@ class CastService : Service() {
         if(mixRequested && !DeskLink.canMix){abortEarlyStart();return START_NOT_STICKY}
         val sessionHandle = NativeBridge.create(source == "silent")
         handle = sessionHandle
+        DeskLink.awaitingResume=false
         DeskLink.relay=mixRequested
         DeskLink.suspended=false
         DeskLink.recovering=false
+        networkStatus=""
+        receiverNames.clear()
+        restoredGeneration.clear()
+        returningLocal=false
+        parkedCapture=false; dropWhileAway=false; unparkRunning=false; sleepingLocks=false
+        debugAtLoss=false; outstandingSince=null
+        lan.start()
+        resetChecks()
         DeskLink.castAction=::linkAction
         bg("cast-start") {
             val srcLabel = if (source == "app") "app=$targetPackage uid=$captureUid" else "silent"
@@ -776,6 +798,7 @@ class CastService : Service() {
             if (st.contains("\"error\"") && !st.contains("\"receivers\"")) {
                 stopCast(CastStopDiagnostics.TRIGGER_CONNECT_FAILED); stopSelf(); return@bg
             }
+            if(!mixRequested && source=="app") NativeBridge.verifyRoutes(sessionHandle,"")
             if(!mixRequested) markVolumePending()
             if(!mixRequested) speakerVolumesMap.forEach { (ip, vol) ->
                 if (vol != initialLevel) {
@@ -869,7 +892,7 @@ class CastService : Service() {
     }
 
     private fun acceptDeviceLevels(stats:JSONObject) {
-        if(DeskLink.relay || DeskLink.recovering || localVolumePending())return
+        if(DeskLink.relay || DeskLink.recovering || localVolumePending() || outstandingSince!=null || unparkRunning)return
         val receivers=stats.optJSONArray("receivers")?:return
         val ids=activeReceiverIps()
         val saved=settingsStore.loadSpeakerVolumes()
@@ -950,6 +973,261 @@ class CastService : Service() {
         return true
     }
 
+    // All route changes are serialized on the main looper. In-flight discoveries
+    // and callbacks are discarded on stop, handoff or selection changes.
+    private val recovery = RouteRecovery()
+    private var scanGeneration = 0
+    private var scanRunning = false
+    private var outstandingSince: Long? = null
+    private var sleepingLocks = false
+    @Volatile private var parkedCapture = false
+    @Volatile private var dropWhileAway = false
+    private var unparkRunning = false
+    private var debugAtLoss = false
+    @Volatile private var returningLocal = false
+    private val receiverNames = mutableMapOf<String,RoomIdentity>()
+    private val restoredGeneration = mutableMapOf<String,Int>()
+    private val lan by lazy { CastLan(this,main) { onLanChanged() } }
+
+    private fun resetChecks() {
+        scanGeneration++
+        scanRunning=false
+        recovery.clear()
+        if(handle!=0L && !DeskLink.relay) NativeBridge.verifyRoutes(handle,"")
+    }
+
+    private fun onLanChanged() {
+        if (!running.get()) return
+        resetChecks()
+        if (lan.address==null) {
+            debugAtLoss = debugAtLoss || debugSession!=null
+            showRecovery("wifi")
+            noteOutage()
+        } else {
+            if(sleepingLocks) { acquireLocks(); sleepingLocks=false }
+            if (networkStatus=="wifi") showRecovery(if(DeskLink.relay)"mix" else "retry")
+        }
+    }
+
+    private fun showRecovery(status:String) {
+        if (networkStatus==status) return
+        networkStatus=status
+        AppLog.i(TAG,"ROUTE state="+status.ifEmpty{"ready"})
+        updateNotification(force=true)
+        QuickSettingsTileCompat.requestListeningState(this)
+    }
+
+    private fun noteOutage() {
+        val now=android.os.SystemClock.elapsedRealtime()
+        val since=outstandingSince ?: now.also { outstandingSince=it }
+        if (now-since<15_000) return
+        if (dropWhileAway) {
+            if (lan.address==null && !sleepingLocks) { releaseLocks(); sleepingLocks=true }
+            return
+        }
+        dropWhileAway=true
+        encoder?.resetTiming()
+        // Preserve routing for isolated tracks and consent for MediaProjection.
+        // Only a renewable, globally muted helper can safely be detached.
+        if (lan.address==null && activeEngineMode==CaptureEngineMode.WIRELESS_DEBUG &&
+            activeScopeMode==CaptureScopeMode.GLOBAL_MEDIA && settingsStore.wirelessDebugOnDemand &&
+            activeMuteHandling==AudioCaptureBackend.LocalMuteHandling.MANAGED_BY_GLOBAL_STREAM_MUTE &&
+            localMute.snapshot().streamMuted && WirelessDebugControl.canWrite(this)) {
+            val expected=handle
+            switchExecutor.execute {
+                synchronized(captureLock) {
+                    if (running.get() && handle==expected && dropWhileAway && lan.address==null) {
+                        parkedCapture=runCatching { (captureBackend as? ShellCaptureBackend)?.parkGlobal()==true }
+                            .getOrDefault(false)
+                        AppLog.i(TAG,"ROUTE global capture parked="+parkedCapture)
+                    }
+                }
+            }
+        }
+        if (lan.address==null && !sleepingLocks) { releaseLocks(); sleepingLocks=true }
+    }
+
+    private fun wakeInput():Boolean {
+        if (sleepingLocks){ acquireLocks(); sleepingLocks=false }
+        if (unparkRunning) return false
+        if (outstandingSince!=null && settingsStore.wirelessDebugOnDemand &&
+            activeEngineMode==CaptureEngineMode.WIRELESS_DEBUG && (parkedCapture || debugAtLoss)) {
+            debugAtLoss=false
+            if(!WirelessDebugControl.enabled(this) && WirelessDebugControl.canWrite(this)) {
+                synchronized(captureLock) {
+                    unwatchDebug?.invoke()
+                    debugSession?.onSettingChanged()
+                    debugSession?.finish()
+                    val fresh=WirelessDebugControl.newSession(applicationContext)
+                    debugSession=fresh
+                    visibleDebugSession=java.lang.ref.WeakReference(fresh)
+                    unwatchDebug=WirelessDebugControl.observe(applicationContext,fresh)
+                    fresh.begin()
+                }
+            }
+        }
+        if (!parkedCapture) {
+            outstandingSince=null
+            dropWhileAway=false
+            return true
+        }
+        val h=handle
+        unparkRunning=true
+        switchExecutor.execute {
+            val ok=runCatching {
+                synchronized(captureLock) {
+                    if (!running.get() || h!=handle || !parkedCapture) return@execute
+                    (captureBackend as? ShellCaptureBackend)?.restoreGlobal()==true
+                }
+            }.getOrDefault(false)
+            main.post {
+                if (h!=handle || !running.get()) return@post
+                unparkRunning=false
+                if (!ok) {
+                    AppLog.w(TAG,"ROUTE capture restart not confirmed")
+                    fallbackLocal()
+                    return@post
+                }
+                parkedCapture=false
+                if (lan.address!=null) {
+                    outstandingSince=null
+                    dropWhileAway=false
+                    AppLog.i(TAG,"ROUTE capture restored")
+                } else dropWhileAway=false
+            }
+        }
+        return false
+    }
+
+    private fun pauseSource() {
+        val mgr=getSystemService(android.media.session.MediaSessionManager::class.java)
+        val cn=android.content.ComponentName(this,NowPlayingNotificationListener::class.java)
+        val players=runCatching { mgr.getActiveSessions(cn) }.getOrDefault(emptyList())
+        var sent=false
+        for (player in players) {
+            if (player.packageName==packageName ||
+                (activeScopeMode==CaptureScopeMode.SINGLE_APP && player.packageName!=targetPackage)) continue
+            if (player.playbackState?.state in listOf(android.media.session.PlaybackState.STATE_PLAYING,
+                    android.media.session.PlaybackState.STATE_BUFFERING)) {
+                if (runCatching { player.transportControls.pause() }.isSuccess) sent=true
+            }
+        }
+        if (!sent && activeScopeMode!=CaptureScopeMode.SINGLE_APP) {
+            remoteVolume?.release(); remoteVolume=null
+            val am=getSystemService(android.media.AudioManager::class.java)
+            if(am.isMusicActive) for(action in 0..1) runCatching {
+                am.dispatchMediaKeyEvent(android.view.KeyEvent(action,android.view.KeyEvent.KEYCODE_MEDIA_PAUSE))
+            }
+        }
+    }
+
+    private fun fallbackLocal() {
+        if (!running.get() || returningLocal) return
+        val h=handle
+        returningLocal=true
+        showRecovery("local")
+        runCatching { pauseSource() }
+        main.postDelayed({
+            if (running.get() && returningLocal && handle==h) {
+                lastFailMessage=getString(R.string.net_local)
+                stopCast("network_timeout",nextOutput="pc")
+                stopSelf()
+            }
+        },450)
+    }
+
+    private fun routeSample(h:Long, stats:JSONObject) {
+        if (!running.get() || h!=handle || returningLocal || source!="app" || DeskLink.recovering) return
+        val now=android.os.SystemClock.elapsedRealtime()
+        val list=stats.optJSONArray("receivers") ?: JSONArray()
+        val rows=(0 until list.length()).mapNotNull { list.optJSONObject(it) }
+        val targets=activeInitialIps.toSet()
+        val playing=rows.filter { it.optString("phase")=="streaming" && it.optString("ip") in targets }
+        if (DeskLink.relay) {
+            if (lan.address==null || !DeskLink.online || DeskLink.awaitingResume || !DeskLink.state.optBoolean("receiving")) {
+                noteOutage()
+                showRecovery(if(lan.address==null)"wifi" else "mix")
+            } else {
+                if (wakeInput()) showRecovery(DeskLink.state.optString("networkStatus"))
+            }
+            return
+        }
+        if(targets.isEmpty() || paused) return
+        if(receiverNames.keys!=targets) {
+            receiverNames.keys.retainAll(targets)
+            for(d in deviceStore.loadDevices()) if(d.id in targets)
+                receiverNames.putIfAbsent(d.id,RoomIdentity(d.id,d.name,d.roomName))
+        }
+        val live=playing.map { it.optString("ip") }.toSet()
+        val lost=targets-live
+        val claimed=rows.filter { it.optString("error")=="taken_over" }.map { it.optString("ip") }.toSet()
+        if(claimed.containsAll(targets)) { fallbackLocal(); return }
+        val step=recovery.evaluate(now,lan.address!=null,live.size,targets.size)
+        if(step==RouteRecovery.Step.WAIT_NETWORK) { showRecovery("wifi"); noteOutage(); return }
+        if(step==RouteRecovery.Step.PAUSE_LOCAL) { fallbackLocal(); return }
+        if(live.isEmpty()) noteOutage()
+        // Restore saved levels before accepting initial PLAY acknowledgements.
+        if(live.isNotEmpty()){
+            for (row in playing) {
+                val id=row.optString("ip")
+                val count=row.optInt("reconnects")
+                if (restoredGeneration.put(id,count)!=count && count>0) {
+                    settingsStore.loadSpeakerVolumes()[id]?.let {
+                        val v=VolumeSafetyGuard.clampForColdStartRestore(settingsStore.volumeGuardPolicy(),it)
+                        markVolumePending()
+                        NativeBridge.queueSetVolumeChecked(h,id,v,false)
+                    }
+                }
+            }
+        }
+        if (live.isNotEmpty() && !wakeInput())return
+        showRecovery(when { lost.isEmpty()->""; live.isNotEmpty()->"partial";else->"retry" })
+        if (lost.isEmpty() || scanRunning || !recovery.due(now,live.isNotEmpty())) return
+        val missing=lost-claimed
+        if(missing.isEmpty())return
+        val address=lan.address?:return
+        val revision=scanGeneration
+        val original=receiverNames.values.toList()
+        scanRunning=true
+        bg("route-rediscovery") {
+            val seen=runCatching { lan.discover(address) }.getOrDefault(emptyList())
+            main.post {
+                if (scanGeneration!=revision || handle!=h || !running.get()) return@post
+                scanRunning=false
+                if(DeskLink.relay || returningLocal || paused || lan.address!=address || targets!=activeInitialIps.toSet())return@post
+                val ids=seen.map { RoomIdentity(it.id,it.name,it.roomName) }
+                val permits=mutableListOf<String>()
+                for(old in original.filter { it.address in missing }){
+                    val match=old.locate(original,ids)?:continue
+                    if(match.address==old.address)permits.add(old.address)
+                    else replaceAddress(h,old.address,seen.first {it.id==match.address})
+                }
+                AppLog.i(TAG,"ROUTE scan="+seen.size+" wanted="+missing.size+" verified="+permits.size)
+                if(permits.isNotEmpty()) {
+                    NativeBridge.verifyRoutes(h,permits.joinToString(","))
+                }
+            }
+        }
+    }
+
+    private fun replaceAddress(h:Long,old:String,d:com.cozyting.app.cast.CastRouteSelection.Device) {
+        val next=d.id
+        val volumes=settingsStore.loadSpeakerVolumes()
+        val level=VolumeSafetyGuard.clampForColdStartRestore(settingsStore.volumeGuardPolicy(),volumes[old]?:settingsStore.loadMasterVolume(35))
+        settingsStore.saveSpeakerVolumes((volumes-old)+(next to level))
+        settingsStore.roomBalance=null
+        DeskLink.setTrim(this,next,DeskLink.roomTrim(this,old))
+        activeInitialIps=activeInitialIps.map { if(it==old) next else it }.distinct()
+        setActiveReceiverIps(activeInitialIps)
+        deviceStore.saveDevices(deviceStore.loadDevices().filterNot { it.id==old || it.id==next }+d)
+        deviceStore.saveLastSelectedSpeakerIds(activeInitialIps)
+        NativeBridge.queueRemoveReceiver(h,old)
+        NativeBridge.adjustRoom(h,next,DeskLink.roomTrim(this,next))
+        NativeBridge.queueAddReceiver(h,next)
+        NativeBridge.queueSetVolumeChecked(h,next,level,false)
+        targetChangeListener?.invoke()
+    }
+
     private var retryRelayGeneration = 0
 
     private fun endRelay() {
@@ -966,23 +1244,40 @@ class CastService : Service() {
         val generation = ++retryRelayGeneration
         val expected = handle
         val session = DeskLink.mixSession
-        val start = android.os.SystemClock.elapsedRealtime()
-        var sent = false
+        val peer=DeskLink.host
+        val rooms=activeInitialIps.toSet()
+        val window=RouteRecovery()
+        var lastRequest:Long?=null
+        DeskLink.awaitingResume=true
+        showRecovery(if(lan.address==null)"wifi" else "mix")
         val retry = object : Runnable {
             override fun run() {
-                if (generation != retryRelayGeneration || handle != expected || !running.get() || !DeskLink.relay) return
-                val state = DeskLink.state
-                val next = RelayRecovery.next(
-                    android.os.SystemClock.elapsedRealtime() - start, session,
-                    DeskLink.pcLive && DeskLink.canMix && DeskLink.mode != 2,
-                    state.optBoolean("receiving"), state.optString("mixSession"), sent)
-                when (next) {
-                    RelayRecovery.DONE -> { AppLog.i(TAG,"RELAY restored"); return }
-                    RelayRecovery.END -> { endRelay(); return }
-                    RelayRecovery.REJOIN -> sent = DeskLink.send(packet("resumeMix", "mixSession" to session))
+                if(generation!=retryRelayGeneration || handle!=expected || !running.get() || !DeskLink.relay || returningLocal) return
+                val state=DeskLink.state
+                val now=android.os.SystemClock.elapsedRealtime()
+                val online=DeskLink.online && state.has("active")
+                val currentRooms=state.rooms().filter { it.optBoolean("on") }.map { it.optString("id") }.toSet()
+                val step=window.evaluate(now,lan.address!=null,0,1)
+                val allowed=linkPrefs().getBoolean("control",false) && DeskLink.pcLive && DeskLink.canMix && DeskLink.mode!=2
+                val next=RelayRecovery.next(online && lan.address!=null,
+                    peer!=null && peer.fingerprint==DeskLink.host?.fingerprint, allowed,
+                    session,state.optString("mixSession"), currentRooms==rooms && rooms.isNotEmpty(),
+                    state.optBoolean("receiving"),lastRequest?.let { now-it<4000 }==true,
+                    step==RouteRecovery.Step.PAUSE_LOCAL)
+                when(next){
+                    RelayRecovery.END -> { fallbackLocal(); return }
+                    RelayRecovery.DONE -> {
+                        DeskLink.awaitingResume=false
+                        wakeInput()
+                        showRecovery(state.optString("networkStatus"))
+                        AppLog.i(TAG,"RELAY restored")
+                        return
+                    }
+                    RelayRecovery.REJOIN -> if (DeskLink.send(packet("resumeMix","mixSession" to session,
+                        "rooms" to JSONArray(rooms)))) lastRequest=now
                     RelayRecovery.WAIT -> Unit
                 }
-                main.postDelayed(this, 500)
+                main.postDelayed(this,1000)
             }
         }
         main.postDelayed(retry, 600)
@@ -990,7 +1285,7 @@ class CastService : Service() {
 
     private fun scheduleJoinTimeout(expected:Long){
         main.postDelayed({
-            if(running.get() && handle==expected && DeskLink.relay && !DeskLink.state.optBoolean("receiving")){
+            if(running.get() && handle==expected && DeskLink.relay && !DeskLink.awaitingResume && !DeskLink.state.optBoolean("receiving")){
                 endRelay()
             }
         },16500)
@@ -1037,6 +1332,7 @@ class CastService : Service() {
             "mix"->{
                 if(DeskLink.relay || !DeskLink.canMix || DeskLink.recovering || paused)return
                 if(!lastStats.contains("streaming"))return
+                resetChecks()
                 val old=handle
                 val fresh=NativeBridge.create(false)
                 if(fresh==0L)return
@@ -1080,7 +1376,8 @@ class CastService : Service() {
             "direct"->{
                 if(DeskLink.relay)resumeDirect()
             }
-            "endRelay"->endRelay()
+            "endRelay"->if(DeskLink.awaitingResume)fallbackLocal() else endRelay()
+            "lostSpeakers"->fallbackLocal()
             "lost"->if(DeskLink.relay)recoverRelay()
         }
     }
@@ -1125,6 +1422,7 @@ class CastService : Service() {
                     stopCast(CastStopDiagnostics.TRIGGER_CONNECT_FAILED)
                     stopSelf()
                 }else{
+                    NativeBridge.verifyRoutes(h,"")
                     lastStats=data
                     applyDirectLevels(h,levels,false)
                     if(paused)bg("pause-return"){NativeBridge.pause(h)}
@@ -1140,6 +1438,7 @@ class CastService : Service() {
             override fun run() {
                 if (!running.get() || handle == 0L) return
                 val h = handle
+                if (statsTick%5==0) lan.refresh()
                 bg("stats") {
                     if (!running.get() || handle != h) return@bg
                     val rawStats = if (DeskLink.relay) DeskLink.desktopStats() else NativeBridge.stats(h)
@@ -1151,7 +1450,10 @@ class CastService : Service() {
                     }
                     runCatching {
                         val stats = JSONObject(rawStats)
-                        main.post { updateRemoteVolume(h,stats) }
+                        main.post {
+                            routeSample(h,stats)
+                            if(!returningLocal) updateRemoteVolume(h,stats)
+                        }
                         val lat = stats.optJSONObject("latency")
                         if (lat != null) {
                             AppLog.i(
@@ -1204,7 +1506,7 @@ class CastService : Service() {
         )
     }
 
-    private fun castNotice() = SessionNotice.Cast(formatNotificationCopy(), paused)
+    private fun castNotice() = SessionNotice.Cast(formatNotificationCopy(), paused, networkStatus)
 
     private fun updateNotification(force: Boolean = true) {
         if (!running.get()) return
@@ -1628,7 +1930,8 @@ class CastService : Service() {
         val result = backend.start(
             request = req,
             onPcmFrame = { buf, len -> onCapturedPcmFrame(enc, buf, len) },
-            onFatalError = { reason ->
+            onFatalError = failure@{ reason ->
+                if(parkedCapture || !running.get())return@failure
                 lastFailMessage = reason
                 event(reason)
                 main.post {
@@ -1655,7 +1958,7 @@ class CastService : Service() {
     }
 
     private fun onCapturedPcmFrame(enc: AacEncoder, buf: ByteArray, len: Int) {
-        if (paused || !running.get()) return
+        if (paused || !running.get() || dropWhileAway || returningLocal) return
         var i = 0
         while (i + 1 < len) {
             val s = (buf[i].toInt() and 0xff) or (buf[i + 1].toInt() shl 8)
@@ -1775,11 +2078,18 @@ class CastService : Service() {
     internal fun stopCast(trigger: String = CastStopDiagnostics.SOURCE_UNSPECIFIED, nextOutput: String = "") {
         if (!running.getAndSet(false)) return
         speakerGate.end()
+        retryRelayGeneration++
+        scanGeneration++
+        returningLocal=false
+        networkStatus=""
+        outstandingSince=null
+        lan.stop()
         if(DeskLink.relay)DeskLink.send(packet("leave","next" to nextOutput))
         DeskLink.mixSession=""
         DeskLink.relay=false
         DeskLink.suspended=false
         DeskLink.recovering=false
+        DeskLink.awaitingResume=false
         DeskLink.castAction=null
         DeskLink.clearAudio()
         val oldRemote=remoteVolume

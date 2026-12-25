@@ -51,16 +51,26 @@ internal sealed class StreamHealth
 internal sealed class RelayWindow
 {
     public string Session {get;private set;}="";
+    HashSet<string>? previousRooms;
     long deadline;
     public bool Interrupted=>deadline!=0;
     public void Join(string proposed="") {
         Session=Guid.TryParseExact(proposed,"N",out var key) && key!=Guid.Empty ? key.ToString("N") : Guid.NewGuid().ToString("N");
         deadline=0;
     }
-    public void Lost(long now) { if(Session!="") deadline=now+16000; }
-    public void Clear() { Session=""; deadline=0; }
-    public bool Resume(string id,long now,bool live,bool allowed) {
-        if(!live || !allowed || deadline==0 || now>=deadline || id=="" || id!=Session) return false;
+    public void Lost(long now,IEnumerable<string>? rooms=null) {
+        if(Session=="")return;
+        if(deadline==0)previousRooms=rooms?.ToHashSet();
+        deadline=now+16000;
+    }
+    public void Clear() { Session=""; deadline=0; previousRooms=null; }
+    public bool Resume(string id,long now,bool live,bool allowed,string[]? requested=null,IEnumerable<string>? current=null) {
+        if(!live || !allowed || deadline==0 || id=="" || id!=Session) return false;
+        if(requested!=null){
+            if(previousRooms is not { Count: >0 } || current==null ||
+               !previousRooms.SetEquals(requested) || !previousRooms.SetEquals(current))return false;
+        }else if(now>=deadline)return false;
+        previousRooms=null;
         deadline=0;
         return true;
     }
@@ -111,9 +121,9 @@ internal sealed partial class MainForm
             Words.Get("OffsetNote", estimate);
     }
 
-    void ResumeRelay(string requested) {
+    void ResumeRelay(string requested,string[]? rooms) {
         if (!relayWindow.Resume(requested,Environment.TickCount64,session!=null && !busy && !testing && !closing && !feeding,
-                config.Link.Control && config.Link.Accept && config.Link.Mode!=2)) {
+                config.Link.Control && config.Link.Accept && config.Link.Mode!=2,rooms,joined)) {
             if(!feeding)link.Send(new{op="endRelay"});
             return;
         }

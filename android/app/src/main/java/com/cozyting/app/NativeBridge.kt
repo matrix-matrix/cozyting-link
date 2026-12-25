@@ -49,6 +49,7 @@ object NativeBridge {
     ): String
     @JvmStatic external fun pushAac(handle: Long, au: ByteArray): Int
     /** 协调式非阻塞增删接收端与调音量（排队/reconcile 全部下沉至 Rust core Engine）。 */
+    @JvmStatic external fun verifyRoutes(handle: Long, ips: String)
     @JvmStatic external fun queueAddReceiver(handle: Long, ip: String): String
     @JvmStatic external fun queueRemoveReceiver(handle: Long, ip: String): Boolean
     @JvmStatic external fun queueSetVolume(handle: Long, ip: String, volume: Int): String

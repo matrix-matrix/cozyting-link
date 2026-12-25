@@ -526,4 +526,10 @@
   <data name="PeerRepair" xml:space="preserve"><value>Update the Android app for audio packet recovery.</value></data>
   <data name="PeerSync" xml:space="preserve"><value>Update the Android app to sync speaker and display selection.</value></data>
   <data name="PeerMultiple" xml:space="preserve"><value>Update the Android app to use all paired controls.</value></data>
+  <data name="RouteNetwork" xml:space="preserve"><value>Waiting for LAN</value></data>
+  <data name="RouteRetry" xml:space="preserve"><value>Reconnecting</value></data>
+  <data name="RoutePartial" xml:space="preserve"><value>Some devices offline</value></data>
+  <data name="RouteMix" xml:space="preserve"><value>Waiting for mix</value></data>
+  <data name="NetworkFallback" xml:space="preserve"><value>Could not reconnect. Requested pause and restored local output.</value></data>
+  <data name="AddressAccess" xml:space="preserve"><value>The speaker address changed. Review its inbound permission in network settings.</value></data>
 </root>

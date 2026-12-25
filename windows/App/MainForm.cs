@@ -356,6 +356,8 @@ internal sealed partial class MainForm : Form
         try {
             if(add && Selected.Count>=MiPlay.Capacity) throw new InvalidOperationException(Words.Get("Capacity"));
             if(session!=null){
+                if(relayWindow.Interrupted)relayWindow.Clear();
+                ResetRecovery();
                 if(add){
                     session.Adjust(d.Id,config.Trim(d));
                     session.Join(d.Id);
@@ -578,6 +580,7 @@ internal sealed partial class MainForm : Form
         if(live)UpdateVolumeLabel();
         string verb=busy?closing?Words.Get("Exiting"):session==null?Words.Get("ConnectingNow"):Words.Get("Stopping"):live?Words.Get("Stop"):Words.Get("Start");
         status.Text=busy?Words.Get("Busy"):live?(playing>0?Words.Get("PlayingNow", playing):Words.Get("WaitingConnection")):scanning?Words.Get("Scan"):Online?Words.Get("Ready"):Words.Get("Disconnected");
+        if(live && NetworkRecovery.Label(recovery.Status) is string message)status.Text=message;
         status.ForeColor=live && playing>0?Green:Secondary;
         cast.Text=verb;
         cast.Style(live?White:Blue,live?Danger:White,live?Edge:Blue);
@@ -587,7 +590,7 @@ internal sealed partial class MainForm : Form
         delay.Enabled=preset.Enabled=!busy && !testing;
         if(!live)DisplayPreset();
         if(!live){levelText.Text=Words.Get("Waiting");meter.Signal=0;meter.Invalidate();}
-        tray.Text=live?Words.Get("TrayActive", playing):Words.Get("TrayIdle");
+        tray.Text=live ? (NetworkRecovery.Label(recovery.Status)??Words.Get("TrayActive",playing)) : Words.Get("TrayIdle");
         info.ForeColor=failed==null?Secondary:Danger;
         info.Text=failed??(testing?Words.Get("TestSending"):busy?Words.Get("UpdatingDevices"):live?(config.CloseToTray?Words.Get("KeepTray"):Words.Get("ExitOnClose")):
             config.Virtual?config.Follow?Words.Get("QuickStart", CableName):Words.Get("ManualStart"):Words.Get("AudioHint"));
@@ -651,6 +654,7 @@ internal sealed partial class MainForm : Form
             }
             if(!tone && !config.Virtual && Devices.Default()?.Id!=dest?.Id)
                 throw new InvalidOperationException(Words.Get("OutputChanged"));
+            if(!tone)pending.Verify([]);
             session=pending;pending=null;
             joined.Clear();applied.Clear();reports.Clear();health.Clear();
             foreach(var d in chosen) joined.Add(d.Id);
@@ -685,6 +689,7 @@ internal sealed partial class MainForm : Form
         if(session==null || busy) return;
         FlushLevels();
         busy=true;failed=error;UpdateUi();
+        ResetRecovery();
         var old=session;
         bool endRelay=feeding || relayWindow.Session!="";
         TraceRoute($"stop relay={feeding} error={error!=null} closing={closing}");
@@ -760,8 +765,10 @@ internal sealed partial class MainForm : Form
             }
         }
         var playing=reports.Values.Where(r=>r.Streaming).ToArray();
-        if(playing.Length==0 && reports.Count>0 && reports.Values.All(r=>r.Phase=="failed"))
-            throw new InvalidOperationException(Words.Get("LostSpeakers"));
+        if(playing.Length==0 && reports.Count>0 && reports.Values.All(r=>r.Error=="taken_over"))
+            throw new InvalidOperationException(Words.Get("TakenOver"));
+        CheckRoutes(playing.Length);
+        if(session==null || busy)return;
         if(before!=playing.Length) UpdateUi();else RenderLevels();
         ObservePlayback(playing,report);
         levelText.Text=Words.Get("StreamInfo", (session.Level>.0003?Words.Get("Signal"):Words.Get("Quiet")));

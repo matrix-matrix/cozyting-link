@@ -20,7 +20,7 @@ internal sealed partial class MainForm
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr wnd,int msg,IntPtr wp,IntPtr lp,uint flags,uint timeout,out IntPtr result);
     [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
     static void MediaKey(string action){
-        var command=action switch{"prev"=>12,"next"=>11,"toggle"=>14,_=>0};
+        var command=action switch{"prev"=>12,"next"=>11,"toggle"=>14,"pause"=>47,_=>0};
         if(command!=0) SendMessageTimeout(GetShellWindow(),0x0319,GetShellWindow(),(IntPtr)(command<<16),2,650,out _);
     }
     void OnUi(Action call){
@@ -28,6 +28,7 @@ internal sealed partial class MainForm
         catch(InvalidOperationException){}
     }
     void InitializeLink(){
+        System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged+=NetworkChanged;
         SystemEvents.PowerModeChanged+=PowerEvent;
         mixer.Set(config.Link);
         link.RepairEnabled=()=>feeding;
@@ -60,7 +61,7 @@ internal sealed partial class MainForm
                 routeMessage="";
                 // A phone leaving Wi-Fi must not stop ongoing PC playback.
                 if(feeding || pendingJoin){
-                    relayWindow.Lost(Environment.TickCount64);
+                    relayWindow.Lost(Environment.TickCount64,joined);
                     TraceRoute("relay-link-lost");
                     feeding=false;
                 }
@@ -71,6 +72,7 @@ internal sealed partial class MainForm
         link.Restore();
     }
     void CloseLink(){
+        System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged-=NetworkChanged;
         SystemEvents.PowerModeChanged-=PowerEvent;
         link.Dispose();
     }
@@ -128,7 +130,7 @@ internal sealed partial class MainForm
         if(awaitingYield && inviteExpiry<Environment.TickCount64){
             awaitingYield=false;failed=Words.Get("HandoffCancelled");UpdateUi();
         }
-        if(session!=null && !busy && !testing && config.Link.IdleMinutes>0 && mixer.PcPeak<.0004 && mixer.PhonePeak<.0004){
+        if(session!=null && !busy && !testing && recovery.Status=="" && config.Link.IdleMinutes>0 && mixer.PcPeak<.0004 && mixer.PhonePeak<.0004){
             if(idleSince==0)idleSince=Environment.TickCount64;
             else if(Environment.TickCount64-idleSince>config.Link.IdleMinutes*60000L){
                 if(feeding)link.Send(new{op="idle"});
@@ -164,7 +166,7 @@ internal sealed partial class MainForm
         link.Send(new{op="state",castMuted=set.Control && session?.Silence.Muted==true,
             muteSession=set.Control && !testing?session?.Silence.Id??"":"",
             volumeAck=lastVolumeEdit,baseMaster=mix.Origin?.Master??-1,roomReady=CanSyncRooms && shared.Ready,roomAck=shared.Ack,roomRevision=shared.Revision,routes=true,directRoutes=true,canRediscover=Selected.Count>0,ready=Online,control=set.Control,accept=set.Accept,active=session!=null && !testing,virt=config.Virtual,
-            busy,receiving=feeding,mixSession=relayWindow.Session,standard=config.Delay is 800 or 1000,pc=set.Pc,mobile=set.Phone,dpc=set.PcDelay,dmobile=set.PhoneDelay,idle=set.IdleMinutes,
+            networkStatus=recovery.Status,busy,receiving=feeding,mixSession=relayWindow.Session,standard=config.Delay is 800 or 1000,pc=set.Pc,mobile=set.Phone,dpc=set.PcDelay,dmobile=set.PhoneDelay,idle=set.IdleMinutes,
             duck=set.Duck,limit=set.Limit,mode=set.Mode,master=mix.Master??config.Master??35,delay=config.Delay,
             hasPc=mixer.PcPeak>.0003f,hasPhone=mixer.PhonePeak>.0003f,rooms=set.Control?rooms:[]});
     }
@@ -206,7 +208,10 @@ internal sealed partial class MainForm
             string op=msg.Text("op");
             if(op=="state"){ReceivePhoneState(msg);return;}
             if(op=="roomPick"){ReceivePick(msg);return;}
-            if(op=="resumeMix"){ResumeRelay(msg.Text("mixSession"));return;}
+            if(op=="resumeMix"){
+                ResumeRelay(msg.Text("mixSession"),(msg["rooms"] as JsonArray)?.Select(x=>x?.GetValue<string>()??"").ToArray());
+                return;
+            }
             if(op=="routeResult"){await CompletePhoneRoute(msg.Number("request"),msg.Text("result"));return;}
             if(op=="chooseComputer"){await SetComputerFromPhone(msg);return;}
             if(op=="forget"){await RevokePeer(false);return;}
@@ -339,7 +344,7 @@ internal sealed partial class MainForm
             // If the socket dropped mid-handoff the new socket must explicitly
             // rejoin this exact mix. Never infer consent from reconnection.
             if(!link.Online || relayWindow.Interrupted){
-                relayWindow.Lost(Environment.TickCount64);
+                relayWindow.Lost(Environment.TickCount64,joined);
                 TraceRoute("join-await-resume");Share();return;
             }
             feeding=true;TraceRoute("mix-joined");Share();

@@ -1,17 +1,18 @@
 package com.cozyting.app
 
-/** A reconnect may resume a previously authorized relay, never turn it into a direct cast. */
+/** Never convert an interrupted mix into a second direct sender. The Windows
+ * peer also validates the room set before it accepts any resumed audio. */
 internal enum class RelayRecovery {
     WAIT, REJOIN, DONE, END;
 
     companion object {
-        fun next(elapsed: Long, previous: String, host: Boolean, accepting: Boolean,
-                 current: String, requested: Boolean): RelayRecovery = when {
-            host && accepting && previous.isNotBlank() && previous == current -> DONE
-            elapsed >= 15_000L -> END
-            !host -> WAIT
-            previous.isBlank() || current != previous -> END
-            requested -> WAIT
+        fun next(online: Boolean, samePeer:Boolean, permitted: Boolean, previous: String, current: String,
+                 sameDevices: Boolean, receiving:Boolean, requestPending:Boolean, expired:Boolean): RelayRecovery = when {
+            previous.isEmpty() || expired -> END
+            !online -> WAIT
+            !samePeer || !permitted || !sameDevices || previous!=current -> END
+            receiving -> DONE
+            requestPending -> WAIT
             else -> REJOIN
         }
     }

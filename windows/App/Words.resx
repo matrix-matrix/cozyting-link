@@ -526,4 +526,10 @@
   <data name="PeerRepair" xml:space="preserve"><value>更新手机端，即可使用备用音频补帧。</value></data>
   <data name="PeerSync" xml:space="preserve"><value>更新手机端，即可同步选择音箱和家庭屏。</value></data>
   <data name="PeerMultiple" xml:space="preserve"><value>手机端缺少部分协同功能，可更新 Android 版。</value></data>
+  <data name="RouteNetwork" xml:space="preserve"><value>等待网络恢复</value></data>
+  <data name="RouteRetry" xml:space="preserve"><value>正在重连设备</value></data>
+  <data name="RoutePartial" xml:space="preserve"><value>部分设备重连中</value></data>
+  <data name="RouteMix" xml:space="preserve"><value>等待恢复混音</value></data>
+  <data name="NetworkFallback" xml:space="preserve"><value>未能恢复投送。已请求暂停，并恢复本地输出。</value></data>
+  <data name="AddressAccess" xml:space="preserve"><value>音箱地址已变更，请先在网络设置确认新地址的回连权限。</value></data>
 </root>

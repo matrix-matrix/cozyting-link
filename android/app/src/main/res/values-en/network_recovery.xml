@@ -1,0 +1,8 @@
+<resources>
+    <string name="net_wifi">Waiting for Wi-Fi</string>
+    <string name="net_retry">Reconnecting devices</string>
+    <string name="net_mix">Waiting for the mix</string>
+    <string name="net_local">Connection lost. Pause requested, output returned to this device.</string>
+    <string name="net_partial">Some devices are reconnecting</string>
+    <string name="net_count">Casting · %1$d/%2$d</string>
+</resources>

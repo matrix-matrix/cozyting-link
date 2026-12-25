@@ -1506,11 +1506,21 @@ class MainActivity : Activity() {
         if (!::headerStatusLabel.isInitialized) return
         val running = CastService.running.get() && !stopRequested
         val selectedCount = routeState.selectedSpeakerIds.size
-        val activeCount = if (running) maxOf(selectedCount, CastService.activeReceiverIps().size) else selectedCount
+        val pcOnly=DeskLink.desktopOnly
+        val total=if(running) maxOf(selectedCount,CastService.activeReceiverIps().size) else selectedCount
+        val data=if(pcOnly) DeskLink.desktopStats() else CastService.lastStats
+        val rs=runCatching { JSONObject(data).optJSONArray("receivers") }.getOrNull()
+        val activeCount=(0 until (rs?.length()?:0)).count { rs?.optJSONObject(it)?.optString("phase")=="streaming" }
+        val status=if(pcOnly) DeskLink.state.optString("networkStatus") else CastService.networkStatus
+        val waiting=CastService.routeLabel(this,status)
         val failed = CastService.lastFailMessage.isNotBlank() && !running && !castRequested
         val (dotColor, label) = when {
             failed -> palette.statusError to getString(R.string.main_status_failed)
-            running && activeCount > 0 -> palette.statusSuccess to getString(R.string.main_status_casting_count, activeCount)
+            (running || pcOnly) && activeCount in 1 until total ->
+                palette.statusWarning to getString(R.string.net_count,activeCount,total)
+            (running || pcOnly) && waiting!=null -> palette.statusWarning to waiting
+            (running || pcOnly) && activeCount > 0 -> palette.statusSuccess to getString(R.string.main_status_casting_count, activeCount)
+            pcOnly -> palette.statusWarning to getString(R.string.main_status_connecting)
             running -> palette.statusWarning to getString(R.string.main_status_connecting)
             castRequested && selectedCount > 0 -> palette.statusWarning to getString(R.string.main_status_connecting)
             settingsStore.sourceMode == "silent" -> palette.textTertiary to getString(R.string.main_status_silent_mode)

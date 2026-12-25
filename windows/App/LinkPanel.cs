@@ -245,7 +245,7 @@ internal sealed class LinkPanel: Panel
             : !granted ? Words.Get("GrantRemote")
             : !cast ? Words.Get("RemoteConnected")
             : state.Yes("paused") || state.Yes("suspended") ? Words.Get("Suspended")
-            : CastStatus(state,direct);
+            : NetworkRecovery.Label(state.Text("networkStatus")) ?? CastStatus(state,direct);
         var offer=OfferSources(state,cast);
         sourceTitle.Visible=sources.Visible=sources.Enabled=offer;
         foreach(var key in transport)key.Enabled=granted;

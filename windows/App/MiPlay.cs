@@ -55,6 +55,7 @@ internal sealed class MiPlay : IDisposable
     public int MixWait(int requested)=>cozyting_engine_mix_wait_ms(handle,requested);
     [DllImport(Lib,CallingConvention=C)] static extern int cozyting_startup_runway_aus(int delay);
     [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_engine_stats_json(long h);
+    [DllImport(Lib,CallingConvention=C)] static extern void cozyting_engine_verify_routes(long h,[MarshalAs(U)] string ips);
     [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_engine_add_receiver(long h,[MarshalAs(U)] string ip);
     [DllImport(Lib,CallingConvention=C)]
     [return:MarshalAs(UnmanagedType.I1)]
@@ -98,6 +99,9 @@ internal sealed class MiPlay : IDisposable
                 if(Local(uni.Address.ToString())) yield return uni.Address.ToString();
         }
     }
+    internal static bool HasLan {
+        get { try {return Interfaces().Any();} catch(NetworkInformationException){return false;} }
+    }
     public static List<Speaker> Discover()
     {
         var list = new List<Speaker>();
@@ -140,6 +144,7 @@ internal sealed class MiPlay : IDisposable
         if(!Local(ip)) throw new ArgumentException(Words.Get("InvalidSpeaker"));
         Read(cozyting_engine_add_receiver(handle,ip));
     }
+    public void Verify(IEnumerable<string> ids)=>cozyting_engine_verify_routes(handle,string.Join(",",ids.Where(Local)));
     public void Leave(string ip)
     {
         if(!Local(ip) || !cozyting_engine_remove_receiver(handle,ip)) throw new InvalidOperationException(Words.Get("RemoveFailed"));

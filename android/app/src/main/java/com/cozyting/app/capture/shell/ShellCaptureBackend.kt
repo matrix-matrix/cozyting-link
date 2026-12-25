@@ -155,6 +155,19 @@ class ShellCaptureBackend(
             AudioCaptureBackend.StartResult.Failed("无感采集切换失败")
         }
 
+    /** Only the global path can relinquish its record while the phone stays muted. */
+    internal fun parkGlobal(): Boolean = synchronized(respawnLock) {
+        active.get() && currentScope==CaptureScopeMode.GLOBAL_MEDIA &&
+            sendCommandBlocking(ShellCaptureProtocol.encodeCommand(ShellCaptureProtocol.CMD_PARK_GLOBAL)) is CommandOutcome.Ok
+    }
+
+    internal fun restoreGlobal(): Boolean = synchronized(respawnLock) {
+        if(!active.get() || currentScope!=CaptureScopeMode.GLOBAL_MEDIA) return@synchronized false
+        val result=switchCapture(currentRequest)
+        result is AudioCaptureBackend.StartResult.Started &&
+            result.muteHandling==AudioCaptureBackend.LocalMuteHandling.MANAGED_BY_GLOBAL_STREAM_MUTE
+    }
+
     override fun stop() {
         val wasActive = active.getAndSet(false)
         sessionGen.incrementAndGet()

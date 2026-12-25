@@ -31,6 +31,7 @@ object ShellAudioHelperMain {
     private val exiting = AtomicBoolean(false)
     private val captureLock = Any()
     private val captureGen = AtomicLong(0L)
+    // Deep sleep suspends both ends. Only elapsed CPU-awake time counts towards the watchdog.
     private val lastHeartbeatMs = AtomicLong(0L)
     private val writeStartMs = AtomicLong(0L)
 
@@ -119,7 +120,7 @@ object ShellAudioHelperMain {
         pcm.outputStream.write(tokenBytes)
         pcm.outputStream.flush()
 
-        lastHeartbeatMs.set(System.currentTimeMillis())
+        lastHeartbeatMs.set(android.os.SystemClock.uptimeMillis())
 
         // 2. 启动心跳与写阻塞看门狗（第三重防卡死兜底）
         Thread({
@@ -129,7 +130,7 @@ object ShellAudioHelperMain {
                 } catch (_: InterruptedException) {
                     break
                 }
-                val now = System.currentTimeMillis()
+                val now = android.os.SystemClock.uptimeMillis()
                 if (now - lastHeartbeatMs.get() > ShellCaptureProtocol.HEARTBEAT_TIMEOUT_MS) {
                     logError("heartbeat timeout, cleaning up AudioPolicy")
                     cleanupAndExit(0)
@@ -150,7 +151,7 @@ object ShellAudioHelperMain {
         // 3. 控制指令主循环（读到 EOF 即主进程死亡/断连 → 立即清理退出）
         while (!exiting.get()) {
             val line = ctlReader.readLine() ?: break
-            lastHeartbeatMs.set(System.currentTimeMillis())
+            lastHeartbeatMs.set(android.os.SystemClock.uptimeMillis())
             val parsed = ShellCaptureProtocol.parseCommand(line) ?: continue
             val resp = when (parsed.cmd) {
                 ShellCaptureProtocol.CMD_PING -> {
@@ -168,6 +169,13 @@ object ShellAudioHelperMain {
                 ShellCaptureProtocol.CMD_UPDATE_UID ->
                     handleStartOrSwitch(context, CaptureScopeMode.SINGLE_APP, parsed.uid, parsed.muteLocal, true, parsed.muteTargetTracks)
 
+                ShellCaptureProtocol.CMD_PARK_GLOBAL -> {
+                    // Release AudioRecord and its policy but leave the existing
+                    // controller, heartbeat and EOF cleanup intact.
+                    synchronized(captureLock) { stopActiveCaptureLocked() }
+                    ShellCaptureProtocol.encodeResponse(ok = true, status = "parked")
+                }
+
                 ShellCaptureProtocol.CMD_STOP -> {
                     synchronized(captureLock) { stopActiveCaptureLocked() }
                     runCatching {
@@ -181,7 +189,7 @@ object ShellAudioHelperMain {
 
                 else -> ShellCaptureProtocol.encodeResponse(ok = false, error = "未知控制命令：${parsed.cmd}")
             }
-            lastHeartbeatMs.set(System.currentTimeMillis())
+            lastHeartbeatMs.set(android.os.SystemClock.uptimeMillis())
             ctlWriter.write(resp)
             ctlWriter.newLine()
             ctlWriter.flush()
@@ -249,7 +257,7 @@ object ShellAudioHelperMain {
                 }
                 if (exiting.get() || captureGen.get() != myGen) break
                 try {
-                    writeStartMs.set(System.currentTimeMillis())
+                    writeStartMs.set(android.os.SystemClock.uptimeMillis())
                     out.write(buf, 0, chunk)
                     writeStartMs.set(0L)
                 } catch (e: Exception) {

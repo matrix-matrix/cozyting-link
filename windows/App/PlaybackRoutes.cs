@@ -65,6 +65,7 @@ internal sealed partial class MainForm {
     }
     internal async Task ChooseOutput(OutputChoice choice) {
         if(!AllowOutput(choice) || OutputNow is not OutputChoice current)return;
+        if(relayWindow.Interrupted)relayWindow.Clear();
         var next=RoutePolicy.Next(current,choice);
         routeMessage="";
         requestedOutput=null;
