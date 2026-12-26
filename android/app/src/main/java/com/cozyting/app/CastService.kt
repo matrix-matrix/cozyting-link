@@ -366,6 +366,47 @@ class CastService : Service() {
     @Volatile private var activeKeepLocalOutput: Boolean = false
     @Volatile private var routeProbe: SmartMuteProbe? = null
     private val switchExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "capture-switch") }
+    private val screenPlayers by lazy { ScreenPlayers(this) }
+    @Volatile private var displayPausedHandle = 0L
+    @Volatile private var listenAfter = Long.MAX_VALUE
+    @Volatile private var playerRestarted = false
+    private fun reflectScreenButton(h: Long, hold: Boolean) {
+        if (hold == (displayPausedHandle == h)) return
+        // Serialize native group transitions off the UI and PCM threads. The
+        // control sockets and heartbeats stay live. Resume rebases group time.
+        playerRestarted = false
+        listenAfter = if (hold) android.os.SystemClock.elapsedRealtime() + 850 else Long.MAX_VALUE
+        displayPausedHandle = if (hold) h else 0L
+        switchExecutor.execute {
+            if (running.get() && h == handle && !DeskLink.relay && !paused) runCatching {
+                if (hold) NativeBridge.pause(h) else NativeBridge.resume(h)
+            }.onFailure { main.post { if (h == handle) displayPausedHandle = 0L } }
+        }
+    }
+    private val pollScreenButtons = object : Runnable {
+        override fun run() {
+            val h = handle
+            if (!running.get() || h == 0L) return
+            if (DeskLink.relay || DeskLink.recovering || returningLocal || dropWhileAway) {
+                screenPlayers.reset()
+                if (displayPausedHandle != 0L) {
+                    if (displayPausedHandle == h && !DeskLink.relay) reflectScreenButton(h,false)
+                    else displayPausedHandle = 0L
+                }
+            } else {
+                val key = NativeBridge.takeReceiverKey(h)
+                if ((key != 0 || displayPausedHandle != 0L) && !paused && h == handle) {
+                    val devices = activeReceiverIps()
+                    val group = "$h/" + devices.sorted().joinToString(",") + "/$targetPackage"
+                    if (playerRestarted || devices.isEmpty()) screenPlayers.reset()
+                    if (key != 0 && devices.isNotEmpty()) screenPlayers.direct(key,group)
+                    reflectScreenButton(h,screenPlayers.heldIn(group).isNotEmpty())
+                }
+            }
+            main.postDelayed(this, if (DeskLink.relay) 500L else 140L)
+        }
+    }
+
     private var sessionTracker: NowPlayingTracker? = null
     private var blockedUntilNewPlaySeq: Map<String, Long> = emptyMap()
     private var initialBlockedPackage: String? = null
@@ -742,6 +783,8 @@ class CastService : Service() {
         handle = sessionHandle
         DeskLink.awaitingResume=false
         DeskLink.relay=mixRequested
+        main.removeCallbacks(pollScreenButtons)
+        main.postDelayed(pollScreenButtons,250)
         DeskLink.suspended=false
         DeskLink.recovering=false
         networkStatus=""
@@ -1544,6 +1587,13 @@ class CastService : Service() {
     /** The bootstrap and network watchdogs are independent of source loudness. */
     private fun sampleInput(h: Long, stats: JSONObject) {
         if (!running.get() || h != handle || source != "app") return
+        if (displayPausedHandle == h && !DeskLink.relay) {
+            if (audioStatus != "idle") {
+                audioStatus = "idle"
+                updateNotification(force=true)
+            }
+            return
+        }
         if (paused || dropWhileAway || parkedCapture || returningLocal || helperUnavailable ||
             lan.address == null || DeskLink.suspended || DeskLink.recovering) {
             resetAudioHealth()
@@ -2084,7 +2134,7 @@ class CastService : Service() {
         } else {
             AacEncoder { au ->
                 val h = handle
-                if (h != 0L) {
+                if (h != 0L && h != displayPausedHandle) {
                     if (NativeBridge.pushAac(h, au) == 0) pushed++ else dropped++
                 }
             }.also { encoder = it }
@@ -2147,6 +2197,8 @@ class CastService : Service() {
         }
         if (blockPeak > pcmPeak) pcmPeak = blockPeak
         if (blockPeak >= 16) heardPcm.lazySet(true)
+        if (blockPeak >= 80 && displayPausedHandle != 0L &&
+            android.os.SystemClock.elapsedRealtime() >= listenAfter) playerRestarted = true
         val blocks = pcmBlocks.incrementAndGet().toLong()
         if (blocks % 12 == 0L) {
             val snap = PcmProbe.analyzeInterleavedS16LeStereo(buf, len)
@@ -2263,6 +2315,11 @@ class CastService : Service() {
 
     internal fun stopCast(trigger: String = CastStopDiagnostics.SOURCE_UNSPECIFIED, nextOutput: String = "") {
         if (!running.getAndSet(false)) return
+        main.removeCallbacks(pollScreenButtons)
+        screenPlayers.reset()
+        displayPausedHandle = 0L
+        playerRestarted = false
+        listenAfter = Long.MAX_VALUE
         speakerGate.end()
         retryRelayGeneration++
         scanGeneration++

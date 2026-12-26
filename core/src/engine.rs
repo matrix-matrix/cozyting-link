@@ -823,6 +823,10 @@ pub fn remove_receiver(handle: i64, ip_raw: &str) {
     }
 }
 
+pub fn take_receiver_key(handle: i64) -> i32 {
+    session(handle).map_or(0, |s| s.take_receiver_key())
+}
+
 pub fn pause(handle: i64) -> String {
     session(handle)
         .map(|s| {

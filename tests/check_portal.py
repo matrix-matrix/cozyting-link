@@ -115,6 +115,8 @@ class Portal(unittest.TestCase):
                     self.assertIn('<picture>', text)
                     self.assertIn('<img src="' + url("playback.svg") + '" width="100%"', text)
                     self.assertIn('href="https://matrix-matrix.github.io/cozyting-link/#demo"', text)
+                lang = {"README.md": "zh", "README_EN.md": "en", "README_JA.md": "ja"}[name]
+                expected.extend(url(n) for n in images.control_images(lang))
                 self.assertCountEqual(actual, expected)
                 for _, target in build_readme.LINKS.findall(text):
                     value = urlsplit(target)
@@ -135,6 +137,21 @@ class Portal(unittest.TestCase):
                     self.assertEqual(target, images.CNB + images.FILES[name])
                     used.add(name)
         self.assertTrue(set(images.GUIDES).issubset(used))
+
+    def test_speaker_control_guide(self):
+        for prefix in ("", "en", "ja"):
+            text = (DOCS / prefix / "index.html").read_text(encoding="utf8")
+            self.assertEqual(text.count('id="controls"'), 1)
+            self.assertIn('href="#controls"', text)
+            guide = text.split('id="controls"', 1)[1].split("</section>", 1)[0]
+            self.assertIn('id="controls-title"', guide)
+            for name in images.control_images(prefix or "zh"):
+                self.assertIn(name, images.FILES)
+                self.assertIn("assets/" + name, guide)
+                shot = (ROOT / images.FILES[name]).read_bytes()
+                width = int.from_bytes(shot[16:20], "big")
+                height = int.from_bytes(shot[20:24], "big")
+                self.assertIn(f'width="{width}" height="{height}"', guide)
 
     def test_bluetooth_guide(self):
         for prefix in ("", "en", "ja"):

@@ -151,6 +151,20 @@ internal sealed class Streamer : IDisposable
         chime=new();
         return Task.Delay(2100);
     }
+    public int TakeReceiverKey()=>player.TakeReceiverKey();
+    volatile bool displayPaused;
+    public bool DisplayPaused => displayPaused;
+    readonly SemaphoreSlim displayLock = new(1,1);
+    public async Task ReflectPause(bool hold) {
+        await displayLock.WaitAsync().ConfigureAwait(false);
+        try {
+            if (displayPaused == hold || end.IsCancellationRequested) return;
+            if (hold) displayPaused=true;
+            try { await Task.Run(()=>player.DisplayPause(hold)).ConfigureAwait(false); }
+            catch { displayPaused=false; throw; }
+            if (!hold) displayPaused=false;
+        } finally { displayLock.Release(); }
+    }
     public Report Stats()
     {
         if(fault!=null) throw fault;
@@ -198,8 +212,11 @@ internal sealed class Streamer : IDisposable
                     data[k]=(short)(v*32767);
                 }
                 level=Math.Max(peak,level*.87f);
-                if(silentTest) send([0x21,0x10,0x04,0x60,0x8c,0x1c],6);
-                else enc.Encode(data,send);
+                // Meter the live inputs for a manual restart. Never queue stale AAC while paused.
+                if(!displayPaused) {
+                    if(silentTest) send([0x21,0x10,0x04,0x60,0x8c,0x1c],6);
+                    else enc.Encode(data,send);
+                }
                 Interlocked.Increment(ref frames);
                 if(peak>.0003f) Interlocked.Increment(ref active);
                 if(timer.Elapsed.TotalMilliseconds-next>120) next=timer.Elapsed.TotalMilliseconds;

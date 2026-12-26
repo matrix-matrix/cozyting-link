@@ -1,0 +1,6 @@
+<resources>
+    <string name="speaker_tracks">Speaker track controls during a mix</string>
+    <string name="speaker_skip_books">Skip audiobook apps when changing tracks</string>
+    <string name="speaker_target">Current target is %1$s</string>
+    <string name="speaker_track_help">Previous and next control one player. Auto prefers music, then the side last controlled in Link, then the PC. Audiobooks can still pause and resume.</string>
+</resources>

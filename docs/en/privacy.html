@@ -29,7 +29,7 @@
 <div class="lang-links"><a lang="zh-CN" hreflang="zh-CN" href="../privacy.html">简体中文</a><span aria-current="page">English</span><a lang="ja" hreflang="ja" href="../ja/privacy.html">日本語</a></div>
 </div></header>
 <main class="wrap reading" id="start">
-<div class="kicker">Android 1.0.15 · Windows 1.0.15</div>
+<div class="kicker">Android 1.0.16 · Windows 1.0.16</div>
 <h1>Privacy policy</h1>
 <p class="reading-lead">CozyTing Link sends audio from Android or Windows to the MiPlay receivers you select on your local network. When both sources cast together, the paired PC mixes the phone audio with its own before sending it to the speakers. Casting requires no account. Link does not upload audio to the cloud or save recordings.</p>
 <div class="reading-links"><a href="#network">Who receives my data?</a><a href="#permissions">What can I turn off?</a><a href="#storage">How long is data kept?</a><a href="#downloads">When does Link go online?</a><a href="#verify">How can I verify a download?</a><a href="#contact">Contact the maintainer</a></div>
@@ -40,6 +40,7 @@
 <p><strong>Remote control and mixing.</strong> The apps exchange playback state and delay. With remote control enabled, they also sync device and room names, local addresses, selections and volume. During single-app casting, the PC can see the selected source and favorite apps, including names and package IDs. The main phone-to-PC connection uses TLS. Backup audio packets use AES-GCM. Speakers use separate MiPlay connections.</p>
 <p><strong>Cast mute.</strong> During PC or mixed casting, Windows media mute and cast mute stay in sync when the default output is linked to the cast and system volume control is active. A phone authorized to control the PC can see and change that state. Link restores the PC’s original volume and mute setting when PC casting ends. Phone silent mode and Do Not Disturb are independent.</p>
 <p><strong>Stop or disconnect.</strong> New pairings enable remote control in both directions and allow the PC to receive phone audio. Pairing alone does not start capture. With seamless capture configured, an authorized PC can start a cast while the phone is locked. Select local playback on both devices to stop. Revoke permissions or unpair in the link panel on each device. Disconnecting temporarily keeps the pairing.</p>
+<p>During casting, Link receives player buttons and volume reports from speakers. With two-way remote control enabled during a mix, the phone shares the media type, a temporary player number and pause status with the paired PC. Track selection does not send song titles, chapter names or system session tokens to the PC. Turn off remote control in PC link or end casting to stop linked controls.</p>
 </section>
 <section id="permissions">
 <h2>What can I turn off?</h2>

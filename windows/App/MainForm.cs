@@ -742,7 +742,7 @@ internal sealed partial class MainForm : Form
             StopSystemVolume();
             failed=Nice(ex);
             pending??=session;
-            session=null;joined.Clear();applied.Clear();reports.Clear();
+            screenCycle=null;session=null;joined.Clear();applied.Clear();reports.Clear();
             if(pending!=null) await Task.Run(pending.Dispose);
             RestoreOutput();
             if(!Visible) tray.ShowBalloonTip(5000,Words.Get("CannotCast"),failed,ToolTipIcon.Warning);
@@ -769,7 +769,7 @@ internal sealed partial class MainForm : Form
         relayWindow.Clear();
         health.Clear();
         feeding=false;phoneStartedHost=false;
-        session=null;joined.Clear();applied.Clear();reports.Clear();
+        screenCycle=null;session=null;joined.Clear();applied.Clear();reports.Clear();
         try { await Task.Run(old.Dispose); }
         catch(Exception ex) {failed=Nice(ex);}
         finally {
@@ -843,6 +843,27 @@ internal sealed partial class MainForm : Form
         CheckRoutes(playing.Length);
         if(session==null || busy)return;
         if(before!=playing.Length) UpdateUi();else RenderLevels();
+        // RoomMix filters delayed samples from our own slider edits. Commit
+        // a changed physical level only after it passed that same filter.
+        // Never apply it as a change to the group master or any other room.
+        if(!testing && !master.Editing && !lines.Any(row=>row.Gain.Editing)){
+            bool changed=false;
+            foreach(var r in playing){
+                if(r.Volume is not int level || !mix.Levels.TryGetValue(r.Ip,out var currentLevel) ||
+                    currentLevel!=level || Selected.Find(s=>s.Id==r.Ip) is not { } device ||
+                    config.SavedLevel(device)==level) continue;
+                config.SaveLevel(device,level);
+                authorizedHigh.Remove(device.Id);
+                changed=true;
+            }
+            if(changed) {
+                config.GroupOrigin=mix.Origin;
+                queuedLevelChanges++;
+                persistLevels.Stop();
+                persistLevels.Start();
+                Share();
+            }
+        }
         ObservePlayback(playing,report);
         levelText.Text=Words.Get("StreamInfo", (session.Level>.0003?Words.Get("Signal"):Words.Get("Quiet")));
         if(!testing && failed==null) {
@@ -863,6 +884,7 @@ internal sealed partial class MainForm : Form
         try {
             tick++;
             if(session!=null) {
+                PollScreenKey(session);
                 meter.Signal=session.Level;
                 meter.Invalidate();
                 if(delayTicks>0 && --delayTicks==0) {

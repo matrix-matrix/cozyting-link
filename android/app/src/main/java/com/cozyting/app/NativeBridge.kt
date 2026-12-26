@@ -70,6 +70,7 @@ object NativeBridge {
     @JvmStatic external fun removeReceiver(handle: Long, ip: String)
     @JvmStatic external fun stats(handle: Long): String
     /** 暂停全组（停发媒体 + 每台 8899 Pause）。 */
+    @JvmStatic external fun takeReceiverKey(handle: Long): Int
     @JvmStatic external fun pause(handle: Long): String
     /** 恢复全组：全员同一个运行期 TIME_OFFSET → Resume×2 → 恢复发送。 */
     @JvmStatic external fun resume(handle: Long): String

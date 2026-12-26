@@ -12,6 +12,7 @@ crate-type = ["rlib", "cdylib", "staticlib"]
 
 [features]
 default = []
+receiver-trace = []
 # Android JNI 桥接（cargo ndk -t arm64-v8a build --features jni）
 jni = ["dep:jni", "dep:android_logger"]
 

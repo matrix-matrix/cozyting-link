@@ -29,7 +29,7 @@
 <div class="lang-links"><a lang="zh-CN" hreflang="zh-CN" href="../privacy.html">简体中文</a><a lang="en" hreflang="en" href="../en/privacy.html">English</a><span aria-current="page">日本語</span></div>
 </div></header>
 <main class="wrap reading" id="start">
-<div class="kicker">Android 1.0.15 · Windows 1.0.15</div>
+<div class="kicker">Android 1.0.16 · Windows 1.0.16</div>
 <h1>プライバシーポリシー</h1>
 <p class="reading-lead">CozyTing Link は Android や Windows で再生中の音声を、同じ LAN 上で選択した MiPlay 対応機器に送ります。両方から同時に送るときは、ペア設定済みの PC がスマートフォンの音声と PC の音声をミックスしてからスピーカーに送ります。アカウントは不要です。Link は音声を録音したり、クラウドに送信したりしません。</p>
 <div class="reading-links"><a href="#network">どの機器にデータが届きますか？</a><a href="#permissions">権限は何に使い、どこで解除できますか？</a><a href="#storage">データはいつまで残りますか？</a><a href="#downloads">いつインターネットに接続しますか？</a><a href="#verify">配布ファイルを確認するには？</a><a href="#contact">問い合わせ先</a></div>
@@ -40,6 +40,7 @@
 <p><strong>リモコンとミックス。</strong> 連携中は再生状態や遅延の情報を交換します。遠隔操作を許可すると機器名、部屋名、ローカルアドレス、機器の選択状態、音量も同期します。単一アプリの音声を送信中は、選択中の音源やよく使うアプリの名前とパッケージ名も PC に伝わります。スマートフォンと PC の主接続には TLS、補完用の音声パケットには AES-GCM を使います。スピーカーとは個別に MiPlay で接続します。</p>
 <p><strong>配信のミュート。</strong> PC 単独または同時配信で、Windows の既定の出力先が配信に使う機器と一致し、システム音量の連動が有効な場合、Windows のメディアのミュート状態を配信と同期します。PC の遠隔操作を許可したスマートフォンからも確認と変更ができます。PC の配信終了後は元の音量とミュート状態に戻します。スマートフォンの着信音の消音や通知のミュートモードは連動しません。</p>
 <p><strong>停止と切断。</strong> 新規ペア設定時に双方向の遠隔操作と PC でのスマートフォン音声の受信が有効になります。ペア設定だけでは音声の取得は始まりません。無線デバッグを使う音声取得の設定後は、許可した PC からスマートフォンのロック中にも送信を開始できます。両方をローカル再生に戻すと送信が止まります。権限は両端の連携画面で取り消せます。一時切断ではペア設定が残ります。</p>
+<p>配信中、Link は機器のボタン操作と音量の通知を受信します。同時再生で相互操作が有効な間、スマホはメディアの種類、一時的な識別番号、一時停止の状態をペアリング済みの PC に送ります。曲送りの判定のために曲名、章名、システムのセッショントークンを送ることはありません。「PC 連携」で操作権限をオフにするか、配信を終了できます。</p>
 </section>
 <section id="permissions">
 <h2>権限は何に使い、どこで解除できますか？</h2>

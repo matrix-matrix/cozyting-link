@@ -70,6 +70,50 @@ internal static class GroupTests
             stream.RouteReady();
             await stream.TestSound();
             await Until(()=>a.Packets.Count>=85 && b.Packets.Count>=85);
+            a.SignalPause(77);
+            await Until(()=>stream.TakeReceiverKey()==1);
+            a.SignalPause(77);
+            await Task.Delay(90);
+            Ensure(stream.TakeReceiverKey()==0,"duplicate screen press is consumed once");
+            b.SignalPause(85);
+            await Until(()=>stream.TakeReceiverKey()==1);
+            Ensure(ScreenCycle.ActionFor(1,false)==1 && ScreenCycle.ActionFor(1,true)==2 &&
+                ScreenCycle.ActionFor(2,false)==0 && ScreenCycle.ActionFor(2,true)==2,
+                "second key-pause restores only a held player");
+            Ensure(ScreenCycle.ActionFor(3,true)==0 && ScreenCycle.ActionFor(4,false)==0,
+                "skip keys cannot wake a paused player");
+            Ensure(!ScreenCycle.ReleaseDisplay(true,1300,true,false) &&
+                !ScreenCycle.ReleaseDisplay(true,7000,true,false) &&
+                ScreenCycle.ReleaseDisplay(false,100,true,false) &&
+                ScreenCycle.ReleaseDisplay(true,2000,true,true) &&
+                ScreenCycle.ReleaseDisplay(true,2000,false,false),
+                "a held A2DP group survives the delayed audio tail and releases on direct play");
+            string Auto(string pc,string mobile,string recent="") =>
+                SpeakerTracks.Resolve(true,"auto",true,pc,mobile,recent);
+            Ensure(Auto("music","none","phone")=="pc" && Auto("none","music","pc")=="phone" &&
+                Auto("none","none")=="" && Auto("speech","none")=="" && Auto("none","speech")=="",
+                "only playing sources are eligible and books stay protected even alone");
+            Ensure(Auto("music","music")=="pc" && Auto("music","music","phone")=="phone" &&
+                Auto("music","speech","phone")=="pc" && Auto("speech","music","pc")=="phone" &&
+                Auto("other","music","pc")=="phone","automatic mode targets one active music player");
+            Ensure(SpeakerTracks.Resolve(true,"phone",true,"music","speech","")=="" &&
+                SpeakerTracks.Resolve(true,"phone",false,"music","speech","")=="phone" &&
+                SpeakerTracks.Resolve(true,"pc",true,"none","music","")=="" &&
+                SpeakerTracks.Resolve(false,"phone",true,"music","music","phone")=="pc",
+                "a fixed target cannot fall back or override book protection during a mix");
+            var prefs=new LinkSettings();
+            Ensure(prefs.TrackChoice=="auto" && prefs.SkipBooks && SpeakerTracks.Kind("番茄畅听","Music")=="speech",
+                "book protection defaults on for dual casting");
+            await Task.Delay(380);
+            a.SignalTrack(false,78);
+            await Until(()=>stream.TakeReceiverKey()==3);
+            b.SignalTrack(true,86);
+            await Until(()=>stream.TakeReceiverKey()==4);
+            Ensure(stream.TakeReceiverKey()==0,"two receivers preserve previous and next directions");
+            var savedCycle=new ScreenCycle("session",new[]{a.Ip,b.Ip});
+            Ensure(!savedCycle.Matches("other",new(){a.Ip,b.Ip}) &&
+                !savedCycle.Matches("session",new(){a.Ip}) && savedCycle.Matches("session",new(){b.Ip,a.Ip}),
+                "route and receiver changes invalidate the screen hold");
             var pa=a.Packets.ToArray();var pb=b.Packets.ToArray();
             Ensure(Enumerable.Range(0,85).All(i=>pa[i].AsSpan(4,4).SequenceEqual(pb[i].AsSpan(4,4)) &&
                 pa[i].AsSpan(12).SequenceEqual(pb[i].AsSpan(12))) && stream.Active>30,
@@ -78,6 +122,29 @@ internal static class GroupTests
             Ensure(b.Offsets.Last()-a.Offsets.Last()==60000 && b.Offsets.Count==2,"A advances 60 ms without modifying B");
             stream.Delay(550);await Until(()=>a.Offsets.Count>=3 && b.Offsets.Count>=3);
             Ensure(b.Offsets.Last()-a.Offsets.Last()==60000,"group rebase keeps room corrections");
+            int leftCount=a.Sessions, rightCount=b.Sessions;
+            await stream.ReflectPause(true);
+            await Until(()=>a.Pauses==1 && b.Pauses==1);
+            await Task.Delay(350);
+            var stopped=a.Packets.Count;
+            await Task.Delay(6000);
+            Ensure(a.Packets.Count==stopped && stream.DisplayPaused,"pause stops audio while keeping control alive");
+            b.SignalPause(94);
+            await Until(()=>stream.TakeReceiverKey()==1);
+            await stream.ReflectPause(false);
+            await Until(()=>a.Resumes==2 && b.Resumes==2 && a.Packets.Count>stopped);
+            Ensure(a.Sessions==leftCount && b.Sessions==rightCount && !stream.DisplayPaused,"both receivers resume without a reconnect");
+            var sentChanges=(a.Changes.Count,b.Changes.Count);
+            int? ReadGain(Receiver s)=>stream.Stats().Receivers.First(r=>r.Ip==s.Ip).Volume;
+            a.PhysicalVolume(35,true);
+            await Until(()=>ReadGain(a)==35);
+            Ensure(ReadGain(b)==60,"receiver volume notification updates one room");
+            b.PhysicalVolume(55,false);
+            await Until(()=>ReadGain(b)==55);
+            Ensure(ReadGain(a)==35,"missed notification recovered by volume query");
+            a.PhysicalVolume(40,true);b.PhysicalVolume(60,true);
+            await Until(()=>ReadGain(a)==40 && ReadGain(b)==60);
+            Ensure(sentChanges==(a.Changes.Count,b.Changes.Count),"level feedback never writes to either receiver");
             var mixer=new RoomMix();
             mixer.Update(stream.Stats().Receivers);
             Ensure(mixer.Levels[a.Ip]==40 && mixer.Levels[b.Ip]==60,"read current volumes 40/60");
