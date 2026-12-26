@@ -15,7 +15,7 @@ internal sealed class Receiver : IDisposable
     public readonly ConcurrentQueue<byte[]> Packets=new();
     public readonly ConcurrentQueue<int> Changes=new();
     public volatile int Volume;
-    public volatile int Sessions;
+    public volatile int Sessions, Pauses, Resumes;
     public volatile bool Multi;
     public volatile string? Problem;
     TcpClient? control;
@@ -53,6 +53,8 @@ internal sealed class Receiver : IDisposable
         body.CopyTo(buffer,9);
         lock(s) s.Write(buffer);
     }
+    public void SignalPause(int sequence) => Reply(control!.GetStream(),0x22,sequence,
+        [9,..Encoding.ASCII.GetBytes("key-pause"),0,0]);
     public void SignalSeize() => Reply(control!.GetStream(),0x22,19,[5,115,101,105,122,101,3,2]);
     async Task Run(TcpClient c)
     {
@@ -68,6 +70,8 @@ internal sealed class Receiver : IDisposable
                 if(h[0]!=36 || len is <0 or >65535) throw new InvalidDataException();
                 var body=new byte[len]; await s.ReadExactlyAsync(body,stop.Token);
                 switch(cmd){
+                    case 0x04: Pauses++; Reply(s,0x05,seq);break;
+                    case 0x06: Resumes++; Reply(s,0x07,seq);break;
                     case 0x29:case 0x14:case 0x12:break;
                     case 0x40:Multi=Encoding.UTF8.GetString(body).Contains("multi_room");break;
                     case 0x36:case 0x58:case 0x1A: Reply(s,cmd+1,seq);break;

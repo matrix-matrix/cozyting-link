@@ -115,6 +115,14 @@ internal sealed class MiPlay : IDisposable
         }
         return list;
     }
+    [DllImport(Lib,CallingConvention=C)] static extern int cozyting_engine_take_receiver_key(long h);
+    public int TakeReceiverKey()=>cozyting_engine_take_receiver_key(handle);
+    [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_engine_pause(long h);
+    [DllImport(Lib,CallingConvention=C)] static extern nint cozyting_engine_resume(long h);
+    public void DisplayPause(bool hold) {
+        var h=Interlocked.Read(ref handle);
+        if(h!=0) _=Take(hold ? cozyting_engine_pause(h) : cozyting_engine_resume(h));
+    }
     long handle;
     int dropped;
     public int Dropped => Volatile.Read(ref dropped);

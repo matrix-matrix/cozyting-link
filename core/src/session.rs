@@ -371,6 +371,7 @@ struct SharedAu {
 }
 
 struct ReceiverHandle {
+    keys: Arc<crate::receiver_keys::Keys>,
     ip: Ipv4Addr,
     stats: Arc<Mutex<ReceiverStats>>,
     runtime: RuntimeWriter,
@@ -927,6 +928,8 @@ fn connect_receiver(
     stats: Arc<Mutex<ReceiverStats>>,
     offset_provider: Box<dyn FnOnce() -> Result<i64> + Send>,
 ) -> Result<ReceiverHandle> {
+    #[cfg(feature = "receiver-trace")]
+    let probe = crate::receiver_trace::Probe::open();
     let phase = |p: &str| { log::info!("[{ip}] {p}"); stats.lock().unwrap().phase = p.to_string(); };
     let use_separate_premute = needs_separate_premute_session(cfg.premute);
     if use_separate_premute {
@@ -1044,7 +1047,12 @@ fn connect_receiver(
         if !ok { return }
         let _ = br.get_ref().set_read_timeout(None);
         while alive2.load(Ordering::Relaxed) {
-            let m = match read_message(&mut br) { Ok(m) => m, Err(e) => { log::info!("[{ip}] RTSP closed: {e}"); break } };
+            let m = match read_message(&mut br) { Ok(m) => m, Err(e) => {
+                #[cfg(feature = "receiver-trace")]
+                probe.event("rtsp ended");
+                log::info!("[{ip}] RTSP closed: {e}"); break } };
+            #[cfg(feature = "receiver-trace")]
+            probe.rtsp(&m);
             if m.is_response() {
                 // 源端发起的运行期 TIME_OFFSET 的应答（CSeq ≥ 6）
                 if m.cseq().unwrap_or(0) >= 6 {
@@ -1088,6 +1096,10 @@ fn connect_receiver(
     stats.lock().unwrap().time_offset_us = Some(offset);
     phase(&format!("PLAY ok, TIME_OFFSET={offset}"));
 
+    #[cfg(feature = "receiver-trace")]
+    {probe.event("ready");probe.watch_aux(&aux,alive.clone());}
+    let keys = Arc::new(crate::receiver_keys::Keys::default());
+    let incoming_keys = keys.clone();
     // 运行期控制
     let runtime = ctl.runtime_writer();
     let pending_ack: Arc<Mutex<Option<(u16, SyncSender<Frame>)>>> = Arc::new(Mutex::new(None));
@@ -1100,6 +1112,9 @@ fn connect_receiver(
         let r = ctl.runtime_read_loop_until(rw, al.clone(), |f, status| {
             if !stall.load(Ordering::Relaxed) && now_us() >= bh3.load(Ordering::Relaxed) { lr.store(now_us(), Ordering::Relaxed); }
             let mut s = st3.lock().unwrap();
+            #[cfg(feature = "receiver-trace")]
+            probe.control(&f, s.aus_written, s.timer_requests);
+            incoming_keys.receive(&f, now_us());
             s.state = status.state.or(s.state);
             match f.command {
                 c::HEARTBEAT_ACK => s.heartbeat_acks += 1,
@@ -1129,6 +1144,8 @@ fn connect_receiver(
                 other => log::info!("[{ip}] control {other:#06x}/{} len {}", f.sequence, f.payload.len()),
             }
         });
+        #[cfg(feature = "receiver-trace")]
+        probe.event(if al.load(Ordering::Relaxed) {"control disconnected"} else {"control ended"});
         if al.load(Ordering::Relaxed) {
             log::warn!("[{ip}] control loop ended: {r:?}");
             st3.lock().unwrap().error.get_or_insert_with(|| format!("control loop ended: {r:?}"));
@@ -1180,7 +1197,7 @@ fn connect_receiver(
     })?;
 
     let h = ReceiverHandle {
-        ip, stats: stats.clone(), runtime, pending_ack, media_tx,
+        keys, ip, stats: stats.clone(), runtime, pending_ack, media_tx,
         sockets: vec![rtsp_sock, aux, audio], timer_stop, alive,
         rtsp_writer, rtsp, rtsp_cseq, last_rx_us, rx_stall, blackhole_until, timer_mute, ctl_mute,
     };
@@ -1594,6 +1611,20 @@ impl CastSession {
         let rs = self.inner.receivers.lock().unwrap();
         rs.iter().filter(|r| ip.map_or(true, |x| x == r.ip) && r.alive.load(Ordering::Relaxed))
             .map(|r| (r.ip, r.set_volume(v))).collect()
+    }
+
+    pub(crate) fn take_receiver_key(&self) -> i32 {
+        if self.inner.stop.load(Ordering::Relaxed) { return 0 }
+        let Ok(receivers) = self.inner.receivers.try_lock() else { return 0 };
+        let now = now_us();
+        let mut key = 0;
+        for r in receivers.iter() {
+            let got = r.keys.take(now);
+            if got != 0 && r.alive.load(Ordering::Relaxed) && !r.rx_stall.load(Ordering::Relaxed) {
+                key = got;
+            }
+        }
+        key
     }
 
     /// 暂停：先停发媒体，再对每台发 8899 Pause(0x0004)。

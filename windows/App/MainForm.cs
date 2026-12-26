@@ -742,7 +742,7 @@ internal sealed partial class MainForm : Form
             StopSystemVolume();
             failed=Nice(ex);
             pending??=session;
-            session=null;joined.Clear();applied.Clear();reports.Clear();
+            screenCycle=null;session=null;joined.Clear();applied.Clear();reports.Clear();
             if(pending!=null) await Task.Run(pending.Dispose);
             RestoreOutput();
             if(!Visible) tray.ShowBalloonTip(5000,Words.Get("CannotCast"),failed,ToolTipIcon.Warning);
@@ -769,7 +769,7 @@ internal sealed partial class MainForm : Form
         relayWindow.Clear();
         health.Clear();
         feeding=false;phoneStartedHost=false;
-        session=null;joined.Clear();applied.Clear();reports.Clear();
+        screenCycle=null;session=null;joined.Clear();applied.Clear();reports.Clear();
         try { await Task.Run(old.Dispose); }
         catch(Exception ex) {failed=Nice(ex);}
         finally {
@@ -863,6 +863,7 @@ internal sealed partial class MainForm : Form
         try {
             tick++;
             if(session!=null) {
+                PollScreenKey(session);
                 meter.Signal=session.Level;
                 meter.Invalidate();
                 if(delayTicks>0 && --delayTicks==0) {

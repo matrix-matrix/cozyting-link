@@ -216,12 +216,14 @@ internal sealed partial class MainForm
         try{
             string op=msg.Text("op");
             if(op=="state"){
+                ScreenPhoneState(msg);
                 ReceivePhoneState(msg);
                 if(msg.Yes("btWants") && !btAllowAddress && msg.Yes("control") && config.Link.Control){
                     btAllowAddress=true;_=ProbeBluetooth();
                 }
                 return;
             }
+            if(op=="screenResult"){ScreenResponse(msg);return;}
             if(op is "btAck" or "btSetup" or "btRoute" or "btPair"){
                 await BluetoothMessage(msg);return;
             }

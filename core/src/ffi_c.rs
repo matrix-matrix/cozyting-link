@@ -245,6 +245,11 @@ pub unsafe extern "C" fn cozyting_engine_set_volume_checked(
 }
 
 #[no_mangle]
+pub extern "C" fn cozyting_engine_take_receiver_key(handle: i64) -> i32 {
+    engine::take_receiver_key(handle)
+}
+
+#[no_mangle]
 pub extern "C" fn cozyting_engine_pause(handle: i64) -> *mut c_char {
     into_c_string(engine::pause(handle))
 }

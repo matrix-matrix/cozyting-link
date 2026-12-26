@@ -98,6 +98,8 @@ char *cozyting_engine_set_volume_checked(
 );
 
 /* 播放期组控制。 */
+/* Consume one live speaker key. 0 none, 1 pause button, 2 explicit play. */
+int32_t cozyting_engine_take_receiver_key(int64_t handle);
 char *cozyting_engine_pause(int64_t handle);
 char *cozyting_engine_resume(int64_t handle);
 char *cozyting_engine_switch_source(int64_t handle);

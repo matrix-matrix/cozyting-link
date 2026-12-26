@@ -70,6 +70,20 @@ internal static class GroupTests
             stream.RouteReady();
             await stream.TestSound();
             await Until(()=>a.Packets.Count>=85 && b.Packets.Count>=85);
+            a.SignalPause(77);
+            await Until(()=>stream.TakeReceiverKey()==1);
+            a.SignalPause(77);
+            await Task.Delay(90);
+            Ensure(stream.TakeReceiverKey()==0,"duplicate screen press is consumed once");
+            b.SignalPause(85);
+            await Until(()=>stream.TakeReceiverKey()==1);
+            Ensure(ScreenCycle.ActionFor(1,false)==1 && ScreenCycle.ActionFor(1,true)==2 &&
+                ScreenCycle.ActionFor(2,false)==0 && ScreenCycle.ActionFor(2,true)==2,
+                "second key-pause restores only a held player");
+            var savedCycle=new ScreenCycle("session",new[]{a.Ip,b.Ip});
+            Ensure(!savedCycle.Matches("other",new(){a.Ip,b.Ip}) &&
+                !savedCycle.Matches("session",new(){a.Ip}) && savedCycle.Matches("session",new(){b.Ip,a.Ip}),
+                "route and receiver changes invalidate the screen hold");
             var pa=a.Packets.ToArray();var pb=b.Packets.ToArray();
             Ensure(Enumerable.Range(0,85).All(i=>pa[i].AsSpan(4,4).SequenceEqual(pb[i].AsSpan(4,4)) &&
                 pa[i].AsSpan(12).SequenceEqual(pb[i].AsSpan(12))) && stream.Active>30,
@@ -78,6 +92,18 @@ internal static class GroupTests
             Ensure(b.Offsets.Last()-a.Offsets.Last()==60000 && b.Offsets.Count==2,"A advances 60 ms without modifying B");
             stream.Delay(550);await Until(()=>a.Offsets.Count>=3 && b.Offsets.Count>=3);
             Ensure(b.Offsets.Last()-a.Offsets.Last()==60000,"group rebase keeps room corrections");
+            int leftCount=a.Sessions, rightCount=b.Sessions;
+            await stream.ReflectPause(true);
+            await Until(()=>a.Pauses==1 && b.Pauses==1);
+            await Task.Delay(350);
+            var stopped=a.Packets.Count;
+            await Task.Delay(6000);
+            Ensure(a.Packets.Count==stopped && stream.DisplayPaused,"pause stops audio while keeping control alive");
+            b.SignalPause(94);
+            await Until(()=>stream.TakeReceiverKey()==1);
+            await stream.ReflectPause(false);
+            await Until(()=>a.Resumes==2 && b.Resumes==2 && a.Packets.Count>stopped);
+            Ensure(a.Sessions==leftCount && b.Sessions==rightCount && !stream.DisplayPaused,"both receivers resume without a reconnect");
             var mixer=new RoomMix();
             mixer.Update(stream.Stats().Receivers);
             Ensure(mixer.Levels[a.Ip]==40 && mixer.Levels[b.Ip]==60,"read current volumes 40/60");

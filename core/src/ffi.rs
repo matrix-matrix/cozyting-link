@@ -309,6 +309,13 @@ mod android {
     }
 
     #[no_mangle]
+    pub extern "system" fn Java_com_cozyting_app_NativeBridge_takeReceiverKey(
+        _env: JNIEnv, _c: JClass, h: jlong,
+    ) -> jint {
+        engine::take_receiver_key(h)
+    }
+
+    #[no_mangle]
     pub extern "system" fn Java_com_cozyting_app_NativeBridge_pause(
         mut env: JNIEnv,
         _c: JClass,

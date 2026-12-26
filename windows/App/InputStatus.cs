@@ -45,7 +45,8 @@ internal sealed class OutputProgress
 {
     long lastWrite, lastReply, total, replies;
     int generation = -1;
-    public bool Current(long now) => lastWrite>0 && lastReply>0 && now-lastWrite<4500 && now-lastReply<9000;
+    public bool Current(long now,bool paused=false) =>
+        lastWrite>0 && lastReply>0 && (paused || now-lastWrite<4500) && now-lastReply<9000;
 
     public void Observe(int epoch,long written,long answered,long now)
     {
@@ -65,7 +66,7 @@ internal sealed partial class MainForm
 {
     internal bool OutputHealthy => session!=null && !testing && joined.Count!=0 &&
         joined.All(id=>reports.TryGetValue(id,out var r) && r.Streaming &&
-            health.TryGetValue(id,out var monitor) && monitor.Output.Current(Environment.TickCount64));
+            health.TryGetValue(id,out var monitor) && monitor.Output.Current(Environment.TickCount64,session.DisplayPaused));
     internal string PcInput => InputStatus.Pc(session!=null && !testing,
         OutputHealthy && recovery.Status=="",session?.Silence.Muted==true || config.Link.Pc==0,mixer.PcPeak>.0003f);
     internal string PhoneInput => InputStatus.Phone(link.Online,Phone.Yes("control"),

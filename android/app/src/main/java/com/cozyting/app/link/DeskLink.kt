@@ -431,7 +431,7 @@ internal class DeskService:Service(){
             }
         }
         val gate=CastService.speakerGate.takeIf { control && direct }
-        return packet("state","muteSession" to gate?.id.orEmpty(),"castMuted" to (gate?.muted==true),"volumeAck" to phoneVolumeAck,"captureGap" to (queue?.captureGapMs?:0),"txSkip" to (queue?.skipped?:0),
+        return packet("state","screenHold" to screenPlayers.heldIn(screenRoute()),"muteSession" to gate?.id.orEmpty(),"castMuted" to (gate?.muted==true),"volumeAck" to phoneVolumeAck,"captureGap" to (queue?.captureGapMs?:0),"txSkip" to (queue?.skipped?:0),
             "txPeak" to (queue?.txPeak?:0),"copyPeak" to (queue?.copyPeak?:0),"copySkip" to (queue?.copySkip?:0),
             "roomSync" to 1,"routes" to true,"directRoutes" to true,"direct" to direct,"relay" to DeskLink.relay,"suspended" to DeskLink.suspended,
             "networkStatus" to CastService.networkStatus,
@@ -523,6 +523,24 @@ internal class DeskService:Service(){
         }
     }
 
+    private val screenPlayers by lazy { ScreenPlayers(this) }
+    private fun screenRoute(): String {
+        if (!DeskLink.online || !DeskLink.canControl || !prefs.getBoolean("control",false)) return ""
+        if (DeskLink.btLive) return DeskLink.state.optString("btSession")
+        return DeskLink.mixSession.takeIf { DeskLink.relay && !DeskLink.awaitingResume &&
+            !DeskLink.suspended && DeskLink.state.optBoolean("receiving") }.orEmpty()
+    }
+    private fun screenCommand(msg: JSONObject) {
+        val route = screenRoute()
+        val id = msg.optString("cycle")
+        if (route.isBlank() || route != msg.optString("session") || !id.matches(Regex("[0-9a-f]{32}"))) return
+        val op = msg.optString("action")
+        if (op !in listOf("pause","resume")) return
+        bluetooth.cancelResume()
+        val count = screenPlayers.apply(route,id,op=="resume",DeskLink.btLive)
+        send(packet("screenResult","cycle" to id,"session" to route,"action" to op,"count" to count))
+    }
+
     private fun handle(msg:JSONObject){
         when(msg.optString("op")){
             "state"->{
@@ -602,6 +620,7 @@ internal class DeskService:Service(){
             "askPhone"->{DeskLink.invite(this,R.string.route_invite_phone);return}
             "invite","ask"->{DeskLink.invite(this,R.string.route_invite_mix);return}
             "yield"->{bluetooth.holdBeforeRelease();DeskLink.castAction?.invoke("remoteYield");return}
+            "screenKey"->{screenCommand(msg);return}
             "media"->{bluetooth.cancelResume();media(msg.optString("key"));return}
             "suspend"->{if(DeskLink.relay)DeskLink.castAction?.invoke("suspend");return}
         }
@@ -690,6 +709,7 @@ internal class DeskService:Service(){
         }
     }
     override fun onDestroy(){
+        screenPlayers.reset()
         live=false
         SessionNotice.shared.finish(this)
         runCatching{socket?.close()};task?.interrupt();main.removeCallbacks(pulse)
