@@ -20,13 +20,15 @@
 
 [网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) · [Link CI](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml)
 
-[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.13) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
+[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.14) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
 
 ## 下载
 
-**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.13/CozyTing-Windows-1.0.13-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.13/CozyTing-Link-Android-1.0.13-arm64-v8a.apk) · [Android 1.0.13 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.13) · [Windows 1.0.13 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.13)
+**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.14/CozyTing-Windows-1.0.14-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.14/CozyTing-Link-Android-1.0.14-arm64-v8a.apk) · [Android 1.0.14 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.14) · [Windows 1.0.14 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.14)
 
-**1.0.13 · 断网后恢复投送**　手机关闭飞行模式、Wi-Fi 恢复后，Link 会重新查找原来的音箱。建议手机和电脑一起更新，支持长时间离线后恢复原混音。
+**1.0.14**　Windows 的「音源混音」区分别显示电脑和手机状态。Android 会区分等待播放、未检测到声音和采集受限。启用按需无线调试后，采集助手启动稳定就会恢复原开关。
+
+已连接音箱却没有声音时，先看音源状态。暂停时显示「等待播放」。播放器运行但持续没有信号时显示「未检测到声音」。当系统明确限制当前音轨时显示「采集受限」。部分 Spotify 音轨也会遇到这种情况。可以在播放器里选择支持的输出设备，或切回本机播放。不要仅凭静音判断断网。
 
 国内镜像无需登录，安装包与 GitHub 对应版本一致。从 1.0.6 起，两端优先从 GitHub 检查更新，连接失败会自动尝试腾讯 CNB。安装包下载中断时也会切换渠道，重新下载同一版本。签名或文件校验不通过会停止安装。
 
@@ -34,9 +36,9 @@
 
 | 平台 | 安装文件 | 运行条件 |
 | --- | --- | --- |
-| Windows | [下载 1.0.13 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.13/CozyTing-Windows-1.0.13-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| Android | [下载 1.0.13 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.13/CozyTing-Link-Android-1.0.13-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
-| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.13/CozyTing-Windows-1.0.13-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.13/CozyTing-Android-1.0.13-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.13) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.13/SHA256SUMS.txt) |
+| Windows | [下载 1.0.14 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.14/CozyTing-Windows-1.0.14-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| Android | [下载 1.0.14 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.14/CozyTing-Link-Android-1.0.14-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
+| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.14/CozyTing-Windows-1.0.14-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.14/CozyTing-Android-1.0.14-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.14) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.14/SHA256SUMS.txt) |
 
 Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
 
@@ -297,7 +299,7 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 1. 在可信 Wi-Fi 下，打开开发者选项和「无线调试」。在 Link 里按无感模式引导完成**这部手机的无线调试配对**。已配对的手机可以直接继续。电脑协同的配对码只用于连接 Windows。
 2. 在「设置 → 投送与系统权限」点想启用的「投送时按需开启无线调试」或「投送时按需开启音量键辅助」。尚未授权时，Link 会说明这项功能为何需要「高级自动化权限」，可点「前往授权」，也可取消并按上表手动操作。
 3. 阅读说明并点「确认授权」，保持页面打开，等待 Link 核对系统结果。验证通过后，选无线调试就只开无线调试的按需选项，选音量键辅助则一并开启后台音量键控制。取消或验证失败时，原有偏好不变。若从首次配对引导或「高级自动化权限」卡片单独授权，请再选择所需的按需开关。
-4. 若希望投送结束后自动关闭无线调试和辅助，**先在未投送时把这两个系统开关关掉**，保留 Link 的按需选项。下次主动投送时临时启用，正常停止后恢复先前状态。
+4. 若平时希望两个开关都关闭，**在未投送时关闭这两个系统开关**，保留 Link 的按需选项。下次投送时，Link 在采集助手启动稳定后关闭临时开启的无线调试，在停止投送后关闭临时启用的音量键辅助。手动打开的开关保持开启。
 
 **在手机撤销**　正常停止投送和音量键遥控，等临时开关恢复。手动开启无线调试，进入「设置 → 投送与系统权限 → 高级自动化权限」，点「撤销授权 → 确认撤销」。若 Android 重启应用，重新打开并点「检测状态」。两项按需偏好会保留，撤权期间不生效。最后在系统里关闭不再需要的服务和调试开关。
 
@@ -313,7 +315,7 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 
 断网期间，Link 会保留投送选择，等局域网恢复后重新查找原设备。只要还有一台音箱在播放，就继续投送。联网后 60 秒仍无设备恢复时，Link 会请求音源暂停，再恢复本地输出。不支持系统暂停的应用仍可能出声。
 
-双端投送时，手机离线不影响电脑继续投送。两端均为 1.0.13 时，手机可在锁屏下重新加入同一台电脑仍在运行的原混音，前提是设备选择和遥控权限没有改变。手动切换、停止或其他设备接管优先。
+双端投送时，手机离线不影响电脑继续投送。两端均为 1.0.14 时，手机可在锁屏下重新加入同一台电脑仍在运行的原混音，前提是设备选择和遥控权限没有改变。手动切换、停止或其他设备接管优先。
 
 **为什么会提示其他播放接管？** 音箱会在播放来源变化时发出通知。电脑会同时检查音频发送和音箱回应。传输仍在继续时保持连接，确认中断后让出受影响的音箱。若其他设备已经接管，请先停止那边的投送，再选一次播放去向。
 

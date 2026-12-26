@@ -39,6 +39,8 @@ class ShellCaptureBackend(
     private val isSessionRunning: () -> Boolean,
     private val onEvent: (String) -> Unit,
     private val onRoute: ((Int, String) -> Unit)? = null,
+    private val prepareRestart: () -> Boolean = { true },
+    private val afterRestart: (Boolean) -> Unit = {},
 ) : AudioCaptureBackend {
     companion object {
         private const val TAG = "ShellCaptureBackend"
@@ -159,6 +161,11 @@ class ShellCaptureBackend(
     internal fun parkGlobal(): Boolean = synchronized(respawnLock) {
         active.get() && currentScope==CaptureScopeMode.GLOBAL_MEDIA &&
             sendCommandBlocking(ShellCaptureProtocol.encodeCommand(ShellCaptureProtocol.CMD_PARK_GLOBAL)) is CommandOutcome.Ok
+    }
+
+    internal fun refreshCapture(): Boolean = synchronized(respawnLock) {
+        if (!active.get() || !isSessionRunning()) return@synchronized false
+        switchCapture(currentRequest) is AudioCaptureBackend.StartResult.Started
     }
 
     internal fun restoreGlobal(): Boolean = synchronized(respawnLock) {
@@ -385,9 +392,16 @@ class ShellCaptureBackend(
         closeQuietly(oldCtlSrv, oldPcmSrv, oldCtl, oldPcm)
     }
 
+    @Volatile internal var probeQuietInput = false
+    @Volatile internal var inputHint = com.cozyting.app.CaptureHealth.Input.UNKNOWN
+        private set
+    @Volatile internal var lastBeat = 0L
+        private set
+
     private fun startHeartbeatThread(gen: Long, onFatalError: (String) -> Unit) {
         heartbeatThread = Thread({
             val pingJson = ShellCaptureProtocol.encodeCommand(ShellCaptureProtocol.CMD_PING)
+            val query = ShellCaptureProtocol.encodeCommand(ShellCaptureProtocol.CMD_PROBE)
             while (active.get() && isSessionRunning() && sessionGen.get() == gen) {
                 try {
                     Thread.sleep(ShellCaptureProtocol.HEARTBEAT_INTERVAL_MS)
@@ -395,10 +409,15 @@ class ShellCaptureBackend(
                     break
                 }
                 if (!active.get() || !isSessionRunning() || sessionGen.get() != gen) break
-                when (val outcome = sendCommandBlocking(pingJson)) {
+                when (val outcome = sendCommandBlocking(if (probeQuietInput) query else pingJson)) {
                     is CommandOutcome.Ok -> {
                         heartbeatPolicy.onHeartbeatSuccess()
-                        val status = outcome.response.status
+                        if (sessionGen.get() != gen) return@Thread
+                        lastBeat = SystemClock.elapsedRealtime()
+                        inputHint = com.cozyting.app.CaptureHealth.Input.entries.firstOrNull {
+                            it.name == outcome.response.status.substringAfter('|', "")
+                        } ?: com.cozyting.app.CaptureHealth.Input.UNKNOWN
+                        val status = outcome.response.status.substringBefore('|')
                         val uid = status.substringBefore(':').toIntOrNull()
                         if (uid != null && uid == currentUid && !currentKeepLocal &&
                             currentScope == CaptureScopeMode.SINGLE_APP && sessionGen.get() == gen) {
@@ -505,7 +524,14 @@ class ShellCaptureBackend(
                 AppLog.i(TAG, "attempting silent Helper auto-respawn (reason=$detail, uid=$currentUid)")
                 onEvent(locStr(R.string.shell_event_helper_reconnecting))
                 val req = currentRequest
-                val reconnected = connectAndStartHelper(req, isRespawn = true)
+                // A dead helper may need a new temporary debug window. A route
+                // change or a live parked helper never comes through here.
+                val reconnected = runCatching {
+                    if (prepareRestart()) connectAndStartHelper(req, isRespawn = true)
+                    else ConnectResult.Failed("debug unavailable")
+                }.getOrElse { ConnectResult.Failed("restart failed") }
+                lastBeat = 0L
+                afterRestart(reconnected is ConnectResult.Ok && active.get() && isSessionRunning())
                 if (reconnected is ConnectResult.Ok && active.get() && isSessionRunning() && sessionGen.get() == nextGen) {
                     heartbeatPolicy.resetTimeouts()
                     installTransport(reconnected)

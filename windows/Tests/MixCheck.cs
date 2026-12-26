@@ -10,6 +10,22 @@ internal static class MixCheck
         Console.WriteLine($"PASS {name}");
     }
     public static int Run(){
+        var progress=new OutputProgress();
+        progress.Observe(0,34,12,1);
+        Check(!progress.Current(1),"old counters do not prove recovery");
+        progress.Observe(0,88,17,1001);
+        Check(progress.Current(1001) && !progress.Current(7000),"write and ACK freshness");
+        progress.Observe(1,101,18,7001);
+        Check(!progress.Current(7001),"new generation begins unconfirmed");
+        Check(InputStatus.Pc(true,true,false,true)=="signal" &&
+              InputStatus.Phone(true,true,true,false,false,true,false,false,"limited")=="limited",
+              "PC sound does not hide a restricted phone track");
+        Check(InputStatus.Pc(false,false,false,false)=="local" &&
+              InputStatus.Phone(true,true,true,false,false,false,false,false,"signal")=="signal","phone direct");
+        Check(InputStatus.Phone(true,true,true,false,false,true,false,false,"signal")=="checking",
+              "wait for mixed phone frames");
+        Check(InputStatus.Phone(false,true,true,false,false,false,false,false,"signal")=="offline" &&
+              InputStatus.Pc(true,true,true,true)=="muted","offline and muted");
         var network=new NetworkRecovery();
         Check(network.Observe(0,false,0,2)=="wifi" && !network.Probe(0),"LAN outage consumes no retry");
         const long morning=25511429L;

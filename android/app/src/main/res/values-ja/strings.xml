@@ -662,12 +662,12 @@
     <string name="wifi_debug_pair_first">初回はワイヤレス デバッグをオンにして、端末内でペア設定を完了してください。</string>
     <string name="wifi_debug_dev_first">必要時に自動でオンにするには、開発者向けオプションを有効にしてください。</string>
     <string name="wifi_debug_during_cast">配信中は手動で切り替えられません。終了後は配信前の状態に戻ります。</string>
-    <string name="wifi_debug_when_needed">自動切り替えが有効です。普段はワイヤレス デバッグをオフにできます。配信開始時に自動でオンになり、終了時に元の状態に戻ります。</string>
+    <string name="wifi_debug_when_needed">音声の取得が安定するとワイヤレス デバッグを元の状態に戻します。</string>
     <string name="wifi_debug_need_wifi">先に信頼できる Wi-Fi に接続してください。</string>
     <string name="wifi_debug_title">ワイヤレス デバッグ</string>
     <string name="wifi_debug_usual">配信していないときもオン</string>
     <string name="wifi_debug_auto">キャスト開始時にワイヤレスデバッグをオンにする</string>
-    <string name="wifi_debug_auto_help">ペア設定済みで開発者向けオプションが有効な場合、必要に応じて自動でオンにします。終了時は今回オンにした場合のみオフに戻します。</string>
+    <string name="wifi_debug_auto_help">ペア設定後、開発者向けオプションが有効な場合のみ、音声取得の開始・再開時にワイヤレス デバッグを一時的に有効にします。元から有効な場合は変更しません。</string>
     <string name="wifi_debug_auto_blocked">開発者向けオプションと高度な自動化の権限を確認してください。</string>
     <string name="wifi_debug_restore_failed">ワイヤレスデバッグをオフにできませんでした。クイック設定をご確認ください。</string>
     <string name="cast_keys_on_demand">キャスト中のみ音量キー補助を自動で有効にする</string>

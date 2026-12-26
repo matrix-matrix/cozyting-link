@@ -532,4 +532,15 @@
   <data name="RouteMix" xml:space="preserve"><value>Waiting for mix</value></data>
   <data name="NetworkFallback" xml:space="preserve"><value>Could not reconnect. Requested pause and restored local output.</value></data>
   <data name="AddressAccess" xml:space="preserve"><value>The speaker address changed. Review its inbound permission in network settings.</value></data>
+  <data name="InPlaying" xml:space="preserve"><value>Playing</value></data>
+  <data name="InIdle" xml:space="preserve"><value>Waiting</value></data>
+  <data name="InQuiet" xml:space="preserve"><value>No audio</value></data>
+  <data name="InLimited" xml:space="preserve"><value>Restricted</value></data>
+  <data name="InMuted" xml:space="preserve"><value>Muted</value></data>
+  <data name="InStalled" xml:space="preserve"><value>Interrupted</value></data>
+  <data name="InChecking" xml:space="preserve"><value>Checking</value></data>
+  <data name="InOffline" xml:space="preserve"><value>Offline</value></data>
+  <data name="InLocal" xml:space="preserve"><value>Local</value></data>
+  <data name="InUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="InLimitedHelp" xml:space="preserve"><value>This phone track restricts capture. Choose a supported output in the player.</value></data>
 </root>

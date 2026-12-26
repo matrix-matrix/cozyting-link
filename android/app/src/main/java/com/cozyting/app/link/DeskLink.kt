@@ -423,6 +423,7 @@ internal class DeskService:Service(){
             "txPeak" to (queue?.txPeak?:0),"copyPeak" to (queue?.copyPeak?:0),"copySkip" to (queue?.copySkip?:0),
             "roomSync" to 1,"routes" to true,"directRoutes" to true,"direct" to direct,"relay" to DeskLink.relay,"suspended" to DeskLink.suspended,
             "networkStatus" to CastService.networkStatus,
+            "inputState" to (if (control && CastService.running.get()) CastService.audioStatus else ""),
             "paused" to CastService.paused,"control" to control,"rooms" to rooms,"sources" to sources,
             "singleApp" to (control && CastService.running.get() && CastService.activeScopeMode==CaptureScopeMode.SINGLE_APP),
             "sourceId" to (if(sources.length()>0)CastService.targetPackage else ""),

@@ -37,6 +37,8 @@ object ShellAudioHelperMain {
 
     @Volatile private var activeHandle: AudioPolicyReflector.CaptureHandle? = null
     private var isolatedUid = -1
+    private var probeUid = -1
+    private val playbackHint = PlaybackHint()
     @Volatile private var captureThread: Thread? = null
     @Volatile private var controlSocket: Socket? = null
     @Volatile private var pcmSocket: Socket? = null
@@ -154,10 +156,12 @@ object ShellAudioHelperMain {
             lastHeartbeatMs.set(android.os.SystemClock.uptimeMillis())
             val parsed = ShellCaptureProtocol.parseCommand(line) ?: continue
             val resp = when (parsed.cmd) {
-                ShellCaptureProtocol.CMD_PING -> {
+                ShellCaptureProtocol.CMD_PING, ShellCaptureProtocol.CMD_PROBE -> {
                     val hint = if (isolatedUid < 0) "" else
                         "$isolatedUid:" + AudioPolicyReflector.playbackRoute(context,isolatedUid).name
-                    ShellCaptureProtocol.encodeResponse(ok = true, pong = true, status = hint)
+                    val state = if (parsed.cmd == ShellCaptureProtocol.CMD_PROBE && activeHandle != null)
+                        playbackHint.read(context, probeUid).name else ""
+                    ShellCaptureProtocol.encodeResponse(ok = true, pong = true, status = "$hint|$state")
                 }
 
                 ShellCaptureProtocol.CMD_START_SINGLE_UID ->
@@ -215,6 +219,7 @@ object ShellAudioHelperMain {
             when (val opened = AudioPolicyReflector.openCapture(context, scopeMode, uid, muteLocal, muteTargetTracks)) {
                 is AudioPolicyReflector.OpenResult.Ok -> {
                     startPcmPumpLocked(opened.handle)
+                    probeUid = if (scopeMode == CaptureScopeMode.SINGLE_APP) uid else -1
                     isolatedUid = if (scopeMode == CaptureScopeMode.SINGLE_APP && muteLocal && !muteTargetTracks) uid else -1
                     return ShellCaptureProtocol.encodeResponse(
                         ok = true,
@@ -277,6 +282,7 @@ object ShellAudioHelperMain {
 
     private fun stopActiveCaptureLocked() {
         isolatedUid = -1
+        playbackHint.reset()
         captureGen.incrementAndGet()
         val oldHandle = activeHandle
         activeHandle = null

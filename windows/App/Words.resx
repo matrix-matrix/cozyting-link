@@ -532,4 +532,15 @@
   <data name="RouteMix" xml:space="preserve"><value>等待恢复混音</value></data>
   <data name="NetworkFallback" xml:space="preserve"><value>未能恢复投送。已请求暂停，并恢复本地输出。</value></data>
   <data name="AddressAccess" xml:space="preserve"><value>音箱地址已变更，请先在网络设置确认新地址的回连权限。</value></data>
+  <data name="InPlaying" xml:space="preserve"><value>投送中</value></data>
+  <data name="InIdle" xml:space="preserve"><value>等待播放</value></data>
+  <data name="InQuiet" xml:space="preserve"><value>未检测到声音</value></data>
+  <data name="InLimited" xml:space="preserve"><value>采集受限</value></data>
+  <data name="InMuted" xml:space="preserve"><value>已静音</value></data>
+  <data name="InStalled" xml:space="preserve"><value>输入中断</value></data>
+  <data name="InChecking" xml:space="preserve"><value>正在验证</value></data>
+  <data name="InOffline" xml:space="preserve"><value>未连接</value></data>
+  <data name="InLocal" xml:space="preserve"><value>本机播放</value></data>
+  <data name="InUnknown" xml:space="preserve"><value>状态未知</value></data>
+  <data name="InLimitedHelp" xml:space="preserve"><value>手机上的音轨限制采集，请在播放器中选择支持的输出设备。</value></data>
 </root>

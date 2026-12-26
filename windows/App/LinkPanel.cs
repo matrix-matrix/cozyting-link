@@ -32,7 +32,7 @@ internal sealed class LinkPanel: Panel
     readonly MainForm owner;
     readonly LinkServer link;
     readonly LinkSettings settings;
-    readonly Label summary,pairText,desc,level,remoteState;
+    readonly Label summary,pairText,desc,level,remoteState,pcInput,phoneInput;
     readonly ComboBox address;
     readonly ActionButton scan,getAndroid;
     string discoveryHint="";
@@ -132,11 +132,15 @@ internal sealed class LinkPanel: Panel
         mode.Items.AddRange([Words.Get("AutoMode"),Words.Get("MixMode"),Words.Get("ExclusiveMode"),Words.Get("AskMode")]);
         mode.SelectionChangeCommitted+=(_,_)=>{settings.Mode=mode.SelectedIndex;owner.LinkChanged();};
         level=TextAt(b,"",289,9,257,36,false,9);
-        TextAt(b,Words.Get("Pc"),15,51,50,31,true);
-        pc=Add(b,new Fader(Words.Get("PcGain"),300),61,51,300,34);
+        TextAt(b,Words.Get("Pc"),15,47,83,21,true,9);
+        pcInput=TextAt(b,"",15,68,85,20,false,8.5f);
+        pcInput.Name="PcInputState";
+        pc=Add(b,new Fader(Words.Get("PcGain"),260),101,51,260,34);
         pc.Committed+=v=>{settings.Pc=v;owner.LinkChanged();};
-        TextAt(b,Words.Get("Phone"),15,96,50,31,true);
-        mobile=Add(b,new Fader(Words.Get("PhoneGain"),300),61,96,300,34);
+        TextAt(b,Words.Get("Phone"),15,92,83,21,true,9);
+        phoneInput=TextAt(b,"",15,113,85,20,false,8.5f);
+        phoneInput.Name="PhoneInputState";
+        mobile=Add(b,new Fader(Words.Get("PhoneGain"),260),101,96,260,34);
         mobile.Committed+=v=>{settings.Phone=v;owner.LinkChanged();};
         TextAt(b,Words.Get("Delay"),366,52,42,29);TextAt(b,Words.Get("Delay"),366,97,42,29);
         pcDelay=Ms(b,413,53,87,0,1000,v=>{settings.PcDelay=v;owner.LinkChanged();});
@@ -237,6 +241,14 @@ internal sealed class LinkPanel: Panel
         return Line(app[..offsets[lo]]+"…");
     }
 
+    void ShowInput(Label label,string code){
+        var text=InputStatus.Caption(code);
+        if(label.Text==text)return;
+        label.Text=text;
+        label.ForeColor=code=="signal"?Green:code is "limited" or "quiet" or "stalled"?Danger:Secondary;
+        help.SetToolTip(label,code=="limited"?Words.Get("InLimitedHelp"):text);
+    }
+
     internal void RenderRemote(JsonObject? state,bool online){
         bool granted=online && state.Yes("control");
         bool direct=granted && state.Yes("direct");
@@ -291,6 +303,8 @@ internal sealed class LinkPanel: Panel
             pc.Display(settings.Pc,true,null);mobile.Display(settings.Phone,true,null);
             if(!pcDelay.Focused)pcDelay.Value=settings.PcDelay;
             if(!mobileDelay.Focused)mobileDelay.Value=settings.PhoneDelay;
+            ShowInput(pcInput,owner.PcInput);
+            ShowInput(phoneInput,owner.PhoneInput);
             level.Text=owner.SignalSummary;
             routeHint.Text=owner.OutputHint;
             var selected=owner.OutputNow;

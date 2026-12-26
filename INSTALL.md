@@ -4,7 +4,7 @@ Windows 安装程序目前未附 Authenticode 签名。安装前请核对正式�
 
 **旧版升级**　Windows 和 Android 均可覆盖安装。0.7.15 起由此主仓库提供后续更新。旧设备也可以从[原发布渠道](https://github.com/matrix-matrix/cozyting/releases/tag/v0.7.15)升级到过渡版。原有的配对、音量和音箱选择无需手动清除。仍在用 Android 0.7.7 或更早版本的用户，请从本页的正式版下载入口手动覆盖升级一次。
 
-[项目首页](README.md) · [国内下载 · Android 1.0.13](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.13) · [国内下载 · Windows 1.0.13](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.13) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
+[项目首页](README.md) · [国内下载 · Android 1.0.14](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.14) · [国内下载 · Windows 1.0.14](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.14) · [下载正式安装包](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [兼容性](COMPATIBILITY.md) · [报告问题](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
 **更新渠道**　1.0.6 起，电脑和手机优先访问 GitHub。获取清单失败时尝试腾讯 CNB。安装包下载遇到网络错误时，从另一个渠道重新下载同一份文件，校验失败就停止安装。镜像每 15 分钟检查一次正式发布，附件上传和复核还需要时间。两端各自比较版本，单端更新不会让另一端重复提示。
 
@@ -24,11 +24,11 @@ Windows 安装程序目前未附 Authenticode 签名。安装前请核对正式�
 
 Windows 默认勾选「设置 → 关于 → 每 24 小时自动检查 Windows 更新」。每 24 小时最多自动检查一次，只提醒本平台的新版。点击主窗口标题下方的版本提示即可查看，也能从托盘菜单或「关于」进入。关闭自动检查后仍可手动检查。下载和安装都需要你主动确认。
 
-1. 在 Windows「设置 → 关于 → 检查更新」确认 1.0.13 后下载并安装。
-2. 在 Android「设置 → 关于窝爱听·Link → 检查更新」下载 1.0.13（构建 82），按系统提示确认安装。
+1. 在 Windows「设置 → 关于 → 检查更新」确认 1.0.14 后下载并安装。
+2. 在 Android「设置 → 关于窝爱听·Link → 检查更新」下载 1.0.14（构建 83），按系统提示确认安装。
 3. 覆盖安装会短暂中断这一端的投送。无需卸载、清除配对或重装虚拟声卡。两端重新连接后，按「房间·设备名」核对所选音箱和分音量，再选择「双端投送」。点手机通知主体或控制中心的「窝爱听·Link」磁贴可直接返回首页。
 
-**Android 1.0.13 的音量键控制**　在「设置 → 投送与系统权限 → 音量键控制」里先试「后台音量键控制音箱」。手机参与投送时，桌面和锁屏通常可用。如果番茄小说等 App 在前台时侧键仍调手机，可选「投送时按需开启音量键辅助」。能否生效取决于系统和前台应用。
+**Android 1.0.14 的音量键控制**　在「设置 → 投送与系统权限 → 音量键控制」里先试「后台音量键控制音箱」。手机参与投送时，桌面和锁屏通常可用。如果番茄小说等 App 在前台时侧键仍调手机，可选「投送时按需开启音量键辅助」。能否生效取决于系统和前台应用。
 
 开启按需辅助会同时开启后台控制。缺少「高级自动化权限」时，阅读说明并确认授权，验证通过后才会更改设置。取消或失败时原设置不变。免电脑授权需要在可信 Wi-Fi 下开启无线调试并完成本机配对，也可[手动操作系统开关](docs/link/android.md#手动路径)。
 
@@ -73,3 +73,7 @@ Windows 默认勾选「设置 → 关于 → 每 24 小时自动检查 Windows �
 - **手机按键为什么调本地音量**　仅电脑投送时，手机侧键调本地音量。要调音箱请使用手机页面上的滑块。
 
 [更详细的故障排查](https://github.com/matrix-matrix/cozyting-link#常见问题) · [向 Link 提交反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
+
+Windows 的「音源混音」区分别显示电脑和手机状态。Android 会区分等待播放、未检测到声音和采集受限。启用按需无线调试后，采集助手启动稳定就会恢复原开关。
+
+已连接音箱却没有声音时，先看音源状态。暂停时显示「等待播放」。播放器运行但持续没有信号时显示「未检测到声音」。当系统明确限制当前音轨时显示「采集受限」。部分 Spotify 音轨也会遇到这种情况。可以在播放器里选择支持的输出设备，或切回本机播放。不要仅凭静音判断断网。

@@ -1,0 +1,11 @@
+<resources>
+    <string name="input_idle">等待播放</string>
+    <string name="input_quiet">未检测到声音</string>
+    <string name="input_limited">采集受限</string>
+    <string name="input_checking">正在验证</string>
+    <string name="input_stalled">正在检查音频</string>
+    <string name="input_muted">投送已静音</string>
+    <string name="input_limited_detail">当前音轨限制采集，音箱收不到这路声音。可在播放器中选择支持的输出设备，或切回本机播放。</string>
+    <string name="input_quiet_detail">播放器正在运行，但尚未检测到声音。请检查播放器的输出设备和音量。</string>
+    <string name="input_stalled_detail">正在检查音频采集和发送状态，音箱连接仍保留。</string>
+</resources>

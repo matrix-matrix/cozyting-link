@@ -1,0 +1,11 @@
+<resources>
+    <string name="input_idle">Waiting</string>
+    <string name="input_quiet">No audio</string>
+    <string name="input_limited">Restricted</string>
+    <string name="input_checking">Checking</string>
+    <string name="input_stalled">Checking audio</string>
+    <string name="input_muted">Muted</string>
+    <string name="input_limited_detail">This track restricts capture. Choose a supported output in the player or return to local playback.</string>
+    <string name="input_quiet_detail">The player is active, but no audio is reaching Link. Check the player output and volume.</string>
+    <string name="input_stalled_detail">Checking audio capture and delivery. Your speakers are still connected.</string>
+</resources>

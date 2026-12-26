@@ -1,0 +1,11 @@
+<resources>
+    <string name="input_idle">再生待ち</string>
+    <string name="input_quiet">音声なし</string>
+    <string name="input_limited">取得制限</string>
+    <string name="input_checking">確認中</string>
+    <string name="input_stalled">音声確認中</string>
+    <string name="input_muted">ミュート中</string>
+    <string name="input_limited_detail">この音声は取得が制限されています。プレーヤーで対応する出力先を選ぶか、端末再生に戻してください。</string>
+    <string name="input_quiet_detail">再生中ですが音声を取得できません。プレーヤーの出力先と音量を確認してください。</string>
+    <string name="input_stalled_detail">接続を維持したまま、音声の取得と送信を確認しています。</string>
+</resources>

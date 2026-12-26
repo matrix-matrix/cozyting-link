@@ -129,6 +129,7 @@ class MainActivity : Activity() {
     private lateinit var bgArt: ImageView
     private lateinit var headerStatusDot: View
     private lateinit var headerStatusLabel: TextView
+    private lateinit var inputMessage: TextView
     private lateinit var latencyPill: LinearLayout
     private lateinit var latencyPillIcon: ImageView
     private lateinit var latencyPillLabel: TextView
@@ -1051,6 +1052,16 @@ class MainActivity : Activity() {
         }
         topBar.addView(settingsWrap)
         content.addView(topBar)
+        inputMessage = TextView(this).apply {
+            setTextColor(palette.textPrimary)
+            textSize = 13f
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = UiComponents.roundedDrawable(palette.panelBg, dp(12).toFloat())
+            visibility = View.GONE
+        }
+        content.addView(inputMessage,LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin=dp(8) })
         content.addView(buildScopeRow())
 
         // —— 非阻塞版本更新轻提示条（仅非投送态发现新版本时展示，可一键关闭，绝不抢焦点） ——
@@ -1513,12 +1524,30 @@ class MainActivity : Activity() {
         val activeCount=(0 until (rs?.length()?:0)).count { rs?.optJSONObject(it)?.optString("phase")=="streaming" }
         val status=if(pcOnly) DeskLink.state.optString("networkStatus") else CastService.networkStatus
         val waiting=CastService.routeLabel(this,status)
+        val input = when {
+            waiting != null || activeCount == 0 -> ""
+            pcOnly -> DeskLink.state.optString("pcInput")
+            running -> CastService.audioStatus
+            else -> ""
+        }
+        val inputLabel = CastService.audioLabel(this,input)
+        val detail = when (input) {
+            "limited" -> R.string.input_limited_detail
+            "quiet" -> R.string.input_quiet_detail
+            "stalled" -> R.string.input_stalled_detail
+            else -> 0
+        }
+        if (::inputMessage.isInitialized) {
+            inputMessage.visibility = if (detail == 0) View.GONE else View.VISIBLE
+            if (detail != 0 && inputMessage.text != getString(detail)) inputMessage.setText(detail)
+        }
         val failed = CastService.lastFailMessage.isNotBlank() && !running && !castRequested
         val (dotColor, label) = when {
             failed -> palette.statusError to getString(R.string.main_status_failed)
             (running || pcOnly) && activeCount in 1 until total ->
                 palette.statusWarning to getString(R.string.net_count,activeCount,total)
             (running || pcOnly) && waiting!=null -> palette.statusWarning to waiting
+            inputLabel != null -> (if (detail != 0) palette.statusWarning else palette.textTertiary) to inputLabel
             (running || pcOnly) && activeCount > 0 -> palette.statusSuccess to getString(R.string.main_status_casting_count, activeCount)
             pcOnly -> palette.statusWarning to getString(R.string.main_status_connecting)
             running -> palette.statusWarning to getString(R.string.main_status_connecting)
