@@ -49,13 +49,26 @@ internal class SessionNotice {
     private var desk: Desktop? = null
     private var retainLocal = false
     private var helpUntil = 0L
+    private var localReturn = false
+    private var pendingHomeHint = false
+    internal fun takeLocalHint(): Boolean {
+        onMain()
+        if (!pendingHomeHint || !showHelp || !localReturn || cast != null || desk?.bluetooth==true) return false
+        pendingHomeHint=false
+        return true
+    }
     private val showHelp get() = SystemClock.elapsedRealtime() < helpUntil
     private var lastStamp = 0L
 
     /** One quiet status in the existing card, never a new settings activity. */
-    fun wirelessHelp(owner: Service) {
+    fun wirelessHelp(owner: Service) = showHint(owner, false)
+    fun returnedToPhone(owner: Service) = showHint(owner, true)
+
+    private fun showHint(owner: Service, returned: Boolean) {
         onMain()
         if (castOwner?.get()!=null || showHelp) return
+        localReturn=returned
+        pendingHomeHint=returned
         helpUntil=SystemClock.elapsedRealtime()+90_000L
         val expiry=helpUntil
         val deskService=deskOwner?.get()
@@ -99,6 +112,8 @@ internal class SessionNotice {
         onMain()
         retainLocal = false
         helpUntil=0
+        pendingHomeHint=false
+        localReturn=false
         promote(owner, type, value, desk)
         castOwner = WeakReference(owner)
         cast = value
@@ -206,8 +221,13 @@ internal class SessionNotice {
             waitingForRelay = desk?.recovering == true || cast?.network == "wifi",
         )
         val needsHelp = cast==null && showHelp && desk?.bluetooth!=true
-        val line = if(needsHelp) DeviceLine(ctx.getString(R.string.cast_debug_retry)) else desk?.routeStatus?.takeIf { it.isNotBlank() }?.let { DeviceLine(it) }
-            ?: displayLine(ctx, cast, desk)
+        val line = when {
+            needsHelp && localReturn -> DeviceLine(ctx.getString(
+                if (desk?.online==true && desk.pcLive) R.string.net_local_pc else R.string.net_phone_local))
+            needsHelp -> DeviceLine(ctx.getString(R.string.cast_debug_retry))
+            else -> desk?.routeStatus?.takeIf { it.isNotBlank() }?.let { DeviceLine(it) }
+                ?: displayLine(ctx, cast, desk)
+        }
         val title = line.title
         val status = when {
             desk?.recovering == true -> ctx.getString(R.string.link_notice_recovering)
@@ -230,7 +250,8 @@ internal class SessionNotice {
             // header. Each route switch still consumes its own broadcast tap.
             .setContentIntent(home)
             .setContentTitle(title)
-            .setContentText(if (needsHelp) ctx.getString(R.string.cast_debug_retry_detail)
+            .setContentText(if (needsHelp) ctx.getString(
+                if (localReturn) R.string.net_phone_local_detail else R.string.cast_debug_retry_detail)
                 else desk?.invitation?.takeIf { it.isNotBlank() } ?: text)
             .apply { if (needsHelp && desk==null) setTimeoutAfter(90_000L) }
             .setSubText(if (cast?.paused == true) ctx.getString(R.string.notice_route_paused, status) else status)

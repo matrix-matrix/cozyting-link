@@ -69,14 +69,6 @@ class CaptureDebugPolicyTest {
         assertEquals(ALREADY_ON,CaptureDebugPolicy().onLoss(100,enabled=true, optedIn=false))
     }
 
-    @Test fun briefLossKeepsCaptureAndLongLossParksOnce() {
-        for (duration in listOf(0L,15_000L,30_000L,44_999L))
-            assertFalse(CaptureDebugPolicy.shouldPark(duration,true,false))
-        assertTrue(CaptureDebugPolicy.shouldPark(45_000,true,false))
-        assertFalse(CaptureDebugPolicy.shouldPark(61_000,true,true))
-        assertFalse(CaptureDebugPolicy.shouldPark(8*60*60_000L,false,false))
-    }
-
     @Test fun staleAnnouncementIsFollowedByNewLocalPort() {
         var now=0L
         var calls=0

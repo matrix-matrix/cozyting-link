@@ -5,4 +5,7 @@
     <string name="net_local">接続に失敗し、一時停止を要求して本体出力に戻しました</string>
     <string name="net_partial">一部の機器に再接続中</string>
     <string name="net_count">送信中 · %1$d/%2$d 台</string>
+    <string name="net_phone_local">スマホは本体再生に戻りました</string>
+    <string name="net_local_pc">スマホは本体再生 · PC は配信中</string>
+    <string name="net_phone_local_detail">通信が途切れたため、スマホは本体再生に戻りました。配信を再開するには出力先を選んでください。</string>
 </resources>

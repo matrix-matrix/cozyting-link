@@ -158,22 +158,9 @@ class ShellCaptureBackend(
             AudioCaptureBackend.StartResult.Failed("无感采集切换失败")
         }
 
-    /** Only the global path can relinquish its record while the phone stays muted. */
-    internal fun parkGlobal(): Boolean = synchronized(respawnLock) {
-        active.get() && currentScope==CaptureScopeMode.GLOBAL_MEDIA &&
-            sendCommandBlocking(ShellCaptureProtocol.encodeCommand(ShellCaptureProtocol.CMD_PARK_GLOBAL)) is CommandOutcome.Ok
-    }
-
     internal fun refreshCapture(): Boolean = synchronized(respawnLock) {
         if (!active.get() || !isSessionRunning()) return@synchronized false
         switchCapture(currentRequest) is AudioCaptureBackend.StartResult.Started
-    }
-
-    internal fun restoreGlobal(): Boolean = synchronized(respawnLock) {
-        if(!active.get() || currentScope!=CaptureScopeMode.GLOBAL_MEDIA) return@synchronized false
-        val result=switchCapture(currentRequest)
-        result is AudioCaptureBackend.StartResult.Started &&
-            result.muteHandling==AudioCaptureBackend.LocalMuteHandling.MANAGED_BY_GLOBAL_STREAM_MUTE
     }
 
     override fun stop() {
@@ -544,8 +531,7 @@ class ShellCaptureBackend(
                 AppLog.i(TAG, "attempting silent Helper auto-respawn (reason=$detail, uid=$currentUid)")
                 onEvent(locStr(R.string.shell_event_helper_reconnecting))
                 val req = currentRequest
-                // A dead helper may need a new temporary debug window. A route
-                // change or a live parked helper never comes through here.
+                // Reconnect only while the original cast still owns this helper.
                 val reconnected = runCatching {
                     if (prepareRestart() && active.get() && isSessionRunning() && sessionGen.get() == nextGen)
                         connectAndStartHelper(req, isRespawn = true)

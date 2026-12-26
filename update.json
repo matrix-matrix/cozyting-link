@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-26T12:48:57Z",
+  "generated_at": "2026-12-26T21:53:58Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.0.17",
-      "version": "1.0.17",
+      "tag": "v1.0.18",
+      "version": "1.0.18",
       "prerelease": false,
-      "published_at": "2026-12-26T12:48:57Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.17",
-      "notes": "双端投送时，手机断网也能从首页或通知栏切回本机播放，联网后尊重手动选择。优化无感模式的无线调试恢复。Windows 标题下的电脑和手机标签可分别切换投送。两端按设备传递音量，保留音箱稳定后的实际读数。",
+      "published_at": "2026-12-26T21:53:52Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.18",
+      "notes": "修复退出飞行模式后自动弹出无线调试提醒的问题。手机短暂断网时尝试恢复原投送，连续失去局域网连接满 45 秒后切回本地。若播放器仍在播放，手机可能外放。联网后可手动重新投送，电脑继续投送。Windows 保持 1.0.17。",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.0.17-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/CozyTing-Link-Android-1.0.17-arm64-v8a.apk",
-            "size_bytes": 3169537,
-            "sha256": "c6b03088b4d11e50b23d260249e56c1a0c128a987f6dede1a58f286738e42b98",
+            "name": "CozyTing-Link-Android-1.0.18-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.18/CozyTing-Link-Android-1.0.18-arm64-v8a.apk",
+            "size_bytes": 3170397,
+            "sha256": "7bf9abdd52ee3e6fd5b7510176ccc479ae0d0851c752ea980c11f84917daa2c2",
             "signed": true,
-            "link_signature": "bhPYy83OEEuA5b4E3Thpc6FN1TGD0RfG4YdAXrOqUBtYMn4nwMbnfwQ1VKnHJy2Z9C9mC8ypPiOC5/ykCHLbvQ=="
+            "link_signature": "8dLwxhoe1dejvpo0Ld/XCUuCvYX9phdDP4rXDwO0wJLt592KRM4so/PUWrir0wOm3S1Lw2bM2LRapOF89eiSQg=="
           }
         ]
       }

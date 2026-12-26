@@ -173,13 +173,6 @@ object ShellAudioHelperMain {
                 ShellCaptureProtocol.CMD_UPDATE_UID ->
                     handleStartOrSwitch(context, CaptureScopeMode.SINGLE_APP, parsed.uid, parsed.muteLocal, true, parsed.muteTargetTracks)
 
-                ShellCaptureProtocol.CMD_PARK_GLOBAL -> {
-                    // Release AudioRecord and its policy but leave the existing
-                    // controller, heartbeat and EOF cleanup intact.
-                    synchronized(captureLock) { stopActiveCaptureLocked() }
-                    ShellCaptureProtocol.encodeResponse(ok = true, status = "parked")
-                }
-
                 ShellCaptureProtocol.CMD_STOP -> {
                     synchronized(captureLock) { stopActiveCaptureLocked() }
                     runCatching {

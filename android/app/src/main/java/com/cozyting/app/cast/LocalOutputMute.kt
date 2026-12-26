@@ -258,14 +258,22 @@ class LocalOutputMute(
         return snapshot()
     }
 
-    private fun restoreInternal(fromFailure: Boolean) {
+    /** On a network loss, Android may have switched from headphones to the
+     * speaker. Release only our mute on the current route. Never copy the
+     * previous route's saved volume or select a device ourselves. */
+    @Synchronized fun restoreCurrentOutput(): Snapshot {
+        restoreInternal(fromFailure = false, allowIndexRestore = false)
+        return snapshot()
+    }
+
+    private fun restoreInternal(fromFailure: Boolean, allowIndexRestore: Boolean = true) {
         val responsible=ownsMute
         runCatching {
             // Don't raise the volume if the user started muted or changed it
             // themselves while casting. Only undo a mute this session owns.
             if (!ownsMute || !volume.isMuted()) return@runCatching
             volume.unmute()
-            if (restoreVolumeIndex && volume.getIndex()==0 && !volume.isMuted()) {
+            if (allowIndexRestore && restoreVolumeIndex && volume.getIndex()==0 && !volume.isMuted()) {
                 val idx = savedIndex
                 if (idx != null) {
                     val max = volume.getMaxIndex().coerceAtLeast(0)

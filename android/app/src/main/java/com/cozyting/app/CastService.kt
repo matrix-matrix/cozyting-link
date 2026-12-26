@@ -360,7 +360,7 @@ class CastService : Service() {
     private val debugHints by lazy { getSharedPreferences("cast_debug_recovery",MODE_PRIVATE) }
     private val dependencyBuild get() = Build.VERSION.INCREMENTAL
     @Volatile private var debugAttention = false
-    private var parkRequested = false
+    @Volatile private var localAfterOutage = false
     private fun askForDebug() {
         debugAttention = true
         lastFailMessage = getString(R.string.cast_debug_retry_detail)
@@ -767,7 +767,7 @@ class CastService : Service() {
             debugAttention=false
             debugPolicy=CaptureDebugPolicy(debugHints.getString("held_build",null)==dependencyBuild)
         }
-        parkRequested=false
+        localAfterOutage=false
         val secs = intent?.getIntExtra(EXTRA_SECS, 0) ?: 0
         if (source == "app" && activeEngineMode == CaptureEngineMode.WIRELESS_DEBUG &&
             intent?.action == ACTION_START && initialIps.isNotEmpty() &&
@@ -811,10 +811,11 @@ class CastService : Service() {
         receiverNames.clear()
         restoredGeneration.clear()
         returningLocal=false
-        parkedCapture=false; dropWhileAway=false; unparkRunning=false; sleepingLocks=false
+        dropWhileAway=false; inputRestarting=false; phoneOutage.clear()
         helperUnavailable=false; outstandingSince=null
         resetAudioHealth()
         lan.start()
+        if (lan.address == null && source == "app") onLanChanged()
         resetChecks()
         DeskLink.castAction=::linkAction
         bg("cast-start") {
@@ -979,7 +980,7 @@ class CastService : Service() {
     }
 
     private fun acceptDeviceLevels(stats:JSONObject) {
-        if(DeskLink.relay || DeskLink.recovering || localVolumePending() || outstandingSince!=null || unparkRunning)return
+        if(DeskLink.relay || DeskLink.recovering || localVolumePending() || outstandingSince!=null || inputRestarting)return
         val receivers=stats.optJSONArray("receivers")?:return
         val ids=activeReceiverIps()
         val saved=settingsStore.loadSpeakerVolumes()
@@ -1065,11 +1066,16 @@ class CastService : Service() {
     private val recovery = RouteRecovery()
     private var scanGeneration = 0
     private var scanRunning = false
-    private var outstandingSince: Long? = null
-    private var sleepingLocks = false
-    @Volatile private var parkedCapture = false
+    @Volatile private var outstandingSince: Long? = null
+    private val phoneOutage = PhoneLanOutage()
+    private val checkOfflineDeadline = Runnable {
+        if (running.get() && phoneOutage.offline) {
+            lan.refresh()
+            checkPhoneNetwork()
+        }
+    }
     @Volatile private var dropWhileAway = false
-    private var unparkRunning = false
+    @Volatile private var inputRestarting = false
     @Volatile private var returningLocal = false
     private val receiverNames = mutableMapOf<String,RoomIdentity>()
     private val restoredGeneration = mutableMapOf<String,Int>()
@@ -1086,15 +1092,45 @@ class CastService : Service() {
     private fun onLanChanged() {
         if (!running.get()) return
         synchronized(debugLock) { debugPolicy.networkTransition() }
+        if (!checkPhoneNetwork()) return
         resetChecks()
         if (lan.address==null) {
             resetAudioHealth()
             showRecovery("wifi")
             noteOutage()
         } else {
-            if(sleepingLocks) { acquireLocks(); sleepingLocks=false }
             if (networkStatus=="wifi") showRecovery(if(DeskLink.relay)"mix" else "retry")
         }
+    }
+
+    private fun checkPhoneNetwork(): Boolean {
+        if (!running.get() || returningLocal) return false
+        if (source != "app") return true
+        val now = android.os.SystemClock.elapsedRealtime()
+        main.removeCallbacks(checkOfflineDeadline)
+        when (phoneOutage.observe(now, lan.address != null)) {
+            PhoneLanOutage.Step.RETURN_LOCAL -> {
+                returnPhoneOutput("lan_offline_limit")
+                return false
+            }
+            PhoneLanOutage.Step.WAIT ->
+                main.postDelayed(checkOfflineDeadline, requireNotNull(phoneOutage.remaining(now)))
+            PhoneLanOutage.Step.ONLINE -> Unit
+        }
+        return true
+    }
+
+    /** No player command, device selection or settings dialog on a passive return. */
+    private fun returnPhoneOutput(reason: String) {
+        if (!running.get() || returningLocal) return
+        returningLocal = true
+        localAfterOutage = true
+        debugAttention = false
+        lastFailMessage = ""
+        DeskLink.afterRelease = null
+        AppLog.i(TAG,"ROUTE local return reason=$reason relay="+DeskLink.relay)
+        stopCast(reason, nextOutput="pc")
+        stopSelf()
     }
 
     private fun showRecovery(status:String) {
@@ -1113,26 +1149,8 @@ class CastService : Service() {
             dropWhileAway=true
             encoder?.resetTiming()
         }
-        // Preserve routing for isolated tracks and consent for MediaProjection.
-        // Only a renewable, globally muted helper can safely be detached.
-        if (CaptureDebugPolicy.shouldPark(now-since,lan.address==null,parkRequested) &&
-            activeEngineMode==CaptureEngineMode.WIRELESS_DEBUG &&
-            activeScopeMode==CaptureScopeMode.GLOBAL_MEDIA && settingsStore.wirelessDebugOnDemand &&
-            activeMuteHandling==AudioCaptureBackend.LocalMuteHandling.MANAGED_BY_GLOBAL_STREAM_MUTE &&
-            localMute.snapshot().streamMuted && WirelessDebugControl.canWrite(this)) {
-            val expected=handle
-            parkRequested=true
-            switchExecutor.execute {
-                synchronized(captureLock) {
-                    if (running.get() && handle==expected && dropWhileAway && lan.address==null) {
-                        parkedCapture=runCatching { (captureBackend as? ShellCaptureBackend)?.parkGlobal()==true }
-                            .getOrDefault(false)
-                        AppLog.i(TAG,"ROUTE global capture parked="+parkedCapture)
-                    }
-                }
-            }
-        }
-        if (lan.address==null && !sleepingLocks) { releaseLocks(); sleepingLocks=true }
+        // Keep the original capture for brief LAN drops. The independent
+        // deadline releases the capture and both locks even without a PC.
     }
 
     // These callbacks can run on a helper thread holding respawnLock.
@@ -1153,7 +1171,7 @@ class CastService : Service() {
         return result
     }
 
-    private fun prepareHelper(owner: Any, disconnected: Boolean = false): Boolean {
+    private fun prepareHelper(owner: Any, disconnected: Boolean): Boolean {
         val decision = synchronized(debugLock) {
             if (!running.get() || captureOwner !== owner || returningLocal ||
                 activeEngineMode != CaptureEngineMode.WIRELESS_DEBUG) return false
@@ -1235,7 +1253,8 @@ class CastService : Service() {
     }
 
     private fun restartInputLocked(h: Long): Boolean {
-        if (h != handle || !prepareHelper(captureOwner)) return false
+        if (h != handle || !running.get() || returningLocal || lan.address == null ||
+            !WirelessDebugControl.enabled(this)) return false
         stopCaptureOnlyLocked()
         val ok = startCaptureLocked(captureUid, reuseEncoder = true)
         if (ok) applyLocalMuteForActiveBackend()
@@ -1243,36 +1262,31 @@ class CastService : Service() {
     }
 
     private fun wakeInput():Boolean {
-        parkRequested=false
-        if (sleepingLocks){ acquireLocks(); sleepingLocks=false }
-        if (unparkRunning) return false
-        if (!parkedCapture && !helperUnavailable) {
+        if (inputRestarting) return false
+        if (!helperUnavailable) {
             outstandingSince=null
             dropWhileAway=false
             return true
         }
         val h=handle
-        unparkRunning=true
+        inputRestarting=true
         switchExecutor.execute {
             val ok=runCatching {
                 synchronized(captureLock) {
                     if (!running.get() || h!=handle) return@execute
-                    // Reuse the live controller first. A new ADB window is
-                    // necessary only when the controller itself is gone.
-                    if (!helperUnavailable &&
-                        (captureBackend as? ShellCaptureBackend)?.restoreGlobal()==true) true
-                    else restartInputLocked(h)
+                    // Never open debugging just to recover an interrupted network.
+                    // A still-running helper has already taken the fast path.
+                    restartInputLocked(h)
                 }
             }.getOrDefault(false)
             main.post {
                 if (h!=handle || !running.get()) return@post
-                unparkRunning=false
+                inputRestarting=false
                 if (!ok) {
-                    AppLog.w(TAG,"ROUTE capture restart not confirmed")
-                    fallbackLocal()
+                    AppLog.w(TAG,"ROUTE capture unavailable after reconnect")
+                    if (lan.address != null) returnPhoneOutput("lan_capture_lost")
                     return@post
                 }
-                parkedCapture=false
                 helperUnavailable=false
                 resetAudioHealth()
                 if (lan.address!=null) {
@@ -1324,6 +1338,7 @@ class CastService : Service() {
 
     private fun routeSample(h:Long, stats:JSONObject) {
         if (!running.get() || h!=handle || returningLocal || source!="app" || DeskLink.recovering) return
+        if (!checkPhoneNetwork()) return
         val now=android.os.SystemClock.elapsedRealtime()
         val list=stats.optJSONArray("receivers") ?: JSONArray()
         val rows=(0 until list.length()).mapNotNull { list.optJSONObject(it) }
@@ -1439,6 +1454,12 @@ class CastService : Service() {
         val retry = object : Runnable {
             override fun run() {
                 if(generation!=retryRelayGeneration || handle!=expected || !running.get() || !DeskLink.relay || returningLocal) return
+                if (!checkPhoneNetwork()) return
+                if (lan.address==null) {
+                    window.clear()
+                    main.postDelayed(this,1000)
+                    return
+                }
                 val state=DeskLink.state
                 val now=android.os.SystemClock.elapsedRealtime()
                 val online=DeskLink.online && state.has("active")
@@ -1450,11 +1471,10 @@ class CastService : Service() {
                     session,state.optString("mixSession"), currentRooms==rooms && rooms.isNotEmpty(),
                     state.optBoolean("receiving"),lastRequest?.let { now-it<4000 }==true,
                     step==RouteRecovery.Step.PAUSE_LOCAL)
-                when(next){
+                when(next.withInputReady { wakeInput() }){
                     RelayRecovery.END -> { fallbackLocal(); return }
                     RelayRecovery.DONE -> {
                         DeskLink.awaitingResume=false
-                        wakeInput()
                         showRecovery(state.optString("networkStatus"))
                         AppLog.i(TAG,"RELAY restored")
                         return
@@ -1683,7 +1703,7 @@ class CastService : Service() {
             }
             return
         }
-        if (paused || dropWhileAway || parkedCapture || returningLocal || helperUnavailable ||
+        if (paused || dropWhileAway || returningLocal || helperUnavailable ||
             lan.address == null || DeskLink.suspended || DeskLink.recovering) {
             resetAudioHealth()
             return
@@ -1729,7 +1749,7 @@ class CastService : Service() {
             switchExecutor.execute {
                 synchronized(captureLock) {
                     if (running.get() && h == handle && captureBackend === backend && !paused &&
-                        !dropWhileAway && !parkedCapture && pcmBlocks.get().toLong() == blocks) {
+                        !dropWhileAway && pcmBlocks.get().toLong() == blocks) {
                         val restored = backend.refreshCapture()
                         AppLog.i(TAG, "INPUT refresh=$restored")
                     }
@@ -1824,11 +1844,13 @@ class CastService : Service() {
     }
 
     private fun finishCastNotice() {
+        val local=localAfterOutage
         val help=debugAttention
         fun finish() {
             if (running.get()) return
             SessionNotice.shared.finish(this)
-            if (help) SessionNotice.shared.wirelessHelp(this)
+            if (local) SessionNotice.shared.returnedToPhone(this)
+            else if (help) SessionNotice.shared.wirelessHelp(this)
         }
         if (Looper.myLooper()==Looper.getMainLooper()) finish() else main.post { finish() }
     }
@@ -2250,7 +2272,8 @@ class CastService : Service() {
             onPcmFrame = { buf, len -> onCapturedPcmFrame(enc, buf, len) },
             onFatalError = failure@{ reason ->
                 if(!running.get() || captureOwner !== owner || captureBackend !== backend) return@failure
-                if (backend is ShellCaptureBackend && (parkedCapture || lan.address == null)) {
+                if (backend is ShellCaptureBackend && (DeskLink.awaitingResume || lan.address == null ||
+                    (outstandingSince != null && debugPolicy.changedNetwork))) {
                     helperUnavailable = true
                     return@failure
                 }
@@ -2258,6 +2281,10 @@ class CastService : Service() {
                 event(lastFailMessage)
                 main.post {
                     if(!running.get() || captureOwner!==owner || captureBackend !== backend)return@post
+                    if (backend is ShellCaptureBackend && debugPolicy.changedNetwork) {
+                        returnPhoneOutput("lan_capture_lost")
+                        return@post
+                    }
                     if(debugAttention) {
                         fallbackLocal()
                         return@post
@@ -2417,6 +2444,8 @@ class CastService : Service() {
     internal fun stopCast(trigger: String = CastStopDiagnostics.SOURCE_UNSPECIFIED, nextOutput: String = "") {
         if (!running.getAndSet(false)) return
         main.removeCallbacks(pollScreenButtons)
+        main.removeCallbacks(checkOfflineDeadline)
+        phoneOutage.clear()
         screenPlayers.reset()
         displayPausedHandle = 0L
         playerRestarted = false
@@ -2447,7 +2476,7 @@ class CastService : Service() {
         hotSwitchFeedback.set("")
         main.post { stopAutoSourceMonitor() }
         synchronized(captureLock) {
-            val ended = localMute.restore()
+            val ended = if (localAfterOutage) localMute.restoreCurrentOutput() else localMute.restore()
             publishMute(ended)
             if(ended.status==LocalOutputMute.Status.RESTORE_PENDING) {
                 main.postDelayed({ MediaMuteReceipt.recoverIfIdle(applicationContext) },350)
