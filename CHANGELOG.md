@@ -2,6 +2,8 @@
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
+**[v1.0.17](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.17)**　Windows 可以从标题下的标签分别切换手机和电脑投送。修复手机断网后无法切回本机播放的问题，优化无线调试恢复和设备音量交接。
+
 **[v1.0.16](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.16)**　Android 与 Windows 增加[家庭屏反向控制](README.md#家庭屏反向控制)。双端投送可以同时暂停、继续，切歌每次只操作一路，默认保护已识别的听书应用。修复蓝牙双端暂停后无法继续的问题，设备音量回报同步至对应滑块。
 
 **[v1.0.15](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.15)**　新增蓝牙双端投送、Windows 双状态标签和手机首页电脑播放器。改进音源状态、重连、投送切换时的分音量保留和按需无线调试。[使用方法](README.md#蓝牙双端投送)

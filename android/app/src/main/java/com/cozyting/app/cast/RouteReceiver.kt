@@ -53,10 +53,10 @@ internal object NoticeRoutes {
         val intent = Intent(ctx, RouteReceiver::class.java)
             .setAction(RouteControls.ACTION)
             .putExtra(RouteControls.TARGET, target?.name)
-            .putExtra(RouteControls.EXPECT_FROM, controls.selected?.name)
+            .putExtra(RouteControls.EXPECT_FROM, controls.actionOrigin)
             .putExtra(RouteControls.EXPECT_PC, controls.linked)
         // Distinguish old cards even if System UI is still animating the previous state.
-        val code = 320 + (if (controls.linked) 40 else 0) +
+        val code = 320 + (if (controls.localExitOnly) 80 else if (controls.linked) 40 else 0) +
             (controls.selected?.ordinal ?: 4) * 5 + (target?.ordinal ?: 4)
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         return PendingIntent.getBroadcast(ctx, code, intent, flags)
@@ -72,7 +72,7 @@ internal object NoticeRoutes {
                 val id = ids[i]
                 val title = ctx.getString(key.title)
                 val target = key.target
-                val disabled = controls.busy || target == null || controls.block(target) != null
+                val disabled = target == null || controls.block(target) != null
                 setTextViewText(id, title)
                 // Extra instructions are spoken by screen readers only.
                 setContentDescription(id, title + " · " + ctx.getString(key.detail))

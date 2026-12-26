@@ -109,6 +109,8 @@ internal sealed partial class MainForm : Form
         updateHint.Click+=(_,_)=>{if(updatePoller.Available!=null)CheckWindowsUpdate();};
         status=At(desktop,new RouteBadge{Name="ComputerRoute"},84,40,122,23);
         mobileStatus=At(desktop,new RouteBadge{Name="PhoneRoute"},214,40,122,23);
+        status.Click+=(_,_)=>ShowSourceMenu(status,false);
+        mobileStatus.Click+=(_,_)=>ShowSourceMenu(mobileStatus,true);
         more=Btn(desktop,Words.Get("Settings"),540,20,78,34);
         more.Click+=(_,_)=>OpenPreferences();
 
@@ -829,11 +831,13 @@ internal sealed partial class MainForm : Form
             }
             reports[r.Ip]=r;
             if(r.Streaming && (!applied.TryGetValue(r.Ip,out var generation) || generation!=r.Reconnects)){
+                bool transfer=pendingJoin && !applied.ContainsKey(r.Ip);
                 applied[r.Ip]=r.Reconnects;
                 var speaker=Selected.Find(s=>s.Id==r.Ip);
                 if(!testing && speaker!=null && (config.SavedLevel(speaker)??config.Master) is int desired) {
                     int level=SafeRestore(speaker,desired);
-                    if(r.Volume!=level) mix.Expect(r.Ip,session.Volume(r.Ip,level,authorizedHigh.Contains(r.Ip)));
+                    var sent=mix.Restore(r.Ip,r.Volume,level,transfer,authorizedHigh.Contains(r.Ip),session.Volume);
+                    if(transfer)TraceRoute($"handoff-level slot={Selected.IndexOf(speaker)} initial={r.Volume} saved={desired} requested={level} queued={sent?.ToString()??"unchanged"}");
                 }
             }
         }
@@ -852,6 +856,7 @@ internal sealed partial class MainForm : Form
                 if(r.Volume is not int level || !mix.Levels.TryGetValue(r.Ip,out var currentLevel) ||
                     currentLevel!=level || Selected.Find(s=>s.Id==r.Ip) is not { } device ||
                     config.SavedLevel(device)==level) continue;
+                TraceRoute($"speaker-level slot={Selected.IndexOf(device)} prior={config.SavedLevel(device)} report={level}");
                 config.SaveLevel(device,level);
                 authorizedHigh.Remove(device.Id);
                 changed=true;

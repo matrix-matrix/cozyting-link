@@ -14,6 +14,15 @@ internal static class RoutePolicy {
         return active ? OutputChoice.Computer : OutputChoice.Local;
     }
 
+    // Keep the other input on its current route. No acoustic volume or
+    // player state is involved in switching the destination of one source.
+    public static OutputChoice ForSource(OutputChoice from, bool phone, bool cast) {
+        bool onPc=phone ? from is OutputChoice.Computer or OutputChoice.Both : cast;
+        bool onPhone=phone ? cast : from is OutputChoice.Phone or OutputChoice.Both;
+        return onPhone ? (onPc ? OutputChoice.Both : OutputChoice.Phone)
+                       : (onPc ? OutputChoice.Computer : OutputChoice.Local);
+    }
+
     public static RouteStep Next(OutputChoice from, OutputChoice goal) => (from,goal) switch {
         _ when from==goal => RouteStep.None,
         (_,OutputChoice.Both) => RouteStep.InviteMix,

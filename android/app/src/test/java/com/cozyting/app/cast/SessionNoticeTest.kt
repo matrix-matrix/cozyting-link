@@ -350,6 +350,20 @@ class SessionNoticeTest {
         assertEquals("Reader · Bedroom", hub.heading(phone, direct, group.copy(online=false)))
     }
 
+    @Test fun lostRelayPermitsLocalStopOnlyUntilReconnected() {
+        val lost = RouteControls.state(true,false,false,false,false,true,false,false,false,false)
+        val intent = shadowOf(NoticeRoutes.shortcut(phone, lost, OutputChoice.LOCAL)).savedIntent
+        assertEquals(OutputChoice.LOCAL,lost.resolveButton(intent))
+        assertNull(lost.block(OutputChoice.LOCAL))
+        assertNotNull(lost.block(OutputChoice.PHONE))
+        val recovered = RouteControls.state(true,false,true,true,true,true,true,false,true,true)
+        val direct = RouteControls.state(true,false,false,false,false,false,false,false,false,false)
+        assertNull(recovered.resolveButton(intent))
+        assertNull(direct.resolveButton(intent))
+        val old = shadowOf(NoticeRoutes.shortcut(phone,recovered,OutputChoice.PC)).savedIntent
+        assertNull(lost.resolveButton(old))
+    }
+
     @Test fun disabledMixAndRecoveryNeverInitiateCapture() {
         val opts = RouteControls.state(true,false,true,true,false,false,false,false,false,true)
         assertEquals(R.string.route_block, opts.block(OutputChoice.BOTH))

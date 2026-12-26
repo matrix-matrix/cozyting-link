@@ -203,6 +203,7 @@ internal class SessionNotice {
             cast != null || desk?.bluetooth == true, cast?.paused == true, desk?.online == true, desk?.canControl == true,
             desk?.pcLive == true, desk?.mixing == true, desk?.receiving == true || desk?.bluetooth == true,
             desk?.busy == true || desk?.recovering == true, desk?.mixAllowed == true, desk?.pcReady != false,
+            waitingForRelay = desk?.recovering == true || cast?.network == "wifi",
         )
         val needsHelp = cast==null && showHelp && desk?.bluetooth!=true
         val line = if(needsHelp) DeviceLine(ctx.getString(R.string.cast_debug_retry)) else desk?.routeStatus?.takeIf { it.isNotBlank() }?.let { DeviceLine(it) }

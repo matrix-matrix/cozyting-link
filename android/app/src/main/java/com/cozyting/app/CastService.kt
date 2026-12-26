@@ -5,6 +5,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import com.cozyting.app.link.DeskLink
+import com.cozyting.app.link.HandoffLevels
 import com.cozyting.app.link.packet
 import com.cozyting.app.link.rooms
 import com.cozyting.app.link.linkPrefs
@@ -1477,6 +1478,18 @@ class CastService : Service() {
     }
 
     private fun linkAction(action:String){
+        if (action == "exitOffline") {
+            // Revalidate on the service thread. Cancelling recovery is an explicit
+            // local stop, not a request to stop the other sender on reconnect.
+            if (running.get() && DeskLink.relay &&
+                (!DeskLink.canControl || DeskLink.awaitingResume || networkStatus == "wifi")) {
+                DeskLink.afterRelease = null
+                stopCast(trigger = "offline_local", nextOutput = "pc")
+                stopSelf()
+                DeskLink.service?.refreshNotice(force = true)
+            }
+            return
+        }
         if(action=="appUpdate"){
             if(running.get()){
                 stopCast(trigger="app_update",nextOutput=if(DeskLink.relay)"pc" else "")
@@ -1523,6 +1536,10 @@ class CastService : Service() {
                 if(fresh==0L)return
                 val ids=activeReceiverIps()
                 if(ids.isEmpty()){NativeBridge.stop(fresh);return}
+                val lastDirect=lastStats
+                val editing=localVolumePending()
+                val desired=settingsStore.loadSpeakerVolumes()
+                val master=settingsStore.loadMasterVolume(35)
                 val transferDelay=settingsStore.delayMs.takeIf { it in 50..3000 } ?: autoDelayMs(this)
                 activeInitialIps=ids.toList()
                 remoteVolume?.release()
@@ -1535,10 +1552,14 @@ class CastService : Service() {
                 handle=fresh
                 lastStats=mergeConnectingReceivers("",ids)
                 bg("phone-to-desktop"){
+                    val latest=runCatching { NativeBridge.stats(old) }.getOrNull()
+                    val snapshot=HandoffLevels.direct(ids, master, desired,
+                        latest?.takeIf { it.contains("streaming") } ?: lastDirect, editing)
+                    AppLog.i(TAG,"MIX_HANDOFF master=$master editing=$editing levels="+snapshot.items.values.joinToString(","))
                     NativeBridge.stop(old)
                     if(handle==fresh && running.get() && DeskLink.relay){
                         if(DeskLink.canMix) {
-                            DeskLink.sendJoin(transferDelay)
+                            DeskLink.sendJoin(transferDelay, snapshot)
                             scheduleJoinTimeout(fresh)
                         }else main.post{if(handle==fresh)endRelay()}
                     }

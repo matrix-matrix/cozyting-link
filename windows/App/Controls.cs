@@ -104,7 +104,7 @@ internal sealed class ActionButton : Button
     }
 }
 // Read-only status, with a drawn divider so the font need not contain a full-width bar.
-internal sealed class RouteBadge : Control
+internal sealed class RouteBadge : Button
 {
     const TextFormatFlags Measure=TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine;
     string source="",caption="";
@@ -115,8 +115,22 @@ internal sealed class RouteBadge : Control
         DoubleBuffered=true;
         SetStyle(ControlStyles.ResizeRedraw,true);
         Font=Theme.Face(9);
-        TabStop=false;
-        AccessibleRole=AccessibleRole.StaticText;
+        TabStop=true;
+        AccessibleRole=AccessibleRole.ButtonDropDown;
+        Cursor=Cursors.Hand;
+        SetStyle(ControlStyles.UserPaint,true);
+        UseVisualStyleBackColor=false;
+    }
+    bool over;
+    protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);over=true;Invalidate();}
+    protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);over=false;Invalidate();}
+    protected override void OnKeyDown(KeyEventArgs e){
+        if(e.KeyCode==Keys.Down || e.KeyCode==Keys.F4){
+            e.Handled=e.SuppressKeyPress=true;
+            PerformClick();
+            return;
+        }
+        base.OnKeyDown(e);
     }
     public void Set(string label,string detail,Color ink) {
         if(source==label && caption==detail && ForeColor==ink && measuredDpi==DeviceDpi)return;
@@ -124,7 +138,7 @@ internal sealed class RouteBadge : Control
         measuredDpi=DeviceDpi;
         int WidthOf(string s)=>TextRenderer.MeasureText(s,Font,new Size(int.MaxValue,Height),Measure).Width;
         sourceWidth=WidthOf(label);
-        IdealWidth=sourceWidth+WidthOf(detail)+2*(Dip(8)+Dip(6))+1;
+        IdealWidth=sourceWidth+WidthOf(detail)+2*(Dip(8)+Dip(6))+Dip(12)+1;
         Text=AccessibleName=label+" | "+detail;
         Invalidate();
     }
@@ -134,13 +148,16 @@ internal sealed class RouteBadge : Control
         var fill=ForeColor==Theme.Green?Color.FromArgb(221,245,235):
             ForeColor==Theme.Blue?Color.FromArgb(226,237,255):
             ForeColor==Theme.Danger?Color.FromArgb(255,231,227):Color.FromArgb(230,235,242);
-        Theme.Box(this,g,fill,fill,6);
+        Theme.Box(this,g,fill,over || (Focused && ShowFocusCues)?ForeColor:fill,6);
         int inset=Dip(8),gap=Dip(6),bar=inset+sourceWidth+gap,x=bar+1+gap;
         using var line=new Pen(Color.FromArgb(85,ForeColor));
         g.DrawLine(line,bar,Dip(6),bar,Height-Dip(6)-1);
         const TextFormatFlags draw=Measure|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis;
         TextRenderer.DrawText(g,source,Font,new Rectangle(inset,0,sourceWidth+1,Height),ForeColor,draw);
-        TextRenderer.DrawText(g,caption,Font,new Rectangle(x,0,Math.Max(1,Width-x-inset+1),Height),ForeColor,draw);
+        int arrow=Width-inset-Dip(3),mid=Height/2;
+        TextRenderer.DrawText(g,caption,Font,new Rectangle(x,0,Math.Max(1,Width-x-inset-Dip(12)+1),Height),ForeColor,draw);
+        using var caret=new Pen(ForeColor,Math.Max(1f,DeviceDpi/84f));
+        g.DrawLines(caret,new Point[]{new(arrow-Dip(3),mid-Dip(1)),new(arrow,mid+Dip(2)),new(arrow+Dip(3),mid-Dip(1))});
     }
 }
 internal sealed class LevelBar : Control

@@ -1,4 +1,4 @@
-﻿窝爱听·Link Windows   1.0.16
+﻿窝爱听·Link Windows   1.0.17
 家庭屏全局投音  |  Windows 10 2004 或更新的 x64 系统  |  .NET 8 桌面运行时
 
 用家庭屏控制播放器

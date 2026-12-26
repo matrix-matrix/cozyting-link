@@ -71,7 +71,7 @@ internal fun LinearLayout.addOutputChoices(
         pair.forEachIndexed { index, key ->
             val choice = requireNotNull(key.target)
             val checked = key.active
-            val available = !waiting && !controls.busy && (choice != OutputChoice.BOTH || controls.mixAllowed || checked)
+            val available = controls.permitsExit(choice) || !waiting && !controls.busy && (choice != OutputChoice.BOTH || controls.mixAllowed || checked)
             val tile = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -111,7 +111,7 @@ internal fun LinearLayout.addOutputChoices(
                 caption(key.detail, false)
                 setOnClickListener {
                     val live = RouteControls.live()
-                    if (live.linked != controls.linked || live.selected != controls.selected) {
+                    if (live.linked != controls.linked || live.actionOrigin != controls.actionOrigin) {
                         android.widget.Toast.makeText(ctx, R.string.notice_route_changed, android.widget.Toast.LENGTH_SHORT).show()
                     } else if (!checked) choose(choice)
                 }

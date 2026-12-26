@@ -1,40 +1,40 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-26T09:51:14Z",
+  "generated_at": "2026-12-26T12:48:57Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.0.16",
-      "version": "1.0.16",
+      "tag": "v1.0.17",
+      "version": "1.0.17",
       "prerelease": false,
-      "published_at": "2026-12-26T09:51:13Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.16",
-      "notes": "家庭屏妙播页可联动暂停和继续，上一首、下一首只控制一个正在播放的音源。手机与电脑同步选择自动、手机或电脑，双端投送默认跳过已识别的听书应用。修复蓝牙双端暂停后无法恢复，设备音量回报同步到对应滑块。建议两端一起更新。",
+      "published_at": "2026-12-26T12:48:57Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.17",
+      "notes": "双端投送时，手机断网也能从首页或通知栏切回本机播放，联网后尊重手动选择。优化无感模式的无线调试恢复。Windows 标题下的电脑和手机标签可分别切换投送。两端按设备传递音量，保留音箱稳定后的实际读数。",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.0.16-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.16/CozyTing-Link-Android-1.0.16-arm64-v8a.apk",
-            "size_bytes": 3168525,
-            "sha256": "09324d2f416223849d915b69befbae74cf8ead187d770340f5c2dffab74186cd",
+            "name": "CozyTing-Link-Android-1.0.17-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/CozyTing-Link-Android-1.0.17-arm64-v8a.apk",
+            "size_bytes": 3169537,
+            "sha256": "c6b03088b4d11e50b23d260249e56c1a0c128a987f6dede1a58f286738e42b98",
             "signed": true,
-            "link_signature": "64Xr0IOlGCmRJ9WNpU6QDiCrMfNinYTapbxwGqMMI32s2z7nKvMJ21ii6oelRbeVtXOvK3Q+qQRtR0/uJFhXQQ=="
+            "link_signature": "bhPYy83OEEuA5b4E3Thpc6FN1TGD0RfG4YdAXrOqUBtYMn4nwMbnfwQ1VKnHJy2Z9C9mC8ypPiOC5/ykCHLbvQ=="
           }
         ]
       }
     }
   },
   "windows": {
-    "version": "1.0.16",
-    "tag": "v1.0.16",
+    "version": "1.0.17",
+    "tag": "v1.0.17",
     "arch": "x64",
-    "name": "CozyTing-Windows-1.0.16-x64-Setup.exe",
-    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.16/CozyTing-Windows-1.0.16-x64-Setup.exe",
-    "size_bytes": 7128403,
-    "sha256": "c77f36d213518a0fdba79d95262b7adf178d2df18a69967c3bbb8b40d1a95c5a",
-    "notes": "家庭屏可以控制双端暂停和继续。音箱切歌每次只操作一路，双端投送默认保护听书应用。修复蓝牙暂停后不能继续的问题。Smart display playback controls, single-target skipping and audiobook protection. Update both clients for linked controls.",
-    "signature": "+mySbfUPTuOSJHYoCCh1Ed36Jza1Ax7ELBqdOgaLf4V5DW3VW2piZgcYkzgv2Ufa3Xh+1Jc9MwPiXz7rpjLHtA=="
+    "name": "CozyTing-Windows-1.0.17-x64-Setup.exe",
+    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/CozyTing-Windows-1.0.17-x64-Setup.exe",
+    "size_bytes": 7160194,
+    "sha256": "70eaaf7cbcd044f337f62cd63f03dc1ddf53eb023874e790c8f12911bc9cbf80",
+    "notes": "点击标题下的电脑或手机标签，分别选择投送到音箱或切回本机播放。交接时沿用每台设备的音量，并接受音箱稳定后的读数。Click the PC or Phone label to switch that source between speakers and local playback. Link respects the volume reported by each speaker after handoff.",
+    "signature": "fTavNh12aF3tN6KaAbNb4a+PKXoPgN/9+l1xG6/+w13YHVqi+6rBUCrTXI3HzYYveqKdw+ThzCkJcZicNpn7Ww=="
   }
 }

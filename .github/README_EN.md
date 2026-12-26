@@ -6,13 +6,15 @@ This is the main CozyTing Link repository. Upgrade in place to 0.7.15 or later. 
 
 [Project site](https://matrix-matrix.github.io/cozyting-link/en/) · [Privacy policy](https://matrix-matrix.github.io/cozyting-link/en/privacy.html) · [Device support](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [Report an issue](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [Discussions](https://github.com/matrix-matrix/cozyting-link/discussions) · [Private security report](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.16) · [Build instructions](../docs/link/build.md)
+[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.17) · [Build instructions](../docs/link/build.md)
 
 Play an audiobook on your phone and music on your PC. Mix both on Windows and play them in sync across multiple compatible Xiaomi speakers and smart displays, even of different models. Set the volume separately for each device.
 
-[Windows 1.0.16 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.16/CozyTing-Windows-1.0.16-x64-Setup.exe) · [Android 1.0.16 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.16/CozyTing-Link-Android-1.0.16-arm64-v8a.apk) · [CNB · Windows 1.0.16](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.16) · [CNB · Android 1.0.16](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.16) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.16/SHA256SUMS.txt)
+[Windows 1.0.17 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/CozyTing-Windows-1.0.17-x64-Setup.exe) · [Android 1.0.17 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/CozyTing-Link-Android-1.0.17-arm64-v8a.apk) · [CNB · Windows 1.0.17](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.17) · [CNB · Android 1.0.17](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.17) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/SHA256SUMS.txt)
 
-**1.0.16 · [Smart display controls](#control-playback-from-a-smart-display)**. Pause and resume both players from either display. Change one song at a time and keep your place in an audiobook.
+**1.0.17 · Switch one source at a time.** Click Phone or PC under the Windows title to cast that source or play it locally. If the phone loses Wi-Fi during a mix, choose local playback on its home screen or notification. The PC keeps casting, and the phone stays local after reconnecting.
+
+**[Smart display controls](#control-playback-from-a-smart-display)**. Pause and resume both players from either display. Change one song at a time and keep your place in an audiobook.
 
 If a track in an app such as Spotify restricts playback capture, see [Bluetooth setup](#bluetooth-dual-casting). Windows shows separate PC and phone route labels under the title.
 
@@ -60,7 +62,7 @@ Update both clients to the latest release. The PC prefers lossless phone audio a
 
 **If the link drops**  Link waits for the LAN to return before looking for the original speakers. An available speaker keeps playing. If none reconnects within 60 seconds of network recovery, Link requests a pause and restores local output. Players that ignore system pause commands may still be audible.
 
-The PC can keep casting while the phone is offline. With 1.0.16 on both ends, a locked phone can rejoin the same active mix on the same paired PC with the same speakers and permissions. Stopping or changing the route takes priority.
+The PC can keep casting while the phone is offline. With 1.0.17 on both ends, a locked phone can rejoin the same active mix on the same paired PC with the same speakers and permissions. Stopping or changing the route takes priority.
 
 **Windows volume keys and mute.** While the PC casts alone or mixes both sources with system volume control active, Windows follows the group master without changing individual speaker levels. Adjusting the master changes each speaker by the same number of percentage points. For example, raising the master from 50% to 55% moves speakers at 30% and 50% to 35% and 55%. Lowering the master below the original minimum of 30% sets both speakers to the new value. They then move together until you adjust one separately or change the group. Changing one speaker leaves the master alone. Windows mute silences the whole mix and preserves the levels. With protection enabled, use CozyTing to confirm increases above the limit. Switching to phone-only or local playback restores the PC output, volume and mute state.
 
@@ -93,7 +95,7 @@ The mix was first heard on one Xiaomi Smart Home Screen 10 and later tested on [
 
 With Fanqie reading on your phone and music playing on your PC, tap **Next** on the MiPlay screen to change the song without losing your place. Tap **Pause** to stop both players, then **Play** on either display to resume only the sessions Link paused. In a single-source cast, the display controls only the casting device.
 
-Update both clients to 1.0.16, pair them in Link and allow remote control in both directions. Grant notification access on Android. Players must support system media controls. Display volume keys change that device alone. Its slider follows the reported level.
+Update both clients to 1.0.17, pair them in Link and allow remote control in both directions. Grant notification access on Android. Players must support system media controls. Display volume keys change that device alone. Its slider follows the reported level.
 
 On Windows, open **Phone link → Playback → Speaker skips**. On Android, open **PC link → Speaker track controls during a mix**. The settings sync in both directions.
 
@@ -112,7 +114,7 @@ Both the mainland and Google Play editions of Fanqie are recognized. Other playe
 
 When an app restricts Wi-Fi playback capture, Android can send media to a paired Windows PC over Bluetooth. Windows mixes it with PC audio and sends it over your home network to MiPlay speakers. **Automatic switching can include PC sounds even from phone-only mode, including while Link is in the background.** Keep the switch off if you need single-app isolation or want PC audio to stay private.
 
-1. Update both clients to 1.0.16, pair them in Link on the same network, enable both remote controls and PC reception of phone audio, and allow mixing.
+1. Update both clients to 1.0.17, pair them in Link on the same network, enable both remote controls and PC reception of phone audio, and allow mixing.
 2. Pair the phone and PC separately in system Bluetooth settings. Allow Nearby devices when requested. The PC must support Bluetooth audio reception (A2DP Sink). Check the phone selected in Bluetooth settings on the PC.
 3. Choose Mi Play as the Windows output, then select your speakers. Enable automatic switching on either client, or start dual casting and manually select Bluetooth. For Spotify, keep playback on **This phone**. The same PC name in Spotify Connect starts a different route.
 4. Lower the speaker volume before testing. On Android 13 and later, Link temporarily maximizes the verified, unmuted PC Bluetooth route and restores it on exit unless you changed it. The system mix includes other phone media sent over Bluetooth. Use Wi-Fi for separate source controls.

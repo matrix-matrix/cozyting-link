@@ -2647,7 +2647,7 @@ class MainActivity : Activity() {
     private fun refreshHomeRoutes() {
         updatePcPlayerVisibility()
         if (!::homeRoutes.isInitialized) return
-        if(displayedRoutes!=null && DeskLink.bt?.transitioning==true)return
+        if(displayedRoutes!=null && DeskLink.bt?.transitioning==true && !RouteControls.live().localExitOnly)return
         syncDiscovery()
         if (::deviceList.isInitialized && (displayedRoomIds != DeskLink.sharedRooms ||
                 displayedLabels != currentSpeakerLabels() ||
@@ -2655,7 +2655,7 @@ class MainActivity : Activity() {
             if (draggingSpeakerVolume) pendingDeviceListRender = true else renderDevices()
         }
         val controls = RouteControls.live()
-        if (displayedRoutes?.first?.linked != controls.linked) awaitingRoute = null
+        if (controls.localExitOnly || displayedRoutes?.first?.linked != controls.linked) awaitingRoute = null
         if (awaitingRoute == controls.selected) awaitingRoute = null
         if (awaitingRoute != null && android.os.SystemClock.elapsedRealtime() > routeDeadline) {
             awaitingRoute = null
@@ -2670,9 +2670,14 @@ class MainActivity : Activity() {
     }
 
     private fun chooseHomeRoute(target: OutputChoice) {
-        if (DeskLink.bt?.transitioning==true || !hasWindowFocus() || isFinishing || isDestroyed || awaitingRoute != null ||
-            pendingStart != null || castRequested || stopRequested) return
+        if (!hasWindowFocus() || isFinishing || isDestroyed || stopRequested) return
         val controls = RouteControls.live()
+        if (controls.permitsExit(target)) {
+            awaitingRoute = null
+            RouteControls.choose(this, target)
+            return
+        }
+        if (DeskLink.bt?.transitioning==true || awaitingRoute != null || pendingStart != null || castRequested) return
         if (controls.selected == target) return
         controls.block(target)?.let { showActionAlert(getString(it)); return }
         if (!controls.linked && target == OutputChoice.LOCAL) {

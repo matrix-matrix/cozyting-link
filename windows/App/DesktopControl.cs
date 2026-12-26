@@ -363,7 +363,12 @@ internal sealed partial class MainForm
                     foreach(var item in selection.OfType<JsonObject>()){
                         if(known.Find(d=>d.Id==item.Text("id")) is not Speaker d)continue;
                         config.SetTrim(d,item.Number("trim"));
-                        config.SaveLevel(d,Math.Clamp(item.Number("volume",35),0,config.Protect?config.Threshold:100));
+                        int? previous=config.SavedLevel(d);
+                        int incoming=item.Number("volume",-1);
+                        int requested=incoming is >=0 and <=100?incoming:previous??config.Master??35;
+                        int accepted=Math.Clamp(requested,0,config.Protect?config.Threshold:100);
+                        TraceRoute($"join-level slot={known.IndexOf(d)} previous={previous} incoming={incoming} accepted={accepted}");
+                        config.SaveLevel(d,accepted);
                     }
                     config.Master=Math.Clamp(msg.Number("master",35),0,config.Protect?config.Threshold:100);
                     var basis=new Balance(msg.Number("baseMaster",-1),selection.OfType<JsonObject>().ToDictionary(

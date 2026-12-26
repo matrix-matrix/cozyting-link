@@ -130,18 +130,21 @@ internal object DeskLink {
     fun roomTrimCommand(id:String,ms:Int)=canControl && send(packet("trim","id" to id,"v" to ms))
     fun roomTrim(c:Context,id:String)=c.linkPrefs().getInt("trim_$id",0)
     fun setTrim(c:Context,id:String,ms:Int){c.linkPrefs().edit().putInt("trim_$id",ms.coerceIn(-2950,4950)).apply()}
-    fun sendJoin(transferDelay:Int=0){
+    fun sendJoin(transferDelay:Int=0, direct:HandoffLevels?=null){
         val c=service?:return
         val levels=PrefsCastSettingsStore(c)
         val entries=JSONArray()
         val origin=levels.roomBalance
-        CastService.activeReceiverIps().forEach{entries.put(JSONObject().put("id",it).put("trim",roomTrim(c,it))
-            .put("basis",origin?.rooms?.get(it)?:-1).put("volume",levels.loadSpeakerVolumes()[it]?:levels.loadMasterVolume(35)))}
+        val master=direct?.master ?: levels.loadMasterVolume(35)
+        val values=direct?.items ?: levels.loadSpeakerVolumes()
+        val ids=direct?.items?.keys ?: CastService.activeReceiverIps()
+        ids.forEach{entries.put(JSONObject().put("id",it).put("trim",roomTrim(c,it))
+            .put("basis",origin?.rooms?.get(it)?:-1).put("volume",values[it]?:master))}
         requestAt=SystemClock.elapsedRealtime()
         // Bind the recovery window before Windows starts its room handshake.
         // The first receiving status can itself be lost during a handoff.
         mixSession=java.util.UUID.randomUUID().toString().replace("-","")
-        send(packet("join","castMuted" to (transferDelay>0 && CastService.speakerGate.muted),"transferDelay" to transferDelay,"baseMaster" to (origin?.master?:-1),"rooms" to entries,"master" to levels.loadMasterVolume(35),"joinRef" to mixSession))
+        send(packet("join","castMuted" to (transferDelay>0 && CastService.speakerGate.muted),"transferDelay" to transferDelay,"baseMaster" to (origin?.master?:-1),"rooms" to entries,"master" to master,"joinRef" to mixSession))
     }
     fun desktopStats():String {
         val s=state
@@ -223,7 +226,7 @@ internal class DeskService:Service(){
         mixing = DeskLink.relay || DeskLink.btLive,
         bluetooth = DeskLink.btLive,
         suspended = DeskLink.suspended,
-        recovering = DeskLink.recovering,
+        recovering = DeskLink.recovering || DeskLink.awaitingResume,
         invitation = DeskLink.invitation.takeIf { it!=0 }?.let { AppLocaleManager.localizedContext(this).getString(it) }.orEmpty(),
         connectionStatus = AppLocaleManager.localizedContext(this).getString(DeskLink.status),
         receiving = DeskLink.state.optBoolean("receiving"),
