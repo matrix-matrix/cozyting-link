@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import com.cozyting.app.MainActivity
+import com.cozyting.app.PhoneReturn
 import android.view.View
 import android.widget.TextView
 import android.widget.FrameLayout
@@ -51,18 +52,18 @@ class SessionNoticeTest {
         startLink()
         startCast()
         hub.finish(phone)
-        hub.returnedToPhone(phone)
+        hub.showHint(phone, PhoneReturn.LAN_TIMEOUT)
         val first=one()
         assertTrue(first.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
         assertHomeAction(first)
         val ctx=com.cozyting.app.ui.AppLocaleManager.localizedContext(phone)
         assertEquals(ctx.getString(R.string.net_local_pc),first.extras.getCharSequence(Notification.EXTRA_TITLE))
-        assertTrue(hub.takeLocalHint())
-        assertFalse(hub.takeLocalHint())
+        assertEquals(PhoneReturn.LAN_TIMEOUT, hub.takeHomeHint())
+        assertNull(hub.takeHomeHint())
         hub.updateDesktop(pc,linked.copy(online=false,pcLive=false,mixing=false,receiving=false))
         assertEquals(ctx.getString(R.string.net_phone_local),one().extras.getCharSequence(Notification.EXTRA_TITLE))
         startCast()
-        assertFalse(hub.takeLocalHint())
+        assertNull(hub.takeHomeHint())
         assertNotEquals(ctx.getString(R.string.net_phone_local),one().extras.getCharSequence(Notification.EXTRA_TITLE))
         hub.finish(phone)
         hub.finish(pc)
@@ -72,15 +73,32 @@ class SessionNoticeTest {
         startLink()
         startCast()
         hub.finish(phone)
-        hub.wirelessHelp(phone)
+        hub.showHint(phone, PhoneReturn.START_BLOCKED)
         val first=one()
         assertHomeAction(first)
         val helpTitle=first.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
-        hub.wirelessHelp(phone)
+        hub.showHint(phone, PhoneReturn.START_BLOCKED)
         assertEquals(helpTitle,one().extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         startCast()
         assertFalse(helpTitle==one().extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         hub.finish(phone)
+        hub.finish(pc)
+    }
+
+    @Test fun captureFailureIsQuietAndConsumedOnceEvenWithDesktopOnline() {
+        startLink()
+        for (failure in listOf(PhoneReturn.DEBUG_UNAVAILABLE, PhoneReturn.INPUT_LOST)) {
+            startCast()
+            hub.finish(phone)
+            hub.showHint(phone, failure)
+            val card = one()
+            assertTrue(card.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+            assertHomeAction(card)
+            val ctx = com.cozyting.app.ui.AppLocaleManager.localizedContext(phone)
+            assertEquals(ctx.getString(failure.detail), card.extras.getCharSequence(Notification.EXTRA_TEXT))
+            assertEquals(failure, hub.takeHomeHint())
+            assertNull(hub.takeHomeHint())
+        }
         hub.finish(pc)
     }
 

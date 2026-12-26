@@ -667,7 +667,7 @@
     <string name="wifi_debug_title">Wireless debugging</string>
     <string name="wifi_debug_usual">On between casts</string>
     <string name="cast_debug_retry">Check wireless debugging and retry</string>
-    <string name="cast_debug_retry_detail">Phone capture stopped. On trusted Wi-Fi, enable and confirm wireless debugging, then retry phone casting.</string>
+    <string name="cast_debug_retry_detail">Capture is unavailable. Check wireless debugging or pairing and try again.</string>
     <string name="wifi_debug_auto">Enable wireless debugging when casting</string>
     <string name="wifi_debug_auto_help">Temporary wireless debugging normally ends after startup. Some devices need it until casting stops. An already enabled switch stays on.</string>
     <string name="wifi_debug_auto_blocked">Check Developer options and advanced automation access.</string>

@@ -1,5 +1,12 @@
 # 双端协同版变更记录
 
+## [v1.0.19](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.19) · 2026-12-27
+
+- Android 1.0.19（构建 95）统一处理断网、采集中断和音箱失联。Windows 保持 1.0.17。
+- Wi-Fi 仍然连接时，Android 也可能中断无感采集。Link 会在原会话和权限允许时尝试恢复。如果系统限制调试或恢复失败，手机切回本地，电脑可以继续投送。首页和通知会显示原因，重新打开首页不会因旧错误弹出设置引导。
+- Link 不会因采集中断主动暂停播放器。耳机已断开时，声音可能从手机扬声器播放。需要恢复投送时，请重新选择「仅手机投送」或「双端投送」。
+- 分开处理普通重启和释放临时调试开关后立即断开的情况，尊重手动操作和系统限制。[恢复机制](android-recovery.md)
+
 ## [v1.0.18](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.18) · 2026-12-27
 
 - Android 更新至 1.0.18（构建 94）。Windows 保持 1.0.17。

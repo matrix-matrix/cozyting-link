@@ -667,7 +667,7 @@
     <string name="wifi_debug_title">ワイヤレス デバッグ</string>
     <string name="wifi_debug_usual">配信していないときもオン</string>
     <string name="cast_debug_retry">ワイヤレス デバッグを確認して再試行</string>
-    <string name="cast_debug_retry_detail">スマホの取得が停止しました。信頼できる Wi-Fi でワイヤレス デバッグを手動で有効にし、確認後にもう一度配信してください。</string>
+    <string name="cast_debug_retry_detail">音声を取得できません。ワイヤレス デバッグまたはペアリングを確認して再試行してください。</string>
     <string name="wifi_debug_auto">キャスト開始時にワイヤレスデバッグをオンにする</string>
     <string name="wifi_debug_auto_help">一時的にオンにした場合、通常は取得の開始後、一部の端末では配信終了時にオフになります。元からオンの場合は変更しません。</string>
     <string name="wifi_debug_auto_blocked">開発者向けオプションと高度な自動化の権限を確認してください。</string>

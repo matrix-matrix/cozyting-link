@@ -13,13 +13,13 @@ import com.cozyting.app.capture.shell.PairingNotificationGuide
 import com.cozyting.app.ui.PrefsCastSettingsStore
 
 /** Manual settings taps and an opted-in cast may toggle wireless debugging.
- * No background re-enable or network trust changes. */
+ * Recovery is scoped to the same opted-in cast. Never change network trust. */
 internal object WirelessDebugControl {
     private const val SWITCH = "adb_wifi_enabled"
     enum class Result { SUBMITTED, NEED_WIFI, USE_SETTINGS }
 
-    private fun read(context: Context): Boolean? = runCatching {
-        when (Settings.Global.getInt(context.contentResolver, SWITCH, -1)) {
+    private fun read(context: Context, key: String = SWITCH): Boolean? = runCatching {
+        when (Settings.Global.getInt(context.contentResolver, key, -1)) {
             0 -> false
             1 -> true
             else -> null
@@ -28,12 +28,27 @@ internal object WirelessDebugControl {
 
     fun enabled(context: Context): Boolean = read(context) == true
 
-    fun observe(context: Context, session: WirelessDebugSession): () -> Unit {
-        val observer = object : ContentObserver(null) {
-            override fun onChange(selfChange: Boolean) = session.onSettingChanged()
+    /** Read-only guard rails. Only adb_wifi_enabled is writable by Link. */
+    fun signals(context: Context, online: Boolean, optedIn: Boolean): CaptureDebugPolicy.Signals {
+        return CaptureDebugPolicy.Signals(
+            online, read(context), optedIn, canWrite(context),
+            read(context, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) == true,
+            read(context, Settings.Global.ADB_ENABLED),
+        )
+    }
+
+    fun observe(context: Context, handler: android.os.Handler, changed: () -> Unit): () -> Unit {
+        val observer = object : ContentObserver(handler) {
+            override fun onChange(selfChange: Boolean) = changed()
         }
         val resolver = context.contentResolver
-        resolver.registerContentObserver(Settings.Global.getUriFor(SWITCH), false, observer)
+        try {
+            for (name in listOf(SWITCH, Settings.Global.ADB_ENABLED, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED))
+                resolver.registerContentObserver(Settings.Global.getUriFor(name), false, observer)
+        } catch (error: Exception) {
+            resolver.unregisterContentObserver(observer)
+            throw error
+        }
         return { resolver.unregisterContentObserver(observer) }
     }
 

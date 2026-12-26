@@ -8,4 +8,8 @@
     <string name="net_phone_local">スマホは本体再生に戻りました</string>
     <string name="net_local_pc">スマホは本体再生 · PC は配信中</string>
     <string name="net_phone_local_detail">通信が途切れたため、スマホは本体再生に戻りました。配信を再開するには出力先を選んでください。</string>
+    <string name="capture_return">音声取得が中断 · 本体再生</string>
+    <string name="capture_return_detail">音声の取得が中断したため、スマホは本体再生に戻りました。必要に応じて配信を選び直してください。</string>
+    <string name="capture_debug_return">デバッグ接続が中断 · 本体再生</string>
+    <string name="capture_debug_return_detail">音声取得用のデバッグ接続が使えないため、本体再生に戻りました。必要に応じて配信を選び直してください。</string>
 </resources>

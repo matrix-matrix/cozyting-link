@@ -1,53 +1,86 @@
 package com.cozyting.app
 
 /**
- * Cast-local decisions only. Only the owner of a confirmed temporary enable
- * can learn from a release. Losing a LAN is never evidence of an ADB problem.
- * All calls are serialized under CastService.debugLock.
+ * One instance per cast. Only the scoped Android adapter is allowed to write the
+ * switch. An ordinary restart and a failure immediately after our own release
+ * are different events. Neither grants an unbounded right to reopen debugging.
  */
-internal class CaptureDebugPolicy(knownDependency: Boolean = false) {
-    enum class Restart { ALREADY_ON, REOPEN_ONCE, WAIT_FOR_NETWORK, ASK_USER }
-    var keepUntilStop = knownDependency
-        private set
-    private var closedAt: Long? = null
-    @Volatile private var networkChanged = false
-    val changedNetwork get() = networkChanged
-    private var automaticAttempt = false
-    private var interrupted = false
-    val canReopen get() = !networkChanged && !interrupted && automaticAttempt
-    var learned = false
-        private set
+internal class CaptureDebugPolicy {
+    enum class Step { USE_ENABLED, REOPEN, REOPEN_AND_HOLD, WAIT_FOR_LAN, RETURN_LOCAL }
+    data class Signals(
+        val online: Boolean,
+        val enabled: Boolean?,
+        val optedIn: Boolean,
+        val mayWrite: Boolean,
+        val developerEnabled: Boolean,
+        val usbAllowed: Boolean?,
+    )
 
-    fun releasedByLink(now: Long) {
-        if (!networkChanged && !interrupted) closedAt = now
+    private var lastRelease: Long? = null
+    private var ordinaryUsed = false
+    private var dependencyUsed = false
+    private var usbWasAllowed = false
+    private var sawEnabled = false
+    private var externallyDisabled = false
+    private var leftNetwork = false
+
+    /** Observe ownership for the entire session, including gaps between leases. */
+    fun observe(s: Signals) {
+        if (!s.online) networkTransition()
+        if (!s.developerEnabled || s.enabled == null ||
+            (usbWasAllowed && s.usbAllowed != true) || (sawEnabled && s.enabled == false)) {
+            externallyDisabled = true
+            lastRelease = null
+        }
+        if (s.usbAllowed == true) usbWasAllowed = true
+        sawEnabled = s.enabled == true
     }
+
     fun networkTransition() {
-        networkChanged = true
-        closedAt = null
-    }
-    fun externalOff() {
-        interrupted = true
-        closedAt = null
+        leftNetwork = true
+        lastRelease = null
     }
 
-    fun restart(now: Long, online: Boolean, enabled: Boolean, optedIn: Boolean, mayWrite: Boolean,
-                disconnected: Boolean): Restart {
-        if (!online) {
-            networkTransition()
-            return Restart.WAIT_FOR_NETWORK
-        }
-        if (enabled) return Restart.ALREADY_ON
-        // A network change may require new system consent. Never open that
-        // dialog in response to a reconnect or override a manual switch-off.
-        if (!optedIn || !mayWrite || interrupted || networkChanged || automaticAttempt)
-            return Restart.ASK_USER
-        val since = closedAt?.let { now - it }
-        closedAt = null
-        automaticAttempt = true
-        if (disconnected && since != null && since in 0L..1_500L) {
-            learned = true
-            keepUntilStop = true
-        }
-        return Restart.REOPEN_ONCE
+    /** Called under the same lock as observe(), after a verified on -> off. */
+    fun releasedByLink(now: Long, healthy: Boolean) {
+        sawEnabled = false
+        lastRelease = if (healthy && !externallyDisabled && !leftNetwork) now else null
     }
+
+    private fun barrier(s: Signals): Step? {
+        observe(s)
+        if (!s.online) return Step.WAIT_FOR_LAN
+        if (externallyDisabled) return Step.RETURN_LOCAL
+        if (s.enabled == true) return Step.USE_ENABLED
+        if (leftNetwork || !s.optedIn || !s.mayWrite) return Step.RETURN_LOCAL
+        return null
+    }
+
+    fun onHelperExit(now: Long, s: Signals): Step {
+        barrier(s)?.let { return it }
+        val since = lastRelease?.let { now - it }
+        lastRelease = null
+        return when {
+            dependencyUsed -> Step.RETURN_LOCAL
+            since != null && since in 0..DEPENDENCY_WINDOW_MS -> {
+                dependencyUsed = true
+                Step.REOPEN_AND_HOLD
+            }
+            ordinaryUsed -> Step.RETURN_LOCAL
+            else -> {
+                ordinaryUsed = true
+                Step.REOPEN
+            }
+        }
+    }
+
+    /** Re-check external changes after the worker's delay. Do not spend a second attempt. */
+    fun confirm(planned: Step, s: Signals): Step {
+        require(planned == Step.REOPEN || planned == Step.REOPEN_AND_HOLD)
+        return barrier(s) ?: planned
+    }
+
+    fun canReuseAfterNetwork(s: Signals) = barrier(s) == Step.USE_ENABLED
+
+    private companion object { const val DEPENDENCY_WINDOW_MS = 1500L }
 }

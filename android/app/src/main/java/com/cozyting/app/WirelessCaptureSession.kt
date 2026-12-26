@@ -1,0 +1,174 @@
+package com.cozyting.app
+
+import android.content.Context
+import android.os.Handler
+import android.os.SystemClock
+import com.cozyting.app.CaptureDebugPolicy.Step
+import com.cozyting.app.WirelessDebugControl.Result
+import com.cozyting.app.diag.AppLog
+
+/**
+ * Owns all temporary switch writes for one cast. Neither the UI nor a helper
+ * callback owns a setting. The settings observer outlives individual leases.
+ * Do not take captureLock or wait on the shell transport under this lock.
+ */
+internal class WirelessCaptureSession(
+    private val context: Context,
+    private val main: Handler,
+    private val optedIn: () -> Boolean,
+    private val online: () -> Boolean,
+    private val live: (Any) -> Boolean,
+    private val progress: () -> Pair<Long, Int>,
+    private val visible: (WirelessDebugSession?) -> Unit,
+) {
+    private val policy = CaptureDebugPolicy()
+    private var lease: WirelessDebugSession? = null
+    private var unwatch: (() -> Unit)? = null
+    private var revision = 0L
+    private var finished = false
+    private var hold = false
+    private var failedDiscovery = false
+    private var blocked = false
+    private var restoreFailed = false
+
+    private fun snapshot(lan: Boolean = online()) = WirelessDebugControl.signals(context, lan, optedIn())
+
+    @Synchronized
+    fun start(requestSwitch: Boolean): Result {
+        check(!finished && unwatch == null)
+        // CastLan is attached after service preflight. request() validates Wi-Fi itself.
+        unwatch = runCatching {
+            WirelessDebugControl.observe(context, main) { settingChanged() }
+        }.getOrNull()
+        val signals = snapshot(true)
+        policy.observe(signals)
+        if (signals.enabled == true) return Result.SUBMITTED
+        if (!requestSwitch || !signals.optedIn || unwatch == null) return Result.USE_SETTINGS
+        return open(holdOpen = false)
+    }
+
+    @Synchronized private fun settingChanged() {
+        if (finished) return
+        lease?.onSettingChanged()
+        policy.observe(snapshot(true))
+    }
+
+    @Synchronized fun networkChanged() { policy.networkTransition() }
+
+    @Synchronized fun canReuse(): Boolean =
+        !finished && policy.canReuseAfterNetwork(snapshot())
+
+    @Synchronized fun discoveryFailed(owner: Any) {
+        if (!finished && live(owner)) failedDiscovery = true
+    }
+
+    @Synchronized fun failure(): PhoneReturn =
+        if (blocked || failedDiscovery) PhoneReturn.DEBUG_UNAVAILABLE else PhoneReturn.INPUT_LOST
+
+    /** Worker only. Revalidate the owner, LAN, permission and settings before a write. */
+    fun prepareRestart(owner: Any): Boolean {
+        val plan = synchronized(this) {
+            if (finished || !live(owner)) return false
+            failedDiscovery = false
+            blocked = false
+            val step = policy.onHelperExit(SystemClock.elapsedRealtime(), snapshot())
+            AppLog.i(TAG, "CAPTURE recovery plan=$step")
+            when (step) {
+                Step.USE_ENABLED -> return true
+                Step.WAIT_FOR_LAN -> return false
+                Step.RETURN_LOCAL -> { blocked = true; return false }
+                else -> step
+            }
+        }
+        Thread.sleep(400L)
+        return synchronized(this) {
+            if (finished || !live(owner)) return false
+            val step = policy.confirm(plan, snapshot())
+            val permitted = when (step) {
+                Step.USE_ENABLED -> true
+                Step.REOPEN, Step.REOPEN_AND_HOLD ->
+                    unwatch != null && open(step == Step.REOPEN_AND_HOLD) == Result.SUBMITTED
+                else -> false
+            }
+            blocked = !permitted && step != Step.WAIT_FOR_LAN
+            permitted
+        }
+    }
+
+    private fun open(holdOpen: Boolean): Result {
+        if (lease != null) return Result.USE_SETTINGS
+        val current = WirelessDebugControl.newSession(context)
+        val result = runCatching { current.begin() }.getOrDefault(Result.USE_SETTINGS)
+        if (result != Result.SUBMITTED || !current.isTemporary()) {
+            current.finish()
+            return if (result == Result.SUBMITTED && !WirelessDebugControl.enabled(context))
+                Result.USE_SETTINGS else result
+        }
+        lease = current
+        visible(current)
+        hold = holdOpen
+        policy.observe(snapshot(true))
+        val ticket = ++revision
+        main.postDelayed({
+            synchronized(this) { if (!finished && ticket == revision) release() }
+        }, 20_000)
+        return result
+    }
+
+    @Synchronized fun handshake(owner: Any, ok: Boolean) {
+        if (finished || !live(owner)) return
+        val current = lease ?: return
+        if (!ok || !current.isTemporary()) {
+            release()
+            return
+        }
+        val ticket = ++revision
+        if (hold) {
+            AppLog.i(TAG, "CAPTURE release dependency confirmed, keeping temporary switch for this cast")
+            return
+        }
+        val start = SystemClock.elapsedRealtime()
+        val firstBlock = progress().second
+        main.postDelayed(object : Runnable {
+            override fun run() {
+                synchronized(this@WirelessCaptureSession) {
+                    if (finished || revision != ticket) return
+                    if (!live(owner)) { release(); return }
+                    val (beat, blocks) = progress()
+                    val age = SystemClock.elapsedRealtime() - start
+                    if (DebugWindow.release(age, beat >= start, blocks != firstBlock)) {
+                        release(healthy = beat >= start && blocks != firstBlock)
+                    } else main.postDelayed(this, 500)
+                }
+            }
+        }, 2500)
+    }
+
+    private fun release(healthy: Boolean = false) {
+        revision++
+        val current = lease ?: return
+        lease = null
+        visible(null)
+        val owned = current.isTemporary() && WirelessDebugControl.enabled(context)
+        val ok = runCatching { current.finish() }.getOrDefault(false)
+        if (ok && owned && !WirelessDebugControl.enabled(context)) {
+            policy.releasedByLink(SystemClock.elapsedRealtime(), healthy)
+            AppLog.i(TAG, "CAPTURE released temporary debug switch healthy=$healthy")
+        } else if (!ok) {
+            restoreFailed = true
+            AppLog.w(TAG, "CAPTURE could not restore temporary debug switch")
+        }
+    }
+
+    /** Propagate any unresolved cleanup issue to the existing status card. */
+    @Synchronized fun finish(): Boolean {
+        if (finished) return !restoreFailed
+        finished = true
+        runCatching { unwatch?.invoke() }
+        unwatch = null
+        release()
+        return !restoreFailed
+    }
+
+    private companion object { const val TAG = "CozyTing" }
+}

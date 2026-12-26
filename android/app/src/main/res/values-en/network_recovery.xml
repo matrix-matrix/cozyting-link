@@ -8,4 +8,8 @@
     <string name="net_phone_local">Phone switched to local audio</string>
     <string name="net_local_pc">Phone local · PC still casting</string>
     <string name="net_phone_local_detail">The phone switched to local audio after the connection dropped. Choose a casting destination to start again.</string>
+    <string name="capture_return">Capture stopped · Phone playing locally</string>
+    <string name="capture_return_detail">Audio capture stopped. The phone returned to local output. Select a cast mode to try again.</string>
+    <string name="capture_debug_return">Debug connection lost · Phone playing locally</string>
+    <string name="capture_debug_return_detail">The debug connection for audio capture is unavailable. The phone returned to local output. Select a cast mode to try again.</string>
 </resources>

@@ -1,72 +1,82 @@
 package com.cozyting.app
 
-import com.cozyting.app.CaptureDebugPolicy.Restart.*
+import com.cozyting.app.CaptureDebugPolicy.Step.*
 import com.cozyting.app.capture.shell.LocalAdbWindow
 import org.junit.Assert.*
 import org.junit.Test
 
 class CaptureDebugPolicyTest {
-    private fun CaptureDebugPolicy.onLoss(
-        now: Long, online:Boolean = true, enabled:Boolean = false, optedIn:Boolean = true,
-        mayWrite:Boolean = true, disconnected:Boolean = true,
-    ) = restart(now,online,enabled,optedIn,mayWrite,disconnected)
+    private val normal = CaptureDebugPolicy.Signals(true, false, true, true, true, true)
+    private val enabled = normal.copy(enabled = true)
 
-    @Test fun replayObserved33msFailureAndRestoreAfterStop() {
+    @Test fun replayRelease33msWithNoPriorExit() {
         val policy = CaptureDebugPolicy()
-        assertFalse(policy.keepUntilStop)
-        var enabled = false
-        val writes = mutableListOf<Boolean>()
-        fun session()= WirelessDebugSession({ enabled }) {
-            enabled=it
-            writes+=it
-            WirelessDebugControl.Result.SUBMITTED
+        policy.observe(enabled)
+        policy.releasedByLink(10_000, true)
+        val step = policy.onHelperExit(10_033, normal)
+        assertEquals(REOPEN_AND_HOLD, step)
+        assertEquals(step, policy.confirm(step, normal))
+        assertEquals(USE_ENABLED, policy.onHelperExit(20_000, enabled))
+        assertEquals(RETURN_LOCAL, policy.onHelperExit(20_001, normal))
+    }
+
+    @Test fun ordinaryRestartCannotConsumeThe43msDependencyRecovery() {
+        val policy = CaptureDebugPolicy()
+        policy.releasedByLink(0, true)
+        val first = policy.onHelperExit(32_079, normal)
+        assertEquals(REOPEN, first)
+        assertEquals(REOPEN, policy.confirm(first, normal))
+        policy.observe(enabled)
+        policy.releasedByLink(38_053, true)
+        val second = policy.onHelperExit(38_096, normal)
+        assertEquals(REOPEN_AND_HOLD, second)
+        assertEquals(second, policy.confirm(second, normal))
+        repeat(20) { assertEquals(RETURN_LOCAL, policy.onHelperExit(38_097L + it, normal)) }
+    }
+
+    @Test fun ordinaryRetryDoesNotLoopOrClaimAnUnhealthyRelease() {
+        for (at in listOf(9_999L, 11_501L, 70_000L)) {
+            val policy = CaptureDebugPolicy()
+            policy.releasedByLink(10_000, true)
+            assertEquals(REOPEN, policy.onHelperExit(at, normal))
+            assertEquals(RETURN_LOCAL, policy.onHelperExit(at + 3_000, normal))
         }
-        val start=session()
-        start.begin()
-        assertTrue(start.isTemporary())
-        start.finish()
-        policy.releasedByLink(10_000)
-        assertEquals(REOPEN_ONCE,policy.onLoss(10_033))
-        assertTrue(policy.learned && policy.keepUntilStop && policy.canReopen)
-        val retry=session()
-        retry.begin()
-        assertEquals(ALREADY_ON,policy.onLoss(20_000,enabled=enabled))
-        assertTrue(retry.isTemporary())
-        assertTrue(retry.finish())
-        assertFalse(enabled)
-        assertEquals(listOf(true,false,true,false),writes)
-        assertTrue(CaptureDebugPolicy(knownDependency=true).keepUntilStop)
+        val timedOut = CaptureDebugPolicy()
+        timedOut.releasedByLink(100, false)
+        assertEquals(REOPEN, timedOut.onHelperExit(104, normal))
     }
 
-    @Test fun noFalseLearningFromManualChangesSlowDeathOrNetworkLoss() {
-        val slow=CaptureDebugPolicy()
-        slow.releasedByLink(5_000)
-        assertEquals(REOPEN_ONCE,slow.onLoss(8_000))
-        assertFalse(slow.learned)
-        assertEquals(ASK_USER,slow.onLoss(9_000))
-        val changed=CaptureDebugPolicy()
-        changed.releasedByLink(100)
-        changed.externalOff()
-        assertEquals(ASK_USER,changed.onLoss(135))
-        assertFalse(changed.learned)
-        val offline=CaptureDebugPolicy()
-        offline.releasedByLink(100)
-        assertEquals(WAIT_FOR_NETWORK,offline.onLoss(133,online=false))
-        assertEquals(ASK_USER,offline.onLoss(17_000))
-        assertEquals(ALREADY_ON,offline.onLoss(17_500,enabled=true))
-        assertFalse(offline.learned)
+    @Test fun disabledBySystemOrUserWinsEvenDuringDelay() {
+        for (denied in listOf(normal.copy(usbAllowed = false), normal.copy(developerEnabled = false),
+            normal.copy(enabled = null), normal.copy(optedIn = false), normal.copy(mayWrite = false))) {
+            val policy = CaptureDebugPolicy()
+            policy.observe(normal)
+            val plan = policy.onHelperExit(5000, normal)
+            assertEquals(RETURN_LOCAL, policy.confirm(plan, denied))
+        }
+        val changed = CaptureDebugPolicy()
+        changed.observe(enabled)
+        changed.observe(normal)
+        assertEquals(RETURN_LOCAL, changed.onHelperExit(5010, normal))
+        assertEquals(RETURN_LOCAL, changed.onHelperExit(5020, enabled))
+        val withoutUsb = CaptureDebugPolicy()
+        val wifiOnly = normal.copy(usbAllowed = false)
+        withoutUsb.observe(wifiOnly)
+        assertEquals(REOPEN, withoutUsb.onHelperExit(1000, wifiOnly))
     }
 
-    @Test fun noRepeatedEnableAfterDisconnectOrUserOverride() {
-        val a=CaptureDebugPolicy()
-        a.releasedByLink(100)
-        assertEquals(REOPEN_ONCE,a.onLoss(500))
-        a.networkTransition()
-        assertFalse(a.canReopen)
-        repeat(50){assertEquals(ASK_USER,a.onLoss(900+it.toLong()))}
-        assertEquals(ASK_USER,CaptureDebugPolicy().onLoss(100, optedIn=false))
-        assertEquals(ASK_USER,CaptureDebugPolicy().onLoss(100, mayWrite=false))
-        assertEquals(ALREADY_ON,CaptureDebugPolicy().onLoss(100,enabled=true, optedIn=false))
+    @Test fun lanAndManualChangesRevokePendingReopens() {
+        val policy = CaptureDebugPolicy()
+        policy.releasedByLink(10_000, true)
+        val step = policy.onHelperExit(10_043, normal)
+        policy.networkTransition()
+        assertEquals(WAIT_FOR_LAN, policy.confirm(step, normal.copy(online = false)))
+        assertEquals(RETURN_LOCAL, policy.confirm(step, normal))
+        assertFalse(policy.canReuseAfterNetwork(normal))
+        assertTrue(policy.canReuseAfterNetwork(enabled))
+        val manual = CaptureDebugPolicy()
+        assertEquals(USE_ENABLED, manual.confirm(manual.onHelperExit(100, normal), enabled))
+        assertEquals(USE_ENABLED, CaptureDebugPolicy().onHelperExit(100, enabled.copy(optedIn = false)))
     }
 
     @Test fun staleAnnouncementIsFollowedByNewLocalPort() {
