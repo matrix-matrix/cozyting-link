@@ -24,7 +24,7 @@ Spotify などで音声取得が制限された場合は [Bluetooth の手順](h
 
 **Android 版の更新**　0.7.7 以前をお使いの場合は、[最新のリリース](https://github.com/matrix-matrix/cozyting-link/releases/latest)から署名済み APK を一度だけ上書きインストールしてください。0.7.8 から新しいタグでアプリ内の更新確認ができます。
 
-**Windows の更新通知**　「Settings → About」の「Check for Windows updates every 24 hours」は既定でオンです。24 時間に 1 回まで自動確認し、GitHub に接続できないときは CNB を試します。Windows の新しい正式版があるときは、メイン画面のタイトル下にある通知をクリックできます。トレイメニューと「About」にも新しいバージョンが表示されます。Android 版だけの更新では PC に通知しません。
+**Windows の更新通知**　「Settings → About」の「Check for Windows updates every 24 hours」は既定でオンです。24 時間に 1 回まで自動確認し、GitHub に接続できないときは CNB を試します。Windows の新しい正式版があるときは、メイン画面のタイトル右側にある通知をクリックできます。トレイメニューと「About」にも新しいバージョンが表示されます。Android 版だけの更新では PC に通知しません。
 
 **インストール**　自動確認では通知のみを行い、ダウンロードやインストールは行いません。オフにしても「Settings → About → Check updates」またはトレイメニューからいつでも確認できます。「Download and install」を選ぶと署名付きの更新情報とインストーラーを検証して上書きします。PC の配信は停止し、設定を保持したままアプリが再び開きます。
 
