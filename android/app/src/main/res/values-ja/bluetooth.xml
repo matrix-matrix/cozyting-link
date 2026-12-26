@@ -1,10 +1,9 @@
 <resources>
-    <string name="bt_options">両方から送信・接続方式</string>
-    <string name="bt_wifi">Wi-Fi 高音質</string>
+    <string name="bt_options">音声の取得制限</string>
     <string name="bt_compat">Bluetooth</string>
-    <string name="bt_explain">通常は Wi-Fi を使います。取得制限のある音声は Bluetooth で PC に送り、PC の音と一緒に配信できます。スマホのみの場合は Wi-Fi を使います。</string>
+    <string name="bt_explain">通常は Wi-Fi を使用します。自動切替を有効にすると、スマートフォンのみの送信中やバックグラウンドでも、制限された音声を検出すると Bluetooth に切り替わり PC の音も流れます。</string>
     <string name="bt_guide">PC の電源と両端末の Bluetooth をオンにし、Link を接続してください。圏外では切断されます。システムのペア設定コードを確認します。必要なら Windows の設定でスマホを追加して再試行してください。</string>
-    <string name="bt_details">両方から送信する場合のみ利用できます。PC をオンラインにし、Bluetooth の範囲内で使ってください。バックグラウンド音量キーを有効にすると、端末のキーで全スピーカーの音量を調整できます。</string>
+    <string name="bt_details">PC をオンラインにし、Bluetooth の範囲内で使用してください。一時停止や曲の変更では切断されません。終了後は Wi-Fi が優先されます。</string>
     <string name="bt_setup">ペア設定・確認</string>
     <string name="bt_system">Bluetooth 設定</string>
     <string name="bt_enable">両端末で Bluetooth をオンにしてください</string>
@@ -19,13 +18,13 @@
     <string name="bt_ready">この PC とペア設定済み</string>
     <string name="bt_permission">Bluetooth には「付近のデバイス」権限が必要です。Wi-Fi は使用できます。</string>
     <string name="bt_also">Bluetooth もペア設定する</string>
-    <string name="bt_pair_summary">任意です。Link 接続後に Bluetooth ペア設定を開始し、システム画面で確認します。</string>
+    <string name="bt_pair_summary">任意です。両端でペアリングを確認します。自動切替時にはスマートフォンのみの送信中も PC の音が流れます。</string>
     <string name="bt_active">Bluetooth 同時配信中</string>
     <string name="bt_checking">Bluetooth 出力を確認中…</string>
     <string name="bt_failed">両端末の Bluetooth と距離を確認してください</string>
     <string name="bt_gain">Bluetooth 音量補正</string>
     <string name="bt_gain_info">この PC への接続中のみ、一時的に調整します。PC の Bluetooth 入力は最大 0 dB です。手動で変更しなければ終了時に元の音量に戻ります。</string>
-    <string name="bt_auto">同時配信で取得制限時に Bluetooth に自動切替</string>
+    <string name="bt_auto">Bluetooth で両方から自動送信</string>
     <string name="bt_off">変更なし</string>
     <string name="bt_high">75%</string>
     <string name="bt_max">最大</string>
@@ -35,7 +34,7 @@
     <string name="bt_offer_short">%1$s は取得を制限しています。タップして Bluetooth を確認</string>
     <string name="bt_offer">%1$s はこの音声の取得を制限しています。Bluetooth 同時配信に切り替えますか？ PC 音声も再生されます。PC の電源と接続を維持してください。圏外では切断され、次回は Wi-Fi になります。</string>
     <string name="bt_switched">%1$s の取得制限により Bluetooth に自動切替しました</string>
-    <string name="bt_auto_title">%1$s の取得制限 · Bluetooth 接続中</string>
+    <string name="bt_auto_title">%1$s の音声制限・Bluetooth 両方から送信</string>
     <string name="bt_win_guide">スマホの PC 連携で Bluetooth 設定を確認してください</string>
     <string name="bt_tone">小さな音で Bluetooth 出力を確認</string>
     <string name="bt_wifi_led">Wi-Fi 送信中</string>
@@ -46,4 +45,5 @@
     <string name="bt_switch">Bluetooth に切り替え</string>
     <string name="bt_count_blue">Bluetooth 送信中・%1$d 台</string>
     <string name="bt_count_wifi">Wi-Fi 送信中・%1$d 台</string>
+    <string name="bt_example">Spotify などの配信アプリでは、著作権保護のため一部の音声を取得できない場合があります。有効にするとスマートフォンのみの送信中も両方からの送信に切り替わり、PC の音も流れます。</string>
 </resources>

@@ -30,6 +30,49 @@ internal class BluetoothHandoff(private val owner:DeskService) {
             ?:m.getText(MediaMetadata.METADATA_KEY_TITLE)?.toString()?.takeIf { it.isNotBlank() }
                 ?.let { it+"\n"+m.getText(MediaMetadata.METADATA_KEY_ARTIST) }.orEmpty()
     }
+    // A manual Wi-Fi return applies only to the uninterrupted playback
+    // that was audible at the instant of the request. Playback callbacks
+    // catch even a pause/resume that fits between two health samples.
+    private var watched:MediaController?=null
+    private var marker=""
+    private var listener:MediaController.Callback?=null
+    private var castHandle=0L
+    fun clearWifiChoice(){
+        val controller=watched
+        val previous=listener
+        watched=null;listener=null;marker="";castHandle=0
+        if(controller!=null && previous!=null)runCatching {controller.unregisterCallback(previous)}
+    }
+    fun keepCurrentOnWifi(){
+        clearWifiChoice()
+        runCatching {
+            val player=players().singleOrNull {it.local() && it.playbackState?.state==PlaybackState.STATE_PLAYING}?:return
+            marker=player.track()
+            val callback=object:MediaController.Callback(){
+                override fun onSessionDestroyed(){if(watched===player)clearWifiChoice()}
+                override fun onPlaybackStateChanged(state:PlaybackState?){
+                    if(watched===player && state?.state!=PlaybackState.STATE_PLAYING)clearWifiChoice()
+                }
+                override fun onMetadataChanged(metadata:MediaMetadata?){
+                    if(watched===player && runCatching{player.track()!=marker}.getOrDefault(true))clearWifiChoice()
+                }
+            }
+            watched=player;listener=callback
+            player.registerCallback(callback,DeskLink.main)
+        }.onFailure {clearWifiChoice()}
+    }
+    fun sameWifiPlayback():Boolean{
+        val player=watched?:return false
+        val current=CastService.handle
+        val same=runCatching {
+            val active=players().singleOrNull{it.local() && it.playbackState?.state==PlaybackState.STATE_PLAYING}
+            keepWifi(active?.sessionToken==player.sessionToken,active?.track()==marker,
+                active!=null,castHandle,current)
+        }.getOrDefault(false)
+        if(!same)clearWifiChoice() else if(castHandle==0L && current!=0L)castHandle=current
+        return same
+    }
+
     fun cancel(){held=null}
     fun hold(pc:String) {
         if(held!=null || pc.isBlank() || audio.mode!=AudioManager.MODE_NORMAL ||
@@ -75,6 +118,8 @@ internal class BluetoothHandoff(private val owner:DeskService) {
         }.onFailure{Log.i("LinkBt","session no longer available")}
     }
     companion object {
+        internal fun keepWifi(sameSession:Boolean,sameTrack:Boolean,playing:Boolean,original:Long,current:Long) =
+            sameSession && sameTrack && playing && (original==0L || original==current)
         internal fun allowed(age:Long,samePc:Boolean,local:Boolean,sameTrack:Boolean,heldPosition:Long?,
                              position:Long,paused:Boolean,competing:Boolean)=
             age in 0L..15000L && samePc && local && sameTrack && paused && !competing &&

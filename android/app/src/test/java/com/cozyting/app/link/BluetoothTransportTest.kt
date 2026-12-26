@@ -5,6 +5,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BluetoothTransportTest {
+    @Test fun autoOnlyForPhoneAudioWithTheSameDevices(){
+        val two=setOf("first","second")
+        assertTrue(BtRules.eligibleRoute(true,emptySet(),null))
+        assertTrue(BtRules.eligibleRoute(false,two,two))
+        assertFalse(BtRules.eligibleRoute(false,two,null))
+        assertFalse(BtRules.eligibleRoute(false,two,setOf("first")))
+        assertFalse(BtRules.eligibleRoute(false,emptySet(),emptySet()))
+        assertFalse(BtRules.automatic(true,true,true,true,false,false))
+        assertFalse(BtRules.automatic(true,true,true,true,true,true))
+    }
+    @Test fun manualWifiDoesNotBlockAnotherPlayback(){
+        assertTrue(BluetoothHandoff.keepWifi(true,true,true,0,14))
+        assertTrue(BluetoothHandoff.keepWifi(true,true,true,14,14))
+        assertFalse(BluetoothHandoff.keepWifi(true,true,false,14,14))
+        assertFalse(BluetoothHandoff.keepWifi(false,true,true,14,14))
+        assertFalse(BluetoothHandoff.keepWifi(true,false,true,14,14))
+        assertFalse(BluetoothHandoff.keepWifi(true,true,true,14,15))
+    }
     @Test fun exactConsent(){
         for(i in 0..63) {
             fun flag(k:Int)= i and (1 shl k) != 0

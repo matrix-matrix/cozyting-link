@@ -1579,8 +1579,8 @@ class CastService : Service() {
             limitedApp=label
             audioStatus = next
             AppLog.i(TAG, "INPUT state=$next input=$input output=$ready")
-            if (next=="limited" && DeskLink.relay) DeskLink.main.post {
-                if (running.get() && audioStatus=="limited" && DeskLink.relay) DeskLink.bt?.tick()
+            if (next=="limited" && DeskLink.online) DeskLink.main.post {
+                if (running.get() && audioStatus=="limited" && DeskLink.online) DeskLink.bt?.tick()
             }
             updateNotification(force = true)
         }

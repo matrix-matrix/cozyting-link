@@ -556,10 +556,10 @@
   <data name="BtFailed" xml:space="preserve"><value>无法接收手机蓝牙音频，请检查连接</value></data>
   <data name="BtShared" xml:space="preserve"><value>蓝牙双端投送 · 手机音量键调节音箱总音量</value></data>
   <data name="BtSystemMix" xml:space="preserve"><value>系统混合 · 共用电脑音量</value></data>
-  <data name="BtLive" xml:space="preserve"><value>蓝牙双端投送 · 仅手机投送使用 Wi-Fi</value></data>
+  <data name="BtLive" xml:space="preserve"><value>蓝牙双端投送 · 手机和电脑声音一起播</value></data>
   <data name="BtIn" xml:space="preserve"><value>蓝牙接入</value></data>
   <data name="BtCombined" xml:space="preserve"><value>系统混音</value></data>
-  <data name="BtExplain" xml:space="preserve"><value>默认使用 Wi-Fi。蓝牙兼容仅用于双端投送，会同时播出手机和电脑声音。仅手机投送仍用 Wi-Fi。</value></data>
+  <data name="BtExplain" xml:space="preserve"><value>默认优先 Wi-Fi。开启后，仅手机投送和双端投送遇到受限音轨时都会自动切到蓝牙双端，电脑声音也会一起播。</value></data>
   <data name="BtSources" xml:space="preserve"><value>蓝牙音源设备</value></data>
   <data name="BtChooseHelp" xml:space="preserve"><value>多台手机同名时请核对选择。</value></data>
   <data name="BtHow" xml:space="preserve"><value>手机「电脑协同 → 蓝牙兼容」可发起配对。两端开启蓝牙，按系统提示核对配对码。未收到请求时，打开下方蓝牙设置添加设备，再刷新。电脑需保持开机和在线，超出蓝牙范围会断线。</value></data>
@@ -567,7 +567,7 @@
   <data name="BtRefresh" xml:space="preserve"><value>刷新设备</value></data>
   <data name="BtClose" xml:space="preserve"><value>完成</value></data>
   <data name="BtBinding" xml:space="preserve"><value>确认蓝牙设备「{0}」是已关联的手机「{1}」？</value></data>
-  <data name="BtAutomatic" xml:space="preserve"><value>双端投送遇到受限音轨时自动切蓝牙</value></data>
+  <data name="BtAutomatic" xml:space="preserve"><value>受限音轨自动切换到蓝牙双端投送（含仅手机）</value></data>
   <data name="BtSettingsButton" xml:space="preserve"><value>蓝牙设置 ⚙</value></data>
   <data name="BtSetupPhone" xml:space="preserve"><value>在手机上设置蓝牙配对</value></data>
   <data name="BtReadyInfo" xml:space="preserve"><value>已配对，双端投送会优先使用 Wi-Fi</value></data>

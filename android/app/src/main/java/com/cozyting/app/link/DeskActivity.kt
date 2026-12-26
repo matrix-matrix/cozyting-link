@@ -190,6 +190,7 @@ class DeskActivity:Activity() {
             layoutParams=LinearLayout.LayoutParams(-2,-2)
         }
         toggle(panel,getString(R.string.bt_auto),b?.bound==true && b.auto){btSetup.automatic(it)}
+        label(panel,getString(R.string.bt_example),12f)
         if(!checking && (b?.bound!=true || DeskLink.state.optString("btIssue").isNotEmpty()))
             label(panel,btSetup.status(),13f)
         if(b?.bound==true){

@@ -52,14 +52,14 @@ internal sealed partial class MainForm
         btSession="";
         btMissingAt=0;btCloseAt=0;
     }
-    async Task EndBluetooth() {
+    async Task EndBluetooth(bool stayWifi=false) {
         btAttempt?.Cancel();
         CloseInput();
         if(btAck!=null){await Task.WhenAny(btAck.Task,Task.Delay(2300));return;}
         if(BtLive && link.Online) {
             var ack=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             btAck=ack;
-            if(link.Send(new {op="btFinish",id=btSession}))
+            if(link.Send(new {op="btFinish",id=btSession,stayWifi}))
                 await Task.WhenAny(ack.Task,Task.Delay(1900));
             ack.TrySetResult(false);
             btAck=null;
@@ -182,7 +182,7 @@ internal sealed partial class MainForm
         }
         if(!BtLive)return;
         btChanging=true;BtMixHandoff=target==OutputChoice.Both;
-        try {await EndBluetooth();}
+        try {await EndBluetooth(target==OutputChoice.Phone || target==OutputChoice.Both);}
         finally {btChanging=false;Share();}
         if(!link.Online || closing || session==null || busy)return;
         if(target!=OutputChoice.Computer)await ChooseOutput(target);

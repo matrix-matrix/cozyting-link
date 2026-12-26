@@ -556,10 +556,10 @@
   <data name="BtFailed" xml:space="preserve"><value>Check the phone’s Bluetooth connection</value></data>
   <data name="BtShared" xml:space="preserve"><value>Bluetooth · Phone volume keys adjust the speaker group</value></data>
   <data name="BtSystemMix" xml:space="preserve"><value>Shared PC mix</value></data>
-  <data name="BtLive" xml:space="preserve"><value>Bluetooth mix · Phone only uses Wi-Fi</value></data>
+  <data name="BtLive" xml:space="preserve"><value>Bluetooth dual cast · Phone and PC audio</value></data>
   <data name="BtIn" xml:space="preserve"><value>Bluetooth</value></data>
   <data name="BtCombined" xml:space="preserve"><value>System mix</value></data>
-  <data name="BtExplain" xml:space="preserve"><value>Use Wi-Fi normally. If capture is restricted, Bluetooth sends phone audio to the PC for dual casting. Both sources will play. Phone only always uses Wi-Fi.</value></data>
+  <data name="BtExplain" xml:space="preserve"><value>Wi-Fi is preferred. Restricted tracks can automatically switch even a phone-only cast to Bluetooth dual casting, including PC audio.</value></data>
   <data name="BtSources" xml:space="preserve"><value>Bluetooth audio source</value></data>
   <data name="BtChooseHelp" xml:space="preserve"><value>Check which phone is selected if names are similar.</value></data>
   <data name="BtHow" xml:space="preserve"><value>Choose Bluetooth in PC Link on your phone. Enable Bluetooth on both devices and confirm the system pairing code. If needed, add the phone in Windows settings, then refresh. Keep this PC online and within Bluetooth range.</value></data>
@@ -567,7 +567,7 @@
   <data name="BtRefresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="BtClose" xml:space="preserve"><value>Done</value></data>
   <data name="BtBinding" xml:space="preserve"><value>Is Bluetooth device “{0}” the linked phone “{1}”?</value></data>
-  <data name="BtAutomatic" xml:space="preserve"><value>Auto-switch to Bluetooth for restricted audio</value></data>
+  <data name="BtAutomatic" xml:space="preserve"><value>Auto-switch to Bluetooth dual casting, even from phone only</value></data>
   <data name="BtSettingsButton" xml:space="preserve"><value>Bluetooth ⚙</value></data>
   <data name="BtSetupPhone" xml:space="preserve"><value>Set up Bluetooth on phone</value></data>
   <data name="BtReadyInfo" xml:space="preserve"><value>Paired. Dual casting starts with Wi-Fi.</value></data>

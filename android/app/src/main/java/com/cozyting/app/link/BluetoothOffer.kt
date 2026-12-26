@@ -7,7 +7,7 @@ import android.widget.Toast
 import com.cozyting.app.CastService
 import com.cozyting.app.R
 
-/** Only visible UI may expand a phone-only cast to include desktop audio. */
+/** A user gesture is required if automatic switching or pairing is unavailable. */
 internal class BluetoothOffer(private val page:Activity) {
     private var offered:String?=null
     private var dialog:AlertDialog?=null
@@ -30,9 +30,12 @@ internal class BluetoothOffer(private val page:Activity) {
         val name=app()
         val key="${DeskLink.relay}:${name}"
         if(offered!=key){dialog?.dismiss();dialog=null}
-        if(!visible() || dialog?.isShowing==true || DeskLink.state.optBoolean("btChanging"))return
+        if(!force && b?.allowAutomatic==true && b.readyToSwitch()){
+            dialog?.dismiss();dialog=null;return
+        }
+        if(!visible() || dialog?.isShowing==true || b?.transitioning==true)return
         val ready=b!=null && b.canUse && b.bound
-        if(!force && (offered==key || DeskLink.relay && ready && b?.auto==true))return
+        if(!force && (offered==key || ready && b?.auto==true))return
         offered=key
         val extra=when{
             !DeskLink.online -> R.string.bt_offline

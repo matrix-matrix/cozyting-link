@@ -547,6 +547,7 @@ internal class DeskService:Service(){
             "btFinish"->{
                 val id=msg.optString("id")
                 if(id.isNotBlank() && DeskLink.state.optString("btSession")==id) {
+                    if(msg.optBoolean("stayWifi"))bluetooth.respectWifiChoice()
                     bluetooth.stop(id)
                     send(packet("btAck","id" to id))
                 }

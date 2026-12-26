@@ -28,8 +28,10 @@ internal object BtRules {
     }
     fun restore(expected: String, actual: String?, start: Int, last: Int, current: Int) =
         expected.isNotEmpty() && actual == expected && start in 1 until last && last == current
-    fun automatic(dual: Boolean, active: Boolean, allowed: Boolean, paired: Boolean,
-                  optedIn: Boolean, declined: Boolean) = dual && active && allowed && paired && optedIn && !declined
+    fun eligibleRoute(dual:Boolean, direct:Set<String>, synchronized:Set<String>?) =
+        dual || (direct.isNotEmpty() && synchronized==direct)
+    fun automatic(phoneRoute: Boolean, active: Boolean, allowed: Boolean, paired: Boolean,
+                  optedIn: Boolean, declined: Boolean) = phoneRoute && active && allowed && paired && optedIn && !declined
     fun key(choice:OutputChoice) = when(choice) {
         OutputChoice.PHONE -> "Phone"
         OutputChoice.BOTH -> "Both"
@@ -87,7 +89,21 @@ internal class BluetoothTransport(private val owner:DeskService) {
             else live || !DeskLink.relay || !DeskLink.state.optBoolean("receiving")
     }
     private var offered=false
-    private var userWifi=false
+    private var guardedUntil=0L
+    private var blockedReason=""
+    private fun allowNextPlayback(){
+        guardedUntil=0L
+        handoff.clearWifiChoice()
+        offered=false
+    }
+    fun respectWifiChoice(){
+        handoff.keepCurrentOnWifi()
+        guardedUntil=SystemClock.elapsedRealtime()+15000
+        offered=false
+    }
+    private val userWifi get()=handoff.sameWifiPlayback()
+    fun readyToSwitch()=BtRules.eligibleRoute(DeskLink.relay,CastService.activeReceiverIps(),DeskLink.sharedRooms)
+    val allowAutomatic get()=auto && !userWifi && canUse && bound
     private var previousActive=false
     private var lastIssue=""
     val level get()=prefs.getInt("btLevel",0)
@@ -120,7 +136,7 @@ internal class BluetoothTransport(private val owner:DeskService) {
     fun setAuto(on:Boolean){
         if(!bound || !canUse)return
         prefs.edit().putBoolean("btAuto",on).apply()
-        if(on){userWifi=false;offered=false}
+        if(on)allowNextPlayback()
         owner.shareTransport()
     }
     fun setup(){ pending=true; owner.shareTransport(); DeskLink.send(packet("btSetup")) }
@@ -132,7 +148,7 @@ internal class BluetoothTransport(private val owner:DeskService) {
         reason=if(on)app else ""
         temporary=on && app.isNotBlank()
         automaticSwitch=temporary && automatic
-        userWifi=!on && (DeskLink.relay || live)
+        if(!on && (DeskLink.relay || live))respectWifiChoice() else allowNextPlayback()
         if(!on)pending=false
         if(!owner.shareTransport()){prefer=false;reason="";temporary=false;return false}
         if((on && (now || DeskLink.relay) && !live) || (!on && live))
@@ -145,6 +161,7 @@ internal class BluetoothTransport(private val owner:DeskService) {
         val ok=DeskLink.send(packet("btRoute","target" to BtRules.key(goal)))
         if(ok){
             requestAt=SystemClock.elapsedRealtime()
+            if(goal==OutputChoice.PHONE && live)respectWifiChoice()
             if(goal==OutputChoice.BOTH){
                 switchingTo=prefer
                 switchUntil=requestAt+14000
@@ -325,7 +342,7 @@ internal class BluetoothTransport(private val owner:DeskService) {
     }
     fun disconnected(){
         handoff.cancel()
-        stop();prefer=false;pending=false;temporary=false;reason="";userWifi=false;guide=false
+        stop();prefer=false;pending=false;temporary=false;reason="";allowNextPlayback();guide=false
         offered=false;switchingTo=null;endingId="";warmUntil=0L;primed=false
     }
     fun tick(){
@@ -336,7 +353,7 @@ internal class BluetoothTransport(private val owner:DeskService) {
         if(issue!=lastIssue && issue.isNotEmpty() && !s.optBoolean("btChanging")){
             handoff.cancel()
             if(prefer || previousActive)tell(if(issue=="BtNoSource")R.string.bt_pick else R.string.bt_failed)
-            if(temporary){prefer=false;temporary=false;reason="";userWifi=true}
+            if(temporary){prefer=false;temporary=false;reason="";respectWifiChoice()}
         }
         lastIssue=issue
         val id=s.optString("btSession")
@@ -372,16 +389,35 @@ internal class BluetoothTransport(private val owner:DeskService) {
         previousActive=live
         val limited=CastService.running.get() && CastService.audioStatus=="limited" &&
             !CastService.paused && CastService.networkStatus.isEmpty()
-        if(!limited)offered=false
-        if(!DeskLink.relay && !live && !s.optBoolean("btChanging") &&
-            (!CastService.running.get() || !DeskLink.pcLive) && now-requestAt>4200)userWifi=false
+        if(!limited){offered=false;blockedReason=""}
+        if(guardedUntil!=0L && !live && !s.optBoolean("btChanging")){
+            if(CastService.running.get() && CastService.audioStatus in setOf("idle","signal"))
+                allowNextPlayback()
+            else if(!CastService.running.get() && now>guardedUntil)
+                allowNextPlayback()
+        }
         // CaptureHealth already requires fresh, silent PCM and a confirmed
         // restricted playback track. Do not wait another two service pulses.
-        if(!limited || offered || transitioning || now-requestAt<3200)return
-        offered=true
+        if(!limited || offered || transitioning || now-requestAt<3200 || s.optBoolean("busy"))return
         val label=CastService.limitedApp.ifBlank { owner.getString(R.string.bt_player) }
-        if(BtRules.automatic(DeskLink.relay,limited,canUse,bound,auto,userWifi)){
-            if(!choose(true,true,label,automatic=true))tell(R.string.bt_failed)
+        val eligible=readyToSwitch()
+        val permission=canUse
+        val paired=bound
+        val declined=userWifi
+        if(BtRules.automatic(eligible,limited,permission,paired,auto,declined)){
+            blockedReason=""
+            offered=true
+            if(!choose(true,true,label,automatic=true)){offered=false;requestAt=now;tell(R.string.bt_failed)}
+        } else {
+            val reason=when{
+                !auto->"switch off"
+                !paired->"unavailable"
+                !permission->"control"
+                !eligible->"targets pending"
+                else->"manual Wi-Fi for current track"
+            }
+            if(reason!=blockedReason)android.util.Log.i("LinkBt","restricted input: $reason")
+            blockedReason=reason
         }
     }
 }
