@@ -45,6 +45,14 @@ async function refreshVersions() {
     const path = 'https://github.com/' + repo + '/releases/download/' + release.tag + '/' + file;
     if (asset.name !== file || asset.download_url !== path || !/^[a-f0-9]{64}$/i.test(asset.sha256)) continue;
     const a = document.querySelector('a[data-os="' + os + '"]');
+    // A cached feed from before the Pages deployment must never roll back a download.
+    const bundled = a.href.match(/\/releases\/download\/v(\d+\.\d+\.\d+)\//);
+    if (bundled) {
+      const old = bundled[1].split('.').map(Number);
+      const next = release.version.split('.').map(Number);
+      const change = next.findIndex((n, i) => n !== old[i]);
+      if (change < 0 || next[change] < old[change]) continue;
+    }
     a.href = path;
     a.querySelector('small').textContent = release.version + (win ? ' · x64' : ' · ARM64');
   }

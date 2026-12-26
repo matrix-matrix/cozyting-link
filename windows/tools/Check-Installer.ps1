@@ -44,6 +44,7 @@ $programs = @(
 )
 $expected = @('CozyTing.exe','CozyTing.dll','CozyTing.deps.json','CozyTing.runtimeconfig.json',
     'cozyting_core.dll','LICENSE.txt','NAudio.Core.dll','NAudio.Wasapi.dll','QRCoder.dll',
+    'Microsoft.Windows.SDK.NET.dll','WinRT.Runtime.dll',
     'System.Drawing.Common.dll','en/CozyTing.resources.dll','THIRD-PARTY-NOTICES.txt')
 $files = @{}
 foreach ($entry in Get-ChildItem -LiteralPath $payload -File -Recurse -Force) {

@@ -175,3 +175,5 @@ Windows 本地日志中的 `estimate` 从编码后入队算到计划播放时刻
 检查手机和电脑音源的独立状态，验证受限、暂停、持续静音、恢复、全组静音。检查按需调试仅在助手启动期间临时启用，手动开启的保持原样。
 
 **蓝牙与遥控回归**　在两端连接后确认手机首页的电脑播放器可发送三种媒体键。关闭电脑的遥控许可或断开连接后，首页应收起卡片。手机协同设置不再重复显示这些按键。检查 Windows 标签分别显示全局、单 App 隔离和蓝牙状态。分别测试首次连接、空闲会话、重新接管和停止投送，核对手动调音与静音优先。仅使用示例设备生成公开截图。
+
+**Windows 蓝牙依赖**　Windows 目标框架为 `net8.0-windows10.0.19041.0`。系统蓝牙接收使用 Microsoft 的 `AudioPlaybackConnection`。构建时从 `Microsoft.Windows.SDK.NET.Ref` 还原 `Microsoft.Windows.SDK.NET.dll` 与 `WinRT.Runtime.dll`，两者都列入安装和卸载校验。测试程序的目录保持为 `windows/Tests/bin/Release/net8.0-windows/win-x64/`，不随目标 SDK 的最低版本变化。
