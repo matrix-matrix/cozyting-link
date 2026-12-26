@@ -17,6 +17,20 @@ class RelayRecoveryTest {
                 decide(devices=false),decide(expired=true))) assertEquals(RelayRecovery.END,wrong)
     }
 
+    @Test fun neitherRequestNorReportARejoinBeforeInputIsReady() {
+        var calls = 0
+        for (action in listOf(decide(online=false),decide(session="other"),decide(devices=false),
+            decide(peer=false),decide(permission=false),decide(expired=true),decide(sent=true))) {
+            assertEquals(action,action.withInputReady { calls++; true })
+        }
+        assertEquals(0,calls)
+        for (ack in listOf(false,true)) {
+            val next=decide(receiving=ack)
+            assertEquals(RelayRecovery.WAIT,next.withInputReady { false })
+            assertEquals(if(ack) RelayRecovery.DONE else RelayRecovery.REJOIN,next.withInputReady { true })
+        }
+    }
+
     @Test fun overnightNoNetworkDoesNotConsumeTime(){
         val c=RouteRecovery()
         val morning=25_511_429L

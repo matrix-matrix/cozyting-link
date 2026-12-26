@@ -108,6 +108,23 @@ class LocalOutputMuteTest {
         assertTrue(vol.muted)
     }
 
+    @Test fun networkReturnUsesAndroidsCurrentOutputWithoutTransferringVolume() {
+        for (current in listOf(0,2,9)) {
+            val vol=FakeVol(volumeIndex=7)
+            val m=LocalOutputMute(vol,restoreVolumeIndex=true)
+            m.beginMuteForCast()
+            vol.volumeIndex=current
+            assertEquals(LocalOutputMute.Status.RESTORED,m.restoreCurrentOutput().status)
+            assertTrue(!vol.muted)
+            assertEquals(current,vol.volumeIndex)
+        }
+        val original=FakeVol(volumeIndex=4,muted=true)
+        val m=LocalOutputMute(original)
+        m.beginMuteForCast()
+        m.restoreCurrentOutput()
+        assertTrue(original.muted)
+    }
+
     @Test
     fun restoreUnmutes() {
         val vol = FakeVol(volumeIndex = 4)

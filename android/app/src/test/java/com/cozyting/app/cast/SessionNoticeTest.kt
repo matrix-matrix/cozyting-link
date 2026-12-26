@@ -47,6 +47,27 @@ class SessionNoticeTest {
         return items.single().notification
     }
 
+    @Test fun passiveReturnIsOneQuietNoticeWithNoWirelessSettingsAction() {
+        startLink()
+        startCast()
+        hub.finish(phone)
+        hub.returnedToPhone(phone)
+        val first=one()
+        assertTrue(first.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        assertHomeAction(first)
+        val ctx=com.cozyting.app.ui.AppLocaleManager.localizedContext(phone)
+        assertEquals(ctx.getString(R.string.net_local_pc),first.extras.getCharSequence(Notification.EXTRA_TITLE))
+        assertTrue(hub.takeLocalHint())
+        assertFalse(hub.takeLocalHint())
+        hub.updateDesktop(pc,linked.copy(online=false,pcLive=false,mixing=false,receiving=false))
+        assertEquals(ctx.getString(R.string.net_phone_local),one().extras.getCharSequence(Notification.EXTRA_TITLE))
+        startCast()
+        assertFalse(hub.takeLocalHint())
+        assertNotEquals(ctx.getString(R.string.net_phone_local),one().extras.getCharSequence(Notification.EXTRA_TITLE))
+        hub.finish(phone)
+        hub.finish(pc)
+    }
+
     @Test fun debugFailureUsesExistingCardAndDoesNotOverrideNewCast() {
         startLink()
         startCast()

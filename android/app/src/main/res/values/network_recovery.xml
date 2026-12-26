@@ -5,4 +5,7 @@
     <string name="net_local">连接失败，已请求暂停并切回本地</string>
     <string name="net_partial">部分设备重连中</string>
     <string name="net_count">投送中 · %1$d/%2$d 台</string>
+    <string name="net_phone_local">手机已切回本地</string>
+    <string name="net_local_pc">手机已切回本地 · 电脑继续投送</string>
+    <string name="net_phone_local_detail">网络中断后，手机已切回本地播放。需要时请重新选择投送。</string>
 </resources>

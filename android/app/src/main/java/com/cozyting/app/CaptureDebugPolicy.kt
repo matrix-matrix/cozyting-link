@@ -10,7 +10,8 @@ internal class CaptureDebugPolicy(knownDependency: Boolean = false) {
     var keepUntilStop = knownDependency
         private set
     private var closedAt: Long? = null
-    private var networkChanged = false
+    @Volatile private var networkChanged = false
+    val changedNetwork get() = networkChanged
     private var automaticAttempt = false
     private var interrupted = false
     val canReopen get() = !networkChanged && !interrupted && automaticAttempt
@@ -48,11 +49,5 @@ internal class CaptureDebugPolicy(knownDependency: Boolean = false) {
             keepUntilStop = true
         }
         return Restart.REOPEN_ONCE
-    }
-
-    companion object {
-        const val PARK_AFTER_MS = 45_000L
-        fun shouldPark(awayMs: Long, offline: Boolean, parked: Boolean) =
-            offline && !parked && awayMs >= PARK_AFTER_MS
     }
 }

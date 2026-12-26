@@ -5,4 +5,7 @@
     <string name="net_local">Connection lost. Pause requested, output returned to this device.</string>
     <string name="net_partial">Some devices are reconnecting</string>
     <string name="net_count">Casting · %1$d/%2$d</string>
+    <string name="net_phone_local">Phone switched to local audio</string>
+    <string name="net_local_pc">Phone local · PC still casting</string>
+    <string name="net_phone_local_detail">The phone switched to local audio after the connection dropped. Choose a casting destination to start again.</string>
 </resources>

@@ -61,6 +61,7 @@ import com.cozyting.app.cast.SpeakerLabels
 import com.cozyting.app.cast.CastRouteSelection.Effect
 import com.cozyting.app.cast.CastRouteSelection.Kind
 import com.cozyting.app.cast.InlineCast
+import com.cozyting.app.cast.SessionNotice
 import com.cozyting.app.cast.NowPlayingInfo
 import com.cozyting.app.link.DeskLink
 import com.cozyting.app.link.PhoneDiscovery
@@ -3207,6 +3208,10 @@ class MainActivity : Activity() {
                 if (stoppedFromRunning) {
                     clearStatusBanner()
                 }
+            }
+            if (failMsg.isBlank() && !castRequested && pendingStart == null && hasWindowFocus() &&
+                SessionNotice.shared.takeLocalHint()) {
+                showTransientStatus(getString(R.string.net_phone_local_detail), durationMs = 7000L)
             }
         }
     }
