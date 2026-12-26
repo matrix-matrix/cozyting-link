@@ -1373,74 +1373,118 @@ class SettingsActivity : Activity() {
     private fun refreshDebugButton() {
         val host = debugSwitchHost ?: return
         if (settingsStore.captureEngineMode != CaptureEngineMode.WIRELESS_DEBUG) return
-        val enabled = WirelessDebugControl.enabled(this)
-        val granted = WirelessDebugControl.canWrite(this)
-        val onDemand = settingsStore.wirelessDebugOnDemand
-        val developerReady = granted && onDemand && pairedForDebugHint && runCatching {
-            Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
-        }.getOrDefault(false)
-        val casting = CastService.running.get()
-        val state = WirelessCardState(enabled, granted, onDemand, pairedForDebugHint, developerReady,
-            casting, CastService.wirelessTemporarilyEnabled)
+        val state = WirelessCardState(
+            enabled = WirelessDebugControl.enabled(this),
+            granted = WirelessDebugControl.canWrite(this),
+            mode = settingsStore.wirelessDebugMode,
+            paired = pairedForDebugHint,
+            developerReady = runCatching {
+                Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
+            }.getOrDefault(false),
+            casting = CastService.running.get(),
+            temporary = CastService.wirelessTemporarilyEnabled,
+            busy = automation.wirelessGrantPending,
+        )
         if (renderedDebugState == state) return
         renderedDebugState = state
         host.removeAllViews()
-        host.addView(switchHeader(R.string.wifi_debug_title, enabled))
-        fun row(label: Int, checked: Boolean, editable: Boolean, action: (Boolean) -> Unit) {
-            host.addView(UiComponents.switchRow(this, palette, getString(label),
-                initialChecked = checked, flat = true) { target ->
-                if (editable && hasWindowFocus() && !isFinishing && !isDestroyed &&
-                    settingsStore.captureEngineMode == CaptureEngineMode.WIRELESS_DEBUG) {
-                    if (WirelessDebugControl.canWrite(this)) action(target)
-                    else if (label == R.string.wifi_debug_auto && target) automation.offer(OnDemandFeature.WIRELESS)
+        host.addView(switchHeader(R.string.wifi_debug_title, state.enabled))
+        host.addView(UiComponents.switchRow(this, palette, getString(R.string.wifi_debug_usual),
+            initialChecked = state.usual, flat = true) { target ->
+            if (state.manualAllowed && hasWindowFocus() && !isFinishing && !isDestroyed &&
+                !CastService.running.get() && !CastService.wirelessTemporarilyEnabled &&
+                settingsStore.captureEngineMode == CaptureEngineMode.WIRELESS_DEBUG &&
+                WirelessDebugControl.canWrite(this)) {
+                when (WirelessDebugControl.request(this, target)) {
+                    WirelessDebugControl.Result.USE_SETTINGS ->
+                        runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+                    WirelessDebugControl.Result.NEED_WIFI ->
+                        android.widget.Toast.makeText(this, R.string.wifi_debug_need_wifi, android.widget.Toast.LENGTH_SHORT).show()
+                    WirelessDebugControl.Result.SUBMITTED -> Unit
                 }
-                // Always redraw from the actual system state, including after a rejected request.
-                renderedDebugState = null
-                refreshDebugButton()
-            }.apply {
-                tag = label
-                accessibilityDelegate = object : View.AccessibilityDelegate() {
-                    override fun onInitializeAccessibilityNodeInfo(
-                        host: View, info: android.view.accessibility.AccessibilityNodeInfo,
-                    ) {
-                        super.onInitializeAccessibilityNodeInfo(host, info)
-                        info.className = android.widget.Switch::class.java.name
-                        info.isCheckable = true
-                        info.isChecked = checked
-                    }
-                }
-                filterTouchesWhenObscured = true
-                val needsAccess = label == R.string.wifi_debug_auto && !granted
-                if (needsAccess) setOnClickListener { automation.offer(OnDemandFeature.WIRELESS) }
-                isEnabled = editable || needsAccess
-                minimumHeight = dp(48)
-                if (!isEnabled) alpha = .6f
-            })
-        }
-        row(R.string.wifi_debug_usual, state.usual, state.manualAllowed) { target ->
-            if (CastService.running.get() || CastService.wirelessTemporarilyEnabled) return@row
-            when (WirelessDebugControl.request(this, target)) {
-                WirelessDebugControl.Result.USE_SETTINGS ->
-                    runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
-                WirelessDebugControl.Result.NEED_WIFI ->
-                    android.widget.Toast.makeText(this, R.string.wifi_debug_need_wifi, android.widget.Toast.LENGTH_SHORT).show()
-                WirelessDebugControl.Result.SUBMITTED -> Unit
             }
-        }
-        row(R.string.wifi_debug_auto, granted && onDemand, granted) { target ->
-            settingsStore.wirelessDebugOnDemand = target
-        }
+            renderedDebugState = null
+            refreshDebugButton()
+        }.apply {
+            tag = R.string.wifi_debug_usual
+            accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View, info: android.view.accessibility.AccessibilityNodeInfo,
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = android.widget.Switch::class.java.name
+                    info.isCheckable = true
+                    info.isChecked = state.usual
+                }
+            }
+            filterTouchesWhenObscured = true
+            isEnabled = state.manualAllowed
+            minimumHeight = dp(48)
+            if (!isEnabled) alpha = .6f
+        })
         host.addView(TextView(this).apply {
-            setText(state.help)
+            setText(R.string.debug_mode_title)
+            setTextColor(palette.textPrimary)
+            textSize = 14f
+            setPadding(dp(2), dp(3), dp(2), dp(7))
+        })
+        host.addView(wirelessModeSelector(state))
+        host.addView(TextView(this).apply {
+            text = listOfNotNull(state.mode.description, state.hint).joinToString("\n") { getString(it) }
             setTextColor(palette.textSecondary)
             textSize = 12f
             setLineSpacing(dp(2).toFloat(), 1f)
-            setPadding(dp(2), 0, dp(2), dp(2))
+            setPadding(dp(2), dp(8), dp(2), dp(2))
         })
-        if (!granted && !casting) host.addView(UiComponents.tonalButton(this, palette,
+        if (!state.granted && !state.casting) host.addView(UiComponents.tonalButton(this, palette,
             getString(R.string.wifi_debug_open_settings)) {
             if (hasWindowFocus()) runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
         }.apply { filterTouchesWhenObscured = true })
+    }
+
+    private fun wirelessModeSelector(state: WirelessCardState): LinearLayout {
+        val modes = WirelessDebugMode.entries
+        fun pick(mode: WirelessDebugMode) {
+            // Render the verified preference again before launching a permission guide.
+            // A cancelled request must never leave the tapped option highlighted.
+            var request: OnDemandFeature? = null
+            if (!automation.wirelessGrantPending && hasWindowFocus() && !isFinishing && !isDestroyed &&
+                settingsStore.captureEngineMode == CaptureEngineMode.WIRELESS_DEBUG) {
+                if (!mode.automatic || WirelessDebugControl.canWrite(this)) {
+                    settingsStore.wirelessDebugMode = mode
+                } else {
+                    request = if (mode == WirelessDebugMode.KEEP_ON)
+                        OnDemandFeature.WIRELESS_KEEP else OnDemandFeature.WIRELESS_SMART
+                }
+            }
+            renderedDebugState = null
+            refreshDebugButton()
+            request?.let { automation.offer(it) }
+        }
+        val strip = UiComponents.segmentedControl(this, palette, modes.map { getString(it.label) },
+            modes.indexOf(state.mode)) { pick(modes[it]) }
+        strip.tag = "wireless_modes"
+        modes.forEachIndexed { i, mode ->
+            (strip.getChildAt(i) as TextView).apply {
+                tag = mode.label
+                isSelected = mode == state.mode
+                isEnabled = !state.busy
+                filterTouchesWhenObscured = true
+                minimumHeight = dp(42)
+                setPadding(dp(2), dp(6), dp(2), dp(6))
+                setAutoSizeTextTypeUniformWithConfiguration(10, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                accessibilityDelegate = object : View.AccessibilityDelegate() {
+                    override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.className = android.widget.RadioButton::class.java.name
+                        info.isCheckable = true
+                        info.isChecked = host.isSelected
+                    }
+                }
+                if (isSelected && mode.automatic && !state.granted) setOnClickListener { pick(mode) }
+            }
+        }
+        return strip
     }
 
     private fun buildCaptureEngineSection(card: LinearLayout) {
@@ -1775,19 +1819,20 @@ class SettingsActivity : Activity() {
 }
 
 internal data class WirelessCardState(
-    val enabled: Boolean, val granted: Boolean, val onDemand: Boolean,
+    val enabled: Boolean, val granted: Boolean, val mode: WirelessDebugMode,
     val paired: Boolean, val developerReady: Boolean, val casting: Boolean,
-    val temporary: Boolean,
+    val temporary: Boolean, val busy: Boolean = false,
 ) {
     // The badge is live. An automatic off-to-on change never moves the usual switch.
     val usual get() = enabled && !temporary
-    val manualAllowed get() = granted && !casting && !temporary
-    val help get() = when {
+    val manualAllowed get() = granted && !casting && !temporary && !busy
+    val hint: Int? get() = when {
+        busy -> R.string.access_busy
+        mode.automatic && !granted -> R.string.wifi_debug_no_permission
         casting || temporary -> R.string.wifi_debug_during_cast
-        !granted -> R.string.wifi_debug_no_permission
         !paired -> R.string.wifi_debug_pair_first
-        !onDemand -> R.string.wifi_debug_help
-        !developerReady -> R.string.wifi_debug_dev_first
-        else -> R.string.wifi_debug_when_needed
+        mode.automatic && !developerReady -> R.string.wifi_debug_dev_first
+        !granted -> R.string.debug_mode_suggest
+        else -> null
     }
 }

@@ -52,12 +52,16 @@ class SettingsScrollAndSwitchTest {
             val card = requireNotNull(root.findViewWithTag<LinearLayout>("wireless_card"))
             val values = collectTexts(card)
             assertTrue(values.contains(activity.getString(R.string.wifi_debug_usual)))
-            assertTrue(values.contains(activity.getString(R.string.wifi_debug_auto)))
+            val labels = listOf(R.string.debug_mode_keep, R.string.debug_mode_smart,
+                R.string.debug_mode_manual).map { activity.getString(it) }
+            assertEquals(labels, values.filter { it in labels })
+            assertTrue(values.indexOf(activity.getString(R.string.wifi_debug_usual)) <
+                values.indexOf(activity.getString(R.string.debug_mode_title)))
             val all = collectTexts(root)
             val title = activity.getString(R.string.wifi_debug_title)
             val pair = activity.getString(R.string.settings_wireless_pair_title)
             assertTrue(all.contains(pair) && all.indexOf(pair) < all.indexOf(title))
-            assertEquals(1, all.count { it == activity.getString(R.string.wifi_debug_auto) })
+            assertEquals(1, all.count { it == activity.getString(R.string.debug_mode_title) })
             val keys = requireNotNull(root.findViewWithTag<LinearLayout>("volume_keys_card"))
             val grouped = collectTexts(keys)
             for (id in listOf(R.string.cast_remote_title, R.string.cast_key_service_title,

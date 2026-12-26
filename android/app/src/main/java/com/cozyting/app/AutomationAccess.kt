@@ -53,6 +53,8 @@ internal class AutomationAccess(private val activity: Activity, private val redr
     // Do not let an in-flight grant override a later opt-out on this same card.
     var grantingVolumeKeys = false
         private set
+    var wirelessGrantPending = false
+        private set
     private val continuation = OnDemandReturn()
     private val main = Handler(Looper.getMainLooper())
     private var dialog: AlertDialog? = null
@@ -243,12 +245,14 @@ internal class AutomationAccess(private val activity: Activity, private val redr
             if (!grant && active()) { message(R.string.access_stop_first); return@showGuarded }
             if (!working.compareAndSet(false, true)) return@showGuarded
             grantingVolumeKeys = grant && feature == OnDemandFeature.VOLUME_KEYS
+            wirelessGrantPending = grant && feature != null && !grantingVolumeKeys
             val ticket = generation
             val context = activity.applicationContext
             redraw()
             thread(name = "link-local-permission") {
                 val result = runCatching { applyConfirmed(context, grant, ticket) }.getOrDefault(R.string.access_no_adb)
                 main.post {
+                    wirelessGrantPending = false
                     grantingVolumeKeys = false
                     working.set(false)
                     if (ticket == generation && usable()) {

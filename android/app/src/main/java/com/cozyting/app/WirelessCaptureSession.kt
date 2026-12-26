@@ -15,12 +15,15 @@ import com.cozyting.app.diag.AppLog
 internal class WirelessCaptureSession(
     private val context: Context,
     private val main: Handler,
-    private val optedIn: () -> Boolean,
+    private val selection: () -> WirelessDebugMode,
     private val online: () -> Boolean,
     private val live: (Any) -> Boolean,
     private val progress: () -> Pair<Long, Int>,
     private val visible: (WirelessDebugSession?) -> Unit,
 ) {
+    // A policy selection never changes the live output. Switching to manual
+    // also prevents further automatic enables during this cast.
+    private val mode = selection()
     private val policy = CaptureDebugPolicy()
     private var lease: WirelessDebugSession? = null
     private var unwatch: (() -> Unit)? = null
@@ -31,7 +34,9 @@ internal class WirelessCaptureSession(
     private var blocked = false
     private var restoreFailed = false
 
-    private fun snapshot(lan: Boolean = online()) = WirelessDebugControl.signals(context, lan, optedIn())
+    private fun snapshot(lan: Boolean = online()) = WirelessDebugControl.signals(
+        context, lan, mode.automatic && selection().automatic,
+    )
 
     @Synchronized
     fun start(requestSwitch: Boolean): Result {
@@ -113,10 +118,10 @@ internal class WirelessCaptureSession(
             return if (result == Result.SUBMITTED && !WirelessDebugControl.enabled(context))
                 Result.USE_SETTINGS else result
         }
-        AppLog.i(TAG, "CAPTURE acquired temporary wireless switch hold=$holdOpen")
+        hold = holdOpen || mode == WirelessDebugMode.KEEP_ON
+        AppLog.i(TAG, "CAPTURE acquired temporary wireless switch mode=" + mode.id + " hold=$hold")
         lease = current
         visible(current)
-        hold = holdOpen
         policy.observe(snapshot(true))
         val ticket = ++revision
         main.postDelayed({
@@ -134,7 +139,8 @@ internal class WirelessCaptureSession(
         }
         val ticket = ++revision
         if (hold) {
-            AppLog.i(TAG, "CAPTURE release dependency confirmed, keeping temporary switch for this cast")
+            val reason = if (mode == WirelessDebugMode.KEEP_ON) "user_choice" else "release_dependency"
+            AppLog.i(TAG, "CAPTURE temporary wireless switch held until stop reason=$reason")
             return
         }
         val start = SystemClock.elapsedRealtime()

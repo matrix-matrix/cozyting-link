@@ -2,15 +2,17 @@ package com.cozyting.app
 
 import com.cozyting.app.ui.PrefsCastSettingsStore
 
-/** Only the two local, opt-in preferences are eligible for continuation. */
+/** Remember the exact action while the system permission flow is open. */
 internal enum class OnDemandFeature(val reason: Int, val done: Int) {
-    WIRELESS(R.string.access_need_wifi_demand, R.string.access_wifi_enabled),
+    WIRELESS_SMART(R.string.access_need_wifi_demand, R.string.access_wifi_enabled),
+    WIRELESS_KEEP(R.string.access_need_wifi_keep, R.string.access_wifi_keep_enabled),
     VOLUME_KEYS(R.string.access_need_keys_demand, R.string.access_keys_enabled);
 
     fun enableIfGranted(prefs: PrefsCastSettingsStore, verified: Boolean): Boolean {
         if (!verified) return false
         when (this) {
-            WIRELESS -> prefs.wirelessDebugOnDemand = true
+            WIRELESS_SMART -> prefs.wirelessDebugMode = WirelessDebugMode.SMART
+            WIRELESS_KEEP -> prefs.wirelessDebugMode = WirelessDebugMode.KEEP_ON
             VOLUME_KEYS -> prefs.volumeKeysOnDemand = true
         }
         return true

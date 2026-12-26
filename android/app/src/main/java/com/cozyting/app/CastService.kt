@@ -760,7 +760,7 @@ class CastService : Service() {
             val request = intent?.action == ACTION_START && initialIps.isNotEmpty() &&
                 intent.getBooleanExtra(EXTRA_REQUEST_WIRELESS_DEBUG, false)
             val session = WirelessCaptureSession(
-                applicationContext, main, { settingsStore.wirelessDebugOnDemand },
+                applicationContext, main, { settingsStore.wirelessDebugMode },
                 online = { lan.address != null },
                 live = { running.get() && captureOwner === it && !returningLocal },
                 progress = { ((captureBackend as? ShellCaptureBackend)?.lastBeat ?: 0L) to pcmBlocks.get() },
