@@ -1,10 +1,20 @@
-CozyTing Link for Windows 1.0.15
+CozyTing Link for Windows 1.0.16
 
 Start casting
 1. Connect your computer and MiPlay speakers or smart displays to the same home network.
 2. Choose Mi Play in Windows sound output, then select the speakers in Outputs. In Simplified Chinese the device is called 小米妙播. Keep using your own name if you renamed the device.
 3. Select Start casting. If you use loopback instead, you may also hear audio on your PC.
 4. When prompted, allow only the selected speakers to connect on a trusted private network.
+
+Control playback from a smart display
+
+Update both clients to 1.0.16, allow remote control on both ends and enable notification access on Android. The player must expose system media controls. Tested on two Xiaomi Smart Display 10 units. Other models may not send every button event.
+
+1. On the MiPlay screen, pause either display to pause active supported players. Play resumes the sessions Link paused for this group. In a single-source cast, only the casting device responds.
+2. In Phone link → Playback → Speaker skips, choose Auto, Phone or PC. The setting syncs with Android. Previous and Next affect one active player without a prompt.
+3. Auto picks the playing side first. If both play, it prefers music. For two music players, it uses the side last controlled in Link, or the PC if neither has been controlled. If a fixed target is paused or unavailable, the other player stays untouched.
+4. Skip audiobook apps is on by default during a mix. For example, Next changes the song on the PC without skipping a chapter in Fanqie on the phone. Detection depends on the app and media type. Pause and Play still work for recognized readers.
+5. Volume keys on one display affect only that display. Its slider follows the reported volume. The first press may only show the volume bar.
 
 Volume and delay
 In PC only or Both, make sure the default Windows output is the one Link is using. With system volume control active, the keyboard’s media mute key, the taskbar speaker icon, the speaker beside Master in Link and a paired phone with remote control enabled all control one cast mute.
@@ -33,7 +43,7 @@ https://github.com/matrix-matrix/cozyting-link/security/advisories/new
 
 Network recovery
 Link waits for the LAN to return before looking for the original speakers. An available speaker keeps playing. If none reconnects within 60 seconds of network recovery, Link requests a pause and restores local output. Players that ignore system pause commands may still be audible.
-The PC can keep casting while the phone is offline. With 1.0.15 on both ends, a locked phone can rejoin the same active mix on the same paired PC with the same speakers and permissions. Stopping or changing the route takes priority.
+The PC can keep casting while the phone is offline. With 1.0.16 on both ends, a locked phone can rejoin the same active mix on the same paired PC with the same speakers and permissions. Stopping or changing the route takes priority.
 
 Windows shows PC and phone audio separately. Android distinguishes waiting for playback, missing audio and restricted capture. On-demand wireless debugging returns to its previous state once the capture helper is ready.
 

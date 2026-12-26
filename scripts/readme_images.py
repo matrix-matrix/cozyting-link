@@ -19,8 +19,15 @@ SCREENS = ("home-day.png", "home-night.png", "windows-rooms.png", "windows-audio
            "windows-advanced.png", "windows-source.png", "notification-dark.png", "notification-local.png",
            "bluetooth-pair.png", "bluetooth-phone.png", "bluetooth-windows.png")
 GUIDES = ("notification-phone.png", "offline-day.png", "offline-night.png", "pairing-guide.png", "link-icons.png")
+def control_images(lang):
+    # Windows ships an English interface outside Simplified Chinese.
+    desktop = "zh" if lang == "zh" else "en"
+    return (f"tracks-{lang}.png", f"tracks-win-{desktop}.png")
+
+
+CONTROLS = tuple(dict.fromkeys(item for lang in ("zh", "en", "ja") for item in control_images(lang)))
 FILES = {name: "docs/assets/" + name for name in ANIMATIONS}
-FILES.update({name: "docs/link/" + name for name in SCREENS + GUIDES})
+FILES.update({name: "docs/link/" + name for name in SCREENS + GUIDES + CONTROLS})
 LIMIT = 4 * 1024 * 1024
 
 

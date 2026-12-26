@@ -148,3 +148,17 @@ h1{font-size:clamp(37px,11vw,62px)}.scene{padding:21px}.demo{width:100%;max-widt
 .bt-shots figure{margin:0;min-width:0}.bt-shots a{display:block}.bt-shots img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--edge);box-shadow:0 10px 28px #1537680c}
 .bt-shots figcaption{font-size:14px;color:var(--text);margin-top:14px;text-align:center;line-height:1.5}.reading .bt-shots{max-width:545px}
 @media(max-width:920px){.bt-tour{grid-template-columns:1fr;gap:8px}.bt-shots{width:100%;max-width:620px;justify-self:center}.bt-shots figcaption{font-size:13px}.bt-shots img{border-radius:12px}}
+
+/* The two controls come from the same version on each platform. */
+#controls{scroll-margin-top:5rem}
+.control-steps strong{display:block;margin-bottom:.15em;color:#142744}
+.control-steps li{margin:.8em 0}
+.control-note{font-size:.91rem}
+.control-shots{display:grid;gap:24px;justify-items:center;min-width:0}
+.control-shots figure{margin:0;max-width:100%}
+.control-shots figure+figure{width:min(100%,390px)}
+.control-shots a,.control-shots img{display:block}
+.control-shots img{width:100%;height:auto;border:1px solid var(--edge);border-radius:16px}
+.control-shots figcaption{margin-top:8px;color:#405372;font-size:14px;text-align:center}
+.reading .control-shots{margin:28px auto 4px;max-width:620px}
+@media(max-width:920px){.control-shots{justify-self:center;width:min(100%,570px);margin-top:20px}}
