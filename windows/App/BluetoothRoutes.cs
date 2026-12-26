@@ -3,6 +3,31 @@ using System.Diagnostics;
 
 namespace CozyTing;
 
+// Both branches run on the existing UI context, yielding to WinRT / MiPlay.
+// Native speaker setup cannot be cancelled mid-call. Always join it before
+// dropping its stream, including when Bluetooth fails or the user exits.
+internal static class BluetoothHandoff
+{
+    public static async Task<T> Join<T>(Func<Task<T>> speakers,
+        Func<CancellationToken,Task> audio,CancellationToken cancellation) {
+        cancellation.ThrowIfCancellationRequested();
+        using var linked=CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        async Task<T> ConnectSpeakers(){
+            try {return await speakers();}
+            catch {linked.Cancel();throw;}
+        }
+        async Task ConnectAudio(){
+            linked.Token.ThrowIfCancellationRequested();
+            await audio(linked.Token);
+        }
+        var outputs=ConnectSpeakers();
+        var input=ConnectAudio();
+        await Task.WhenAll(outputs,input);
+        cancellation.ThrowIfCancellationRequested();
+        return await outputs;
+    }
+}
+
 internal sealed partial class MainForm
 {
     readonly BluetoothReceiver bt=new();
@@ -21,7 +46,7 @@ internal sealed partial class MainForm
         link.Send(new {op="btAuto",on});
     }
     CancellationTokenSource? btAttempt;
-    TaskCompletionSource<bool>? btAck;
+    TaskCompletionSource<bool>? btAck,btReleased;
     string btSession="", btIssue="";
     bool btChanging,btScan,btAllowAddress;
     long btMissingAt,btCloseAt;
@@ -93,6 +118,39 @@ internal sealed partial class MainForm
         return BluetoothReceiver.Choose(available,config.Link.BtDevice,link.Name,Phone.Text("btName"));
     }
 
+    async Task<bool> PrepareBluetooth(BluetoothReceiver.Source input, string output,
+        CancellationToken stop, Func<bool> current, Stopwatch clock) {
+        bool Wanted()=>current() && !stop.IsCancellationRequested && BtPermitted && BtBound && BtPreferred;
+        if(!Wanted())return false;
+        TraceRoute($"A2DP starting +{clock.ElapsedMilliseconds}ms");
+        for(int turn=0;turn<3 && Wanted();turn++){
+            if(turn>0){
+                bt.Dispose();
+                await Task.Delay(500,stop);
+                if(!Wanted())return false;
+            }
+            if(!await bt.Start(input,stop)){
+                TraceRoute("bluetooth open failed "+bt.LastError);continue;
+            }
+            if(!Wanted())return false;
+            TraceRoute($"A2DP profile +{clock.ElapsedMilliseconds}ms");
+            var incoming=await BluetoothInput.Open(input.Container,output,turn==0?1850:3200,stop,TraceRoute);
+            if(incoming==null){
+                TraceRoute($"A2DP missing playback session, attempt {turn+1} +{clock.ElapsedMilliseconds}ms");
+                continue;
+            }
+            if(!Wanted()){incoming.Dispose();return false;}
+            btInput=incoming;
+            await incoming.Activate(stop);
+            if(!Wanted())return false;
+            if(bt.Open && Devices.OutputId()==output){
+                TraceRoute($"A2DP ready +{clock.ElapsedMilliseconds}ms");
+                return true;
+            }
+            CloseInput();
+        }
+        return false;
+    }
     async Task<bool> BeginBluetooth() {
         if(!BtPermitted || !BtBound || !BtPreferred || !Online || btChanging)return false;
         btChanging=true;
@@ -105,51 +163,48 @@ internal sealed partial class MainForm
         BtMixHandoff=prior==OutputChoice.Both;
         try {
             Share();
+            var clock=Stopwatch.StartNew();
             TraceRoute("bluetooth selecting");
             var input=await FindPhoneInput();
             if(input==null) {btIssue="BtNoSource";return false;}
             if(!BtPermitted || !BtBound || !BtPreferred || stop.IsCancellationRequested)return false;
+            bool Valid()=>btAttempt==attempt && !stop.IsCancellationRequested && BtPermitted && BtBound && BtPreferred;
             if(Phone.Yes("direct")){
                 RememberPhoneLevels(Phone!);
+                var released=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                btReleased=released;
                 awaitingYield=true;inviteExpiry=Environment.TickCount64+10000;
-                if(!link.Send(new{op="yield"})){awaitingYield=false;return false;}
-                for(int i=0;i<110 && (awaitingYield || busy || session==null);i++)await Task.Delay(110,stop);
-            }else if(feeding || Phone.Yes("relay")){
-                if(!link.Send(new{op="stopPhone"}))return false;
-                relayWindow.Clear();phoneStartedHost=false;
-                for(int i=0;i<110 && (feeding || Phone.Yes("relay"));i++)await Task.Delay(60,stop);
-            }else if(session==null)await Connect();
-            if(busy || session==null || Phone.Yes("direct") || Phone.Yes("relay") || feeding ||
-                !BtPermitted || !BtBound || !BtPreferred || stop.IsCancellationRequested)return false;
-            var original=session;
-            bool Wanted()=>session==original && !stop.IsCancellationRequested && BtPermitted && BtBound && BtPreferred;
-            for(int turn=0;turn<3 && Wanted();turn++) {
-                if(turn>0){
-                    bt.Dispose();
-                    await Task.Delay(950,stop);
-                    if(!Wanted())return false;
+                try {
+                    if(!link.Send(new{op="yield"}))return false;
+                    await released.Task.WaitAsync(TimeSpan.FromSeconds(10),stop);
+                }finally{
+                    if(btReleased==released)btReleased=null;
+                    awaitingYield=false;
                 }
-                if(!await bt.Start(input,stop)){
-                    TraceRoute("bluetooth open failed "+bt.LastError);continue;
-                }
-                if(!Wanted())return false;
-                var incoming=await BluetoothInput.Open(input.Container,stop,TraceRoute);
-                if(incoming==null) {
-                    TraceRoute($"A2DP missing playback session, attempt {turn+1}");
-                    continue;
-                }
-                if(!Wanted()){incoming.Dispose();return false;}
-                btInput=incoming;
-                await incoming.Activate(stop);
-                if(!Wanted())return false;
-                if(bt.Open)break;
-                CloseInput();
+                if(!Valid() || busy || session!=null || !Online || Phone.Yes("direct"))return false;
+                TraceRoute($"handoff released +{clock.ElapsedMilliseconds}ms");
+                // Route the PC before opening its A2DP render session. The
+                // Streamer sends only silence until BOTH branches are ready.
+                await Connect(receive:async (endpoint,token)=>{
+                    if(!await PrepareBluetooth(input,endpoint,token,()=>Valid() && session==null,clock))
+                        throw new InvalidOperationException(Words.Get("BtFailed"));
+                },switchStop:stop,handoffTime:clock);
+            } else {
+                if(feeding || Phone.Yes("relay")){
+                    if(!link.Send(new{op="stopPhone"}))return false;
+                    relayWindow.Clear();phoneStartedHost=false;
+                    for(int i=0;i<110 && (feeding || Phone.Yes("relay"));i++)await Task.Delay(60,stop);
+                } else if(session==null)await Connect();
+                if(busy || session==null || Phone.Yes("direct") || Phone.Yes("relay") || feeding || !Valid())return false;
+                var original=session;
+                if(lastDevice==null || !await PrepareBluetooth(input,lastDevice,stop,()=>session==original,clock))
+                    return false;
             }
-            if(btInput==null || !bt.Open || !Wanted()){btIssue="BtFailed";return false;}
+            if(session==null || btInput==null || !bt.Open || !Valid()){btIssue="BtFailed";return false;}
             if(config.Link.BtDevice!=input.Id){config.Link.BtDevice=input.Id;config.Save();}
             btSession=Guid.NewGuid().ToString("N");
             btCloseAt=Environment.TickCount64+17000;
-            TraceRoute("bluetooth opened");
+            TraceRoute($"bluetooth opened +{clock.ElapsedMilliseconds}ms");
             return true;
         }catch(OperationCanceledException){return false;}
         catch(Exception e){ TraceRoute("bluetooth error "+e.GetType().Name);return false;}

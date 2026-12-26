@@ -567,8 +567,8 @@
   <data name="BtRefresh" xml:space="preserve"><value>刷新设备</value></data>
   <data name="BtClose" xml:space="preserve"><value>完成</value></data>
   <data name="BtBinding" xml:space="preserve"><value>确认蓝牙设备「{0}」是已关联的手机「{1}」？</value></data>
-  <data name="BtAutomatic" xml:space="preserve"><value>受限音轨自动切换到蓝牙双端投送（含仅手机）</value></data>
-  <data name="BtSettingsButton" xml:space="preserve"><value>蓝牙设置 ⚙</value></data>
+  <data name="BtAutomatic" xml:space="preserve"><value>音频采集受限时：自动切换到蓝牙双端投送</value></data>
+  <data name="BtSettingsButton" xml:space="preserve"><value>蓝牙设置</value></data>
   <data name="BtSetupPhone" xml:space="preserve"><value>在手机上设置蓝牙配对</value></data>
   <data name="BtReadyInfo" xml:space="preserve"><value>已配对，双端投送会优先使用 Wi-Fi</value></data>
   <data name="BtReturn" xml:space="preserve"><value>切回 Wi-Fi</value></data>
@@ -576,4 +576,7 @@
   <data name="BtCountBlue" xml:space="preserve"><value>蓝牙投送中·{0}台</value></data>
   <data name="BtCountWifi" xml:space="preserve"><value>Wi-Fi 投送中·{0}台</value></data>
   <data name="BtSwitchingLed" xml:space="preserve"><value>切换中</value></data>
+  <data name="BtCaptureHelp" xml:space="preserve"><value>Spotify 等流媒体应用可能出于版权保护，限制部分音轨的 Wi-Fi 采集。开启后，即使原本仅手机投送，也会自动切到双端，电脑声音会一起播出。</value></data>
+  <data name="BtVolumeHelp" xml:space="preserve"><value>仅连接这台电脑投送时，手机蓝牙媒体音量会临时调到最大。退出后恢复原值，静音和手动调整优先。</value></data>
+  <data name="BtRangeHelp" xml:space="preserve"><value>电脑需开机在线，超出蓝牙范围会断线。暂停或切歌不会退出，手动结束后下次优先使用 Wi-Fi。</value></data>
 </root>

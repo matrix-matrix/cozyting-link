@@ -22,14 +22,8 @@
     <string name="bt_active">蓝牙双端投送中</string>
     <string name="bt_checking">正在确认蓝牙音频输出…</string>
     <string name="bt_failed">蓝牙连接未成功，请检查距离及两端蓝牙状态</string>
-    <string name="bt_gain">蓝牙音量补偿</string>
-    <string name="bt_gain_info">只对本次连接的电脑临时生效。电脑蓝牙输入最高补至 0 dB。退出恢复原值，手动改动优先。</string>
+    <string name="bt_gain_info">仅连接这台电脑投送时，手机蓝牙媒体音量会临时调到最大。退出后恢复原值，静音和手动调整优先。</string>
     <string name="bt_auto">自动切换到蓝牙双端投送</string>
-    <string name="bt_off">不调整</string>
-    <string name="bt_high">75%</string>
-    <string name="bt_max">最大</string>
-    <string name="bt_level_confirm">临时将手机连接这台电脑的蓝牙媒体音量逐级提高到 %1$d%%。电脑仅补偿这台手机的蓝牙输入，最高 0 dB。声音可能较响。退出恢复原值，手动改动优先。</string>
-    <string name="bt_confirm">确认启用</string>
     <string name="bt_player">当前播放器</string>
     <string name="bt_offer_short">%1$s 限制 Wi-Fi 采集，点此查看蓝牙方案</string>
     <string name="bt_offer">%1$s 的当前音轨限制 Wi-Fi 采集。要改用蓝牙双端投送吗？这会同时播放电脑声音。电脑需保持开机并在线，超出蓝牙范围会断线。下次投送优先使用 Wi-Fi。</string>

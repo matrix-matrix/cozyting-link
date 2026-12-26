@@ -22,14 +22,8 @@
     <string name="bt_active">Bluetooth 同時配信中</string>
     <string name="bt_checking">Bluetooth 出力を確認中…</string>
     <string name="bt_failed">両端末の Bluetooth と距離を確認してください</string>
-    <string name="bt_gain">Bluetooth 音量補正</string>
-    <string name="bt_gain_info">この PC への接続中のみ、一時的に調整します。PC の Bluetooth 入力は最大 0 dB です。手動で変更しなければ終了時に元の音量に戻ります。</string>
+    <string name="bt_gain_info">この PC に Bluetooth で送信中のみ、スマートフォンのメディア音量を一時的に最大にします。終了時に元に戻します。ミュートと手動変更を優先します。</string>
     <string name="bt_auto">Bluetooth で両方から自動送信</string>
-    <string name="bt_off">変更なし</string>
-    <string name="bt_high">75%</string>
-    <string name="bt_max">最大</string>
-    <string name="bt_level_confirm">この PC に接続中、スマートフォンの Bluetooth 音量を %1$d%% まで段階的に上げ、PC ではこの入力のみを最大 0 dB に調整します。大きな音にご注意ください。手動で変更しなければ終了時に元に戻ります。</string>
-    <string name="bt_confirm">有効にする</string>
     <string name="bt_player">現在のプレーヤー</string>
     <string name="bt_offer_short">%1$s は取得を制限しています。タップして Bluetooth を確認</string>
     <string name="bt_offer">%1$s はこの音声の取得を制限しています。Bluetooth 同時配信に切り替えますか？ PC 音声も再生されます。PC の電源と接続を維持してください。圏外では切断され、次回は Wi-Fi になります。</string>

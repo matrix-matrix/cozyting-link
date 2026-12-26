@@ -22,14 +22,8 @@
     <string name="bt_active">Casting via PC Bluetooth</string>
     <string name="bt_checking">Checking Bluetooth output…</string>
     <string name="bt_failed">Check Bluetooth on both devices and stay within range</string>
-    <string name="bt_gain">Bluetooth volume compensation</string>
-    <string name="bt_gain_info">Temporary for this PC. The PC Bluetooth input is raised to at most 0 dB. Leaving restores previous levels unless you adjusted them.</string>
+    <string name="bt_gain_info">Only while casting to this PC over Bluetooth, the phone temporarily raises its media volume to maximum. Leaving restores the original level. Mute and manual changes take priority.</string>
     <string name="bt_auto">Automatically switch to Bluetooth dual casting</string>
-    <string name="bt_off">Keep</string>
-    <string name="bt_high">75%</string>
-    <string name="bt_max">Max</string>
-    <string name="bt_level_confirm">Gradually raise this phone’s Bluetooth volume for this PC to %1$d%% and adjust the paired phone input up to 0 dB. This may be loud. Previous levels return on exit unless changed manually.</string>
-    <string name="bt_confirm">Enable</string>
     <string name="bt_player">The current player</string>
     <string name="bt_offer_short">%1$s restricts capture. Tap for Bluetooth.</string>
     <string name="bt_offer">%1$s restricts Wi-Fi capture for this track. Switch to Bluetooth dual casting? PC audio will also play. Keep the PC on, connected and within Bluetooth range. Wi-Fi resumes next session.</string>

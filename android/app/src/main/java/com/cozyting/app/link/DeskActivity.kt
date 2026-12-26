@@ -63,7 +63,7 @@ class DeskActivity:Activity() {
                 DeskLink.start(this@DeskActivity,true)
             }
             val ip=if(DeskLink.paired(this@DeskActivity))"" else LinkWire.wifiIp(this@DeskActivity)
-            val sig=listOf(ip,DeskLink.bt?.auto,DeskLink.bt?.bound,DeskLink.btLive,DeskLink.bt?.prefer,DeskLink.bt?.level,DeskLink.bt?.path,btSetup.status(),DeskLink.online,DeskLink.host,DeskLink.status,DeskLink.invitation,DeskLink.relay,
+            val sig=listOf(ip,DeskLink.bt?.auto,DeskLink.bt?.bound,DeskLink.btLive,DeskLink.bt?.prefer,DeskLink.bt?.path,btSetup.status(),DeskLink.online,DeskLink.host,DeskLink.status,DeskLink.invitation,DeskLink.relay,
                 DeskLink.suspended,DeskLink.recovering,CastService.running.get(),DeskLink.paired(this@DeskActivity),
                 DeskLink.pcPeer?.version,DeskLink.pcPeer?.missing,state.optBoolean("accept"),
                 state.optBoolean("control"),state.optBoolean("active"),state.optBoolean("duck"),state.optBoolean("limit"),
@@ -202,10 +202,6 @@ class DeskActivity:Activity() {
                 }
                 switchAction=actions.getChildAt(0).apply{isEnabled=!checking}
             }
-            label(panel,getString(R.string.bt_gain),14f,true)
-            val levels=row(panel)
-            for((n,id) in listOf(0 to R.string.bt_off,75 to R.string.bt_high,100 to R.string.bt_max))
-                button(levels,getString(id),b.level==n){btSetup.level(n)}
             label(panel,getString(R.string.bt_gain_info),12f)
             if(b.live && b.path=="active")button(row(panel),getString(R.string.bt_tone)){b.testTone()}
             if(!b.live)label(panel,getString(R.string.bt_details),12f)

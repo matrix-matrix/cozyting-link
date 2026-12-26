@@ -21,10 +21,10 @@ internal static class Theme
         g.CloseFigure();
         return g;
     }
-    public static void Box(Control c,Graphics g,Color fill,Color line,int radius=12)
+    public static void Box(Control c,Graphics g,Color fill,Color line,int radius=12,int leftInset=0)
     {
         g.SmoothingMode=SmoothingMode.AntiAlias;
-        using var path=Shape(new Rectangle(0,0,c.Width-1,c.Height-1),radius*c.DeviceDpi/96);
+        using var path=Shape(new Rectangle(leftInset,0,c.Width-1-leftInset,c.Height-1),radius*c.DeviceDpi/96);
         using var pen=new Pen(line);
         using var brush=new SolidBrush(fill);
         g.FillPath(brush,path); g.DrawPath(pen,path);
@@ -43,6 +43,7 @@ internal sealed class ActionButton : Button
 {
     bool hover;
     public Color Background=Theme.White, Border=Theme.Edge;
+    public bool GearLink { get; init; }
     public ActionButton()
     {
         SetStyle(ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
@@ -61,10 +62,45 @@ internal sealed class ActionButton : Button
     protected override void OnPaint(PaintEventArgs e)
     {
         e.Graphics.Clear(Parent?.BackColor??Theme.Canvas);
+        if(GearLink) { PaintGearLink(e.Graphics);return; }
         var fill=!Enabled?Theme.Canvas:hover?(Background==Theme.Blue?Color.FromArgb(30,78,193):Theme.Soft):Background;
         Theme.Box(this,e.Graphics,fill,Focused && ShowFocusCues?Theme.Blue:Border,9);
         TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Enabled?ForeColor:Theme.Muted,
             TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
+    }
+    void PaintGearLink(Graphics g)
+    {
+        var ink=Enabled?ForeColor:Theme.Muted;
+        var flags=TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding|TextFormatFlags.SingleLine|
+            TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis;
+        var scale=DeviceDpi/96f;
+        int size=(int)Math.Round(14*scale),gap=(int)Math.Round(5*scale);
+        // Keep the gear and caption anchored; only trim the leading edge of the highlight.
+        int textWidth=TextRenderer.MeasureText(g,Text,Font,new Size(int.MaxValue,Height),
+            TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding).Width;
+        int content=size+gap+textWidth;
+        int left=Math.Clamp(Width-content-(int)Math.Round(6*scale),2,(int)Math.Round(40*scale));
+        if(Enabled && (hover || (Focused && ShowFocusCues))){
+            var fill=hover?Theme.Soft:Theme.White;
+            int right=Math.Max(0,Width-left-content);
+            Theme.Box(this,g,fill,Focused && ShowFocusCues?Theme.Blue:fill,7,Math.Max(0,left-right+1));
+        }
+        var state=g.Save();
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        g.TranslateTransform(left+size/2f,Height/2f);
+        g.ScaleTransform(size/16f,size/16f);
+        using var pen=new Pen(ink,1.35f){LineJoin=LineJoin.Round};
+        var edge=new PointF[32];
+        for(int i=0;i<edge.Length;i++){
+            float angle=i*MathF.PI/16f;
+            float r=i%4==1 || i%4==2?7.1f:5.45f;
+            edge[i]=new PointF(r*MathF.Cos(angle),r*MathF.Sin(angle));
+        }
+        g.DrawPolygon(pen,edge);
+        g.DrawEllipse(pen,-2.25f,-2.25f,4.5f,4.5f);
+        g.Restore(state);
+        var x=left+size+gap;
+        TextRenderer.DrawText(g,Text,Font,new Rectangle(x,0,Math.Max(1,Width-x),Height),ink,flags);
     }
 }
 internal sealed class LevelBar : Control

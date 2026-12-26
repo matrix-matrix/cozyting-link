@@ -100,14 +100,16 @@ internal sealed partial class MainForm : Form
         linkView=new LinkPanel(this,link,config.Link) {Margin=Padding.Empty};
         columns.Controls.Add(linkView);
         DoubleBuffered=true;
-        At(desktop,new PictureBox {Image=new Icon(Icon!,64,64).ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom},22,16,44,44);
+        var brandIcon=At(desktop,new PictureBox {Image=new Icon(Icon!,64,64).ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom},22,16,44,44);
         TextAt(desktop,Words.Get("Brand"),76,10,149,35,16,true,Primary);
         updateHint=TextAt(desktop,Words.Get("GlobalAudio"),78,39,147,22,9,false,Muted);
         updateHint.Name="WindowsUpdateHint";
         updateHint.Click+=(_,_)=>{if(updatePoller.Available!=null)CheckWindowsUpdate();};
-        status=TextAt(desktop,"",226,8,302,26,9.4f,true,Secondary);
+        const int routeHeight=20;
+        int headerCenter=brandIcon.Top+brandIcon.Height/2;
+        status=TextAt(desktop,"",226,headerCenter-routeHeight,302,routeHeight,9.4f,true,Secondary);
         status.Name="ComputerRoute";
-        mobileStatus=TextAt(desktop,"",226,34,302,26,9.4f,true,Secondary);
+        mobileStatus=TextAt(desktop,"",226,headerCenter,302,routeHeight,9.4f,true,Secondary);
         mobileStatus.Name="PhoneRoute";
         more=Btn(desktop,Words.Get("Settings"),540,19,78,34);
         more.Click+=(_,_)=>OpenPreferences();
@@ -651,7 +653,9 @@ internal sealed partial class MainForm : Form
             return Words.Get("BusySpeaker");
         return ex.Message.Length>105?ex.Message[..104]+"…":ex.Message;
     }
-    async Task Connect(bool tone=false,bool startMuted=false)
+    async Task Connect(bool tone=false,bool startMuted=false,
+        Func<string,CancellationToken,Task>? receive=null, CancellationToken switchStop=default,
+        Stopwatch? handoffTime=null)
     {
         var chosen=Available;
         if(!Online || session!=null || busy || scanning || suspending) return;
@@ -665,7 +669,9 @@ internal sealed partial class MainForm : Form
             var missing=SpeakerFirewall.Check(chosen).Where(id=>!askedRules.Contains(id)).ToArray();
             if(missing.Length>0 && !closing)await UpdateFirewall(chosen,missing);
             if(closing)return;
-            Observe();
+            // The idle observer already tracks the chosen VB-CABLE endpoint.
+            // Revalidate that particular device instead of enumerating all drivers.
+            if(receive==null || !config.Virtual || cableDevice==null)Observe();
             var dest=config.Virtual?cableDevice:current;
             if(!tone && dest==null) throw new InvalidOperationException(Words.Get("BadOutput"));
             // Do not forward any unrelated audio during an isolated test.
@@ -674,14 +680,37 @@ internal sealed partial class MainForm : Form
             pending=new Streamer(tone?null:dest?.Id,config.Delay,mixer:tone?null:mixer,waitForRoute:!tone);
             if(startMuted && !tone) pending.Silence.Set(pending.Silence.Id,true);
             foreach(var d in chosen) pending.Adjust(d.Id,config.Trim(d));
-            var report=await pending.Connect(chosen.Select(s=>s.Id).ToArray(),config.Delay);
-            if(!report.Receivers.Any(r=>r.Streaming)) throw new InvalidOperationException(Words.Get("NotReady"));
-            if(!tone && config.Virtual){
-                config.Route(dest!);
-                if(Devices.Default()?.Id!=dest!.Id) throw new InvalidOperationException(Words.Get("SwitchFailed"));
+            var preparing=pending;
+            async Task<Report> ConnectSelected() {
+                if(handoffTime!=null)TraceRoute($"speakers starting +{handoffTime.ElapsedMilliseconds}ms");
+                var connected=await preparing.Connect(chosen.Select(s=>s.Id).ToArray(),config.Delay);
+                if(!connected.Receivers.Any(r=>r.Streaming))throw new InvalidOperationException(Words.Get("NotReady"));
+                if(handoffTime!=null)TraceRoute($"speakers ready +{handoffTime.ElapsedMilliseconds}ms");
+                return connected;
             }
-            if(!tone && !config.Virtual && Devices.Default()?.Id!=dest?.Id)
-                throw new InvalidOperationException(Words.Get("OutputChanged"));
+            void RouteDesktop(){
+                if(tone)return;
+                if(config.Virtual){
+                    if(receive!=null)config.RouteForHandoff(dest!,current);
+                    else config.Route(dest!);
+                }
+                if(Devices.OutputId()!=dest!.Id)
+                    throw new InvalidOperationException(Words.Get(config.Virtual?"SwitchFailed":"OutputChanged"));
+            }
+            Report report;
+            if(receive==null){
+                report=await ConnectSelected();
+                RouteDesktop();
+            }else{
+                switchStop.ThrowIfCancellationRequested();
+                report=await BluetoothHandoff.Join(ConnectSelected,async token=>{
+                    RouteDesktop();
+                    await receive(dest!.Id,token);
+                },switchStop);
+                if(!bt.Open || btInput==null || Devices.OutputId()!=dest!.Id ||
+                    !BtPermitted || !BtBound || !BtPreferred)
+                    throw new InvalidOperationException(Words.Get("BtFailed"));
+            }
             if(!tone)pending.Verify([]);
             session=pending;pending=null;
             joined.Clear();applied.Clear();reports.Clear();health.Clear();
@@ -695,6 +724,7 @@ internal sealed partial class MainForm : Form
                 session.RouteReady();
             }
         } catch(Exception ex) {
+            if(receive!=null){CloseInput();bt.Dispose();}
             StopSystemVolume();
             failed=Nice(ex);
             pending??=session;

@@ -86,17 +86,6 @@ internal class BluetoothSetup(private val page:DeskActivity,private val changed:
             }.setNegativeButton(android.R.string.cancel,null).show()
     }
 
-    fun level(n:Int){
-        val b=bt?:return
-        if(!b.bound){mode(true);return}
-        if(n==0){b.selectLevel(0);changed();return}
-        AlertDialog.Builder(page).setTitle(R.string.bt_gain)
-            .setMessage(page.getString(R.string.bt_level_confirm,n))
-            .setPositiveButton(R.string.bt_confirm){_,_->
-                if(b===bt && b.bound){b.selectLevel(n);changed()}
-            }.setNegativeButton(android.R.string.cancel,null).show()
-    }
-
     fun start(choose:Boolean,now:Boolean=false){
         val b=bt?:return
         if(!b.canUse || !b.supported){notify(R.string.bt_need_control);return}

@@ -262,6 +262,7 @@ internal sealed partial class MainForm
                 if(msg.Yes("requested") && (!awaitingYield || Environment.TickCount64>inviteExpiry))return;
                 awaitingYield=false;
                 if(Phone!=null)Phone["direct"]=false;
+                if(btReleased!=null){btReleased.TrySetResult(true);return;}
                 if(session==null && Online)await Connect();
                 return;
             }

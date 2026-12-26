@@ -27,32 +27,38 @@ internal sealed class BluetoothInput : IDisposable
         level switch {100=>Math.Max(baseline,0f),75=>Math.Max(baseline,-6f),_=>baseline};
     internal static bool Owns(float current,float written)=>Math.Abs(current-written)<0.003f;
 
-    internal static async Task<BluetoothInput?> Open(Guid container,CancellationToken token,Action<string> trace) {
+    internal static async Task<BluetoothInput?> Open(Guid container,string expectedRender,int budgetMs,CancellationToken token,Action<string> trace) {
         if(container==Guid.Empty)return null;
         using var devices=new MMDeviceEnumerator();
-        for(int attempt=0;attempt<13;attempt++) {
+        var until=Environment.TickCount64+budgetMs;
+        string wait="endpoint";
+        for(int attempt=0;Environment.TickCount64<until;attempt++) {
             token.ThrowIfCancellationRequested();
-            if(attempt>0)await Task.Delay(attempt<6?120:285,token);
+            if(attempt>0)await Task.Delay(100,token);
             MMDevice? d=null,render=null;
             try {
                 var items=await DeviceInformation.FindAllAsync(EndpointQuery,[ContainerKey],DeviceInformationKind.Device).AsTask(token);
                 var item=items.SingleOrDefault(x=>Matches(container,ContainerId(x),x.Id,x.Name));
                 if(item==null)continue;
+                wait="activation";
                 d=devices.GetDevice(item.Id.Split('\\').Last());
                 if(d.State!=DeviceState.Active || d.DataFlow!=DataFlow.Capture ||
                     !d.FriendlyName.Contains("A2DP SNK",StringComparison.OrdinalIgnoreCase))continue;
                 // Windows supplies separate source and render sessions. Only
                 // the latter restarts the driver when the receive pin stalls.
                 render=devices.GetDefaultAudioEndpoint(DataFlow.Render,Role.Multimedia);
+                if(render.ID!=expectedRender)return null;
+                wait="routing";
                 var active=MatchingPlayback(d,render);
                 if(active==null)continue;
                 var result=new BluetoothInput(d,render,active,trace);
                 d=null;render=null;
                 return result;
             } catch(OperationCanceledException){throw;}
-            catch(Exception ex){if(attempt==12)trace("A2DP endpoint "+ex.GetType().Name);}
+            catch(Exception ex){wait=ex.GetType().Name;}
             finally{d?.Dispose();render?.Dispose();}
         }
+        trace("A2DP wait expired: "+wait);
         return null;
     }
     static AudioSessionControl? MatchingPlayback(MMDevice receive,MMDevice render) {
@@ -101,7 +107,7 @@ internal sealed class BluetoothInput : IDisposable
             pulsing=true;
             session.SimpleAudioVolume.Mute=true;
             primes=1;
-            await Task.Delay(1050,stop);
+            await Task.Delay(580,stop);
         } finally {Resume();}
         trace("A2DP playback ready");
         next=Environment.TickCount64+200;

@@ -21,11 +21,10 @@ import com.cozyting.app.R
 import org.json.JSONObject
 
 internal object BtRules {
-    fun target(original: Int, maximum: Int, level: Int): Int = when(level) {
-        100 -> maximum
-        75 -> maxOf(original, (maximum * 3 + 2) / 4)
-        else -> original
-    }
+    // Android keeps separate music levels for different routes. Never write
+    // through the media stream unless the current route is this exact peer.
+    fun target(expected:String,actual:String?,current:Int,maximum:Int,muted:Boolean):Int? =
+        maximum.takeIf { expected.isNotBlank() && actual==expected && !muted && current in 1 until maximum }
     fun restore(expected: String, actual: String?, start: Int, last: Int, current: Int) =
         expected.isNotEmpty() && actual == expected && start in 1 until last && last == current
     fun eligibleRoute(dual:Boolean, direct:Set<String>, synchronized:Set<String>?) =
@@ -67,10 +66,7 @@ internal class BluetoothTransport(private val owner:DeskService) {
     private var activeId=""
     private var endingId=""
     private var requestAt=0L
-    private var stable=0
-    private var started=false
-    private var manual=false
-    private var nextStep=0L
+    private var checkedGain=false
     private var route=""
     private var announced=false
     var reason=""
@@ -106,7 +102,6 @@ internal class BluetoothTransport(private val owner:DeskService) {
     val allowAutomatic get()=auto && !userWifi && canUse && bound
     private var previousActive=false
     private var lastIssue=""
-    val level get()=prefs.getInt("btLevel",0)
     val live get()=DeskLink.btLive
     val path get()=route
     val auto get()=prefs.getBoolean("btAuto",true)
@@ -115,7 +110,7 @@ internal class BluetoothTransport(private val owner:DeskService) {
     fun remember(address:String) {
         if(addressForConsent()!=address)return
         if(prefs.getString("btApproved",null)!=address)
-            prefs.edit().putString("btApproved",address).putInt("btLevel",0).putBoolean("btAuto",true).apply()
+            prefs.edit().putString("btApproved",address).remove("btLevel").putBoolean("btAuto",true).apply()
         pending=false
     }
 
@@ -125,7 +120,7 @@ internal class BluetoothTransport(private val owner:DeskService) {
         val ok=bound
         s.put("btWants",wants).put("btBound",ok).put("btMode",prefer && ok)
             .put("btPath",route).put("btAuto",ok && auto)
-            .put("btLevel",if(ok)level else 0)
+            .put("btLevel",if(ok)100 else 0)
             .put("btPlaying",ok && route=="active" && am.isMusicActive)
         if(ok){
             s.put("btHost",host)
@@ -290,41 +285,31 @@ internal class BluetoothTransport(private val owner:DeskService) {
         r.edit().clear().apply()
     }
 
-    // Only adjust a verified A2DP output. A changed index belongs to the user.
-    // Save before each write; recovery is deferred when another endpoint wins.
-    private fun adjust(now:Long) {
-        if(stable<2 || manual || level==0 || now<nextStep || !bound || output()!=host)return
-        val r=receipt
-        if(!started) {
-            restore()
-            if(r.contains("pc"))return
-            started=true
-        }
-        val current=am.getStreamVolume(stream)
-        val original=r.getInt("start",current)
-        if(am.isStreamMute(stream) || current==0 || current!=r.getInt("last",current)){
-            manual=true;r.edit().clear().apply();return
-        }
-        val max=am.getStreamMaxVolume(stream)
-        val target=BtRules.target(original,max,level)
-        if(current>=target)return
-        val next=minOf(target,current+maxOf(1,max/12))
+    // Apply once, before resuming the held player. A user adjustment after
+    // that point always wins, even when the initial index was already maximum.
+    private fun adjustOnce() {
+        if(checkedGain || !bound || !canUse || !live || activeId.isEmpty())return
         val address=host
-        if(!r.edit().putString("pc",address).putInt("start",original).putInt("last",next).commit())return
-        if(output()!=address || am.getStreamVolume(stream)!=current) {
-            r.edit().putInt("last",current).apply();manual=true;return
+        if(output()!=address)return
+        checkedGain=true
+        if(am.mode!=AudioManager.MODE_NORMAL)return
+        restore()
+        val r=receipt
+        if(r.contains("pc"))return
+        val original=am.getStreamVolume(stream)
+        val target=BtRules.target(address,output(),original,am.getStreamMaxVolume(stream),
+            am.isStreamMute(stream))?:return
+        if(!r.edit().putString("pc",address).putInt("start",original).putInt("last",target).commit())return
+        if(!bound || address!=host || output()!=address || am.isStreamMute(stream) ||
+            am.getStreamVolume(stream)!=original || am.mode!=AudioManager.MODE_NORMAL){
+            r.edit().clear().apply()
+            return
         }
-        if(runCatching { am.setStreamVolume(stream,next,0) }.isFailure) {
-            manual=true;r.edit().putInt("last",current).apply()
+        if(runCatching{am.setStreamVolume(stream,target,0)}.isFailure){
+            r.edit().clear().apply()
+            return
         }
-        android.util.Log.i("LinkBt","A2DP step $current -> $next/$max")
-        nextStep=now+700
-    }
-    fun selectLevel(value:Int){
-        if(value !in listOf(0,75,100))return
-        if(live)restore()
-        prefs.edit().putInt("btLevel",value).apply()
-        manual=false;started=false;nextStep=0
+        android.util.Log.i("LinkBt","verified A2DP level $original -> $target")
     }
     fun stop(id:String=activeId){
         if(id.isEmpty() || activeId!=id)return
@@ -334,7 +319,7 @@ internal class BluetoothTransport(private val owner:DeskService) {
         restore()
         activeId=""
         route=""
-        stable=0;started=false;manual=false;announced=false;nextStep=0
+        checkedGain=false;announced=false
         prefer=false
         temporary=false
         reason=""
@@ -368,17 +353,16 @@ internal class BluetoothTransport(private val owner:DeskService) {
                 Build.VERSION.SDK_INT<33 -> "unverified"
                 else -> "waiting"
             }
-            if(route!=priorPath)android.util.Log.i("LinkBt","A2DP path=$route level=$level")
+            if(route!=priorPath)android.util.Log.i("LinkBt","A2DP path=$route")
             if(route=="active"){
-                handoff.ready(host)
+                adjustOnce()
+                if(output()==host && bound)handoff.ready(host)
                 keys.sync(am.isMusicActive)
-                stable++
                 if(!announced) {
                     announced=true
                     if(automaticSwitch)tell(R.string.bt_switched,reason)
                 }
-                adjust(now)
-            } else {stable=0;keys.close()}
+            } else {keys.close()}
         }else if(!live){
             if(receipt.contains("pc"))restore()
             if(previousActive && temporary)prefer=false

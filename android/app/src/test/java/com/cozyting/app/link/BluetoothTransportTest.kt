@@ -29,13 +29,15 @@ class BluetoothTransportTest {
             assertEquals(i==31,BtRules.automatic(flag(0),flag(1),flag(2),flag(3),flag(4),flag(5)))
         }
     }
-    @Test fun gainOnlyRaisesAndNeverExceedsMax(){
-        for(m in 1..120) for(v in 0..m){
-            assertEquals(v,BtRules.target(v,m,0))
-            assertEquals(m,BtRules.target(v,m,100))
-            assertTrue(BtRules.target(v,m,75) in v..m)
+    @Test fun gainDefaultsToMaximumOnlyForTheBoundComputer(){
+        for(m in 1..120) for(v in 1 until m){
+            assertEquals(m,BtRules.target("pc","pc",v,m,false))
+            assertNull(BtRules.target("pc","pc",v,m,true))
         }
-        assertEquals(45,BtRules.target(30,60,75))
+        for(other in listOf(null,"","speaker","earbuds","otherPC"))
+            assertNull(BtRules.target("pc",other,30,60,false))
+        assertNull(BtRules.target("","",30,60,false))
+        for(v in listOf(-1,0,60,61))assertNull(BtRules.target("pc","pc",v,60,false))
     }
     @Test fun manualChangeAndOtherDevicesWin(){
         assertTrue(BtRules.restore("PC","PC",30,60,60))

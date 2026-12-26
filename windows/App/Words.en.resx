@@ -567,8 +567,8 @@
   <data name="BtRefresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="BtClose" xml:space="preserve"><value>Done</value></data>
   <data name="BtBinding" xml:space="preserve"><value>Is Bluetooth device “{0}” the linked phone “{1}”?</value></data>
-  <data name="BtAutomatic" xml:space="preserve"><value>Auto-switch to Bluetooth dual casting, even from phone only</value></data>
-  <data name="BtSettingsButton" xml:space="preserve"><value>Bluetooth ⚙</value></data>
+  <data name="BtAutomatic" xml:space="preserve"><value>Switch to Bluetooth dual casting when capture is restricted</value></data>
+  <data name="BtSettingsButton" xml:space="preserve"><value>Bluetooth</value></data>
   <data name="BtSetupPhone" xml:space="preserve"><value>Set up Bluetooth on phone</value></data>
   <data name="BtReadyInfo" xml:space="preserve"><value>Paired. Dual casting starts with Wi-Fi.</value></data>
   <data name="BtReturn" xml:space="preserve"><value>Return to Wi-Fi</value></data>
@@ -576,4 +576,7 @@
   <data name="BtCountBlue" xml:space="preserve"><value>Bluetooth · {0} connected</value></data>
   <data name="BtCountWifi" xml:space="preserve"><value>Wi-Fi · {0} connected</value></data>
   <data name="BtSwitchingLed" xml:space="preserve"><value>Switching</value></data>
+  <data name="BtCaptureHelp" xml:space="preserve"><value>Apps such as Spotify may restrict capture of some tracks for copyright reasons. With this on, even a phone-only cast switches to dual casting and includes PC audio.</value></data>
+  <data name="BtVolumeHelp" xml:space="preserve"><value>Only while casting to this PC over Bluetooth, the phone temporarily raises its media volume to maximum. Leaving restores the original level. Mute and manual changes take priority.</value></data>
+  <data name="BtRangeHelp" xml:space="preserve"><value>Keep the PC online and within Bluetooth range. Pause and track changes keep Bluetooth active. Exit manually to prefer Wi-Fi next time.</value></data>
 </root>

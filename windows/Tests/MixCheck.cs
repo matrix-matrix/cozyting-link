@@ -9,7 +9,49 @@ internal static class MixCheck
         if(!ok)throw new Exception(name);
         Console.WriteLine($"PASS {name}");
     }
+    static async Task HandoffChecks(){
+        foreach(bool receiverFirst in new[]{true,false}){
+            var devices=new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var phone=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            bool first=false,second=false;
+            var start=BluetoothHandoff.Join(()=>{first=true;return devices.Task;},
+                ct=>{second=true;return phone.Task.WaitAsync(ct);},CancellationToken.None);
+            Check(first && second && !start.IsCompleted,"start both connections before either callback");
+            if(receiverFirst)phone.SetResult();else devices.SetResult(2);
+            Check(!start.IsCompleted,"one ready connection is not enough to resume media");
+            if(receiverFirst)devices.SetResult(2);else phone.SetResult();
+            Check(await start==2,"handoff keeps both verified receivers");
+        }
+        var outputs=new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool stopped=false;
+        var bad=BluetoothHandoff.Join(()=>outputs.Task,async ct=>{
+            try{await Task.Delay(Timeout.Infinite,ct);}finally{stopped=true;}
+        },CancellationToken.None);
+        outputs.SetException(new IOException("no receivers"));
+        try{await bad;throw new Exception("accepted missing receivers");}
+        catch(IOException){Check(stopped,"speaker failure closes in-flight Bluetooth first");}
+        var pending=new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var failed=BluetoothHandoff.Join(()=>pending.Task,_=>Task.FromException(new IOException("no audio")),CancellationToken.None);
+        Check(!failed.IsCompleted,"Bluetooth failure waits for the native connection to settle before disposal");
+        pending.SetResult(2);
+        try{await failed;throw new Exception("accepted failed Bluetooth");}
+        catch(IOException){Check(failed.IsFaulted,"Bluetooth failure does not commit route");}
+        using var stop=new CancellationTokenSource();
+        bool opened=false;
+        stop.Cancel();
+        try{
+            await BluetoothHandoff.Join(()=>{opened=true;return Task.FromResult(0);},_=>Task.CompletedTask,stop.Token);
+            throw new Exception("accepted cancelled request");
+        }catch(OperationCanceledException){Check(!opened,"cancelled route cannot switch outputs");}
+        using var during=new CancellationTokenSource();
+        var hold=new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancelled=BluetoothHandoff.Join(()=>hold.Task,ct=>Task.Delay(Timeout.Infinite,ct),during.Token);
+        during.Cancel();hold.SetResult(2);
+        try{await cancelled;throw new Exception("committed after cancellation");}
+        catch(OperationCanceledException){Check(cancelled.IsCanceled,"cancel during handoff never resumes phone");}
+    }
     public static int Run(){
+        Task.Run(HandoffChecks).GetAwaiter().GetResult();
         BluetoothReceiver.Source first=new("A","Phone"), other=new("B","PHONE");
         Check(BluetoothReceiver.Choose([first],"","model","phone")==first,"Bluetooth paired alias");
         Check(BluetoothReceiver.Choose([first,other],"","Phone","")==null,"Bluetooth duplicate names require selection");

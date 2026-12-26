@@ -152,8 +152,55 @@ internal static class LayoutCheck
             throw new InvalidOperationException("Route buttons");
         var lamp=desktop.Controls.Find("ComputerRoute",true).Single();
         var peerLamp=desktop.Controls.Find("PhoneRoute",true).Single();
+        var brand=desktop.Controls.OfType<PictureBox>().Single();
+        if(Math.Abs(lamp.Top+peerLamp.Bottom-brand.Top-brand.Bottom)>2 ||
+           peerLamp.Top-lamp.Top>Dip(21) || lamp.Height<lamp.Font.Height || peerLamp.Height<peerLamp.Font.Height)
+            throw new InvalidOperationException("Route rows must fit tightly around the header center");
+        Console.WriteLine($"Header lamps: pitch={peerLamp.Top-lamp.Top}, center={(lamp.Top+peerLamp.Bottom)/2}, brand={(brand.Top+brand.Bottom)/2}");
         var autoBt=collaboration.Controls.Find("BluetoothAuto",true).Single();
         var btSettings=collaboration.Controls.Find("TransportMode",true).Single();
+        if(btSettings is not ActionButton { GearLink:true } gear || gear.Font.Bold ||
+           gear.Background!=Theme.White || gear.ForeColor!=Theme.Blue || gear.Height<Dip(32) ||
+           TextRenderer.MeasureText(gear.Text,gear.Font).Width+Dip(25)>gear.Width)
+            throw new InvalidOperationException("Bluetooth settings should be a compact text link with a full hit target");
+        var tips=(ToolTip)typeof(LinkPanel).GetField("help",hidden)!.GetValue(collaboration)!;
+        string explanation=tips.GetToolTip(autoBt)??"";
+        if(!explanation.Contains("Spotify") || !explanation.Contains("Wi-Fi") ||
+            TextRenderer.MeasureText(autoBt.Text,autoBt.Font).Width+Dip(25)>autoBt.Width)
+            throw new InvalidOperationException("Bluetooth auto checkbox copy or help missing");
+        void CheckGearHover(){
+            using(var pixels=new Bitmap(gear.Width,gear.Height)){
+                bool before=gear.Enabled;gear.Enabled=true;
+                using var idle=new Bitmap(gear.Width,gear.Height);
+                gear.DrawToBitmap(idle,new Rectangle(Point.Empty,idle.Size));
+                typeof(ActionButton).GetMethod("OnMouseEnter",hidden)!.Invoke(gear,[EventArgs.Empty]);
+                gear.DrawToBitmap(pixels,new Rectangle(Point.Empty,pixels.Size));
+                int first=gear.Width,last=-1;
+                for(int y=1;y<gear.Height-1;y++)
+                    for(int x=0;x<gear.Width;x++){
+                        var c=pixels.GetPixel(x,y);
+                        if(c.B-c.R<80 || c.B-c.G<40)continue;
+                        first=Math.Min(first,x);last=Math.Max(last,x);
+                    }
+                pixels.Save(Path.Combine(Settings.Folder,Words.English?"bluetooth-hover-en.png":"bluetooth-hover.png"));
+                bool Filled(int x)=>pixels.GetPixel(x,gear.Height/2).ToArgb()==Theme.Soft.ToArgb();
+                var xs=Enumerable.Range(0,gear.Width);
+                int start=xs.First(Filled),end=xs.Last(Filled);
+                int left=first-start,right=end-last;
+                int idleFirst=xs.First(x=>Enumerable.Range(1,gear.Height-2).Any(y=>{
+                    Color c=idle.GetPixel(x,y);return c.B-c.R>=80 && c.B-c.G>=40;
+                }));
+                Console.WriteLine($"Gear hover insets {left}/{right} pixels, highlight {start}..{end}, ink {first}..{last}, idle {idleFirst}, width {gear.Width}, dpi {gear.DeviceDpi}");
+                if(last<first || left<Dip(4) || Math.Abs(left-right)>Dip(1) ||
+                   !Words.English && Math.Abs(first-Dip(40))>Dip(1) ||
+                   Math.Abs(first-idleFirst)>1 || end<gear.Width-2 || start<=0)
+                    throw new InvalidOperationException("Unbalanced Bluetooth hover margins or displaced caption");
+                typeof(ActionButton).GetMethod("OnMouseLeave",hidden)!.Invoke(gear,[EventArgs.Empty]);
+                gear.Enabled=before;
+            }
+        }
+        CheckGearHover();
+        Console.WriteLine("PASS Bluetooth settings link fits without a permanent fill");
         if(lamp.Left!=peerLamp.Left || lamp.Bottom>peerLamp.Top || autoBt.Parent!=tiles[0].Parent ||
            autoBt.Parent!=btSettings.Parent || autoBt.Right>btSettings.Left || autoBt.Top<tiles.Max(x=>x.Bottom) ||
            btSettings.Bottom>btSettings.Parent!.ClientSize.Height || Math.Abs(autoBt.Top-btSettings.Top)>Dip(4) ||
@@ -331,6 +378,7 @@ internal static class LayoutCheck
                 throw new Exception("Live English translation / device name");
             CheckUpdateHints();
             PreviewDownloads("en");
+            CheckGearHover();
             var gate=new CastSilence();
             if(gate.Muted || !gate.Set(gate.Id,true) || gate.Set("",false) || !gate.Muted)
                 throw new Exception("Session gate");

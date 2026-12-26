@@ -131,10 +131,14 @@ internal sealed class LinkPanel: Panel
             if(!IsDisposed)RefreshState();
         });
         bluetoothAuto.Name="BluetoothAuto";
-        help.SetToolTip(bluetoothAuto,Words.Get("BtExplain"));
-        transportMode=ButtonAt(routes,Words.Get("BtSettingsButton"),415,94,134,()=>owner.ShowBluetooth());
-        transportMode.Name="TransportMode";
-        transportMode.Style(Soft,Blue,Soft);
+        var audioHelp=new[]{"BtCaptureHelp","BtVolumeHelp","BtRangeHelp"}
+            .Select(key=>Words.Get(key).Replace("。","。\n").Replace(". ",".\n").Trim());
+        help.AutoPopDelay=18000;
+        help.SetToolTip(bluetoothAuto,string.Join("\n\n",audioHelp));
+        transportMode=Add(routes,new ActionButton{GearLink=true,Text=Words.Get("BtSettingsButton"),
+            Font=Face(9.2f),Name="TransportMode"},427,94,122,34);
+        transportMode.Style(White,Blue,White);
+        transportMode.Click+=(_,_)=>owner.ShowBluetooth();
         var b=Add(this,new Card(),22,mixerTop,564,mixerHeight);
         TextAt(b,Words.Get("Mixer"),14,8,103,37,true,11);
         mode=Choice(b,121,13,161);
