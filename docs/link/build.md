@@ -1,16 +1,16 @@
-# 构建与校验 · v1.0.16
+# 构建与校验 · v1.0.17
 
-[项目主页](../../README.md) · [本次发布](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.16) · [Android 1.0.16](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.16) · [修改范围](changes.md)
+[项目主页](../../README.md) · [本次发布](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.17) · [Android 1.0.17](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.17) · [修改范围](changes.md)
 
-Android 1.0.16（构建 91）与 Windows 1.0.16 同步发布，附件包含两个平台的安装包、源码包、签名更新清单和 SHA-256 校验文件。
+Android 1.0.17（构建 93）与 Windows 1.0.17 同步发布，附件包含两个平台的安装包、源码包、签名更新清单和 SHA-256 校验文件。
 
 ## 安装前校验
 
-在下载目录打开 PowerShell，分别执行下列命令，将输出与 [SHA256SUMS.txt](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.16/SHA256SUMS.txt) 的同名文件逐字比较。
+在下载目录打开 PowerShell，分别执行下列命令，将输出与 [SHA256SUMS.txt](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/SHA256SUMS.txt) 的同名文件逐字比较。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\CozyTing-Windows-1.0.16-x64-Setup.exe
-Get-FileHash -Algorithm SHA256 .\CozyTing-Link-Android-1.0.16-arm64-v8a.apk
+Get-FileHash -Algorithm SHA256 .\CozyTing-Windows-1.0.17-x64-Setup.exe
+Get-FileHash -Algorithm SHA256 .\CozyTing-Link-Android-1.0.17-arm64-v8a.apk
 ```
 
 Windows 程序使用 Inno Setup 打包，无商业代码签名。Android 包名为 `io.github.matrixmatrix.cozyting.link`，内部构建号 91，证书标识为 `CN=CozyTing Link, O=matrix-matrix`。可用 Android SDK Build Tools 中的 `apksigner verify --verbose --print-certs` 核对。此处列的是 **APK 签名证书** 的 SHA-256，和 APK 文件本身的哈希值不同。
@@ -93,7 +93,7 @@ GitHub 为正式发布源。CNB 的 `codex/cnb-sync` 分支运行 `.cnb.yml` 和
 - 请勿并行手动上传同一版本的附件。程序在申请上传地址、传输文件、确认上传前分别重查草稿和重名文件。上传中断后可接续已核实的草稿。如果只有标签而没有对应发布，先查明是草稿创建中断还是正式版本被删除，核实后由管理员处理。无法验证已有附件时先检查草稿。GitHub 的不可变设置只适用于开启后发布的版本，历史附件依靠独立备份和比对。CNB 权限限制不能阻止管理员误操作。
 - 本地运行 `python3 tests/check_mirror.py` 可离线检查删除、替换、标签移动和分阶段发布等情形。测试使用模拟数据，不创建真实版本。
 
-客户端保留清单中的 GitHub 地址及原始签名数据，只在传输时根据固定的仓库、标签和文件名选择镜像。两端只通过 HTTPS 下载，校验不通过时终止安装。Windows 验证清单签名、大小、SHA-256 和安装程序版本。Android 验证大小、SHA-256、包名及签名证书。Windows 可用 `GroupTests.exe --verify-channels 1.0.16` 做在线检查。Android 设置环境变量 `LINK_PROBE_VERSION=1.0.16` 后运行 `LinkUpdateRoutesTest` 进行同版下载测试。这两项均不启动安装器。
+客户端保留清单中的 GitHub 地址及原始签名数据，只在传输时根据固定的仓库、标签和文件名选择镜像。两端只通过 HTTPS 下载，校验不通过时终止安装。Windows 验证清单签名、大小、SHA-256 和安装程序版本。Android 验证大小、SHA-256、包名及签名证书。Windows 可用 `GroupTests.exe --verify-channels 1.0.17` 做在线检查。Android 设置环境变量 `LINK_PROBE_VERSION=1.0.17` 后运行 `LinkUpdateRoutesTest` 进行同版下载测试。这两项均不启动安装器。
 
 ## 分平台维护更新清单
 
@@ -103,7 +103,9 @@ GitHub Actions 运行 Android 测试时，优先从 [Google Cloud 的 Maven Cent
 
 ## 版本核对
 
-**配套客户端直链**　手动打开下载面板后，客户端分别验证另一平台的签名记录，再检查文件是否可访问、长度是否一致。Windows 通过 `GroupTests.exe --verify-companion 1.0.16` 验证两条 APK 直链。Android 为 `WindowsDownloadsTest` 设置环境变量 `LINK_WINDOWS_PROBE_VERSION=1.0.16` 可在线验证两条 Windows 直链。以上操作不会运行安装程序。浏览器取得的完整文件仍应单独校验。
+**配套客户端直链**　手动打开下载面板后，客户端分别验证另一平台的签名记录，再检查文件是否可访问、长度是否一致。Windows 通过 `GroupTests.exe --verify-companion 1.0.17` 验证两条 APK 直链。Android 为 `WindowsDownloadsTest` 设置环境变量 `LINK_WINDOWS_PROBE_VERSION=1.0.17` 可在线验证两条 Windows 直链。以上操作不会运行安装程序。浏览器取得的完整文件仍应单独校验。
+
+**1.0.17 核对要点**　确认 Android 构建 93、Windows 1.0.17 与签名清单一致。分别在手机首页和通知栏测试断网时退出混音，重新联网后手机保持本地。检查 Windows 标题下两个菜单只切换所选端。交接后以每台设备稳定回报的音量为准。
 
 **1.0.16 核对要点**　核对 Android 构建 91 的包签名与两个客户端的签名下载记录。验证两台接收端的暂停、继续、上一首、下一首和独立音量。蓝牙双端暂停后等待数秒，确认不会因缓冲尾音误恢复。检查自动与固定目标、听书保护、两端偏好同步。正式构建不启用可选的 receiver-trace 诊断功能。
 

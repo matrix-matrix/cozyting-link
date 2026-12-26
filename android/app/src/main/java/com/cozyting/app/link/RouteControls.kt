@@ -17,7 +17,12 @@ internal data class RouteControls(
     val pcReady: Boolean,
     val paused: Boolean,
     val pcHasOutput: Boolean,
+    // A disconnected relay is neither local nor a direct phone cast. It may
+    // only be stopped locally. Never acquire the speakers from the lost PC.
+    val localExitOnly: Boolean = false,
 ) {
+    fun permitsExit(target: OutputChoice) = localExitOnly && target == OutputChoice.LOCAL
+    val actionOrigin: String? get() = if (localExitOnly) "offlineRelay" else selected?.name
     val panelKeys: List<RouteKey> get() = if (linked) OutputChoice.entries.map {
         RouteKey(it.title, it.detail, it == selected, it)
     } else listOf(
@@ -54,6 +59,7 @@ internal data class RouteControls(
     }
 
     fun block(target: OutputChoice): Int? = when {
+        permitsExit(target) -> null
         !linked && target.pc -> R.string.notice_route_changed
         busy || selected == null -> R.string.route_wait
         target == selected -> null
@@ -84,7 +90,7 @@ internal data class RouteControls(
     }
 
     fun matches(intent: Intent) = intent.hasExtra(EXPECT_PC) && intent.getBooleanExtra(EXPECT_PC, false) == linked &&
-        selected != null && intent.getStringExtra(EXPECT_FROM) == selected.name
+        actionOrigin != null && intent.getStringExtra(EXPECT_FROM) == actionOrigin
 
     companion object {
         const val ACTION = "io.github.matrixmatrix.cozyting.link.CHOOSE_OUTPUT"
@@ -100,8 +106,11 @@ internal data class RouteControls(
 
         fun state(phone: Boolean, paused: Boolean, online: Boolean, control: Boolean,
                   active: Boolean, relay: Boolean, receiving: Boolean, switching: Boolean,
-                  canMix: Boolean, ready: Boolean): RouteControls {
+                  canMix: Boolean, ready: Boolean, waitingForRelay: Boolean = false): RouteControls {
             val linked = online && control
+            if (phone && relay && (!linked || waitingForRelay)) {
+                return RouteControls(false, null, true, false, false, paused, online && active, localExitOnly = true)
+            }
             val selected = when {
                 linked -> OutputChoice.current(phone, active, relay, receiving)
                 relay -> null
@@ -118,7 +127,8 @@ internal data class RouteControls(
             return state(CastService.running.get(), CastService.paused, DeskLink.online, DeskLink.canControl,
                 DeskLink.pcLive, DeskLink.relay, s.optBoolean("receiving"),
                 DeskLink.recovering || (DeskLink.canControl && s.optBoolean("busy")),
-                DeskLink.canMix && DeskLink.mode != 2, s.optBoolean("ready", true) || s.optBoolean("canRediscover"))
+                DeskLink.canMix && DeskLink.mode != 2, s.optBoolean("ready", true) || s.optBoolean("canRediscover"),
+                DeskLink.awaitingResume || CastService.networkStatus == "wifi")
         }
 
         /** Route changes must come from a live user gesture. A notification start
@@ -132,6 +142,12 @@ internal data class RouteControls(
             }
             if (expected != null && !now.acceptsButton(expected, target)) return fail(R.string.notice_route_changed)
             now.block(target)?.let { return fail(it) }
+            if (now.permitsExit(target)) {
+                val finish = DeskLink.castAction ?: return fail(R.string.notice_route_changed)
+                if (keepShortcut) SessionNotice.shared.keepPhoneShortcut()
+                finish("exitOffline")
+                return true
+            }
             val from = now.selected ?: return false
             if (target == from) return false
             if(now.linked && (DeskLink.btLive || target==OutputChoice.BOTH && DeskLink.bt?.prefer==true)) {

@@ -166,6 +166,35 @@ internal static class MixCheck
         Check(!LinkedRoutes.CanRelease(8,8,OutputChoice.Computer,OutputChoice.Phone,false,false),"revoked release");
         Check(!LinkedRoutes.CanRelease(8,8,OutputChoice.Computer,OutputChoice.Phone,true,true),"busy release");
         Check(LinkedRoutes.Failure("projection")!=null && LinkedRoutes.Failure("ok")==null,"projection consent feedback");
+        foreach(var source in Enum.GetValues<OutputChoice>()){
+            foreach(var phone in new[]{true,false})foreach(var cast in new[]{false,true}){
+                var goal=RoutePolicy.ForSource(source,phone,cast);
+                bool pcOn=source is OutputChoice.Both or OutputChoice.Computer;
+                bool phoneOn=source is OutputChoice.Both or OutputChoice.Phone;
+                Check((goal is OutputChoice.Both or OutputChoice.Phone)==(phone?cast:phoneOn) &&
+                      (goal is OutputChoice.Both or OutputChoice.Computer)==(phone?pcOn:cast),
+                    $"badge source={source} phone={phone} send={cast} isolates the other source");
+            }
+        }
+        var handoff=new RoomMix(50);
+        int writes=0;
+        int ApplyLevel(string ip,int v,bool high){writes++;return v;}
+        handoff.Load([("A",61),("B",30)]);
+        Check(handoff.Restore("A",61,61,true,false,ApplyLevel)==null &&
+              handoff.Restore("B",30,30,true,false,ApplyLevel)==null && writes==0,"matching levels do not trigger writes");
+        handoff.Load([("B",30),("A",61)]);
+        handoff.Load([("B",30),("A",60)]);
+        Check(handoff.Master==50 && handoff.Levels["A"]==61 && handoff.Levels["B"]==30,"briefly ignore stale startup readings");
+        handoff.Load([("B",30),("A",60)],Environment.TickCount64+5000);
+        Check(handoff.Levels["A"]==60 && handoff.Levels["B"]==30 && handoff.Master==50 && writes==0,
+            "accept stable 60 after 61 with no corrective write");
+        Check(handoff.Restore("A",60,61,true,false,ApplyLevel)==null && writes==0 && handoff.Levels["A"]==60,
+            "respect one point lower at handoff without turning up the speaker");
+        Check(handoff.Restore("B",30,30,false,false,ApplyLevel)==null && writes==0,"ordinary feedback is read-only");
+        Check(handoff.Restore("A",72,60,true,false,ApplyLevel)==60 && writes==1,"still enforce a lower safety ceiling");
+        handoff.Apply("A",61,false,90,_=>true,ApplyLevel);
+        handoff.Load([("A",60),("B",30)]);
+        Check(handoff.Levels["A"]==61 && handoff.Master==50 && writes==2,"explicit edit supersedes readback");
         Check(RoutePolicy.Current(false,false,false,false)==OutputChoice.Local,"local output");
         Check(RoutePolicy.Current(true,false,false,false)==OutputChoice.Phone,"phone output");
         Check(RoutePolicy.Current(false,false,true,false)==OutputChoice.Computer,"PC output");

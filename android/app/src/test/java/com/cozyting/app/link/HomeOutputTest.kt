@@ -1,6 +1,7 @@
 package com.cozyting.app.link
 
 import android.view.View
+import com.cozyting.app.CastService
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.cozyting.app.ui.UiPalette
@@ -14,6 +15,43 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "zh-rCN-w320dp-h720dp-xxhdpi")
 class HomeOutputTest {
+    @Test fun disconnectedMixStillOffersOnlyLocalStopDuringRecovery() {
+        val ctx = RuntimeEnvironment.getApplication()
+        for (online in listOf(false,true)) {
+            val state = RouteControls.state(true,false,online,online,true,true,false,true,true,true,
+                waitingForRelay = online)
+            val group = LinearLayout(ctx)
+            var picked:OutputChoice? = null
+            group.addOutputChoices(UiPalette.dark(),state,waiting=true,compact=true) { picked=it }
+            val row=group.getChildAt(0) as LinearLayout
+            assertFalse(row.getChildAt(0).isEnabled)
+            assertTrue(row.getChildAt(1).isEnabled)
+            assertFalse(row.getChildAt(1).isSelected)
+            // Reject a stale offline button after playback has already stopped.
+            row.getChildAt(1).performClick()
+            assertNull(picked)
+            val running=CastService.running.getAndSet(true)
+            val relay=DeskLink.relay
+            val wait=DeskLink.awaitingResume
+            try {
+                DeskLink.relay=true
+                DeskLink.awaitingResume=true
+                row.getChildAt(1).performClick()
+                assertEquals(OutputChoice.LOCAL,picked)
+            } finally {
+                CastService.running.set(running)
+                DeskLink.relay=relay
+                DeskLink.awaitingResume=wait
+            }
+            assertFalse(state.linked)
+            assertNull(state.selected)
+            for (key in OutputChoice.entries) assertEquals(key == OutputChoice.LOCAL,state.block(key)==null)
+        }
+        val joining=RouteControls.state(true,false,true,true,true,true,false,true,true,true)
+        assertFalse(joining.localExitOnly)
+        assertNotNull(joining.block(OutputChoice.LOCAL))
+    }
+
     @Test fun compactPickerHasAllFourCaptionsAndOnlyTheConfirmedSelection() {
         val ctx = RuntimeEnvironment.getApplication()
         val controls = RouteControls(true, OutputChoice.PHONE, false, true, true, false, false)

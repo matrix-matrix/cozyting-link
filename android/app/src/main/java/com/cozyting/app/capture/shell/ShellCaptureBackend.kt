@@ -41,6 +41,7 @@ class ShellCaptureBackend(
     private val onRoute: ((Int, String) -> Unit)? = null,
     private val prepareRestart: () -> Boolean = { true },
     private val afterRestart: (Boolean) -> Unit = {},
+    private val onDiscoveryUnavailable: () -> Unit = {},
 ) : AudioCaptureBackend {
     companion object {
         private const val TAG = "ShellCaptureBackend"
@@ -206,9 +207,15 @@ class ShellCaptureBackend(
         if (!keyStore.isPaired()) {
             return ConnectResult.Failed(locStr(R.string.shell_err_not_paired))
         }
-        val endpoint = WirelessAdbDiscovery(context)
-            .waitForLocalConnection(timeoutMs = if (isRespawn) 3_500L else 6_000L)
-            ?: return ConnectResult.Failed(locStr(R.string.shell_err_no_wireless_service))
+        val attemptGeneration = sessionGen.get()
+        fun valid() = isSessionRunning() && sessionGen.get() == attemptGeneration
+        val discovery = WirelessAdbDiscovery(context)
+        val endpoint = discovery.waitForLocalConnection(
+            timeoutMs = if (isRespawn) 8_000L else 6_000L, valid = ::valid
+        ) ?: run {
+            if (valid()) onDiscoveryUnavailable()
+            return ConnectResult.Failed(locStr(R.string.shell_err_no_wireless_service))
+        }
 
         val tokenBytes = ShellCaptureProtocol.generateRandomTokenBytes()
         val tokenHex = ShellCaptureProtocol.toHex(tokenBytes)
@@ -275,7 +282,20 @@ class ShellCaptureBackend(
                 onEvent("正在经内置无线调试（127.0.0.1:${endpoint.port}）启动无感采集引擎…")
             }
             Thread({
-                when (val launch = WirelessAdbShellClient.runShellCommand(endpoint.host, endpoint.port, identity, cmd)) {
+                if (!valid()) return@Thread
+                val first = WirelessAdbShellClient.runShellCommand(endpoint.host, endpoint.port, identity, cmd)
+                // Only a refused connect is known to precede command execution.
+                // An uncertain launch, authentication error or timeout is never replayed.
+                val launch = if (first is WirelessAdbShellClient.ShellResult.Error &&
+                    first.cause is java.net.ConnectException && valid() && !handshakeDone.get()) {
+                    val next = discovery.waitForLocalConnection(2200L,endpoint.port) {
+                        valid() && !handshakeDone.get() && !ctlSrv.isClosed
+                    }
+                    if (next != null && valid() && !handshakeDone.get() && !ctlSrv.isClosed)
+                        WirelessAdbShellClient.runShellCommand(next.host,next.port,identity,cmd)
+                    else first
+                } else first
+                when (launch) {
                     is WirelessAdbShellClient.ShellResult.Error -> {
                         if (!handshakeDone.get()) {
                             launchErrRef.compareAndSet(null, launch.messageZh)
@@ -527,7 +547,8 @@ class ShellCaptureBackend(
                 // A dead helper may need a new temporary debug window. A route
                 // change or a live parked helper never comes through here.
                 val reconnected = runCatching {
-                    if (prepareRestart()) connectAndStartHelper(req, isRespawn = true)
+                    if (prepareRestart() && active.get() && isSessionRunning() && sessionGen.get() == nextGen)
+                        connectAndStartHelper(req, isRespawn = true)
                     else ConnectResult.Failed("debug unavailable")
                 }.getOrElse { ConnectResult.Failed("restart failed") }
                 lastBeat = 0L

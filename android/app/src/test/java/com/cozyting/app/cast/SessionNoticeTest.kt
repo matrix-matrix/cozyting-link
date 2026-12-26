@@ -47,6 +47,22 @@ class SessionNoticeTest {
         return items.single().notification
     }
 
+    @Test fun debugFailureUsesExistingCardAndDoesNotOverrideNewCast() {
+        startLink()
+        startCast()
+        hub.finish(phone)
+        hub.wirelessHelp(phone)
+        val first=one()
+        assertHomeAction(first)
+        val helpTitle=first.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+        hub.wirelessHelp(phone)
+        assertEquals(helpTitle,one().extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        startCast()
+        assertFalse(helpTitle==one().extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        hub.finish(phone)
+        hub.finish(pc)
+    }
+
     private fun startCast() = hub.startCast(phone, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK, playing)
     private fun startLink() = hub.startDesktop(pc, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE, linked)
     private val ids = listOf(R.id.notice_phone, R.id.notice_second)
@@ -332,6 +348,20 @@ class SessionNoticeTest {
         assertFalse(combined.contains("Bedroom"))
         assertTrue(hub.heading(phone, null, group.copy(mixing=false)).contains("Kitchen"))
         assertEquals("Reader · Bedroom", hub.heading(phone, direct, group.copy(online=false)))
+    }
+
+    @Test fun lostRelayPermitsLocalStopOnlyUntilReconnected() {
+        val lost = RouteControls.state(true,false,false,false,false,true,false,false,false,false)
+        val intent = shadowOf(NoticeRoutes.shortcut(phone, lost, OutputChoice.LOCAL)).savedIntent
+        assertEquals(OutputChoice.LOCAL,lost.resolveButton(intent))
+        assertNull(lost.block(OutputChoice.LOCAL))
+        assertNotNull(lost.block(OutputChoice.PHONE))
+        val recovered = RouteControls.state(true,false,true,true,true,true,true,false,true,true)
+        val direct = RouteControls.state(true,false,false,false,false,false,false,false,false,false)
+        assertNull(recovered.resolveButton(intent))
+        assertNull(direct.resolveButton(intent))
+        val old = shadowOf(NoticeRoutes.shortcut(phone,recovered,OutputChoice.PC)).savedIntent
+        assertNull(lost.resolveButton(old))
     }
 
     @Test fun disabledMixAndRecoveryNeverInitiateCapture() {

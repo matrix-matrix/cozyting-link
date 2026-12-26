@@ -584,4 +584,7 @@
   <data name="TrackAuto" xml:space="preserve"><value>自动</value></data>
   <data name="SkipBooks" xml:space="preserve"><value>切歌时跳过听书应用</value></data>
   <data name="SpeakerTrackTip" xml:space="preserve"><value>双端投送时，上一首和下一首只控制正在播放的一端。自动模式优先音乐，两边都放音乐时优先最近在 Link 遥控的一端，未操作过时选电脑。跳过听书应用不影响暂停和继续。</value></data>
+  <data name="SourceToSpeaker" xml:space="preserve"><value>{0}投送到音箱</value></data>
+  <data name="SourceLocal" xml:space="preserve"><value>{0}本地播放</value></data>
+  <data name="SourceStop" xml:space="preserve"><value>停止投送，切回{0}本地播放</value></data>
 </root>

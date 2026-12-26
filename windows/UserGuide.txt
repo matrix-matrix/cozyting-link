@@ -1,4 +1,4 @@
-CozyTing Link for Windows 1.0.16
+CozyTing Link for Windows 1.0.17
 
 Start casting
 1. Connect your computer and MiPlay speakers or smart displays to the same home network.

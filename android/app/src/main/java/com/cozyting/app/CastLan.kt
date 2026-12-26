@@ -20,19 +20,26 @@ internal class CastLan(context: Context, private val handler: Handler, private v
         private set
 
     @Suppress("DEPRECATION")
-    private fun read():String? = runCatching {
+    private fun read():Pair<Network,String>? = runCatching {
         cm.allNetworks.firstNotNullOfOrNull { net ->
             val caps=cm.getNetworkCapabilities(net) ?: return@firstNotNullOfOrNull null
             if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
                 !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return@firstNotNullOfOrNull null
             cm.getLinkProperties(net)?.linkAddresses?.map { it.address }
-                ?.firstOrNull { it is Inet4Address && !it.isLoopbackAddress && !it.isLinkLocalAddress }?.hostAddress
+                ?.firstOrNull { it is Inet4Address && !it.isLoopbackAddress && !it.isLinkLocalAddress }?.hostAddress?.let { net to it }
         }
     }.getOrNull()
 
+    private var network:Network? = null
+
+    // A re-associated access point may return the same IPv4 address.
     fun refresh() {
         val current=read()
-        if(current != address) { address=current; onChange() }
+        if(current?.second != address || network != current?.first) {
+            network=current?.first
+            address=current?.second
+            onChange()
+        }
     }
     fun start(){
         stop()
@@ -45,11 +52,14 @@ internal class CastLan(context: Context, private val handler: Handler, private v
         runCatching { cm.registerNetworkCallback(NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET).build(), cb, handler) }
-        address=read()
+        val initial=read()
+        network=initial?.first
+        address=initial?.second
     }
     fun stop(){
         callback?.let { runCatching { cm.unregisterNetworkCallback(it) } }
         callback=null
+        network=null
         address=null
     }
     fun discover(ip:String):List<CastRouteSelection.Device>{

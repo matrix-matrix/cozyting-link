@@ -64,9 +64,9 @@ internal sealed class RoomMix(int? initial=null,Balance? restored=null)
     public Balance? Origin {get;private set;}=restored;
     public void Update(IEnumerable<Remote> devices)
         => Load(devices.Where(r=>r.Streaming && r.Volume.HasValue).Select(r=>(r.Ip,r.Volume!.Value)));
-    public void Load(IEnumerable<(string Ip,int Volume)> devices)
+    public void Load(IEnumerable<(string Ip,int Volume)> devices,long? observedAt=null)
     {
-        var now=Environment.TickCount64;
+        var now=observedAt??Environment.TickCount64;
         levels.Clear();
         foreach(var r in devices){
             int v=Math.Clamp(r.Volume,0,100);
@@ -88,6 +88,21 @@ internal sealed class RoomMix(int? initial=null,Balance? restored=null)
     {
         pending[id]=(value,Environment.TickCount64+1600,false);
         levels[id]=value;
+    }
+    // A display may settle one point lower after opening a new session.
+    // Let its readback settle before persisting it. Never resend a matching
+    // level or increase it just to compensate for receiver quantization.
+    public int? Restore(string id,int? observed,int target,bool transfer,bool confirmed,
+        Func<string,int,bool,int> send)
+    {
+        if(transfer && observed is int current && (current==target || current==target-1)){
+            Expect(id,current);
+            return null;
+        }
+        if(observed==target)return null;
+        int queued=send(id,target,confirmed);
+        Expect(id,queued);
+        return queued;
     }
     public Gain[] Preview(int target)
     {

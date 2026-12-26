@@ -20,13 +20,15 @@
 
 [网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) · [Link CI](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml)
 
-[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.16) · [家庭屏反向控制](#家庭屏反向控制) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [蓝牙双端投送](#蓝牙双端投送) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
+[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.17) · [家庭屏反向控制](#家庭屏反向控制) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [蓝牙双端投送](#蓝牙双端投送) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
 
 ## 下载
 
-**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.16/CozyTing-Windows-1.0.16-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.16/CozyTing-Link-Android-1.0.16-arm64-v8a.apk) · [Android 1.0.16 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.16) · [Windows 1.0.16 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.16)
+**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.17/CozyTing-Windows-1.0.17-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.17/CozyTing-Link-Android-1.0.17-arm64-v8a.apk) · [Android 1.0.17 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.17) · [Windows 1.0.17 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.17)
 
-**1.0.16 · [家庭屏反向控制](#家庭屏反向控制)**　点家庭屏暂停两端，在另一台继续。上一首、下一首每次只切一路，默认保护听书进度。
+**1.0.17 · 分别切换手机和电脑的播放去向**　点击 Windows 标题下的「手机」或「电脑」标签，选择投送到音箱或切回本机，另一路保持原状。双端投送时手机断开 Wi-Fi，也能在首页或通知栏点「本机播放」。手动退出后，联网不会自动加回原混音。
+
+**[家庭屏反向控制](#家庭屏反向控制)**　点家庭屏暂停两端，在另一台继续。上一首、下一首每次只切一路，默认保护听书进度。
 
 **电脑播放器移到手机首页**　电脑在线且允许手机遥控时，在设备列表下方即可点「上一曲」「播放 / 暂停」「下一曲」。两端各自播放时也可以遥控。断开协同或关闭电脑上的「允许手机遥控电脑」，这张卡会自动隐藏。
 
@@ -36,9 +38,9 @@
 
 | 平台 | 安装文件 | 运行条件 |
 | --- | --- | --- |
-| Windows | [下载 1.0.16 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.16/CozyTing-Windows-1.0.16-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| Android | [下载 1.0.16 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.16/CozyTing-Link-Android-1.0.16-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
-| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.16/CozyTing-Windows-1.0.16-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.16/CozyTing-Android-1.0.16-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.16) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.16/SHA256SUMS.txt) |
+| Windows | [下载 1.0.17 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/CozyTing-Windows-1.0.17-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| Android | [下载 1.0.17 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/CozyTing-Link-Android-1.0.17-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
+| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/CozyTing-Windows-1.0.17-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/CozyTing-Android-1.0.17-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.17) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/SHA256SUMS.txt) |
 
 Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
 
@@ -166,7 +168,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 手机在读番茄小说，电脑在放音乐。想换首歌，直接点家庭屏妙播页的「下一首」，小说继续读。想让两边都安静，点「暂停」。走到另一台已投送的家庭屏，点「播放」就能接着听。
 
-**开始前**　双端使用时将手机和电脑都更新到 1.0.16，在 Link 中配对并允许双向遥控。手机需开启 Link 的「通知使用权」，播放器需支持系统媒体控制。投送开始后，打开家庭屏的妙播播放页即可使用，无需另外开启反向控制。
+**开始前**　双端使用时将手机和电脑都更新到 1.0.17，在 Link 中配对并允许双向遥控。手机需开启 Link 的「通知使用权」，播放器需支持系统媒体控制。投送开始后，打开家庭屏的妙播播放页即可使用，无需另外开启反向控制。
 
 | 在家庭屏上操作 | 实际效果 |
 | --- | --- |
@@ -202,7 +204,7 @@ Windows 在「手机协同 → 播放去向 → 音箱切歌」里设置。Andro
 
 ### 第一次使用
 
-1. **先配对 Link。** 两端安装 1.0.16，在同一局域网打开 Link。电脑选「搜索手机 → 开始配对」，手机输入电脑显示的 6 位码。已有协同连接可跳过。两端允许互相遥控，电脑勾选「允许接收手机声音」，混音策略选「智能协商」。
+1. **先配对 Link。** 两端安装 1.0.17，在同一局域网打开 Link。电脑选「搜索手机 → 开始配对」，手机输入电脑显示的 6 位码。已有协同连接可跳过。两端允许互相遥控，电脑勾选「允许接收手机声音」，混音策略选「智能协商」。
 2. **再配对系统蓝牙。** 两端打开蓝牙。首次配对 Link 时可勾选「同时设置电脑蓝牙配对」。已经连上 Link 的手机，从「电脑协同 → 音频采集受限时怎么办？」点「配对或检查蓝牙」。按需允许「附近设备」，核对并确认系统配对请求。没有弹窗时，在 Windows「设置 → 蓝牙和设备 → 添加设备」添加手机，然后回 Link 刷新。
 3. **选对输入和音箱。** 在电脑右栏「播放去向 → 蓝牙设置」确认蓝牙音源是这部手机。建议先在 Windows 系统输出里选「小米妙播」，再勾选要播放的妙播设备。两端应选中同一组音箱。电脑要支持系统蓝牙音频接收（A2DP Sink），仅能连接蓝牙耳机不代表支持接收。
 
@@ -385,7 +387,7 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 
 断网期间，Link 会保留投送选择，等局域网恢复后重新查找原设备。只要还有一台音箱在播放，就继续投送。联网后 60 秒仍无设备恢复时，Link 会请求音源暂停，再恢复本地输出。不支持系统暂停的应用仍可能出声。
 
-双端投送时，手机离线不影响电脑继续投送。两端均为 1.0.16 时，手机可在锁屏下重新加入同一台电脑仍在运行的原混音，前提是设备选择和遥控权限没有改变。手动切换、停止或其他设备接管优先。
+双端投送时，手机离线不影响电脑继续投送。两端均为 1.0.17 时，手机可在锁屏下重新加入同一台电脑仍在运行的原混音，前提是设备选择和遥控权限没有改变。手动切换、停止或其他设备接管优先。
 
 **为什么会提示其他播放接管？** 音箱会在播放来源变化时发出通知。电脑会同时检查音频发送和音箱回应。传输仍在继续时保持连接，确认中断后让出受影响的音箱。若其他设备已经接管，请先停止那边的投送，再选一次播放去向。
 

@@ -47,13 +47,14 @@ class WirelessAdbDiscovery(context: Context) {
 
     private val nsd = context.applicationContext.getSystemService(Context.NSD_SERVICE) as? NsdManager
     private val active = AtomicBoolean(false)
-    private var activeListener: NsdManager.DiscoveryListener? = null
+    @Volatile private var activeListener: NsdManager.DiscoveryListener? = null
     private val latestEndpoint = AtomicReference<Endpoint?>(null)
 
     fun currentEndpoint(): Endpoint? = latestEndpoint.get()
 
     fun startWatching(serviceType: String, onFound: (Endpoint) -> Unit) {
         stopWatching()
+        latestEndpoint.set(null)
         val mgr = nsd ?: return
         val localIps = collectLocalIpv4Addresses()
         val listener = object : NsdManager.DiscoveryListener {
@@ -62,6 +63,8 @@ class WirelessAdbDiscovery(context: Context) {
             }
 
             override fun onServiceFound(serviceInfo: NsdServiceInfo) {
+                val watch = this
+                if (activeListener !== watch) return
                 @Suppress("DEPRECATION")
                 runCatching {
                     mgr.resolveService(
@@ -72,6 +75,7 @@ class WirelessAdbDiscovery(context: Context) {
                             }
 
                             override fun onServiceResolved(info: NsdServiceInfo) {
+                                if (activeListener !== watch || !active.get()) return
                                 val host = info.host?.hostAddress ?: return
                                 val port = info.port
                                 if (port !in 1..65535) return
@@ -91,6 +95,7 @@ class WirelessAdbDiscovery(context: Context) {
             }
 
             override fun onServiceLost(serviceInfo: NsdServiceInfo) {
+                if (activeListener !== this) return
                 val cur = latestEndpoint.get()
                 if (cur != null && cur.serviceName == serviceInfo.serviceName) {
                     latestEndpoint.set(null)
@@ -99,12 +104,12 @@ class WirelessAdbDiscovery(context: Context) {
 
             override fun onDiscoveryStopped(serviceType: String) {}
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-                active.set(false)
+                if (activeListener === this) active.set(false)
                 AppLog.w(TAG, "NSD start failed ($serviceType): code=$errorCode")
             }
 
             override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
-                active.set(false)
+                if (activeListener === this) active.set(false)
             }
         }
         activeListener = listener
@@ -128,18 +133,24 @@ class WirelessAdbDiscovery(context: Context) {
     /** After Wi-Fi reconnects NSD may still publish the old port first. Wait
      * for a live, locally advertised endpoint, only on our own loopback.
      * All socket work runs on the existing cast startup worker. */
-    fun waitForLocalConnection(timeoutMs: Long): Endpoint? {
+    fun waitForLocalConnection(
+        timeoutMs: Long, retiredPort: Int? = null, valid: () -> Boolean = { true },
+    ): Endpoint? = LocalAdbWindow.find(timeoutMs, android.os.SystemClock::elapsedRealtime, {
+        !Thread.currentThread().isInterrupted && valid()
+    }) { window -> awaitAnnouncement(window, retiredPort, valid) }
+
+    private fun awaitAnnouncement(timeoutMs: Long, retiredPort: Int?, valid: () -> Boolean): Endpoint? {
         val advertised = LinkedBlockingQueue<Endpoint>(16)
         val deadline = android.os.SystemClock.elapsedRealtime() + timeoutMs
         startWatching(SERVICE_CONNECT) { ep -> advertised.offer(ep) }
         try {
             while (true) {
                 val left = deadline - android.os.SystemClock.elapsedRealtime()
-                if (left <= 0) return null
-                val ep = advertised.poll(left, TimeUnit.MILLISECONDS) ?: return null
-                if (ep.host != "127.0.0.1") continue
+                if (left <= 0 || !valid()) return null
+                val ep = advertised.poll(minOf(left,250L), TimeUnit.MILLISECONDS) ?: continue
+                if (ep.host != "127.0.0.1" || ep.port == retiredPort) continue
                 val ready = runCatching {
-                    Socket().use { it.connect(InetSocketAddress("127.0.0.1", ep.port), 250) }
+                    Socket().use { it.connect(InetSocketAddress("127.0.0.1", ep.port), minOf(250L,left).toInt()) }
                 }.isSuccess
                 if (ready) return ep
             }

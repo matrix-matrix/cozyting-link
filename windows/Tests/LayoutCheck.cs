@@ -152,6 +152,14 @@ internal static class LayoutCheck
             throw new InvalidOperationException("Route buttons");
         var lamp=Field<RouteBadge>("status");
         var peerLamp=Field<RouteBadge>("mobileStatus");
+        if(new[]{lamp,peerLamp}.Any(x=>!x.TabStop || x.AccessibleRole!=AccessibleRole.ButtonDropDown))
+            throw new InvalidOperationException("Status menus must be keyboard accessible");
+        using(var pcMenu=form.SourceMenu(false))
+        using(var phoneMenu=form.SourceMenu(true)){
+            if(pcMenu.Items.Count!=2 || phoneMenu.Items.Count!=1 || phoneMenu.Items[0].Enabled ||
+                pcMenu.Items["SourceLocal"] is not ToolStripMenuItem { Checked:true,Enabled:false })
+                throw new InvalidOperationException("Independent badge menus with the phone offline");
+        }
         var brand=desktop.Controls.OfType<PictureBox>().Single();
         var autoBt=collaboration.Controls.Find("BluetoothAuto",true).Single();
         var tracks=(ComboBox)collaboration.Controls.Find("TrackChoice",true).Single();

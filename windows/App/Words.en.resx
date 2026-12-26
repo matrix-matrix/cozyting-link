@@ -584,4 +584,7 @@
   <data name="TrackAuto" xml:space="preserve"><value>Auto</value></data>
   <data name="SkipBooks" xml:space="preserve"><value>Skip audiobook apps</value></data>
   <data name="SpeakerTrackTip" xml:space="preserve"><value>In a mix, previous and next control one active player. Auto prefers music, then the side last controlled in Link, then the PC. Audiobooks can still pause and resume.</value></data>
+  <data name="SourceToSpeaker" xml:space="preserve"><value>Cast {0} audio to speakers</value></data>
+  <data name="SourceLocal" xml:space="preserve"><value>Play locally on {0}</value></data>
+  <data name="SourceStop" xml:space="preserve"><value>Stop casting and play on {0}</value></data>
 </root>
