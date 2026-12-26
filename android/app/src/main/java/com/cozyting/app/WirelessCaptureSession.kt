@@ -42,7 +42,8 @@ internal class WirelessCaptureSession(
         }.getOrNull()
         val signals = snapshot(true)
         policy.observe(signals)
-        if (signals.enabled == true) return Result.SUBMITTED
+        if (!signals.allowed || signals.enabled == null) return Result.USE_SETTINGS
+        if (signals.enabled) return Result.SUBMITTED
         if (!requestSwitch || !signals.optedIn || unwatch == null) return Result.USE_SETTINGS
         return open(holdOpen = false)
     }
@@ -71,8 +72,9 @@ internal class WirelessCaptureSession(
             if (finished || !live(owner)) return false
             failedDiscovery = false
             blocked = false
-            val step = policy.onHelperExit(SystemClock.elapsedRealtime(), snapshot())
-            AppLog.i(TAG, "CAPTURE recovery plan=$step")
+            val signals = snapshot()
+            val step = policy.onHelperExit(SystemClock.elapsedRealtime(), signals)
+            trace("plan", step, signals)
             when (step) {
                 Step.USE_ENABLED -> return true
                 Step.WAIT_FOR_LAN -> return false
@@ -83,7 +85,9 @@ internal class WirelessCaptureSession(
         Thread.sleep(400L)
         return synchronized(this) {
             if (finished || !live(owner)) return false
-            val step = policy.confirm(plan, snapshot())
+            val signals = snapshot()
+            val step = policy.confirm(plan, signals)
+            if (step != plan) trace("recheck", step, signals)
             val permitted = when (step) {
                 Step.USE_ENABLED -> true
                 Step.REOPEN, Step.REOPEN_AND_HOLD ->
@@ -95,6 +99,11 @@ internal class WirelessCaptureSession(
         }
     }
 
+    private fun trace(phase: String, step: Step, signals: CaptureDebugPolicy.Signals) {
+        AppLog.i(TAG, "CAPTURE recovery $phase=$step reason=" + (policy.block?.name ?: "none") +
+            " wireless=" + signals.enabled + " usb=" + WirelessDebugControl.usbForDiagnostics(context))
+    }
+
     private fun open(holdOpen: Boolean): Result {
         if (lease != null) return Result.USE_SETTINGS
         val current = WirelessDebugControl.newSession(context)
@@ -104,6 +113,7 @@ internal class WirelessCaptureSession(
             return if (result == Result.SUBMITTED && !WirelessDebugControl.enabled(context))
                 Result.USE_SETTINGS else result
         }
+        AppLog.i(TAG, "CAPTURE acquired temporary wireless switch hold=$holdOpen")
         lease = current
         visible(current)
         hold = holdOpen
@@ -137,16 +147,33 @@ internal class WirelessCaptureSession(
                     val (beat, blocks) = progress()
                     val age = SystemClock.elapsedRealtime() - start
                     if (DebugWindow.release(age, beat >= start, blocks != firstBlock)) {
-                        release(healthy = beat >= start && blocks != firstBlock)
+                        val healthy = beat >= start && blocks != firstBlock
+                        if (release(healthy) && healthy) watchRecoveredInput(owner, blocks)
                     } else main.postDelayed(this, 500)
                 }
             }
         }, 2500)
     }
 
-    private fun release(healthy: Boolean = false) {
+    /** A one-shot observation only. Never reopen the switch on a timer. */
+    private fun watchRecoveredInput(owner: Any, firstBlock: Int) {
+        val ticket = revision
+        val start = SystemClock.elapsedRealtime()
+        main.postDelayed({
+            synchronized(this) {
+                if (finished || ticket != revision || !live(owner) || !online()) return@postDelayed
+                val (beat, blocks) = progress()
+                val now = SystemClock.elapsedRealtime()
+                if (beat > start && now - beat in 0..2000L && blocks != firstBlock) {
+                    policy.verifiedProgress(now)
+                }
+            }
+        }, CaptureDebugPolicy.STABLE_MS)
+    }
+
+    private fun release(healthy: Boolean = false): Boolean {
         revision++
-        val current = lease ?: return
+        val current = lease ?: return false
         lease = null
         visible(null)
         val owned = current.isTemporary() && WirelessDebugControl.enabled(context)
@@ -154,10 +181,12 @@ internal class WirelessCaptureSession(
         if (ok && owned && !WirelessDebugControl.enabled(context)) {
             policy.releasedByLink(SystemClock.elapsedRealtime(), healthy)
             AppLog.i(TAG, "CAPTURE released temporary debug switch healthy=$healthy")
+            return true
         } else if (!ok) {
             restoreFailed = true
             AppLog.w(TAG, "CAPTURE could not restore temporary debug switch")
         }
+        return false
     }
 
     /** Propagate any unresolved cleanup issue to the existing status card. */

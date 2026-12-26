@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.UserManager
 import android.provider.Settings
 import com.cozyting.app.capture.CaptureEngineMode
 import com.cozyting.app.capture.shell.PairingNotificationGuide
@@ -28,12 +29,19 @@ internal object WirelessDebugControl {
 
     fun enabled(context: Context): Boolean = read(context) == true
 
-    /** Read-only guard rails. Only adb_wifi_enabled is writable by Link. */
+    // Diagnostic only. USB changes must never cancel or enable a wireless lease.
+    fun usbForDiagnostics(context: Context) = read(context, Settings.Global.ADB_ENABLED)
+
+    private fun systemAllowsDebug(context: Context) = runCatching {
+        !context.getSystemService(UserManager::class.java).hasUserRestriction(UserManager.DISALLOW_DEBUGGING_FEATURES)
+    }.getOrDefault(false)
+
+    /** Only the wireless switch and explicit system restrictions affect recovery. */
     fun signals(context: Context, online: Boolean, optedIn: Boolean): CaptureDebugPolicy.Signals {
         return CaptureDebugPolicy.Signals(
             online, read(context), optedIn, canWrite(context),
             read(context, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) == true,
-            read(context, Settings.Global.ADB_ENABLED),
+            systemAllowsDebug(context),
         )
     }
 
@@ -43,7 +51,7 @@ internal object WirelessDebugControl {
         }
         val resolver = context.contentResolver
         try {
-            for (name in listOf(SWITCH, Settings.Global.ADB_ENABLED, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED))
+            for (name in listOf(SWITCH, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED))
                 resolver.registerContentObserver(Settings.Global.getUriFor(name), false, observer)
         } catch (error: Exception) {
             resolver.unregisterContentObserver(observer)
@@ -86,7 +94,8 @@ internal object WirelessDebugControl {
         return runCatching {
             val resolver = context.contentResolver
             if (turnOn) {
-                if (Settings.Global.getInt(resolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 1)
+                if (!systemAllowsDebug(context) ||
+                    Settings.Global.getInt(resolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 1)
                     return Result.USE_SETTINGS
                 val connectivity = context.getSystemService(ConnectivityManager::class.java)
                 @Suppress("DEPRECATION")
