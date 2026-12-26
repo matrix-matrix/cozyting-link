@@ -1,0 +1,55 @@
+package com.cozyting.app.link
+
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+
+class BluetoothTransportTest {
+    @Test fun exactConsent(){
+        for(i in 0..63) {
+            fun flag(k:Int)= i and (1 shl k) != 0
+            assertEquals(i==31,BtRules.automatic(flag(0),flag(1),flag(2),flag(3),flag(4),flag(5)))
+        }
+    }
+    @Test fun gainOnlyRaisesAndNeverExceedsMax(){
+        for(m in 1..120) for(v in 0..m){
+            assertEquals(v,BtRules.target(v,m,0))
+            assertEquals(m,BtRules.target(v,m,100))
+            assertTrue(BtRules.target(v,m,75) in v..m)
+        }
+        assertEquals(45,BtRules.target(30,60,75))
+    }
+    @Test fun manualChangeAndOtherDevicesWin(){
+        assertTrue(BtRules.restore("PC","PC",30,60,60))
+        for(device in listOf(null,"Headset","","Phone"))assertFalse(BtRules.restore("PC",device,30,60,60))
+        for(v in 0..59)assertFalse(BtRules.restore("PC","PC",30,60,v))
+        assertFalse(BtRules.restore("PC","PC",0,60,60))
+    }
+    @Test fun roomVolumesSurviveHandoff(){
+        val s=JSONObject("""{"master":50,"rooms":[{"id":"one","on":true,"phase":"streaming","volume":50},
+            {"id":"two","on":true,"phase":"streaming","volume":30}]}""")
+        val ids=setOf("one","two")
+        assertEquals(HandoffLevels(50,mapOf("one" to 50,"two" to 30)),HandoffLevels.from(s,ids))
+        assertNull(HandoffLevels.from(s,setOf("two")))
+        s.getJSONArray("rooms").getJSONObject(1).put("phase","connecting")
+        assertEquals(mapOf("one" to 50),HandoffLevels.from(s,ids)?.items)
+        assertNull(HandoffLevels.from(s.put("master",-1),ids))
+    }
+    @Test fun resumeOnlyTheHeldSession(){
+        fun valid(age:Long=3000,pc:Boolean=true,local:Boolean=true,track:Boolean=true,
+                  held:Long?=6000L,position:Long=6000L,paused:Boolean=true,competing:Boolean=false)=
+            BluetoothHandoff.allowed(age,pc,local,track,held,position,paused,competing)
+        assertTrue(valid())
+        assertFalse(valid(age=15001))
+        assertFalse(valid(pc=false))
+        assertFalse(valid(local=false))
+        assertFalse(valid(track=false))
+        assertFalse(valid(held=null))
+        assertFalse(valid(position=8000))
+        assertFalse(valid(paused=false))
+        assertFalse(valid(competing=true))
+    }
+    @Test fun destinationsStayDistinct(){
+        assertEquals(setOf("Phone","Both","Computer","Local"),OutputChoice.entries.map(BtRules::key).toSet())
+    }
+}

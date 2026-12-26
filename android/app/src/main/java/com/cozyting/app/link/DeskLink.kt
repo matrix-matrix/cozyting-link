@@ -37,7 +37,8 @@ internal fun android.content.SharedPreferences.linkAccepted(host:LinkWire.Host,p
     if(protectedToken==null){
         edit.apply()
     }else{
-        check(edit.putString("fingerprint",host.fingerprint).putString("secret",protectedToken)
+        check(edit.remove("btApproved").remove("btLevel").remove("btAuto")
+            .putString("fingerprint",host.fingerprint).putString("secret",protectedToken)
             .putBoolean("enabled",true).putBoolean("control",true).commit())
     }
 }
@@ -58,6 +59,8 @@ internal object DeskLink {
     @Volatile var receivedAt=0L
     @Volatile var requestAt=0L
     val pcLive get()=online && state.optBoolean("active")
+    val btLive get()=pcLive && state.optBoolean("btLive")
+    val bt get()=service?.bluetooth
     val canControl get()=online && state.optBoolean("control")
     val canMix get()=canControl && state.optBoolean("accept")
     val mode get()=state.optInt("mode",0)
@@ -76,7 +79,7 @@ internal object DeskLink {
     fun forget(c:Context) {
         // Device timing offsets belong to the phone, not the paired computer.
         c.linkPrefs().edit().remove("secret").remove("fingerprint").remove("enabled")
-            .remove("address").remove("control").apply()
+            .remove("address").remove("control").remove("btApproved").remove("btLevel").remove("btAuto").apply()
         host=null
         pcPeer=null
         LinkWire.erase()
@@ -174,6 +177,8 @@ internal object DeskLink {
 
 internal class DeskService:Service(){
     val routes = LinkedRoutes(this)
+    val bluetooth by lazy { BluetoothTransport(this) }
+    fun shareTransport(): Boolean = DeskLink.online && send(localState())
     val selection = RoomSelection()
     private var lastRoomRevision = -1
     private var appliedDirect: Set<String>? = null
@@ -215,7 +220,8 @@ internal class DeskService:Service(){
         canControl = DeskLink.canControl,
         pcLive = DeskLink.pcLive,
         network=if(DeskLink.pcLive) DeskLink.state.optString("networkStatus") else "",
-        mixing = DeskLink.relay,
+        mixing = DeskLink.relay || DeskLink.btLive,
+        bluetooth = DeskLink.btLive,
         suspended = DeskLink.suspended,
         recovering = DeskLink.recovering,
         invitation = DeskLink.invitation.takeIf { it!=0 }?.let { AppLocaleManager.localizedContext(this).getString(it) }.orEmpty(),
@@ -224,7 +230,12 @@ internal class DeskService:Service(){
         mixAllowed = DeskLink.canMix && DeskLink.mode != 2,
         busy = DeskLink.state.optBoolean("busy"),
         pcReady = DeskLink.state.optBoolean("ready", true) || DeskLink.state.optBoolean("canRediscover"),
-        routeStatus = routes.status(),
+        routeStatus = when {
+            DeskLink.btLive && bluetooth.reason.isNotBlank() && bluetooth.path=="active" -> getString(R.string.bt_auto_title,bluetooth.reason)
+            DeskLink.btLive -> getString(if(bluetooth.path=="active") R.string.bt_active else R.string.bt_checking)
+            CastService.audioStatus=="limited" -> getString(R.string.bt_offer_short,CastService.limitedApp.ifBlank{getString(R.string.bt_player)})
+            else -> routes.status()
+        },
         roomNames = if (DeskLink.pcLive && DeskLink.canControl) {
             val rooms = DeskLink.state.rooms()
             val labels = SpeakerLabels.labels(deviceStore.loadDevices(), rooms)
@@ -377,6 +388,7 @@ internal class DeskService:Service(){
         }
     }
     private fun lost(){
+        bluetooth.disconnected()
         routes.clear()
         DeskLink.edits.reset()
         phoneVolumeAck=0
@@ -429,13 +441,14 @@ internal class DeskService:Service(){
             "sourceId" to (if(sources.length()>0)CastService.targetPackage else ""),
             "source" to if(!control || !CastService.running.get())"" else if(CastService.activeScopeMode==CaptureScopeMode.SINGLE_APP)CastService.targetLabel.take(64) else AppLocaleManager.localizedContext(this).getString(R.string.cast_notif_global_media),
             "master" to master,"delay" to (if(direct && store.delayMs>0)store.delayMs
-                else stats?.optJSONObject("latency")?.optInt("playback_delay_ms",store.delayMs)?:store.delayMs))
+                else stats?.optJSONObject("latency")?.optInt("playback_delay_ms",store.delayMs)?:store.delayMs)).also { bluetooth.fill(it, control) }
     }
     private val pulse=object:Runnable{
         override fun run(){
             if(!live)return
             if(DeskLink.online){
                 routes.tick()
+                bluetooth.tick()
                 send(localState())
                 // The socket has its own read deadline. A stalled main looper
                 // is not a signal that a healthy transport should be closed.
@@ -444,6 +457,25 @@ internal class DeskService:Service(){
             main.postDelayed(this,1000)
         }
     }
+    // In PC-only mode there is no CastService to mirror levels. Persist
+    // the live owner's snapshot before a release, including its group basis.
+    private fun cacheLiveLevels(s: JSONObject) {
+        if (!DeskLink.canControl || !prefs.getBoolean("control",false) || DeskLink.waitingVolume ||
+            !s.optBoolean("active") || selection.pending || !s.optBoolean("roomReady")) return
+        val selected = selection.selected ?: return
+        val levels = HandoffLevels.from(s, selected) ?: return
+        val saved = store.loadSpeakerVolumes()
+        val old = store.loadMasterVolume(35)
+        val basis = DeskLink.desktopBalance()
+        if (store.roomBalance != basis) store.roomBalance = basis
+        if (levels.master != old || levels.items.any { saved[it.key] != it.value }) {
+            store.saveMasterVolume(levels.master)
+            store.saveSpeakerVolumes(saved + levels.items)
+            CastService.levelsChanged()
+        }
+        s.optInt("delay").takeIf { it in 50..3000 && it != store.delayMs }?.let { store.delayMs = it }
+    }
+
     private fun syncSelection(msg:JSONObject) {
         if (!prefs.getBoolean("control",false) || !msg.optBoolean("control") || !msg.optBoolean("roomReady")) {
             selection.reset()
@@ -494,18 +526,47 @@ internal class DeskService:Service(){
     private fun handle(msg:JSONObject){
         when(msg.optString("op")){
             "state"->{
+                val arrived=msg.optBoolean("btLive") && !DeskLink.btLive
                 DeskLink.state=msg
+                bluetooth.onTransportUpdate()
+                if(arrived){bluetooth.tick();shareTransport()}
                 if(DeskLink.relay && msg.optBoolean("active") && msg.has("castMuted")) {
                     val gate=CastService.speakerGate
                     gate.set(gate.id,msg.optBoolean("castMuted"))
                 }
                 syncSelection(msg)
+                cacheLiveLevels(msg)
                 if (DeskLink.relay && !DeskLink.awaitingResume && msg.optBoolean("receiving")) {
                     DeskLink.mixSession = msg.optString("mixSession").take(64)
                 }
                 if(DeskLink.relay && !DeskLink.awaitingResume)DeskLink.castAction?.invoke("sync")
                 DeskLink.volumeObservers.toList().forEach { it() }
                 refreshNotice()
+                return
+            }
+            "btFinish"->{
+                val id=msg.optString("id")
+                if(id.isNotBlank() && DeskLink.state.optString("btSession")==id) {
+                    bluetooth.stop(id)
+                    send(packet("btAck","id" to id))
+                }
+                return
+            }
+            "btGuide"->{
+                if(prefs.getBoolean("control",false) && DeskLink.canControl){
+                    bluetooth.guide=true
+                    Toast.makeText(this,R.string.bt_win_guide,Toast.LENGTH_LONG).show()
+                }
+                return
+            }
+            "btAuto"->{
+                if(prefs.getBoolean("control",false) && DeskLink.canControl && msg.opt("on") is Boolean)
+                    bluetooth.setAuto(msg.getBoolean("on"))
+                return
+            }
+            "btSelect"->{
+                if(prefs.getBoolean("control",false) && DeskLink.canControl && msg.opt("on") is Boolean)
+                    bluetooth.choose(msg.getBoolean("on"))
                 return
             }
             "choosePhone"->{routes.request(msg);return}
@@ -539,8 +600,8 @@ internal class DeskService:Service(){
         when(command){
             "askPhone"->{DeskLink.invite(this,R.string.route_invite_phone);return}
             "invite","ask"->{DeskLink.invite(this,R.string.route_invite_mix);return}
-            "yield"->{DeskLink.castAction?.invoke("remoteYield");return}
-            "media"->{media(msg.optString("key"));return}
+            "yield"->{bluetooth.holdBeforeRelease();DeskLink.castAction?.invoke("remoteYield");return}
+            "media"->{bluetooth.cancelResume();media(msg.optString("key"));return}
             "suspend"->{if(DeskLink.relay)DeskLink.castAction?.invoke("suspend");return}
         }
         if(!CastService.running.get())return
@@ -555,7 +616,7 @@ internal class DeskService:Service(){
             action(CastService.ACTION_SWITCH_SOURCE){putExtra(CastService.EXTRA_TARGET_PACKAGE,id)}
             return
         }
-        if(command=="stopPhone"){action(CastService.ACTION_STOP);return}
+        if(command=="stopPhone"){bluetooth.holdBeforeRelease();action(CastService.ACTION_STOP);return}
         if(DeskLink.relay)return
         when(command){
             "castMute" -> {

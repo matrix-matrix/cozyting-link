@@ -10,6 +10,20 @@ internal static class MixCheck
         Console.WriteLine($"PASS {name}");
     }
     public static int Run(){
+        BluetoothReceiver.Source first=new("A","Phone"), other=new("B","PHONE");
+        Check(BluetoothReceiver.Choose([first],"","model","phone")==first,"Bluetooth paired alias");
+        Check(BluetoothReceiver.Choose([first,other],"","Phone","")==null,"Bluetooth duplicate names require selection");
+        Check(BluetoothReceiver.Choose([first,other],"B","Phone","")==other,"Bluetooth saved identity");
+        Check(BluetoothReceiver.Choose([first],"B","Phone","")==null,"Bluetooth never substitutes a missing identity");
+        var group=Guid.NewGuid();
+        const string endpoint=@"SWD\MMDEVAPI\{0.0.1.00000000}.{device}";
+        Check(BluetoothInput.Matches(group,group,endpoint,"Phone A2DP SNK") &&
+              !BluetoothInput.Matches(group,Guid.NewGuid(),endpoint,"Phone A2DP SNK") &&
+              !BluetoothInput.Matches(group,group,endpoint,"Headset") &&
+              !BluetoothInput.Matches(Guid.Empty,Guid.Empty,endpoint,"Phone A2DP SNK"),"Only selected A2DP sink can be adjusted");
+        Check(BluetoothInput.Target(-32,100)==0 && BluetoothInput.Target(-32,75)==-6 &&
+              BluetoothInput.Target(-32,0)==-32 && BluetoothInput.Target(-2,75)==-2 &&
+              BluetoothInput.Target(1,100)==1 && !BluetoothInput.Owns(.54f,.72f),"Input gain capped with manual priority");
         var progress=new OutputProgress();
         progress.Observe(0,34,12,1);
         Check(!progress.Current(1),"old counters do not prove recovery");

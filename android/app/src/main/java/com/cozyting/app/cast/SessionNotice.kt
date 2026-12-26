@@ -40,6 +40,7 @@ internal class SessionNotice {
         val roomNames: List<String> = emptyList(),
         val network: String = "",
         val routeStatus: String = "",
+        val bluetooth: Boolean = false,
     )
 
     private var castOwner: WeakReference<Service>? = null
@@ -156,6 +157,8 @@ internal class SessionNotice {
 
     private fun displayLine(ctx: Context, cast: Cast?, desk: Desktop?): DeviceLine {
         com.cozyting.app.CastService.routeLabel(ctx,cast?.network ?: desk?.network.orEmpty())?.let { return DeviceLine(it) }
+        if(cast?.input=="limited") return DeviceLine(ctx.getString(R.string.bt_offer_short,
+            com.cozyting.app.CastService.limitedApp.ifBlank {ctx.getString(R.string.bt_player)}))
         val status = cast?.input?.takeIf { it in setOf("limited", "stalled", "quiet", "idle", "muted") }
             ?.let { com.cozyting.app.CastService.audioLabel(ctx, it) }
         val source = status ?: cast?.copy?.title ?: ctx.getString(when {
@@ -177,8 +180,8 @@ internal class SessionNotice {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val home = PendingIntent.getActivity(context, 9, MainActivity.homeIntent(context), flags)
         val controls = RouteControls.state(
-            cast != null, cast?.paused == true, desk?.online == true, desk?.canControl == true,
-            desk?.pcLive == true, desk?.mixing == true, desk?.receiving == true,
+            cast != null || desk?.bluetooth == true, cast?.paused == true, desk?.online == true, desk?.canControl == true,
+            desk?.pcLive == true, desk?.mixing == true, desk?.receiving == true || desk?.bluetooth == true,
             desk?.busy == true || desk?.recovering == true, desk?.mixAllowed == true, desk?.pcReady != false,
         )
         val line = desk?.routeStatus?.takeIf { it.isNotBlank() }?.let { DeviceLine(it) }

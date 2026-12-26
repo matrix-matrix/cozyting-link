@@ -43,7 +43,7 @@ internal sealed partial class MainForm : Form
     TimingDialog? timing;
     readonly HashSet<string> joined=new();
     readonly ActionButton refresh,cast,test,more;
-    readonly Label status,route,deviceText,levelText,info;
+    readonly Label status,mobileStatus,route,deviceText,levelText,info;
     readonly NumericUpDown delay;
     readonly ComboBox preset;
     readonly Label latencyDetail;
@@ -101,12 +101,14 @@ internal sealed partial class MainForm : Form
         columns.Controls.Add(linkView);
         DoubleBuffered=true;
         At(desktop,new PictureBox {Image=new Icon(Icon!,64,64).ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom},22,16,44,44);
-        TextAt(desktop,Words.Get("Brand"),76,10,203,35,16,true,Primary);
-        updateHint=TextAt(desktop,Words.Get("GlobalAudio"),78,39,206,22,9,false,Muted);
+        TextAt(desktop,Words.Get("Brand"),76,10,149,35,16,true,Primary);
+        updateHint=TextAt(desktop,Words.Get("GlobalAudio"),78,39,147,22,9,false,Muted);
         updateHint.Name="WindowsUpdateHint";
         updateHint.Click+=(_,_)=>{if(updatePoller.Available!=null)CheckWindowsUpdate();};
-        status=TextAt(desktop,Words.Get("Disconnected"),290,19,230,34,10,true,Secondary);
-        status.TextAlign=ContentAlignment.MiddleRight;
+        status=TextAt(desktop,"",226,8,302,26,9.4f,true,Secondary);
+        status.Name="ComputerRoute";
+        mobileStatus=TextAt(desktop,"",226,34,302,26,9.4f,true,Secondary);
+        mobileStatus.Name="PhoneRoute";
         more=Btn(desktop,Words.Get("Settings"),540,19,78,34);
         more.Click+=(_,_)=>OpenPreferences();
 
@@ -561,6 +563,34 @@ internal sealed partial class MainForm : Form
         if(!renamed)info.Text=Words.Get("AliasPending");
     }
 
+    void ShowRouteStatus(int count){
+        void PaintRoute(Label lamp,string name,string caption,Color color,bool live) {
+            string text=(live?"●  ":"○  ")+Words.Get(name)+"   "+caption;
+            if(lamp.Text!=text)lamp.Text=text;
+            if(lamp.ForeColor!=color)lamp.ForeColor=color;
+        }
+        bool pc=session!=null && !busy && !testing;
+        string? issue=pc?NetworkRecovery.Label(recovery.Status):null;
+        bool ready=pc && count>0 && issue==null;
+        string pcText=busy?Words.Get("Busy"):testing?Words.Get("Test"):
+            issue ?? (ready?Words.Get("BtCountWifi",count):pc?Words.Get("WaitingConnection"):Words.Get("InLocal"));
+        PaintRoute(status,"Pc",pcText,ready?Green:issue!=null?Danger:Secondary,ready);
+
+        bool online=link.Online && Phone!=null;
+        bool direct=online && Phone.Yes("direct");
+        bool blue=online && BtLive && Phone.Text("btPath")=="active";
+        bool handoff=online && (btChanging || BtLive && !blue || awaitingYield || phoneRequest!=0 || pendingJoin);
+        int destinations=direct && Phone?["rooms"] is System.Text.Json.Nodes.JsonArray rooms?
+            rooms.OfType<System.Text.Json.Nodes.JsonObject>().Count(room=>room.Yes("on") && room.Text("phase")=="streaming"):
+            ready && (blue || feeding && Phone.Yes("relay")) ? count:0;
+        string? fault=direct?NetworkRecovery.Label(Phone.Text("networkStatus")):
+            online && (blue || Phone.Yes("relay"))?issue:null;
+        bool mobile=online && !handoff && fault==null && destinations>0;
+        string text=!online?Words.Get("Disconnected"):handoff?Words.Get("BtSwitchingLed"):
+            fault ?? (mobile?Words.Get(blue?"BtCountBlue":"BtCountWifi",destinations):
+            direct || Phone.Yes("relay")?Words.Get("WaitingConnection"):Words.Get("InLocal"));
+        PaintRoute(mobileStatus,"Phone",text,mobile?(blue?Blue:Green):fault!=null?Danger:Secondary,mobile);
+    }
     void UpdateUi()
     {
         bool live=session!=null && !busy;
@@ -579,9 +609,7 @@ internal sealed partial class MainForm : Form
             : Words.Get("Loopback");
         if(live)UpdateVolumeLabel();
         string verb=busy?closing?Words.Get("Exiting"):session==null?Words.Get("ConnectingNow"):Words.Get("Stopping"):live?Words.Get("Stop"):Words.Get("Start");
-        status.Text=busy?Words.Get("Busy"):live?(playing>0?Words.Get("PlayingNow", playing):Words.Get("WaitingConnection")):scanning?Words.Get("Scan"):Online?Words.Get("Ready"):Words.Get("Disconnected");
-        if(live && NetworkRecovery.Label(recovery.Status) is string message)status.Text=message;
-        status.ForeColor=live && playing>0?Green:Secondary;
+        ShowRouteStatus(playing);
         cast.Text=verb;
         cast.Style(live?White:Blue,live?Danger:White,live?Edge:Blue);
         cast.Enabled=available && (live || (ready && (config.Virtual?cableDevice!=null:current!=null)));
@@ -689,6 +717,7 @@ internal sealed partial class MainForm : Form
         if(session==null || busy) return;
         FlushLevels();
         busy=true;failed=error;UpdateUi();
+        if(BtLive || btAttempt!=null)await EndBluetooth();
         ResetRecovery();
         var old=session;
         bool endRelay=feeding || relayWindow.Session!="";
@@ -785,6 +814,7 @@ internal sealed partial class MainForm : Form
         if(stop.WaitOne(0)) { ExitApp();return; }
         if(open.WaitOne(0)) ShowApp();
         LinkTick();
+        if(!closing)ShowRouteStatus(reports.Values.Count(x=>x.Streaming));
         if(busy || closing || !started || volumeDialog) return;
         try {
             tick++;

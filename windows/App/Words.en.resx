@@ -543,4 +543,37 @@
   <data name="InLocal" xml:space="preserve"><value>Local</value></data>
   <data name="InUnknown" xml:space="preserve"><value>Unknown</value></data>
   <data name="InLimitedHelp" xml:space="preserve"><value>This phone track restricts capture. Choose a supported output in the player.</value></data>
+  <data name="BtOptions" xml:space="preserve"><value>Dual cast connection</value></data>
+  <data name="BtWifi" xml:space="preserve"><value>Wi-Fi audio</value></data>
+  <data name="BtStandby" xml:space="preserve"><value>Bluetooth ready for dual casting</value></data>
+  <data name="BtChanging" xml:space="preserve"><value>Switching phone audio…</value></data>
+  <data name="BtNoSource" xml:space="preserve"><value>Check pairing and phone selection</value></data>
+  <data name="BtOffline" xml:space="preserve"><value>Connect your linked phone first</value></data>
+  <data name="BtUpdate" xml:space="preserve"><value>Update the phone to 1.0.15 first</value></data>
+  <data name="BtRadio" xml:space="preserve"><value>Turn on PC Bluetooth and try again</value></data>
+  <data name="BtNeedPair" xml:space="preserve"><value>Set up Bluetooth in PC Link on the phone</value></data>
+  <data name="BtLost" xml:space="preserve"><value>Bluetooth lost. PC casting continues.</value></data>
+  <data name="BtFailed" xml:space="preserve"><value>Check the phone’s Bluetooth connection</value></data>
+  <data name="BtShared" xml:space="preserve"><value>Bluetooth · Phone volume keys adjust the speaker group</value></data>
+  <data name="BtSystemMix" xml:space="preserve"><value>Shared PC mix</value></data>
+  <data name="BtLive" xml:space="preserve"><value>Bluetooth mix · Phone only uses Wi-Fi</value></data>
+  <data name="BtIn" xml:space="preserve"><value>Bluetooth</value></data>
+  <data name="BtCombined" xml:space="preserve"><value>System mix</value></data>
+  <data name="BtExplain" xml:space="preserve"><value>Use Wi-Fi normally. If capture is restricted, Bluetooth sends phone audio to the PC for dual casting. Both sources will play. Phone only always uses Wi-Fi.</value></data>
+  <data name="BtSources" xml:space="preserve"><value>Bluetooth audio source</value></data>
+  <data name="BtChooseHelp" xml:space="preserve"><value>Check which phone is selected if names are similar.</value></data>
+  <data name="BtHow" xml:space="preserve"><value>Choose Bluetooth in PC Link on your phone. Enable Bluetooth on both devices and confirm the system pairing code. If needed, add the phone in Windows settings, then refresh. Keep this PC online and within Bluetooth range.</value></data>
+  <data name="BtSettings" xml:space="preserve"><value>Windows Bluetooth settings</value></data>
+  <data name="BtRefresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="BtClose" xml:space="preserve"><value>Done</value></data>
+  <data name="BtBinding" xml:space="preserve"><value>Is Bluetooth device “{0}” the linked phone “{1}”?</value></data>
+  <data name="BtAutomatic" xml:space="preserve"><value>Auto-switch to Bluetooth for restricted audio</value></data>
+  <data name="BtSettingsButton" xml:space="preserve"><value>Bluetooth ⚙</value></data>
+  <data name="BtSetupPhone" xml:space="preserve"><value>Set up Bluetooth on phone</value></data>
+  <data name="BtReadyInfo" xml:space="preserve"><value>Paired. Dual casting starts with Wi-Fi.</value></data>
+  <data name="BtReturn" xml:space="preserve"><value>Return to Wi-Fi</value></data>
+  <data name="BtToBlue" xml:space="preserve"><value>Use Bluetooth now</value></data>
+  <data name="BtCountBlue" xml:space="preserve"><value>Bluetooth · {0} connected</value></data>
+  <data name="BtCountWifi" xml:space="preserve"><value>Wi-Fi · {0} connected</value></data>
+  <data name="BtSwitchingLed" xml:space="preserve"><value>Switching</value></data>
 </root>

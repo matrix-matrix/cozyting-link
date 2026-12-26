@@ -50,11 +50,14 @@ internal sealed partial class MainForm
         // permissions later disabled by the user.
         link.NewPairing+=()=>OnUi(()=>{
             if(!link.Paired)return;
+            config.Link.BtDevice="";
             config.Link.EnablePairedControls();
             LinkChanged();
         });
         link.Connection+=connected=>OnUi(()=>{
             if(!connected){
+                ResetBluetooth();
+                btAllowAddress=false;btIssue="";
                 lastVolumeEdit=0;phoneVolumeEdit=0;shared.Reset();Phone=null;awaitingYield=false;requestedOutput=null;
                 ClearRemote();
                 SyncTiming();
@@ -74,6 +77,7 @@ internal sealed partial class MainForm
     void CloseLink(){
         System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged-=NetworkChanged;
         SystemEvents.PowerModeChanged-=PowerEvent;
+        ResetBluetooth();
         link.Dispose();
     }
     void PowerEvent(object sender,PowerModeChangedEventArgs e){
@@ -120,6 +124,7 @@ internal sealed partial class MainForm
     internal void LinkChanged(){
         config.Link.Normalize();config.Save();mixer.Set(config.Link);
         if(!config.Link.Control || !config.Link.Accept || config.Link.Mode==2){
+            if(BtLive || btAttempt!=null)_=EndBluetooth();
             relayWindow.Clear();
             if(feeding){link.Send(new{op="endRelay"});feeding=false;phoneStartedHost=false;}
         }
@@ -127,6 +132,7 @@ internal sealed partial class MainForm
     }
     void LinkTick(){
         RouteTick();
+        BluetoothTick();
         if(awaitingYield && inviteExpiry<Environment.TickCount64){
             awaitingYield=false;failed=Words.Get("HandoffCancelled");UpdateUi();
         }
@@ -166,7 +172,8 @@ internal sealed partial class MainForm
         link.Send(new{op="state",castMuted=set.Control && session?.Silence.Muted==true,
             muteSession=set.Control && !testing?session?.Silence.Id??"":"",
             volumeAck=lastVolumeEdit,baseMaster=mix.Origin?.Master??-1,roomReady=CanSyncRooms && shared.Ready,roomAck=shared.Ack,roomRevision=shared.Revision,routes=true,directRoutes=true,canRediscover=Selected.Count>0,ready=Online,control=set.Control,accept=set.Accept,active=session!=null && !testing,virt=config.Virtual,
-            networkStatus=recovery.Status,busy,receiving=feeding,mixSession=relayWindow.Session,standard=config.Delay is 800 or 1000,pc=set.Pc,mobile=set.Phone,dpc=set.PcDelay,dmobile=set.PhoneDelay,idle=set.IdleMinutes,
+            btFeature=true,btHost=BtAddress,btLive=BtLive,btSession,btIssue,btChanging,
+            networkStatus=recovery.Status,busy=busy||btChanging,receiving=feeding,mixSession=relayWindow.Session,standard=config.Delay is 800 or 1000,pc=set.Pc,mobile=set.Phone,dpc=set.PcDelay,dmobile=set.PhoneDelay,idle=set.IdleMinutes,
             duck=set.Duck,limit=set.Limit,mode=set.Mode,master=mix.Master??config.Master??35,delay=config.Delay,
             pcInput=set.Control?PcInput:"",outputHealthy=OutputHealthy,
             hasPc=mixer.PcPeak>.0003f,hasPhone=mixer.PhonePeak>.0003f,rooms=set.Control?rooms:[]});
@@ -175,6 +182,7 @@ internal sealed partial class MainForm
         if(feeding){link.Send(new{op="endRelay"});feeding=false;phoneStartedHost=false;}
         relayWindow.Clear();
         link.Forget();
+        ResetBluetooth();config.Link.BtDevice="";
         config.Link.Control=config.Link.Accept=false;config.Save();
         if(!local && MessageBox.Show(this,Words.Get("UnpairedCleanup"),Words.Get("PcLink"),MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
         try{if(!await Task.Run(()=>Maintenance.Network(null,true)))throw new IOException();}
@@ -207,7 +215,16 @@ internal sealed partial class MainForm
         if(!link.Online || closing)return;
         try{
             string op=msg.Text("op");
-            if(op=="state"){ReceivePhoneState(msg);return;}
+            if(op=="state"){
+                ReceivePhoneState(msg);
+                if(msg.Yes("btWants") && !btAllowAddress && msg.Yes("control") && config.Link.Control){
+                    btAllowAddress=true;_=ProbeBluetooth();
+                }
+                return;
+            }
+            if(op is "btAck" or "btSetup" or "btRoute" or "btPair"){
+                await BluetoothMessage(msg);return;
+            }
             if(op=="roomPick"){ReceivePick(msg);return;}
             if(op=="resumeMix"){
                 ResumeRelay(msg.Text("mixSession"),(msg["rooms"] as JsonArray)?.Select(x=>x?.GetValue<string>()??"").ToArray());
@@ -217,6 +234,7 @@ internal sealed partial class MainForm
             if(op=="chooseComputer"){await SetComputerFromPhone(msg);return;}
             if(op=="forget"){await RevokePeer(false);return;}
             if(op=="leave"){
+                if(btChanging && Phone!=null)Phone["relay"]=false;
                 relayWindow.Clear();
                 bool finish=RoutePolicy.StopOnLeave(msg.Text("next"),config.Link.Control,phoneStartedHost,feeding,mixer.PcPeak<.0004f);
                 phoneStartedHost=false;feeding=false;pendingJoin=false;
@@ -302,7 +320,7 @@ internal sealed partial class MainForm
         }catch(Exception ex){failed=Nice(ex);UpdateUi();}
     }
     async Task JoinPhone(JsonObject msg){
-        if(!config.Link.Accept || !config.Link.Control || config.Link.Mode==2 || busy || scanning || pendingJoin){
+        if(!config.Link.Accept || !config.Link.Control || config.Link.Mode==2 || busy || scanning || pendingJoin || BtLive || btChanging){
             link.Send(new{op="reject"});return;
         }
         pendingJoin=true;

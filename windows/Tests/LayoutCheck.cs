@@ -150,6 +150,21 @@ internal static class LayoutCheck
         if(tiles.Length!=4 || tiles.Any(t=>t.Left<0 || t.Right>t.Parent!.ClientSize.Width ||
             t.Bottom>t.Parent.ClientSize.Height || tiles.Any(k=>k!=t && k.Bounds.IntersectsWith(t.Bounds))))
             throw new InvalidOperationException("Route buttons");
+        var lamp=desktop.Controls.Find("ComputerRoute",true).Single();
+        var peerLamp=desktop.Controls.Find("PhoneRoute",true).Single();
+        var autoBt=collaboration.Controls.Find("BluetoothAuto",true).Single();
+        var btSettings=collaboration.Controls.Find("TransportMode",true).Single();
+        if(lamp.Left!=peerLamp.Left || lamp.Bottom>peerLamp.Top || autoBt.Parent!=tiles[0].Parent ||
+           autoBt.Parent!=btSettings.Parent || autoBt.Right>btSettings.Left || autoBt.Top<tiles.Max(x=>x.Bottom) ||
+           btSettings.Bottom>btSettings.Parent!.ClientSize.Height || Math.Abs(autoBt.Top-btSettings.Top)>Dip(4) ||
+           collaboration.Controls.Find("PhoneTransport",true).Length!=0)
+            throw new InvalidOperationException("Route lamps or Bluetooth row");
+        foreach(var view in new[]{lamp,peerLamp}){
+            var longest="●  "+Words.Get("Phone")+"   "+Words.Get("BtCountWifi",12);
+            if(TextRenderer.MeasureText(longest,view.Font).Width>view.Width)
+                throw new InvalidOperationException("Two-device caption does not fit on one line");
+        }
+        Console.WriteLine("PASS stacked left-aligned indicators and Bluetooth row below the four routes");
         var phone=collaboration.Controls.OfType<Card>().Single(c=>c.AccessibleName=="遥控手机");
         var playback=phone.Controls.OfType<ActionButton>().OrderBy(b=>b.Left).ToArray();
         if(!playback.Select(b=>b.Text).SequenceEqual(["上一曲","播放 / 暂停","下一曲"]) ||

@@ -5,7 +5,7 @@ using NAudio.Wave.SampleProviders;
 
 namespace CozyTing;
 
-// WASAPI endpoint loopback. We never open an eCapture endpoint, including CABLE Output.
+// PCM comes from render loopback only. No capture stream is opened, including CABLE Output.
 internal sealed class Loop : IDisposable
 {
     readonly MMDevice device;

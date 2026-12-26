@@ -79,7 +79,7 @@ class CastService : Service() {
     companion object {
         // Read-only display state for Settings. The service remains the owner of restoration.
         @Volatile private var visibleKeySession: java.lang.ref.WeakReference<VolumeKeyCastSession>? = null
-        internal val keysTemporarilyEnabled get() = visibleKeySession?.get()?.isTemporary() == true
+        internal val keysTemporarilyEnabled get() = visibleKeySession?.get()?.isTemporary() == true || DeskLink.bt?.keys?.temporary==true
         @Volatile private var visibleDebugSession: java.lang.ref.WeakReference<WirelessDebugSession>? = null
         internal val wirelessTemporarilyEnabled get() = visibleDebugSession?.get()?.isTemporary() == true
 
@@ -133,6 +133,8 @@ class CastService : Service() {
         private val activeReceiverIpsSet = linkedSetOf<String>()
 
         @Volatile var handle = 0L
+        @Volatile var limitedApp: String = ""
+            private set
         @Volatile var audioStatus: String = ""
             private set
         fun audioLabel(ctx: Context, value: String): String? = when (value) {
@@ -689,7 +691,7 @@ class CastService : Service() {
 
         val reqDelay = intent?.getIntExtra(EXTRA_DELAY, 0) ?: 0
         val delay = if (reqDelay > 0) reqDelay else autoDelayMs(this)
-        val premute = intent?.getIntExtra(EXTRA_PREMUTE, 0) ?: 0
+        var premute = intent?.getIntExtra(EXTRA_PREMUTE, 0) ?: 0
         val volumeConfirmed = intent?.getBooleanExtra(EXTRA_VOLUME_CONFIRMED, false) ?: false
         val speakerVolumesMap = linkedMapOf<String, Int>()
         intent?.getStringExtra(EXTRA_SPEAKER_VOLUMES)?.takeIf { it.isNotBlank() }?.let { rawJson ->
@@ -777,6 +779,17 @@ class CastService : Service() {
                     stopSelf()
                     return@bg
                 }
+            }
+            if (linkRequest != 0 && !mixRequested) {
+                // The final state sent before releaseOK can be newer than the start intent.
+                val saved = settingsStore.loadSpeakerVolumes()
+                val guard = settingsStore.volumeGuardPolicy()
+                val latest = settingsStore.loadMasterVolume(premute)
+                for (id in initialIps) saved[id]?.let {
+                    speakerVolumesMap[id] = VolumeSafetyGuard.clampForColdStartRestore(guard,it)
+                }
+                premute = VolumeSafetyGuard.clampForColdStartRestore(guard,
+                    initialIps.singleOrNull()?.let { speakerVolumesMap[it] } ?: latest)
             }
             val authReq = intent?.getIntExtra(EXTRA_AUTH, 0) ?: 0
             event("auth_mode_requested=$authReq (${AuthModeResolve.label(authReq)})")
@@ -1502,6 +1515,18 @@ class CastService : Service() {
         audioStatus = ""
     }
 
+    private fun restrictedLabel():String {
+        if(activeScopeMode==CaptureScopeMode.SINGLE_APP) return targetLabel.take(36)
+        return runCatching {
+            val mgr=getSystemService(android.media.session.MediaSessionManager::class.java)
+            val cn=android.content.ComponentName(this,NowPlayingNotificationListener::class.java)
+            val pkg=mgr.getActiveSessions(cn).filter { it.packageName!=packageName &&
+                it.playbackState?.state==android.media.session.PlaybackState.STATE_PLAYING }
+                .map{it.packageName}.distinct().singleOrNull() ?:return ""
+            resolveAppLabel(pkg).replace(Regex("[\\r\\n]")," ").take(36)
+        }.getOrDefault("")
+    }
+
     private fun sessionPlaying(): Boolean? = runCatching {
         val mgr = getSystemService(android.media.session.MediaSessionManager::class.java)
         val cn = android.content.ComponentName(this, NowPlayingNotificationListener::class.java)
@@ -1549,9 +1574,14 @@ class CastService : Service() {
             DeskLink.state.optInt("mobile", 100) == 0 else speakerGate.muted
         val blocks = pcmBlocks.get().toLong()
         val next = audioHealth.tick(now, input, blocks, heard, pushed, ready, muted)
-        if (next != audioStatus) {
+        val label=if(next=="limited")restrictedLabel() else ""
+        if (next != audioStatus || limitedApp!=label) {
+            limitedApp=label
             audioStatus = next
             AppLog.i(TAG, "INPUT state=$next input=$input output=$ready")
+            if (next=="limited" && DeskLink.relay) DeskLink.main.post {
+                if (running.get() && audioStatus=="limited" && DeskLink.relay) DeskLink.bt?.tick()
+            }
             updateNotification(force = true)
         }
         // Missing PCM blocks are different from PCM containing zeros. Keep

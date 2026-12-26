@@ -36,8 +36,9 @@ internal sealed partial class MainForm {
     OutputChoice? requestedOutput;
     long outputDeadline;
     internal OutputChoice? OutputNow => link.Online && Phone!=null ?
-        RoutePolicy.Current(Phone.Yes("direct"),Phone.Yes("relay"),session!=null && !testing,feeding) : null;
-    internal bool OutputBusy => busy || scanning || testing || closing || pendingJoin || awaitingYield || suspending;
+        (BtLive && session!=null ? OutputChoice.Both :
+        RoutePolicy.Current(Phone.Yes("direct"),Phone.Yes("relay"),session!=null && !testing,feeding)) : null;
+    internal bool OutputBusy => btChanging || busy || scanning || testing || closing || pendingJoin || awaitingYield || suspending;
     internal bool AllowOutput(OutputChoice value) {
         if (!link.Online || Phone==null || OutputBusy || OutputNow==null || phoneRequest!=0) return false;
         if (value==OutputNow) return true;
@@ -53,6 +54,7 @@ internal sealed partial class MainForm {
     internal string OutputHint {
         get {
             if(!link.Online || Phone==null) return Words.Get("ConnectPaired");
+            if(btChanging || BtLive)return BtStatus;
             if(phoneRequest!=0) return phoneGoal==OutputChoice.Both?Words.Get("StartingMix"):Words.Get("StartingDirect");
             if(routeMessage!="" && Environment.TickCount64 < messageUntil) return routeMessage;
             if(OutputBusy || OutputNow==null) return Words.Get("Syncing");
@@ -65,6 +67,13 @@ internal sealed partial class MainForm {
     }
     internal async Task ChooseOutput(OutputChoice choice) {
         if(!AllowOutput(choice) || OutputNow is not OutputChoice current)return;
+        if (BtLive || (choice==OutputChoice.Both && BtPreferred)) {
+            if (choice==OutputChoice.Both && !BtBound) {
+                ReportRoute(Words.Get("BtNeedPair"));
+                ShowBluetooth();return;
+            }
+            await ChangeBluetoothRoute(choice);return;
+        }
         if(relayWindow.Interrupted)relayWindow.Clear();
         var next=RoutePolicy.Next(current,choice);
         routeMessage="";

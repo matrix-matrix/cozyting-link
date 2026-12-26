@@ -114,6 +114,7 @@ internal data class RouteControls(
 
         fun live(): RouteControls {
             val s = DeskLink.state
+            if (DeskLink.btLive && DeskLink.canControl) return RouteControls(true,OutputChoice.BOTH,s.optBoolean("busy"),DeskLink.canMix,true,false,true)
             return state(CastService.running.get(), CastService.paused, DeskLink.online, DeskLink.canControl,
                 DeskLink.pcLive, DeskLink.relay, s.optBoolean("receiving"),
                 DeskLink.recovering || (DeskLink.canControl && s.optBoolean("busy")),
@@ -133,6 +134,9 @@ internal data class RouteControls(
             now.block(target)?.let { return fail(it) }
             val from = now.selected ?: return false
             if (target == from) return false
+            if(now.linked && (DeskLink.btLive || target==OutputChoice.BOTH && DeskLink.bt?.prefer==true)) {
+                return DeskLink.bt?.request(target)==true || fail(R.string.bt_pair_guide)
+            }
             if (now.startsPhone(target) && beginPhone == null) return false
             if (now.linked) {
                 DeskLink.invitation = 0
