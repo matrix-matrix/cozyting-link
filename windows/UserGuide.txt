@@ -1,4 +1,4 @@
-CozyTing Link for Windows 1.0.13
+CozyTing Link for Windows 1.0.15
 
 Start casting
 1. Connect your computer and MiPlay speakers or smart displays to the same home network.
@@ -33,4 +33,13 @@ https://github.com/matrix-matrix/cozyting-link/security/advisories/new
 
 Network recovery
 Link waits for the LAN to return before looking for the original speakers. An available speaker keeps playing. If none reconnects within 60 seconds of network recovery, Link requests a pause and restores local output. Players that ignore system pause commands may still be audible.
-The PC can keep casting while the phone is offline. With 1.0.13 on both ends, a locked phone can rejoin the same active mix on the same paired PC with the same speakers and permissions. Stopping or changing the route takes priority.
+The PC can keep casting while the phone is offline. With 1.0.15 on both ends, a locked phone can rejoin the same active mix on the same paired PC with the same speakers and permissions. Stopping or changing the route takes priority.
+
+Windows shows PC and phone audio separately. Android distinguishes waiting for playback, missing audio and restricted capture. On-demand wireless debugging returns to its previous state once the capture helper is ready.
+
+Connected speakers can receive silence. Waiting means playback has not started or is paused. No audio means the player is active with no detected signal. Restricted indicates an explicit capture limit on the current track, which can occur with Spotify. Choose a supported output in the player or switch to local playback.
+
+Bluetooth compatibility
+Enable automatic Bluetooth switching in the companion settings on either device. Green indicates Wi-Fi and blue indicates Bluetooth. With background volume control enabled, phone volume keys adjust the speaker group. Allow Nearby Devices on first use and confirm any pairing request on both devices. If already paired, verify the existing pair. On the PC use the transport button in Phone link to select a source.
+Both devices cast together. Keep the PC awake and Link online. Leaving Bluetooth range will interrupt the connection. Android media and PC audio share an output. Choose “This phone” in remote players.
+With automatic switching on, restricted phone audio switches to Bluetooth dual casting even from phone-only mode. PC audio is included. Pausing or changing tracks keeps the route. Exit manually to prefer Wi-Fi next time. Once this PC is verified as the Bluetooth output, the phone temporarily sets that route to maximum media volume. PC input compensation is capped at 0 dB. Previous levels return on exit unless muted or changed manually.

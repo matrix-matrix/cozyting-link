@@ -20,13 +20,15 @@
 
 [网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) · [Link CI](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml)
 
-[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.13) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
+[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.15) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [蓝牙双端投送](#蓝牙双端投送) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
 
 ## 下载
 
-**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.13/CozyTing-Windows-1.0.13-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.13/CozyTing-Link-Android-1.0.13-arm64-v8a.apk) · [Android 1.0.13 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.13) · [Windows 1.0.13 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.13)
+**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.15/CozyTing-Windows-1.0.15-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.15/CozyTing-Link-Android-1.0.15-arm64-v8a.apk) · [Android 1.0.15 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.15) · [Windows 1.0.15 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.15)
 
-**1.0.13 · 断网后恢复投送**　手机关闭飞行模式、Wi-Fi 恢复后，Link 会重新查找原来的音箱。建议手机和电脑一起更新，支持长时间离线后恢复原混音。
+**1.0.15 · 蓝牙双端投送**　部分应用提示「采集受限」时，可让手机通过蓝牙把媒体声音送到 Windows，再由电脑投到多台妙播设备。[查看配对步骤和注意事项](#蓝牙双端投送)。
+
+**电脑播放器移到手机首页**　电脑在线且允许手机遥控时，在设备列表下方即可点「上一曲」「播放 / 暂停」「下一曲」。两端各自播放时也可以遥控。断开协同或关闭电脑上的「允许手机遥控电脑」，这张卡会自动隐藏。
 
 国内镜像无需登录，安装包与 GitHub 对应版本一致。从 1.0.6 起，两端优先从 GitHub 检查更新，连接失败会自动尝试腾讯 CNB。安装包下载中断时也会切换渠道，重新下载同一版本。签名或文件校验不通过会停止安装。
 
@@ -34,9 +36,9 @@
 
 | 平台 | 安装文件 | 运行条件 |
 | --- | --- | --- |
-| Windows | [下载 1.0.13 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.13/CozyTing-Windows-1.0.13-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| Android | [下载 1.0.13 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.13/CozyTing-Link-Android-1.0.13-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
-| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.13/CozyTing-Windows-1.0.13-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.13/CozyTing-Android-1.0.13-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.13) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.13/SHA256SUMS.txt) |
+| Windows | [下载 1.0.15 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.15/CozyTing-Windows-1.0.15-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| Android | [下载 1.0.15 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.15/CozyTing-Link-Android-1.0.15-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
+| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.15/CozyTing-Windows-1.0.15-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.15/CozyTing-Android-1.0.15-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.15) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.15/SHA256SUMS.txt) |
 
 Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
 
@@ -51,7 +53,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 ### Windows 更新提醒
 
-在 **设置 → 关于** 中，默认勾选「每 24 小时自动检查 Windows 更新」。Link 每 24 小时最多自动检查一次，优先查询 GitHub，连接失败时尝试腾讯 CNB。只有 Windows 有新正式版时，主窗口标题下方才会出现可点击的更新提示。托盘菜单和「关于」页也会显示可用版本。只有 Android 发布新版时，电脑不会提示更新。
+在 **设置 → 关于** 中，默认勾选「每 24 小时自动检查 Windows 更新」。Link 每 24 小时最多自动检查一次，优先查询 GitHub，连接失败时尝试腾讯 CNB。只有 Windows 有新正式版时，主窗口标题右侧才会出现可点击的更新提示。托盘菜单和「关于」页也会显示可用版本。只有 Android 发布新版时，电脑不会提示更新。
 
 自动检查只提醒，不会自行下载或安装。取消勾选后，仍可随时手动检查。
 
@@ -71,7 +73,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 ## Android 手机首页
 
-首页上方并排显示两个等宽按钮。左边的 **电脑协同** 可用于配对、遥控电脑播放器或调节混音。右边显示当前采集范围。在支持单 App 隔离的无感模式下，点击右侧标签即可切换。电脑离线时，「输出设备」下显示「手机投送」和「本机播放」。连接到允许遥控的电脑后，这里会显示四种播放去向。
+首页上方并排显示两个等宽按钮。左边的 **电脑协同** 可用于配对、设置蓝牙或调节混音。右边显示当前采集范围。在支持单 App 隔离的无感模式下，点击右侧标签即可切换。电脑离线时，「输出设备」下显示「手机投送」和「本机播放」。连接到允许遥控的电脑后，这里会显示四种播放去向。
 
 | 采集范围 | 手机首页与设置 |
 | --- | --- |
@@ -95,9 +97,11 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 ## Windows 双栏主界面
 
+标题下的标签分别显示电脑和手机的状态。灰色表示本机播放或未连接，绿色表示 Wi-Fi 投送，蓝色表示手机通过蓝牙接入电脑。手机通过 Wi-Fi 投送时还可查看「全局」或「单 App 隔离」。当前设备数见「输出设备」。
+
 左侧「输出设备」选设备、调音箱总音量和单台延迟。右侧「手机协同」直接切换播放去向、调节两路音量，或遥控手机播放器。「遥控手机」的上一曲、播放 / 暂停、下一曲只操作手机播放器。要停投并保持连接，选上方「各自本地」。窗口较窄时，协同区会排到下面。右键任务栏中的「窝爱听·Link」可直接切换去向。手机在线时显示四项，离线时只显示「电脑投送」和「电脑本地」。
 
-[![Windows 主窗口左侧是两台音箱，右侧是四种播放去向、混音、遥控和配对](https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-rooms.png)](https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-rooms.png)
+[![Windows 同时向两台家庭屏投送，电脑为 Wi-Fi 标签，手机为蓝牙标签](https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-rooms.png)](https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-rooms.png)
 
 *图为布局测试生成的配对前界面。示例使用两个模拟接收端和回环地址。配对并允许遥控后，当前去向会出现蓝色对勾。*
 
@@ -158,7 +162,43 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 在手机「设置 → 投送与系统权限」中，「无线调试配对」下方显示当前无线调试状态、平时开关和按需开关。可选的「高级自动化权限」供无线调试和音量键辅助共用。「音量键控制」将后台按键、辅助服务和按需开关放在一起。
 
+## 蓝牙双端投送
+
+当手机显示「采集受限」时，可以让 Windows 充当蓝牙接收端。手机通过系统蓝牙把媒体声音送到电脑，Windows 将它与电脑声音合并，再通过家庭网络把同一份声音送到选中的小米音箱或家庭屏。普通听书、听音乐仍优先用 Wi-Fi。
+
+> **先确认哪些声音可以外放。** 开启自动切换后，即使原来选的是「仅手机投送」，Link 在后台也可能切到「双端投送」。电脑上的声音和手机上其他走蓝牙媒体输出的声音都可能传到音箱。需要保持单 App 隔离，或不想把电脑声音播出去时，请关闭自动切换，继续用 Wi-Fi。
+
+### 第一次使用
+
+1. **先配对 Link。** 两端安装 1.0.15，在同一局域网打开 Link。电脑选「搜索手机 → 开始配对」，手机输入电脑显示的 6 位码。已有协同连接可跳过。两端允许互相遥控，电脑勾选「允许接收手机声音」，混音策略选「智能协商」。
+2. **再配对系统蓝牙。** 两端打开蓝牙。首次配对 Link 时可勾选「同时设置电脑蓝牙配对」。已经连上 Link 的手机，从「电脑协同 → 音频采集受限时怎么办？」点「配对或检查蓝牙」。按需允许「附近设备」，核对并确认系统配对请求。没有弹窗时，在 Windows「设置 → 蓝牙和设备 → 添加设备」添加手机，然后回 Link 刷新。
+3. **选对输入和音箱。** 在电脑右栏「播放去向 → 蓝牙设置」确认蓝牙音源是这部手机。建议先在 Windows 系统输出里选「小米妙播」，再勾选要播放的妙播设备。两端应选中同一组音箱。电脑要支持系统蓝牙音频接收（A2DP Sink），仅能连接蓝牙耳机不代表支持接收。
+
+<p align="center">
+  <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/bluetooth-pair.png"><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/bluetooth-pair.png" width="288" alt="手机电脑协同页面中的配对或检查蓝牙入口"></a>
+  <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/bluetooth-phone.png"><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/bluetooth-phone.png" width="288" alt="手机显示蓝牙投送中、自动切换开关、切回 Wi-Fi 和轻声测试"></a>
+</p>
+
+### 自动切换与手动切换
+
+- **自动切换。** 在上图的手机页面打开「自动切换到蓝牙双端投送」，也可在 Windows「播放去向」下方勾选同一选项。手机直投或双端投送时，Link 识别到当前播放音轨的采集限制，且已满足配对、遥控和设备条件，才会尝试切换。单纯暂停、静音或一段空白不会触发切换。
+- **手动切换。** 先选「双端投送」。手机在「电脑协同」点「改用蓝牙」，或在电脑的「蓝牙设置」点「改用蓝牙」。Windows 标题下方会显示电脑走 Wi-Fi、手机走蓝牙。切换可能暂停几秒，Link 会尝试续播原来的播放器。如果没有自动续播，等蓝牙就绪后再点播放。
+- **以 Spotify 为例。** 在手机 Spotify 中选「此手机」，系统媒体输出应为已配对的电脑。Spotify 设备列表里同名的电脑可能是 Spotify Connect，选它会改由电脑上的 Spotify 播放。手机端可用「轻声测试蓝牙输出」排查音量和路由。不同应用、系统和曲目可能有不同限制。
+- **结束与返回。** 暂停和切歌会保留蓝牙。点「切回 Wi-Fi」可回到 Wi-Fi 双端。选「各自本地」即可停投并保留配对。下次投送优先使用 Wi-Fi。
+
+<p align="center"><a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/bluetooth-windows.png"><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/bluetooth-windows.png" width="420" alt="Windows 蓝牙设置中的改用蓝牙、蓝牙音源设备和刷新设备"></a></p>
+
+### 音量和连接范围
+
+- 首次试播先调低音箱总音量。Android 13 及以上在确认输出为这台电脑后，会临时将这一路非静音蓝牙媒体音量调到最大。退出时尝试恢复原值，静音和手动调整优先。较旧系统可能无法核实输出、自动补偿或续播。
+- 蓝牙双端由 Windows 合并声音。调音箱总音量或各设备音量即可，手机分轨滑块、单独延迟和降低电脑音量功能在此模式下不可用。需要分别调节手机和电脑的声音时，请切回 Wi-Fi。手机音量键控制音箱仍取决于后台控制和按键辅助权限。
+- 电脑须开机、保持 Link 在线，手机须在电脑蓝牙范围内。离开范围、电脑休眠或其他蓝牙设备接管可能中断播放。音箱一侧始终需要局域网妙播。只有蓝牙的音箱不能因此加入组播。切换和蓝牙传输会增加延迟，界面中的 400 毫秒是示例缓冲值。
+
+以上截图由本版界面使用模拟设备生成。已实测手机 Spotify 通过 Windows 接收后在两台小米智能家庭屏 10 同时播放。
+
 ## 一起播放
+
+默认通过 Wi-Fi 协同，以下四种去向说明常规播放路径。启用[蓝牙自动切换](#蓝牙双端投送)后，遇到受限音轨时「仅手机投送」也可能变为双端投送。
 
 1. 手机连上家庭 Wi-Fi，电脑接入同一局域网，可以使用网线。手机打开窝爱听·Link，保持解锁。电脑在「手机协同」点「搜索手机」，按提示选中手机。
 2. 电脑点「开始配对」，按提示允许所选手机在专用网络中连接。手机首页会自动打开配对页。将电脑显示的 **6 位配对码** 输入手机，点「确认配对」。配对码 2 分钟内有效。页面没有打开时，请在手机首页点「电脑协同」。详见[连接条件与排查方法](docs/link/pairing.md)。
@@ -297,7 +337,7 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 1. 在可信 Wi-Fi 下，打开开发者选项和「无线调试」。在 Link 里按无感模式引导完成**这部手机的无线调试配对**。已配对的手机可以直接继续。电脑协同的配对码只用于连接 Windows。
 2. 在「设置 → 投送与系统权限」点想启用的「投送时按需开启无线调试」或「投送时按需开启音量键辅助」。尚未授权时，Link 会说明这项功能为何需要「高级自动化权限」，可点「前往授权」，也可取消并按上表手动操作。
 3. 阅读说明并点「确认授权」，保持页面打开，等待 Link 核对系统结果。验证通过后，选无线调试就只开无线调试的按需选项，选音量键辅助则一并开启后台音量键控制。取消或验证失败时，原有偏好不变。若从首次配对引导或「高级自动化权限」卡片单独授权，请再选择所需的按需开关。
-4. 若希望投送结束后自动关闭无线调试和辅助，**先在未投送时把这两个系统开关关掉**，保留 Link 的按需选项。下次主动投送时临时启用，正常停止后恢复先前状态。
+4. 若平时希望两个开关都关闭，**在未投送时关闭这两个系统开关**，保留 Link 的按需选项。下次投送时，Link 在采集助手启动稳定后关闭临时开启的无线调试，在停止投送后关闭临时启用的音量键辅助。手动打开的开关保持开启。
 
 **在手机撤销**　正常停止投送和音量键遥控，等临时开关恢复。手动开启无线调试，进入「设置 → 投送与系统权限 → 高级自动化权限」，点「撤销授权 → 确认撤销」。若 Android 重启应用，重新打开并点「检测状态」。两项按需偏好会保留，撤权期间不生效。最后在系统里关闭不再需要的服务和调试开关。
 
@@ -313,7 +353,7 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 
 断网期间，Link 会保留投送选择，等局域网恢复后重新查找原设备。只要还有一台音箱在播放，就继续投送。联网后 60 秒仍无设备恢复时，Link 会请求音源暂停，再恢复本地输出。不支持系统暂停的应用仍可能出声。
 
-双端投送时，手机离线不影响电脑继续投送。两端均为 1.0.13 时，手机可在锁屏下重新加入同一台电脑仍在运行的原混音，前提是设备选择和遥控权限没有改变。手动切换、停止或其他设备接管优先。
+双端投送时，手机离线不影响电脑继续投送。两端均为 1.0.15 时，手机可在锁屏下重新加入同一台电脑仍在运行的原混音，前提是设备选择和遥控权限没有改变。手动切换、停止或其他设备接管优先。
 
 **为什么会提示其他播放接管？** 音箱会在播放来源变化时发出通知。电脑会同时检查音频发送和音箱回应。传输仍在继续时保持连接，确认中断后让出受影响的音箱。若其他设备已经接管，请先停止那边的投送，再选一次播放去向。
 

@@ -129,6 +129,8 @@ class MainActivity : Activity() {
     private lateinit var bgArt: ImageView
     private lateinit var headerStatusDot: View
     private lateinit var headerStatusLabel: TextView
+    private val btOffer by lazy { com.cozyting.app.link.BluetoothOffer(this) }
+    private lateinit var inputMessage: TextView
     private lateinit var latencyPill: LinearLayout
     private lateinit var latencyPillIcon: ImageView
     private lateinit var latencyPillLabel: TextView
@@ -152,8 +154,8 @@ class MainActivity : Activity() {
             shouldIntercept = {
                 ::routeState.isInitialized &&
                     ::volumeBar.isInitialized &&
-                    !DeskLink.desktopOnly &&
-                    (routeState.selectedSpeakerIds.isNotEmpty() || (CastService.running.get() && !stopRequested)) &&
+                    (!DeskLink.desktopOnly || DeskLink.btLive) &&
+                    (DeskLink.btLive || routeState.selectedSpeakerIds.isNotEmpty() || (CastService.running.get() && !stopRequested)) &&
                     volumeConfirmDialog?.isShowing != true
             },
             currentVolume = { masterVolume },
@@ -183,6 +185,7 @@ class MainActivity : Activity() {
     private lateinit var statusBanner: LinearLayout
     private lateinit var statusDot: View
     private lateinit var statusLine: TextView
+    private var pcPlayerCard: View? = null
     private var qsTileTipBanner: LinearLayout? = null
     private var quickTileDialog: Dialog? = null
 
@@ -520,10 +523,11 @@ class MainActivity : Activity() {
         if (!::volumeBar.isInitialized || volumeBar.isPressed || volumeKeyController.previewing ||
             draggingSpeakerVolume || volumeConfirmDialog?.isShowing == true) return
         val pcOnly = DeskLink.desktopOnly
-        val modeChanged = desktopVolumeMode != pcOnly
-        desktopVolumeMode = pcOnly
+        val localKeys=pcOnly && !DeskLink.btLive
+        val modeChanged = desktopVolumeMode != localKeys
+        desktopVolumeMode = localKeys
         if (modeChanged) {
-            volumeControlStream = if (pcOnly) android.media.AudioManager.STREAM_MUSIC
+            volumeControlStream = if (localKeys) android.media.AudioManager.STREAM_MUSIC
                 else android.media.AudioManager.USE_DEFAULT_STREAM_TYPE
         }
         if (pcOnly || (DeskLink.relay && DeskLink.state.optBoolean("receiving"))) {
@@ -1051,6 +1055,17 @@ class MainActivity : Activity() {
         }
         topBar.addView(settingsWrap)
         content.addView(topBar)
+        inputMessage = TextView(this).apply {
+            setOnClickListener { btOffer.refresh(true) }
+            setTextColor(palette.textPrimary)
+            textSize = 13f
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = UiComponents.roundedDrawable(palette.panelBg, dp(12).toFloat())
+            visibility = View.GONE
+        }
+        content.addView(inputMessage,LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin=dp(8) })
         content.addView(buildScopeRow())
 
         // —— 非阻塞版本更新轻提示条（仅非投送态发现新版本时展示，可一键关闭，绝不抢焦点） ——
@@ -1462,6 +1477,10 @@ class MainActivity : Activity() {
         applyStatusBannerUi()
 
         content.addView(mainCard)
+        val player = buildPcPlayer()
+        pcPlayerCard = player
+        content.addView(player, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        updatePcPlayerVisibility()
 
         val qsTip = buildQsTileTipBanner()
         qsTileTipBanner = qsTip
@@ -1513,12 +1532,37 @@ class MainActivity : Activity() {
         val activeCount=(0 until (rs?.length()?:0)).count { rs?.optJSONObject(it)?.optString("phase")=="streaming" }
         val status=if(pcOnly) DeskLink.state.optString("networkStatus") else CastService.networkStatus
         val waiting=CastService.routeLabel(this,status)
+        val input = when {
+            waiting != null || activeCount == 0 -> ""
+            pcOnly -> DeskLink.state.optString("pcInput")
+            running -> CastService.audioStatus
+            else -> ""
+        }
+        val inputLabel = CastService.audioLabel(this,input)
+        val detail = when (input) {
+            "limited" -> R.string.input_limited_detail
+            "quiet" -> R.string.input_quiet_detail
+            "stalled" -> R.string.input_stalled_detail
+            else -> 0
+        }
+        if (::inputMessage.isInitialized) {
+            inputMessage.visibility = if (detail == 0) View.GONE else View.VISIBLE
+            inputMessage.isClickable = input=="limited"
+            val text = when {
+                input=="limited" -> getString(R.string.bt_offer_short,CastService.limitedApp.ifBlank {getString(R.string.bt_player)})
+                detail!=0 -> getString(detail)
+                else -> ""
+            }
+            if (inputMessage.text != text) inputMessage.text=text
+            btOffer.refresh()
+        }
         val failed = CastService.lastFailMessage.isNotBlank() && !running && !castRequested
         val (dotColor, label) = when {
             failed -> palette.statusError to getString(R.string.main_status_failed)
             (running || pcOnly) && activeCount in 1 until total ->
                 palette.statusWarning to getString(R.string.net_count,activeCount,total)
             (running || pcOnly) && waiting!=null -> palette.statusWarning to waiting
+            inputLabel != null -> (if (detail != 0) palette.statusWarning else palette.textTertiary) to inputLabel
             (running || pcOnly) && activeCount > 0 -> palette.statusSuccess to getString(R.string.main_status_casting_count, activeCount)
             pcOnly -> palette.statusWarning to getString(R.string.main_status_connecting)
             running -> palette.statusWarning to getString(R.string.main_status_connecting)
@@ -1526,8 +1570,24 @@ class MainActivity : Activity() {
             settingsStore.sourceMode == "silent" -> palette.textTertiary to getString(R.string.main_status_silent_mode)
             else -> palette.textTertiary to getString(R.string.main_status_this_device)
         }
-        headerStatusDot.background = UiComponents.roundedDrawable(dotColor, dp(7) / 2f)
-        headerStatusLabel.text = label
+        val bluetooth=DeskLink.btLive
+        val confirming=DeskLink.bt?.transitioning==true || bluetooth && DeskLink.bt?.path!="active"
+        val normal=waiting==null && !failed && activeCount>0 && !confirming && activeCount>=total &&
+            input !in setOf("quiet","limited","muted","stalled")
+        val led=when {
+            confirming -> getString(R.string.bt_switching)
+            normal -> getString(if(bluetooth)R.string.bt_count_blue else R.string.bt_count_wifi,activeCount)
+            else -> label
+        }
+        val color=when{
+            confirming -> palette.statusWarning
+            !normal -> dotColor
+            bluetooth -> palette.accentBright
+            else -> palette.statusSuccess
+        }
+        headerStatusDot.background=UiComponents.roundedDrawable(color,dp(7)/2f)
+        if(headerStatusLabel.text!=led)headerStatusLabel.text=led
+        headerStatusLabel.contentDescription=if(normal && inputLabel!=null)"$led · $label" else led
         updateRestoreLastButton()
     }
 
@@ -2542,13 +2602,52 @@ class MainActivity : Activity() {
 
     // Keep the local route in the device model and in its usual position in
     // the list. Only its presentation changes when a controllable PC connects.
+    private fun buildPcPlayer(): View {
+        val panel = UiComponents.panelCard(this, palette, padDp = 14)
+        panel.addView(TextView(this).apply {
+            text = getString(R.string.route_win_controls)
+            textSize = 15f
+            setTextColor(palette.textPrimary)
+            setTypeface(null, Typeface.BOLD)
+        })
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            isBaselineAligned = false
+        }
+        panel.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        fun addKey(label: Int, command: String) {
+            val button = UiComponents.tonalButton(this, palette, getString(label), primary = command == "toggle") {
+                // Permissions may change between rendering the card and the tap.
+                if (!DeskLink.canControl || !DeskLink.send(packet("media", "key" to command))) {
+                    updatePcPlayerVisibility()
+                    showActionAlert(getString(R.string.desk_pc_off))
+                }
+            }
+            button.minimumHeight = dp(48)
+            button.setPadding(dp(4), dp(9), dp(4), dp(9))
+            row.addView(button, LinearLayout.LayoutParams(0, -1, 1f).apply {
+                if (row.childCount > 0) marginStart = dp(8)
+            })
+        }
+        addKey(R.string.desk_prev, "prev")
+        addKey(R.string.desk_toggle, "toggle")
+        addKey(R.string.desk_next, "next")
+        return panel
+    }
+
+    private fun updatePcPlayerVisibility() {
+        pcPlayerCard?.visibility = if (DeskLink.canControl) View.VISIBLE else View.GONE
+    }
+
     private lateinit var homeRoutes: LinearLayout
     private var displayedRoutes: Pair<RouteControls, Boolean>? = null
     private var awaitingRoute: OutputChoice? = null
     private var routeDeadline = 0L
 
     private fun refreshHomeRoutes() {
+        updatePcPlayerVisibility()
         if (!::homeRoutes.isInitialized) return
+        if(displayedRoutes!=null && DeskLink.bt?.transitioning==true)return
         syncDiscovery()
         if (::deviceList.isInitialized && (displayedRoomIds != DeskLink.sharedRooms ||
                 displayedLabels != currentSpeakerLabels() ||
@@ -2571,7 +2670,7 @@ class MainActivity : Activity() {
     }
 
     private fun chooseHomeRoute(target: OutputChoice) {
-        if (!hasWindowFocus() || isFinishing || isDestroyed || awaitingRoute != null ||
+        if (DeskLink.bt?.transitioning==true || !hasWindowFocus() || isFinishing || isDestroyed || awaitingRoute != null ||
             pendingStart != null || castRequested || stopRequested) return
         val controls = RouteControls.live()
         if (controls.selected == target) return
@@ -2615,6 +2714,10 @@ class MainActivity : Activity() {
             return
         }
         if(linked==true && !desk.canMix)return
+        if (linked==true && desk.bt?.prefer==true) {
+            if(!desk.btLive && desk.bt?.request(OutputChoice.BOTH)!=true)showActionAlert(getString(R.string.bt_pair_guide))
+            return
+        }
         if (speakerIds.isEmpty()) return
         stopRequested = false
         CastService.lastFailMessage = ""

@@ -6,12 +6,14 @@ internal enum Ownership { Normal, Checking, Continuing, Released }
 // Confirm loss using the transport before abandoning a still-playing room.
 internal sealed class StreamHealth
 {
+    internal readonly OutputProgress Output = new();
     string? lastSignal;
     long? since;
     long written, timers, acks;
     int generation = -1;
     public Ownership Observe(Remote current, long now)
     {
+        Output.Observe(current.Reconnects,current.Written,current.Acks+current.Timers,now);
         var signal = current.Notifies?.LastOrDefault(s => s.Contains("ms seize=", StringComparison.Ordinal));
         if (generation != current.Reconnects) {
             since = null;

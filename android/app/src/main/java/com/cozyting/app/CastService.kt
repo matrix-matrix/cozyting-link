@@ -79,7 +79,7 @@ class CastService : Service() {
     companion object {
         // Read-only display state for Settings. The service remains the owner of restoration.
         @Volatile private var visibleKeySession: java.lang.ref.WeakReference<VolumeKeyCastSession>? = null
-        internal val keysTemporarilyEnabled get() = visibleKeySession?.get()?.isTemporary() == true
+        internal val keysTemporarilyEnabled get() = visibleKeySession?.get()?.isTemporary() == true || DeskLink.bt?.keys?.temporary==true
         @Volatile private var visibleDebugSession: java.lang.ref.WeakReference<WirelessDebugSession>? = null
         internal val wirelessTemporarilyEnabled get() = visibleDebugSession?.get()?.isTemporary() == true
 
@@ -133,6 +133,19 @@ class CastService : Service() {
         private val activeReceiverIpsSet = linkedSetOf<String>()
 
         @Volatile var handle = 0L
+        @Volatile var limitedApp: String = ""
+            private set
+        @Volatile var audioStatus: String = ""
+            private set
+        fun audioLabel(ctx: Context, value: String): String? = when (value) {
+            "idle" -> ctx.getString(R.string.input_idle)
+            "quiet" -> ctx.getString(R.string.input_quiet)
+            "limited" -> ctx.getString(R.string.input_limited)
+            "checking" -> ctx.getString(R.string.input_checking)
+            "stalled" -> ctx.getString(R.string.input_stalled)
+            "muted" -> ctx.getString(R.string.input_muted)
+            else -> null
+        }
         @Volatile var networkStatus: String = ""
             private set
         fun routeLabel(ctx: Context, status:String=networkStatus):String? = when(status){
@@ -332,10 +345,17 @@ class CastService : Service() {
     private var projection: MediaProjection? = null
     private var projectionCallback: MediaProjection.Callback? = null
     private val projectionLifecycleGuard = MediaProjectionLifecycleGuard()
-    private var captureBackend: AudioCaptureBackend? = null
+    @Volatile private var captureBackend: AudioCaptureBackend? = null
     private var encoder: AacEncoder? = null
     private val captureLock = Any()
+    private val debugLock = Any()
     private var debugSession: WirelessDebugSession? = null
+    private var debugRevision = 0L
+    private val audioHealth = CaptureHealth()
+    private val outputs = OutputProgress()
+    private val heardPcm = java.util.concurrent.atomic.AtomicBoolean()
+    private var quietTicks = 0
+    @Volatile private var helperUnavailable = false
     private var unwatchDebug: (() -> Unit)? = null
     @Volatile private var keySession: VolumeKeyCastSession? = null
     private var unwatchKeys: (() -> Unit)? = null
@@ -671,7 +691,7 @@ class CastService : Service() {
 
         val reqDelay = intent?.getIntExtra(EXTRA_DELAY, 0) ?: 0
         val delay = if (reqDelay > 0) reqDelay else autoDelayMs(this)
-        val premute = intent?.getIntExtra(EXTRA_PREMUTE, 0) ?: 0
+        var premute = intent?.getIntExtra(EXTRA_PREMUTE, 0) ?: 0
         val volumeConfirmed = intent?.getBooleanExtra(EXTRA_VOLUME_CONFIRMED, false) ?: false
         val speakerVolumesMap = linkedMapOf<String, Int>()
         intent?.getStringExtra(EXTRA_SPEAKER_VOLUMES)?.takeIf { it.isNotBlank() }?.let { rawJson ->
@@ -693,15 +713,7 @@ class CastService : Service() {
             intent?.action == ACTION_START && initialIps.isNotEmpty() &&
             intent.getBooleanExtra(EXTRA_REQUEST_WIRELESS_DEBUG, false) && settingsStore.wirelessDebugOnDemand
         ) {
-            val result = synchronized(captureLock) {
-                val session = WirelessDebugControl.newSession(applicationContext)
-                debugSession = session
-                visibleDebugSession = java.lang.ref.WeakReference(session)
-                runCatching {
-                    unwatchDebug = WirelessDebugControl.observe(applicationContext, session)
-                    session.begin()
-                }.getOrDefault(WirelessDebugControl.Result.USE_SETTINGS)
-            }
+            val result = synchronized(debugLock) { beginDebug() }
             if (result != WirelessDebugControl.Result.SUBMITTED) {
                 lastFailMessage = getString(if (result == WirelessDebugControl.Result.NEED_WIFI)
                     R.string.wifi_debug_need_wifi else R.string.wifi_debug_auto_blocked)
@@ -737,7 +749,8 @@ class CastService : Service() {
         restoredGeneration.clear()
         returningLocal=false
         parkedCapture=false; dropWhileAway=false; unparkRunning=false; sleepingLocks=false
-        debugAtLoss=false; outstandingSince=null
+        helperUnavailable=false; outstandingSince=null
+        resetAudioHealth()
         lan.start()
         resetChecks()
         DeskLink.castAction=::linkAction
@@ -766,6 +779,17 @@ class CastService : Service() {
                     stopSelf()
                     return@bg
                 }
+            }
+            if (linkRequest != 0 && !mixRequested) {
+                // The final state sent before releaseOK can be newer than the start intent.
+                val saved = settingsStore.loadSpeakerVolumes()
+                val guard = settingsStore.volumeGuardPolicy()
+                val latest = settingsStore.loadMasterVolume(premute)
+                for (id in initialIps) saved[id]?.let {
+                    speakerVolumesMap[id] = VolumeSafetyGuard.clampForColdStartRestore(guard,it)
+                }
+                premute = VolumeSafetyGuard.clampForColdStartRestore(guard,
+                    initialIps.singleOrNull()?.let { speakerVolumesMap[it] } ?: latest)
             }
             val authReq = intent?.getIntExtra(EXTRA_AUTH, 0) ?: 0
             event("auth_mode_requested=$authReq (${AuthModeResolve.label(authReq)})")
@@ -983,7 +1007,6 @@ class CastService : Service() {
     @Volatile private var parkedCapture = false
     @Volatile private var dropWhileAway = false
     private var unparkRunning = false
-    private var debugAtLoss = false
     @Volatile private var returningLocal = false
     private val receiverNames = mutableMapOf<String,RoomIdentity>()
     private val restoredGeneration = mutableMapOf<String,Int>()
@@ -993,6 +1016,7 @@ class CastService : Service() {
         scanGeneration++
         scanRunning=false
         recovery.clear()
+        outputs.reset()
         if(handle!=0L && !DeskLink.relay) NativeBridge.verifyRoutes(handle,"")
     }
 
@@ -1000,7 +1024,7 @@ class CastService : Service() {
         if (!running.get()) return
         resetChecks()
         if (lan.address==null) {
-            debugAtLoss = debugAtLoss || debugSession!=null
+            resetAudioHealth()
             showRecovery("wifi")
             noteOutage()
         } else {
@@ -1047,26 +1071,70 @@ class CastService : Service() {
         if (lan.address==null && !sleepingLocks) { releaseLocks(); sleepingLocks=true }
     }
 
+    // These callbacks can run on a helper thread holding respawnLock.
+    // Do not enter captureLock here. A stale timer must not close a later lease.
+    private fun beginDebug(): WirelessDebugControl.Result {
+        closeDebug()
+        val session = WirelessDebugControl.newSession(applicationContext)
+        debugSession = session
+        visibleDebugSession = java.lang.ref.WeakReference(session)
+        val result = runCatching {
+            unwatchDebug = WirelessDebugControl.observe(applicationContext, session)
+            session.begin()
+        }.getOrDefault(WirelessDebugControl.Result.USE_SETTINGS)
+        val revision = debugRevision
+        if (session.isTemporary()) main.postDelayed({
+            synchronized(debugLock) { if (revision == debugRevision) closeDebug() }
+        }, 20_000)
+        return result
+    }
+
+    private fun prepareHelper(h: Long): Boolean = synchronized(debugLock) {
+        if (!running.get() || handle != h || lan.address == null ||
+            activeEngineMode != CaptureEngineMode.WIRELESS_DEBUG) return false
+        if (WirelessDebugControl.enabled(this)) return true
+        if (!settingsStore.wirelessDebugOnDemand || !WirelessDebugControl.canWrite(this)) return false
+        beginDebug() == WirelessDebugControl.Result.SUBMITTED
+    }
+
+    private fun settleHelper(h: Long, ok: Boolean) = synchronized(debugLock) {
+        if (h != handle || debugSession == null) return@synchronized
+        if (!ok || !running.get()) {
+            closeDebug()
+            return@synchronized
+        }
+        val revision = debugRevision
+        val ready = android.os.SystemClock.elapsedRealtime()
+        val frames = pcmBlocks.get()
+        main.postDelayed(object : Runnable {
+            override fun run() = synchronized(debugLock) {
+                if (revision != debugRevision || handle != h) return@synchronized
+                val beat = (captureBackend as? ShellCaptureBackend)?.lastBeat ?: 0L
+                val elapsed = android.os.SystemClock.elapsedRealtime() - ready
+                if (!running.get() || DebugWindow.release(elapsed, beat >= ready, frames != pcmBlocks.get())) {
+                    closeDebug()
+                    AppLog.i(TAG,"HELPER launch complete, temporary debug window released")
+                } else {
+                    main.postDelayed(this, 500)
+                    Unit
+                }
+            }
+        }, 2500)
+        Unit
+    }
+
+    private fun restartInputLocked(h: Long): Boolean {
+        if (!prepareHelper(h)) return false
+        stopCaptureOnlyLocked()
+        val ok = startCaptureLocked(captureUid, reuseEncoder = true)
+        if (ok) applyLocalMuteForActiveBackend()
+        return ok
+    }
+
     private fun wakeInput():Boolean {
         if (sleepingLocks){ acquireLocks(); sleepingLocks=false }
         if (unparkRunning) return false
-        if (outstandingSince!=null && settingsStore.wirelessDebugOnDemand &&
-            activeEngineMode==CaptureEngineMode.WIRELESS_DEBUG && (parkedCapture || debugAtLoss)) {
-            debugAtLoss=false
-            if(!WirelessDebugControl.enabled(this) && WirelessDebugControl.canWrite(this)) {
-                synchronized(captureLock) {
-                    unwatchDebug?.invoke()
-                    debugSession?.onSettingChanged()
-                    debugSession?.finish()
-                    val fresh=WirelessDebugControl.newSession(applicationContext)
-                    debugSession=fresh
-                    visibleDebugSession=java.lang.ref.WeakReference(fresh)
-                    unwatchDebug=WirelessDebugControl.observe(applicationContext,fresh)
-                    fresh.begin()
-                }
-            }
-        }
-        if (!parkedCapture) {
+        if (!parkedCapture && !helperUnavailable) {
             outstandingSince=null
             dropWhileAway=false
             return true
@@ -1076,8 +1144,12 @@ class CastService : Service() {
         switchExecutor.execute {
             val ok=runCatching {
                 synchronized(captureLock) {
-                    if (!running.get() || h!=handle || !parkedCapture) return@execute
-                    (captureBackend as? ShellCaptureBackend)?.restoreGlobal()==true
+                    if (!running.get() || h!=handle) return@execute
+                    // Reuse the live controller first. A new ADB window is
+                    // necessary only when the controller itself is gone.
+                    if (!helperUnavailable &&
+                        (captureBackend as? ShellCaptureBackend)?.restoreGlobal()==true) true
+                    else restartInputLocked(h)
                 }
             }.getOrDefault(false)
             main.post {
@@ -1089,6 +1161,8 @@ class CastService : Service() {
                     return@post
                 }
                 parkedCapture=false
+                helperUnavailable=false
+                resetAudioHealth()
                 if (lan.address!=null) {
                     outstandingSince=null
                     dropWhileAway=false
@@ -1433,6 +1507,98 @@ class CastService : Service() {
         }
     }
 
+    private fun resetAudioHealth() {
+        audioHealth.reset()
+        outputs.reset()
+        heardPcm.set(false)
+        quietTicks = 0
+        audioStatus = ""
+    }
+
+    private fun restrictedLabel():String {
+        if(activeScopeMode==CaptureScopeMode.SINGLE_APP) return targetLabel.take(36)
+        return runCatching {
+            val mgr=getSystemService(android.media.session.MediaSessionManager::class.java)
+            val cn=android.content.ComponentName(this,NowPlayingNotificationListener::class.java)
+            val pkg=mgr.getActiveSessions(cn).filter { it.packageName!=packageName &&
+                it.playbackState?.state==android.media.session.PlaybackState.STATE_PLAYING }
+                .map{it.packageName}.distinct().singleOrNull() ?:return ""
+            resolveAppLabel(pkg).replace(Regex("[\\r\\n]")," ").take(36)
+        }.getOrDefault("")
+    }
+
+    private fun sessionPlaying(): Boolean? = runCatching {
+        val mgr = getSystemService(android.media.session.MediaSessionManager::class.java)
+        val cn = android.content.ComponentName(this, NowPlayingNotificationListener::class.java)
+        val states = mgr.getActiveSessions(cn).filter {
+            it.packageName != packageName &&
+                (activeScopeMode == CaptureScopeMode.GLOBAL_MEDIA || it.packageName == targetPackage)
+        }.mapNotNull { it.playbackState?.state }
+        when {
+            states.isEmpty() -> null
+            android.media.session.PlaybackState.STATE_PLAYING in states -> true
+            else -> false
+        }
+    }.getOrNull()
+
+    /** The bootstrap and network watchdogs are independent of source loudness. */
+    private fun sampleInput(h: Long, stats: JSONObject) {
+        if (!running.get() || h != handle || source != "app") return
+        if (paused || dropWhileAway || parkedCapture || returningLocal || helperUnavailable ||
+            lan.address == null || DeskLink.suspended || DeskLink.recovering) {
+            resetAudioHealth()
+            return
+        }
+        val now = android.os.SystemClock.elapsedRealtime()
+        val backend = captureBackend as? ShellCaptureBackend
+        val heard = heardPcm.getAndSet(false)
+        if (heard) quietTicks = 0 else quietTicks++
+        val playing = if (quietTicks >= 2) sessionPlaying() else null
+        backend?.probeQuietInput = quietTicks >= 2 && playing != false
+        val hint = if (quietTicks >= 2) backend?.inputHint else null
+        val input = CaptureHealth.resolve(playing, hint)
+        val rows = stats.optJSONArray("receivers")
+        val ready = if (DeskLink.relay) {
+            DeskLink.online && DeskLink.state.optBoolean("receiving") &&
+                DeskLink.state.optBoolean("active") && DeskLink.state.optBoolean("outputHealthy", true)
+        } else {
+            val live = (0 until (rows?.length() ?: 0)).mapNotNull { rows?.optJSONObject(it) }
+                .filter { it.optString("phase") == "streaming" && it.optString("ip") in activeInitialIps }
+            val seen = live.map {
+                outputs.sample(it.optString("ip"), now, it.optLong("aus_written"),
+                    it.optLong("timer_requests") + it.optLong("heartbeat_acks"))
+            }
+            seen.isNotEmpty() && seen.all { it }
+        }
+        val muted = if (DeskLink.relay) DeskLink.state.optBoolean("castMuted") ||
+            DeskLink.state.optInt("mobile", 100) == 0 else speakerGate.muted
+        val blocks = pcmBlocks.get().toLong()
+        val next = audioHealth.tick(now, input, blocks, heard, pushed, ready, muted)
+        val label=if(next=="limited")restrictedLabel() else ""
+        if (next != audioStatus || limitedApp!=label) {
+            limitedApp=label
+            audioStatus = next
+            AppLog.i(TAG, "INPUT state=$next input=$input output=$ready")
+            if (next=="limited" && DeskLink.online) DeskLink.main.post {
+                if (running.get() && audioStatus=="limited" && DeskLink.online) DeskLink.bt?.tick()
+            }
+            updateNotification(force = true)
+        }
+        // Missing PCM blocks are different from PCM containing zeros. Keep
+        // the same approved scope and never retry merely on quiet content.
+        if (backend != null && next == "stalled" && audioHealth.takeRepair(now)) {
+            switchExecutor.execute {
+                synchronized(captureLock) {
+                    if (running.get() && h == handle && captureBackend === backend && !paused &&
+                        !dropWhileAway && !parkedCapture && pcmBlocks.get().toLong() == blocks) {
+                        val restored = backend.refreshCapture()
+                        AppLog.i(TAG, "INPUT refresh=$restored")
+                    }
+                }
+            }
+        }
+    }
+
     private fun statsLoop() {
         main.post(object : Runnable {
             override fun run() {
@@ -1452,6 +1618,7 @@ class CastService : Service() {
                         val stats = JSONObject(rawStats)
                         main.post {
                             routeSample(h,stats)
+                            sampleInput(h,stats)
                             if(!returningLocal) updateRemoteVolume(h,stats)
                         }
                         val lat = stats.optJSONObject("latency")
@@ -1506,7 +1673,7 @@ class CastService : Service() {
         )
     }
 
-    private fun castNotice() = SessionNotice.Cast(formatNotificationCopy(), paused, networkStatus)
+    private fun castNotice() = SessionNotice.Cast(formatNotificationCopy(), paused, networkStatus, audioStatus)
 
     private fun updateNotification(force: Boolean = true) {
         if (!running.get()) return
@@ -1691,6 +1858,8 @@ class CastService : Service() {
     }
 
     private fun armProbe(route: FanqieRoute, uid: Int) {
+        val generation = handle
+        main.post { if (running.get() && handle == generation) resetAudioHealth() }
         routeProbe = if (route.watch && uid >= 0)
             SmartMuteProbe(uid,route.legacyTrack) else null
     }
@@ -1883,6 +2052,7 @@ class CastService : Service() {
 
     /** 启动当前采集后端（MediaProjectionBackend 或 ShellCaptureBackend）；失败一律 fail-closed。 */
     private fun startCaptureLocked(uid: Int, reuseEncoder: Boolean): Boolean {
+        val ownerHandle = handle
         val backend: AudioCaptureBackend = when (activeEngineMode) {
             CaptureEngineMode.STANDARD -> {
                 val proj = projection
@@ -1903,6 +2073,8 @@ class CastService : Service() {
                     isSessionRunning = { running.get() },
                     onEvent = { event(it) },
                     onRoute = ::reportIsolatedRoute,
+                    prepareRestart = { prepareHelper(ownerHandle) },
+                    afterRestart = { settleHelper(ownerHandle, it) },
                 )
             }
         }
@@ -1931,7 +2103,11 @@ class CastService : Service() {
             request = req,
             onPcmFrame = { buf, len -> onCapturedPcmFrame(enc, buf, len) },
             onFatalError = failure@{ reason ->
-                if(parkedCapture || !running.get())return@failure
+                if(!running.get() || handle != ownerHandle || captureBackend !== backend) return@failure
+                if (backend is ShellCaptureBackend && (parkedCapture || lan.address == null)) {
+                    helperUnavailable = true
+                    return@failure
+                }
                 lastFailMessage = reason
                 event(reason)
                 main.post {
@@ -1944,11 +2120,13 @@ class CastService : Service() {
         return when (result) {
             is AudioCaptureBackend.StartResult.Started -> {
                 captureBackend = backend
+                if (backend is ShellCaptureBackend) settleHelper(ownerHandle, true)
                 activeMuteHandling = result.muteHandling
                 armProbe(route, uid)
                 true
             }
             is AudioCaptureBackend.StartResult.Failed -> {
+                if (backend is ShellCaptureBackend) settleHelper(ownerHandle, false)
                 lastFailMessage = result.messageZh
                 event(result.messageZh)
                 runCatching { backend.stop() }
@@ -1960,12 +2138,15 @@ class CastService : Service() {
     private fun onCapturedPcmFrame(enc: AacEncoder, buf: ByteArray, len: Int) {
         if (paused || !running.get() || dropWhileAway || returningLocal) return
         var i = 0
+        var blockPeak = 0
         while (i + 1 < len) {
             val s = (buf[i].toInt() and 0xff) or (buf[i + 1].toInt() shl 8)
             val a = kotlin.math.abs(s.toShort().toInt())
-            if (a > pcmPeak) pcmPeak = a
+            if (a > blockPeak) blockPeak = a
             i += 2
         }
+        if (blockPeak > pcmPeak) pcmPeak = blockPeak
+        if (blockPeak >= 16) heardPcm.lazySet(true)
         val blocks = pcmBlocks.incrementAndGet().toLong()
         if (blocks % 12 == 0L) {
             val snap = PcmProbe.analyzeInterleavedS16LeStereo(buf, len)
@@ -2046,13 +2227,18 @@ class CastService : Service() {
                     android.widget.Toast.LENGTH_LONG).show()
             }
         }
+        synchronized(debugLock) { closeDebug() }
+    }
+
+    private fun closeDebug() {
+        debugRevision++
         val session = debugSession ?: return
         debugSession = null
         if (visibleDebugSession?.get() === session) visibleDebugSession = null
         runCatching { unwatchDebug?.invoke() }
         unwatchDebug = null
         if (!runCatching { session.finish() }.getOrDefault(false)) {
-            AppLog.w(TAG, "Could not restore wireless debugging after cast")
+            AppLog.w(TAG, "Could not restore wireless debugging")
             main.post {
                 android.widget.Toast.makeText(applicationContext, R.string.wifi_debug_restore_failed,
                     android.widget.Toast.LENGTH_LONG).show()
@@ -2082,6 +2268,7 @@ class CastService : Service() {
         scanGeneration++
         returningLocal=false
         networkStatus=""
+        audioStatus=""
         outstandingSince=null
         lan.stop()
         if(DeskLink.relay)DeskLink.send(packet("leave","next" to nextOutput))
@@ -2112,8 +2299,7 @@ class CastService : Service() {
                 localMuteStatusZh = "本机出声（已停止投送）"
             }
             activeMuteHandling = AudioCaptureBackend.LocalMuteHandling.MANAGED_BY_GLOBAL_STREAM_MUTE
-            // Stop the audio helper and restore its tracks before switching
-            // off debugging. A pause or a source/receiver change never comes here.
+            // Release any in-flight startup window and the session volume-key lease.
             try {
                 stopCaptureOnlyLocked()
             } finally {

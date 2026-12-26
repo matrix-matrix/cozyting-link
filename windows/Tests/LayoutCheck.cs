@@ -150,6 +150,100 @@ internal static class LayoutCheck
         if(tiles.Length!=4 || tiles.Any(t=>t.Left<0 || t.Right>t.Parent!.ClientSize.Width ||
             t.Bottom>t.Parent.ClientSize.Height || tiles.Any(k=>k!=t && k.Bounds.IntersectsWith(t.Bounds))))
             throw new InvalidOperationException("Route buttons");
+        var lamp=Field<RouteBadge>("status");
+        var peerLamp=Field<RouteBadge>("mobileStatus");
+        var brand=desktop.Controls.OfType<PictureBox>().Single();
+        var autoBt=collaboration.Controls.Find("BluetoothAuto",true).Single();
+        var btSettings=collaboration.Controls.Find("TransportMode",true).Single();
+        if(btSettings is not ActionButton { GearLink:true } gear || gear.Font.Bold ||
+           gear.Background!=Theme.White || gear.ForeColor!=Theme.Blue || gear.Height<Dip(32) ||
+           TextRenderer.MeasureText(gear.Text,gear.Font).Width+Dip(25)>gear.Width)
+            throw new InvalidOperationException("Bluetooth settings should be a compact text link with a full hit target");
+        var tips=(ToolTip)typeof(LinkPanel).GetField("help",hidden)!.GetValue(collaboration)!;
+        string explanation=tips.GetToolTip(autoBt)??"";
+        if(!explanation.Contains("Spotify") || !explanation.Contains("Wi-Fi") ||
+            TextRenderer.MeasureText(autoBt.Text,autoBt.Font).Width+Dip(25)>autoBt.Width)
+            throw new InvalidOperationException("Bluetooth auto checkbox copy or help missing");
+        void CheckGearHover(){
+            using(var pixels=new Bitmap(gear.Width,gear.Height)){
+                bool before=gear.Enabled;gear.Enabled=true;
+                using var idle=new Bitmap(gear.Width,gear.Height);
+                gear.DrawToBitmap(idle,new Rectangle(Point.Empty,idle.Size));
+                typeof(ActionButton).GetMethod("OnMouseEnter",hidden)!.Invoke(gear,[EventArgs.Empty]);
+                gear.DrawToBitmap(pixels,new Rectangle(Point.Empty,pixels.Size));
+                int first=gear.Width,last=-1;
+                for(int y=1;y<gear.Height-1;y++)
+                    for(int x=0;x<gear.Width;x++){
+                        var c=pixels.GetPixel(x,y);
+                        if(c.B-c.R<80 || c.B-c.G<40)continue;
+                        first=Math.Min(first,x);last=Math.Max(last,x);
+                    }
+                pixels.Save(Path.Combine(Settings.Folder,Words.English?"bluetooth-hover-en.png":"bluetooth-hover.png"));
+                bool Filled(int x)=>pixels.GetPixel(x,gear.Height/2).ToArgb()==Theme.Soft.ToArgb();
+                var xs=Enumerable.Range(0,gear.Width);
+                int start=xs.First(Filled),end=xs.Last(Filled);
+                int left=first-start,right=end-last;
+                int idleFirst=xs.First(x=>Enumerable.Range(1,gear.Height-2).Any(y=>{
+                    Color c=idle.GetPixel(x,y);return c.B-c.R>=80 && c.B-c.G>=40;
+                }));
+                Console.WriteLine($"Gear hover insets {left}/{right} pixels, highlight {start}..{end}, ink {first}..{last}, idle {idleFirst}, width {gear.Width}, dpi {gear.DeviceDpi}");
+                if(last<first || left<Dip(4) || Math.Abs(left-right)>Dip(1) ||
+                   !Words.English && Math.Abs(first-Dip(40))>Dip(1) ||
+                   Math.Abs(first-idleFirst)>1 || end<gear.Width-2 || start<=0)
+                    throw new InvalidOperationException("Unbalanced Bluetooth hover margins or displaced caption");
+                typeof(ActionButton).GetMethod("OnMouseLeave",hidden)!.Invoke(gear,[EventArgs.Empty]);
+                gear.Enabled=before;
+            }
+        }
+        CheckGearHover();
+        Console.WriteLine("PASS Bluetooth settings link fits without a permanent fill");
+        if(lamp.Top!=peerLamp.Top || lamp.Right>=peerLamp.Left || autoBt.Parent!=tiles[0].Parent ||
+           autoBt.Parent!=btSettings.Parent || autoBt.Right>btSettings.Left || autoBt.Top<tiles.Max(x=>x.Bottom) ||
+           btSettings.Bottom>btSettings.Parent!.ClientSize.Height || Math.Abs(autoBt.Top-btSettings.Top)>Dip(4) ||
+           collaboration.Controls.Find("PhoneTransport",true).Length!=0)
+            throw new InvalidOperationException("Route lamps or Bluetooth row");
+        void CheckRouteHeader(){
+            var title=desktop.Controls.Find("BrandTitle",true).Single();
+            var subtitle=Field<Label>("updateHint");
+            var captionWidth=TextRenderer.MeasureText(title.Text,title.Font).Width;
+            if(captionWidth+title.Padding.Horizontal>title.Width)
+                throw new InvalidOperationException($"Title clipped: {captionWidth}+{title.Padding.Horizontal} > {title.Width}");
+            var settings=Field<ActionButton>("more");
+            if(title.Right>subtitle.Left || subtitle.Right>settings.Left || title.Bottom>lamp.Top ||
+               lamp.Left<brand.Right || lamp.Top!=peerLamp.Top || lamp.Bottom>Dip(66) ||
+               Math.Abs(title.Top+lamp.Bottom-brand.Top-brand.Bottom)>Dip(5) ||
+               Math.Abs(settings.Top+settings.Bottom-brand.Top-brand.Bottom)>2 ||
+               lamp.Font.Bold || peerLamp.Font.Bold || subtitle.Text.Length!=0)
+                throw new InvalidOperationException("Badges or title misaligned");
+            string all=Words.Get("GlobalAudio"),one=Words.Get("RouteOneApp");
+            if(!MainForm.ActiveRoute(false,true).StartsWith(one) ||
+               !MainForm.ActiveRoute(false,false).StartsWith(all) ||
+               !MainForm.ActiveRoute(true,true).StartsWith(all) ||
+               MainForm.ActiveRoute(false,null)!=Words.Get("RouteWifi"))
+                throw new InvalidOperationException("Invalid active scope");
+            foreach(var key in new[]{"local","wifi","bluetooth","global"}){
+                bool blue=key=="bluetooth",local=key=="local";
+                lamp.Set(Words.Get("Pc"),local?Words.Get("InLocal"):MainForm.ActiveRoute(false,false),
+                    local?Theme.Secondary:Theme.Green);
+                peerLamp.Set(Words.Get("Phone"),local?Words.Get("InLocal"):MainForm.ActiveRoute(blue,key=="wifi"),
+                    local?Theme.Secondary:blue?Theme.Blue:Theme.Green);
+                Call("FitBadges");
+                if(lamp.Right+Dip(7)>peerLamp.Left || peerLamp.Right+Dip(8)>settings.Left ||
+                   new[]{lamp,peerLamp}.Any(v=>v.Width<v.IdealWidth || v.Height<v.Font.Height ||
+                       v.Text.IndexOfAny(['●','○','台'])>=0 || v.Text.Any(char.IsDigit) || !v.Text.Contains(" | ")))
+                    throw new InvalidOperationException($"Badges clipped: {lamp.Text} {peerLamp.Text}");
+                using var preview=new Bitmap(desktop.Width+Dip(22),Dip(74));
+                using(var graph=Graphics.FromImage(preview))graph.Clear(Theme.Canvas);
+                foreach(Control item in new Control[]{brand,title,lamp,peerLamp,settings})
+                    item.DrawToBitmap(preview,item.Bounds);
+                var language=Words.English?"en":"zh";
+                preview.Save(Path.Combine(Settings.Folder,$"header-{key}-{language}.png"));
+            }
+            Call("ShowRouteStatus",0);
+            Console.WriteLine("PASS aligned regular-weight route badges under title, actual scope, no duplicate counts");
+        }
+        CheckRouteHeader();
+        Console.WriteLine("PASS inline status labels and Bluetooth row below the four routes");
         var phone=collaboration.Controls.OfType<Card>().Single(c=>c.AccessibleName=="遥控手机");
         var playback=phone.Controls.OfType<ActionButton>().OrderBy(b=>b.Left).ToArray();
         if(!playback.Select(b=>b.Text).SequenceEqual(["上一曲","播放 / 暂停","下一曲"]) ||
@@ -315,7 +409,9 @@ internal static class LayoutCheck
                 prefsWindow.Text!="Settings  ·  CozyTing Link" || !lines[0].Pick.Text.Contains("客厅"))
                 throw new Exception("Live English translation / device name");
             CheckUpdateHints();
+            CheckRouteHeader();
             PreviewDownloads("en");
+            CheckGearHover();
             var gate=new CastSilence();
             if(gate.Muted || !gate.Set(gate.Id,true) || gate.Set("",false) || !gate.Muted)
                 throw new Exception("Session gate");

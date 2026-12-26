@@ -179,7 +179,8 @@
   <data name="PhoneDelay" xml:space="preserve"><value>手机直投  ·  全组缓冲 + 单台补偿</value></data>
   <data name="Brand" xml:space="preserve"><value>窝爱听·Link</value></data>
   <data name="CastPc" xml:space="preserve"><value>电脑投送</value></data>
-  <data name="GlobalAudio" xml:space="preserve"><value>Windows 全局投音</value></data>
+  <data name="GlobalAudio" xml:space="preserve"><value>全局</value></data>
+  <data name="RouteOneApp" xml:space="preserve"><value>单 App 隔离</value></data>
   <data name="Disconnected" xml:space="preserve"><value>未连接</value></data>
   <data name="Settings" xml:space="preserve"><value>设置</value></data>
   <data name="Outputs" xml:space="preserve"><value>输出设备</value></data>
@@ -532,4 +533,51 @@
   <data name="RouteMix" xml:space="preserve"><value>等待恢复混音</value></data>
   <data name="NetworkFallback" xml:space="preserve"><value>未能恢复投送。已请求暂停，并恢复本地输出。</value></data>
   <data name="AddressAccess" xml:space="preserve"><value>音箱地址已变更，请先在网络设置确认新地址的回连权限。</value></data>
+  <data name="InPlaying" xml:space="preserve"><value>投送中</value></data>
+  <data name="InIdle" xml:space="preserve"><value>等待播放</value></data>
+  <data name="InQuiet" xml:space="preserve"><value>未检测到声音</value></data>
+  <data name="InLimited" xml:space="preserve"><value>采集受限</value></data>
+  <data name="InMuted" xml:space="preserve"><value>已静音</value></data>
+  <data name="InStalled" xml:space="preserve"><value>输入中断</value></data>
+  <data name="InChecking" xml:space="preserve"><value>正在验证</value></data>
+  <data name="InOffline" xml:space="preserve"><value>未连接</value></data>
+  <data name="InLocal" xml:space="preserve"><value>本机播放</value></data>
+  <data name="InUnknown" xml:space="preserve"><value>状态未知</value></data>
+  <data name="InLimitedHelp" xml:space="preserve"><value>手机上的音轨限制采集，请在播放器中选择支持的输出设备。</value></data>
+  <data name="BtOptions" xml:space="preserve"><value>双端投送 · 连接方式</value></data>
+  <data name="BtWifi" xml:space="preserve"><value>Wi-Fi 高音质</value></data>
+  <data name="BtStandby" xml:space="preserve"><value>蓝牙兼容 · 等待双端投送</value></data>
+  <data name="BtChanging" xml:space="preserve"><value>正在切换手机音频连接…</value></data>
+  <data name="BtNoSource" xml:space="preserve"><value>请检查蓝牙配对和手机选择</value></data>
+  <data name="BtOffline" xml:space="preserve"><value>请先连接已配对的手机</value></data>
+  <data name="BtUpdate" xml:space="preserve"><value>请先将手机端更新到 1.0.15</value></data>
+  <data name="BtRadio" xml:space="preserve"><value>请打开电脑蓝牙后重试</value></data>
+  <data name="BtNeedPair" xml:space="preserve"><value>请在手机「电脑协同」中设置蓝牙</value></data>
+  <data name="BtLost" xml:space="preserve"><value>蓝牙已断开，电脑继续投送</value></data>
+  <data name="BtFailed" xml:space="preserve"><value>无法接收手机蓝牙音频，请检查连接</value></data>
+  <data name="BtShared" xml:space="preserve"><value>蓝牙双端投送 · 手机音量键调节音箱总音量</value></data>
+  <data name="BtSystemMix" xml:space="preserve"><value>系统混合 · 共用电脑音量</value></data>
+  <data name="BtLive" xml:space="preserve"><value>蓝牙双端投送 · 手机和电脑声音一起播</value></data>
+  <data name="BtIn" xml:space="preserve"><value>蓝牙接入</value></data>
+  <data name="BtCombined" xml:space="preserve"><value>系统混音</value></data>
+  <data name="BtExplain" xml:space="preserve"><value>默认优先 Wi-Fi。开启后，仅手机投送和双端投送遇到受限音轨时都会自动切到蓝牙双端，电脑声音也会一起播。</value></data>
+  <data name="BtSources" xml:space="preserve"><value>蓝牙音源设备</value></data>
+  <data name="BtChooseHelp" xml:space="preserve"><value>多台手机同名时请核对选择。</value></data>
+  <data name="BtHow" xml:space="preserve"><value>手机「电脑协同 → 蓝牙兼容」可发起配对。两端开启蓝牙，按系统提示核对配对码。未收到请求时，打开下方蓝牙设置添加设备，再刷新。电脑需保持开机和在线，超出蓝牙范围会断线。</value></data>
+  <data name="BtSettings" xml:space="preserve"><value>打开 Windows 蓝牙设置</value></data>
+  <data name="BtRefresh" xml:space="preserve"><value>刷新设备</value></data>
+  <data name="BtClose" xml:space="preserve"><value>完成</value></data>
+  <data name="BtBinding" xml:space="preserve"><value>确认蓝牙设备「{0}」是已关联的手机「{1}」？</value></data>
+  <data name="BtAutomatic" xml:space="preserve"><value>音频采集受限时：自动切换到蓝牙双端投送</value></data>
+  <data name="BtSettingsButton" xml:space="preserve"><value>蓝牙设置</value></data>
+  <data name="BtSetupPhone" xml:space="preserve"><value>在手机上设置蓝牙配对</value></data>
+  <data name="BtReadyInfo" xml:space="preserve"><value>已配对，双端投送会优先使用 Wi-Fi</value></data>
+  <data name="BtReturn" xml:space="preserve"><value>切回 Wi-Fi</value></data>
+  <data name="BtToBlue" xml:space="preserve"><value>改用蓝牙</value></data>
+  <data name="RouteBluetooth" xml:space="preserve"><value>蓝牙投送中</value></data>
+  <data name="RouteWifi" xml:space="preserve"><value>Wi-Fi 投送中</value></data>
+  <data name="BtSwitchingLed" xml:space="preserve"><value>切换中</value></data>
+  <data name="BtCaptureHelp" xml:space="preserve"><value>Spotify 等流媒体应用可能出于版权保护，限制部分音轨的 Wi-Fi 采集。开启后，即使原本仅手机投送，也会自动切到双端，电脑声音会一起播出。</value></data>
+  <data name="BtVolumeHelp" xml:space="preserve"><value>仅连接这台电脑投送时，手机蓝牙媒体音量会临时调到最大。退出后恢复原值，静音和手动调整优先。</value></data>
+  <data name="BtRangeHelp" xml:space="preserve"><value>电脑需开机在线，超出蓝牙范围会断线。暂停或切歌不会退出，手动结束后下次优先使用 Wi-Fi。</value></data>
 </root>

@@ -3,6 +3,12 @@
 [安装指南](INSTALL.md) · [提交设备实测](https://github.com/matrix-matrix/cozyting-link/issues/new?template=04-device.yml) · [查看社区记录](https://github.com/matrix-matrix/cozyting-link/issues?q=is%3Aissue+label%3Acompatibility)
 
 只有在接收端支持局域网 MiPlay 的情况下才能使用 Link 投音。以下按证据范围分列。不同型号可以一起勾选，同步播放同一份音频。Link 的多设备实测使用两台家庭屏 10，跨型号的实际同步效果还需按机型和固件验证。
+## 蓝牙双端的实测范围
+
+1.0.15 已实测魅族 22 播放 Spotify，经 Windows 蓝牙音频接收与电脑声音混合，再由电脑向两台小米智能家庭屏 10 投送。切换时可能短暂停播，旧会话失效时可能重连。不同曲目、系统和蓝牙适配器的结果可能不同。Android 13 及以上支持核对指定蓝牙输出。
+
+蓝牙只连接手机和电脑。下表说的接收能力仍是音箱的 MiPlay 能力，单纯支持蓝牙的设备仍不能加入。详见[使用方法](README.md#蓝牙双端投送)。
+
 
 ## Link 接收端
 

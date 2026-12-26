@@ -21,6 +21,14 @@ internal static partial class Devices
         return Describe(d);
     }
 
+    // Reading device names opens each driver's property store. Use the live
+    // endpoint ID for a route check, and only query properties for a new device.
+    public static string? OutputId(Role role=Role.Multimedia) {
+        using var e=new MMDeviceEnumerator();
+        if(!e.HasDefaultAudioEndpoint(DataFlow.Render,role))return null;
+        using var d=e.GetDefaultAudioEndpoint(DataFlow.Render,role);
+        return d.ID;
+    }
     internal const string ChineseAlias="小米妙播", EnglishAlias="Mi Play";
     public static string CableAlias => Words.English ? EnglishAlias : ChineseAlias;
     internal const string OriginalName="CABLE Input";
@@ -230,6 +238,26 @@ internal sealed class Settings
         var console=Devices.Default(DataFlow.Render,Role.Console);
         if(media is { IsCable:false }) Previous=media.Id;
         if(console is { IsCable:false }) PreviousConsole=console.Id;
+    }
+    public void RouteForHandoff(Endpoint cable,Endpoint? observed) {
+        using var device=Devices.Open(cable.Id);
+        if(!cable.IsCable || !Devices.Describe(device).IsCable)
+            throw new InvalidOperationException(Words.Get("NoCable"));
+        var media=Devices.OutputId();
+        var console=Devices.OutputId(Role.Console);
+        bool Local(string? id) {
+            if(id==null || id==cable.Id)return false;
+            if(observed?.Id==id)return !observed.IsCable;
+            using var other=Devices.Open(id);
+            return !Devices.Describe(other).IsCable;
+        }
+        bool keep=Local(media);
+        if(keep)Previous=media;
+        if(console==media?keep:Local(console))PreviousConsole=console;
+        Routed=true;
+        Save();
+        if(console!=cable.Id)Devices.SetDefault(cable.Id,Role.Console);
+        if(media!=cable.Id)Devices.SetDefault(cable.Id,Role.Multimedia);
     }
     public void Route(Endpoint cable)
     {

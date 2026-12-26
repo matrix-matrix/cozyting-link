@@ -80,7 +80,7 @@ internal static class UpdatePollerCheck
         if(!new[]{hint.Text,about.Text,tray.Text??""}.All(s=>s.Contains("v99.0.1")))
             throw new Exception("Missing passive update indicator");
         opt.Checked=false;
-        if(Settings.Load().AutoWindowsUpdates || hint.Text!=Words.Get("GlobalAudio") ||
+        if(Settings.Load().AutoWindowsUpdates || hint.Text!="" ||
            tray.Text!=Words.Get("TrayUpdate") || about.Text!="")
             throw new Exception("Disabling automatic checks");
         opt.Checked=true;

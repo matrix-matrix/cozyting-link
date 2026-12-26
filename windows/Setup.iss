@@ -1,5 +1,5 @@
 #define MyApp "CozyTing"
-#define MyVersion "1.0.13"
+#define MyVersion "1.0.15"
 #define Build "..\.local\published"
 [Setup]
 AppId=CozyTing.Windows
@@ -106,6 +106,15 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 function IsLinkUpdate: Boolean;
 begin
   Result := WizardSilent and (ExpandConstant('{param:LINKUPDATE|0}') = '1');
+end;
+var CablePrefsShown: Boolean;
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CurPageID = wpSelectTasks) and not CablePrefsShown then begin
+    CablePrefsShown := True;
+    if RegValueExists(HKCU, 'Software\CozyTing.Windows', 'RenamedEndpoint') then
+      WizardSelectTasks('rename');
+  end;
 end;
 function RegisteredCable(Root: Integer): Boolean;
 var Names: TArrayOfString;

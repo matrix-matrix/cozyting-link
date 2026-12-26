@@ -88,6 +88,8 @@ internal sealed partial class MainForm
         foreach(var line in lines) RefreshCaption(line);
         if(session==null && (wasDirect || Phone.Yes("direct"))){SyncTiming();RenderLevels();}
         if(!CanSyncRooms){shared.Reset();return;}
+        if(state.Yes("direct") && session==null && !busy && !testing)
+            RememberPhoneLevels(state);
         if(shared.Ready || busy || scanning || testing || !started)return;
         // Respect an already playing phone on initial link. Never import
         // an arbitrary network target or silently drop one member of a group.
@@ -101,6 +103,27 @@ internal sealed partial class MainForm
         shared.Begin();
         Share();
     }
+    // Keep the last real values instead of replaying a desktop preset after handoff.
+    void RememberPhoneLevels(JsonObject state) {
+        if(state["rooms"] is not JsonArray items || state.Number("master",-1) is <0 or >100)return;
+        var live=items.OfType<JsonObject>().Where(s=>s.Yes("on") && s.Text("phase")=="streaming").ToArray();
+        if(live.Length==0 || live.Any(s=>!Selected.Any(d=>d.Id==s.Text("id"))))return;
+        int limit=config.Protect?config.Threshold:100;
+        int value=Math.Min(state.Number("master"),limit);
+        bool changed=config.Master!=value;
+        int delay=state.Number("delay",-1);
+        if(delay>=50 && delay<=3000 && delay!=config.Delay){config.Delay=delay;changed=true;}
+        config.Master=value;
+        foreach(var room in live) {
+            var d=Selected.First(x=>x.Id==room.Text("id"));
+            int v=room.Number("volume",-1);
+            if(v is <0 or >100)continue;
+            v=Math.Min(v,limit);
+            if(config.SavedLevel(d)!=v){config.SaveLevel(d,v);changed=true;}
+        }
+        if(changed){config.GroupOrigin=null;config.Save();}
+    }
+
     internal bool SelectRoom(string id,bool on)
     {
         var row=lines.Find(x=>x.Device.Id==id);

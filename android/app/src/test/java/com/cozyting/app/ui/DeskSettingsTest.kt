@@ -46,13 +46,13 @@ class DeskSettingsTest {
             val controls=all(a.findViewById(android.R.id.content))
             val labels=controls.filterIsInstance<TextView>()
             assertTrue(labels.any{!it.isClickable && it.text.contains(a.getString(R.string.route_mix))})
-            assertTrue(labels.any{it.text.toString()==a.getString(R.string.route_win_controls)})
+            assertFalse(labels.any{it.text.toString()==a.getString(R.string.route_win_controls)})
             assertTrue(labels.any{it.text.toString()==a.getString(R.string.route_mix_controls)})
             for(route in OutputChoice.entries){
                 assertFalse(controls.any{it.contentDescription?.toString()?.startsWith(a.getString(route.title))==true})
             }
             assertFalse(labels.any{it.text.toString() in setOf("暂停传输","恢复传输")})
-            assertTrue(labels.any{it.isClickable && it.text.toString()=="播放 / 暂停"})
+            assertFalse(labels.any{it.isClickable && it.text.toString()==a.getString(R.string.desk_toggle)})
         } finally {
             ctl.destroy()
             prefs.edit().clear().commit()
@@ -88,7 +88,7 @@ class DeskSettingsTest {
                     val hint = a.getString(R.string.pc_peer_hint, a.getString(R.string.pc_peer_repair))
                     assertEquals(online, labels.any { it.text.toString() == version })
                     assertEquals(online && needsUpdate, labels.any { it.text.toString() == hint && it.isClickable })
-                    assertEquals(online, labels.any { it.text.toString() == a.getString(R.string.desk_toggle) && it.isClickable })
+                    assertFalse(labels.any { it.text.toString() == a.getString(R.string.desk_toggle) && it.isClickable })
                     assertFalse(labels.any { it.text.contains(a.getString(R.string.pc_peer_mute)) })
                 } finally { ctl.destroy() }
             }
@@ -130,7 +130,7 @@ class DeskSettingsTest {
                     assertEquals(!paired, texts.contains("Get the Windows app"))
                     assertTrue(texts.none { text -> text.any { it.code in 0x4e00..0x9fff } })
                     if (paired) {
-                        assertTrue(texts.contains("Play/pause"))
+                        assertFalse(texts.contains("Play/pause"))
                         assertTrue(texts.contains("Lower PC volume during phone audio"))
                         assertTrue(texts.contains("Limit peaks"))
                         assertTrue(texts.any{it.contains("Phone audio delay")})

@@ -8,6 +8,7 @@ internal sealed class LinkSettings
     public LinkSettings Copy()=>(LinkSettings)MemberwiseClone();
     public bool Control {get;set;}
     public bool Accept {get;set;}
+    public string BtDevice {get;set;}="";
     public void EnablePairedControls(){
         Control=true;
         Accept=true;
@@ -21,6 +22,7 @@ internal sealed class LinkSettings
     public bool Limit {get;set;}=true;
     public int IdleMinutes {get;set;}
     public void Normalize(){
+        BtDevice??="";
         Pc=Math.Clamp(Pc,0,100);Phone=Math.Clamp(Phone,0,100);
         Mode=Math.Clamp(Mode,0,3);PcDelay=Math.Clamp(PcDelay,0,1000);PhoneDelay=Math.Clamp(PhoneDelay,0,1000);
         IdleMinutes=Math.Clamp(IdleMinutes,0,60);
@@ -32,9 +34,10 @@ internal sealed class LinkPanel: Panel
     readonly MainForm owner;
     readonly LinkServer link;
     readonly LinkSettings settings;
-    readonly Label summary,pairText,desc,level,remoteState;
+    readonly Label summary,pairText,desc,level,remoteState,pcInput,phoneInput;
     readonly ComboBox address;
-    readonly ActionButton scan,getAndroid;
+    readonly ActionButton scan,getAndroid,transportMode;
+    readonly CheckBox bluetoothAuto;
     string discoveryHint="";
     bool scanning,found,automatic,guideOpen;
     int scanEpoch;
@@ -80,12 +83,11 @@ internal sealed class LinkPanel: Panel
         owner=main;link=server;settings=options;
         AccessibleName=Words.Get("PhoneLink"); BackColor=Canvas;ForeColor=Primary;Font=Face();
         Size=new(608,753);
-        TextAt(this,Words.Get("PhoneLink"),22,10,200,35,true,16);
-        TextAt(this,Words.Get("DevicesHint"),23,39,470,22,false,9).ForeColor=Muted;
-        summary=TextAt(this,"",239,12,344,32,true,10);
+        TextAt(this,Words.Get("PhoneLink"),22,4,204,40,true,15);
+        summary=TextAt(this,"",233,8,352,32,true,10);
         summary.TextAlign=ContentAlignment.MiddleRight;
         const int cardGap=12;
-        const int routesTop=74, routesHeight=112;
+        const int routesTop=49, routesHeight=137;
         const int mixerTop=routesTop+routesHeight+cardGap, mixerHeight=182;
         const int remoteTop=mixerTop+mixerHeight+cardGap, remoteHeight=128;
         const int pairTop=remoteTop+remoteHeight+cardGap;
@@ -108,22 +110,35 @@ internal sealed class LinkPanel: Panel
         TextAt(a,Words.Get("Minutes"),503,162,43,29,false,9);help.SetToolTip(idle,Words.Get("IdleTip"));
         help.SetToolTip(control,Words.Get("PhoneControlHelp"));
         var routes=Add(this,new Card(),22,routesTop,564,routesHeight);
-        TextAt(routes,Words.Get("PlaybackRoute"),15,5,103,32,true,11);
-        routeHint=TextAt(routes,"",121,7,429,29,false,9);
+        TextAt(routes,Words.Get("PlaybackRoute"),15,2,103,30,true,11);
+        routeHint=TextAt(routes,"",121,3,429,29,false,9);
         for(int i=0;i<choices.Length;i++){
             var route=(OutputChoice)i;
             int x=15+135*i;
-            var tile=ButtonAt(routes,routeNames[i],x,40,129,async()=>{
+            var tile=ButtonAt(routes,routeNames[i],x,34,129,async()=>{
                 await owner.ChooseOutput(route);
                 if(!IsDisposed)RefreshState();
             });
             choices[i]=tile;
             tile.AccessibleName=routeNames[i]+" · "+routeDetails[i];
-            var note=TextAt(routes,routeDetails[i],x,74,129,28,false,8.5f);
+            var note=TextAt(routes,routeDetails[i],x,68,129,24,false,8.5f);
             note.TextAlign=ContentAlignment.MiddleCenter;
             note.Cursor=Cursors.Hand;
             note.Click+=(_,_)=>tile.PerformClick();
         }
+        bluetoothAuto=Check(routes,Words.Get("BtAutomatic"),17,96,391,v=>{
+            owner.SetBluetoothAuto(v);
+            if(!IsDisposed)RefreshState();
+        });
+        bluetoothAuto.Name="BluetoothAuto";
+        var audioHelp=new[]{"BtCaptureHelp","BtVolumeHelp","BtRangeHelp"}
+            .Select(key=>Words.Get(key).Replace("。","。\n").Replace(". ",".\n").Trim());
+        help.AutoPopDelay=18000;
+        help.SetToolTip(bluetoothAuto,string.Join("\n\n",audioHelp));
+        transportMode=Add(routes,new ActionButton{GearLink=true,Text=Words.Get("BtSettingsButton"),
+            Font=Face(9.2f),Name="TransportMode"},427,94,122,34);
+        transportMode.Style(White,Blue,White);
+        transportMode.Click+=(_,_)=>owner.ShowBluetooth();
         var b=Add(this,new Card(),22,mixerTop,564,mixerHeight);
         TextAt(b,Words.Get("Mixer"),14,8,103,37,true,11);
         mode=Choice(b,121,13,161);
@@ -132,11 +147,15 @@ internal sealed class LinkPanel: Panel
         mode.Items.AddRange([Words.Get("AutoMode"),Words.Get("MixMode"),Words.Get("ExclusiveMode"),Words.Get("AskMode")]);
         mode.SelectionChangeCommitted+=(_,_)=>{settings.Mode=mode.SelectedIndex;owner.LinkChanged();};
         level=TextAt(b,"",289,9,257,36,false,9);
-        TextAt(b,Words.Get("Pc"),15,51,50,31,true);
-        pc=Add(b,new Fader(Words.Get("PcGain"),300),61,51,300,34);
+        TextAt(b,Words.Get("Pc"),15,47,83,21,true,9);
+        pcInput=TextAt(b,"",15,68,85,20,false,8.5f);
+        pcInput.Name="PcInputState";
+        pc=Add(b,new Fader(Words.Get("PcGain"),260),101,51,260,34);
         pc.Committed+=v=>{settings.Pc=v;owner.LinkChanged();};
-        TextAt(b,Words.Get("Phone"),15,96,50,31,true);
-        mobile=Add(b,new Fader(Words.Get("PhoneGain"),300),61,96,300,34);
+        TextAt(b,Words.Get("Phone"),15,92,83,21,true,9);
+        phoneInput=TextAt(b,"",15,113,85,20,false,8.5f);
+        phoneInput.Name="PhoneInputState";
+        mobile=Add(b,new Fader(Words.Get("PhoneGain"),260),101,96,260,34);
         mobile.Committed+=v=>{settings.Phone=v;owner.LinkChanged();};
         TextAt(b,Words.Get("Delay"),366,52,42,29);TextAt(b,Words.Get("Delay"),366,97,42,29);
         pcDelay=Ms(b,413,53,87,0,1000,v=>{settings.PcDelay=v;owner.LinkChanged();});
@@ -237,6 +256,14 @@ internal sealed class LinkPanel: Panel
         return Line(app[..offsets[lo]]+"…");
     }
 
+    void ShowInput(Label label,string code){
+        var text=InputStatus.Caption(code);
+        if(label.Text==text)return;
+        label.Text=text;
+        label.ForeColor=code=="signal"?Green:code is "limited" or "quiet" or "stalled"?Danger:Secondary;
+        help.SetToolTip(label,code=="limited"?Words.Get("InLimitedHelp"):text);
+    }
+
     internal void RenderRemote(JsonObject? state,bool online){
         bool granted=online && state.Yes("control");
         bool direct=granted && state.Yes("direct");
@@ -291,9 +318,23 @@ internal sealed class LinkPanel: Panel
             pc.Display(settings.Pc,true,null);mobile.Display(settings.Phone,true,null);
             if(!pcDelay.Focused)pcDelay.Value=settings.PcDelay;
             if(!mobileDelay.Focused)mobileDelay.Value=settings.PhoneDelay;
-            level.Text=owner.SignalSummary;
+            ShowInput(pcInput,owner.PcInput);
+            ShowInput(phoneInput,owner.PhoneInput);
+            bluetoothAuto.Checked=link.Online && phone.Yes("btAuto");
+            bluetoothAuto.Enabled=link.Online && phone.Yes("btFeature") && phone.Yes("control") &&
+                settings.Control && settings.Accept && settings.Mode!=2 && !owner.OutputBusy;
+            transportMode.Enabled=!owner.OutputBusy;
+            var combined=owner.BtLive;
+            mobile.Enabled=mobileDelay.Enabled=duck.Enabled=!combined;
+            help.SetToolTip(mobile,combined?Words.Get("BtShared"):"");
+            if(combined) {
+                phoneInput.Text=Words.Get(owner.Phone.Text("btPath")=="active"?"BtIn":"InChecking");
+                phoneInput.ForeColor=Blue;
+                pcInput.Text=Words.Get("BtCombined");
+            }
+            level.Text=combined?Words.Get("BtSystemMix"):owner.SignalSummary;
             routeHint.Text=owner.OutputHint;
-            var selected=owner.OutputNow;
+            var selected=owner.BtSwitching && owner.BtMixHandoff ? OutputChoice.Both : owner.OutputNow;
             for(int i=0;i<choices.Length;i++){
                 var value=(OutputChoice)i;
                 var tile=choices[i];
@@ -305,6 +346,7 @@ internal sealed class LinkPanel: Panel
                 tile.AccessibleDescription=active?Words.Get("CurrentRoute"):routeDetails[i];
             }
             RenderRemote(phone,link.Online);
+            if(combined)remoteState.Text=Words.Get("BtShared");
         }finally{binding=false;}
     }
     internal void LanguageChanged(Func<string,string> translate)

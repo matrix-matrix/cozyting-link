@@ -78,6 +78,27 @@ class LinkedHomePreviewTest {
                     return matches.single().isSelected
                 }
                 DeskLink.service=server
+                val player = MainActivity::class.java.getDeclaredField("pcPlayerCard").apply {
+                    isAccessible=true
+                }.get(activity) as android.widget.LinearLayout
+                assertTrue(player.isShown)
+                val row = player.getChildAt(1) as android.widget.LinearLayout
+                assertEquals(3, row.childCount)
+                for ((i, key) in listOf("prev","toggle","next").withIndex()) {
+                    val view=row.getChildAt(i)
+                    assertTrue(view.isShown && view.height>=96 && view.width>0)
+                    assertTrue(view.performClick())
+                    val command=JSONObject(String(queue.next()!!.bytes))
+                    assertEquals("media",command.getString("op"))
+                    assertEquals(key,command.getString("key"))
+                }
+                val update = MainActivity::class.java.getDeclaredMethod("refreshHomeRoutes").apply { isAccessible=true }
+                DeskLink.state.put("control",false)
+                update.invoke(activity)
+                assertEquals(View.GONE,player.visibility)
+                DeskLink.state.put("control",true)
+                update.invoke(activity)
+                assertTrue(player.isShown)
                 fun toggleMute(action:Int, next:Boolean) {
                     val mute=ArrayList<View>()
                     root.findViewsWithText(mute,activity.getString(action),View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
@@ -170,6 +191,10 @@ class LinkedHomePreviewTest {
                 controller.pause().resume()
                 root.measure(exact(784),exact(1908))
                 root.layout(0,0,784,1908)
+                val hiddenPlayer = MainActivity::class.java.getDeclaredField("pcPlayerCard").apply {
+                    isAccessible=true
+                }.get(activity) as View
+                assertEquals(View.GONE,hiddenPlayer.visibility)
                 assertTrue(selected(R.string.notice_phone_route))
                 assertFalse(selected(R.string.notice_local_route))
                 val offline = ArrayList<View>()

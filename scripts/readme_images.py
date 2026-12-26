@@ -16,7 +16,8 @@ ACTIONS = "https://github.com/matrix-matrix/cozyting-link/actions/workflows/"
 BADGES = (ACTIONS + "portal.yml/badge.svg", ACTIONS + "link-ci.yml/badge.svg?branch=main")
 ANIMATIONS = ("playback.svg", "playback-mobile.svg")
 SCREENS = ("home-day.png", "home-night.png", "windows-rooms.png", "windows-audio.png",
-           "windows-advanced.png", "windows-source.png", "notification-dark.png", "notification-local.png")
+           "windows-advanced.png", "windows-source.png", "notification-dark.png", "notification-local.png",
+           "bluetooth-pair.png", "bluetooth-phone.png", "bluetooth-windows.png")
 GUIDES = ("notification-phone.png", "offline-day.png", "offline-night.png", "pairing-guide.png", "link-icons.png")
 FILES = {name: "docs/assets/" + name for name in ANIMATIONS}
 FILES.update({name: "docs/link/" + name for name in SCREENS + GUIDES})

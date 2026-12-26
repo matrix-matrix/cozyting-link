@@ -662,12 +662,12 @@
     <string name="wifi_debug_pair_first">First turn on wireless debugging and complete local pairing.</string>
     <string name="wifi_debug_dev_first">Enable Developer options to use wireless debugging on demand.</string>
     <string name="wifi_debug_during_cast">The manual switch is locked during casting. The previous state is restored when casting stops.</string>
-    <string name="wifi_debug_when_needed">On-demand mode is on. You can leave wireless debugging off between casts. It turns on as needed and returns to its previous state when you stop.</string>
+    <string name="wifi_debug_when_needed">On-demand mode is on. Wireless debugging returns to its prior state once capture is stable.</string>
     <string name="wifi_debug_need_wifi">Connect to a trusted Wi-Fi network first.</string>
     <string name="wifi_debug_title">Wireless debugging</string>
     <string name="wifi_debug_usual">On between casts</string>
     <string name="wifi_debug_auto">Enable wireless debugging when casting</string>
-    <string name="wifi_debug_auto_help">With pairing and developer options enabled, casting turns wireless debugging on if needed. Stopping turns it off only if this cast turned it on.</string>
+    <string name="wifi_debug_auto_help">After pairing, keep developer options enabled. Link can temporarily turn on wireless debugging to start or restart capture. If it was already on, it stays on.</string>
     <string name="wifi_debug_auto_blocked">Check Developer options and advanced automation access.</string>
     <string name="wifi_debug_restore_failed">Could not turn off wireless debugging. Check the switch in Quick Settings.</string>
     <string name="cast_keys_on_demand">Enable the volume key helper while casting</string>
