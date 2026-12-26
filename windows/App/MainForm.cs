@@ -43,7 +43,8 @@ internal sealed partial class MainForm : Form
     TimingDialog? timing;
     readonly HashSet<string> joined=new();
     readonly ActionButton refresh,cast,test,more;
-    readonly Label status,mobileStatus,route,deviceText,levelText,info;
+    readonly RouteBadge status,mobileStatus;
+    readonly Label route,deviceText,levelText,info;
     readonly NumericUpDown delay;
     readonly ComboBox preset;
     readonly Label latencyDetail;
@@ -100,18 +101,15 @@ internal sealed partial class MainForm : Form
         linkView=new LinkPanel(this,link,config.Link) {Margin=Padding.Empty};
         columns.Controls.Add(linkView);
         DoubleBuffered=true;
-        var brandIcon=At(desktop,new PictureBox {Image=new Icon(Icon!,64,64).ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom},22,16,44,44);
-        TextAt(desktop,Words.Get("Brand"),76,10,149,35,16,true,Primary);
-        updateHint=TextAt(desktop,Words.Get("GlobalAudio"),78,39,147,22,9,false,Muted);
+        At(desktop,new PictureBox {Image=new Icon(Icon!,64,64).ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom},22,12,50,50);
+        var brandTitle=TextAt(desktop,Words.Get("Brand"),80,7,188,31,16,true,Primary);
+        brandTitle.Name="BrandTitle";
+        updateHint=TextAt(desktop,"",274,10,253,26,9,false,Blue);
         updateHint.Name="WindowsUpdateHint";
         updateHint.Click+=(_,_)=>{if(updatePoller.Available!=null)CheckWindowsUpdate();};
-        const int routeHeight=20;
-        int headerCenter=brandIcon.Top+brandIcon.Height/2;
-        status=TextAt(desktop,"",226,headerCenter-routeHeight,302,routeHeight,9.4f,true,Secondary);
-        status.Name="ComputerRoute";
-        mobileStatus=TextAt(desktop,"",226,headerCenter,302,routeHeight,9.4f,true,Secondary);
-        mobileStatus.Name="PhoneRoute";
-        more=Btn(desktop,Words.Get("Settings"),540,19,78,34);
+        status=At(desktop,new RouteBadge{Name="ComputerRoute"},84,40,122,23);
+        mobileStatus=At(desktop,new RouteBadge{Name="PhoneRoute"},214,40,122,23);
+        more=Btn(desktop,Words.Get("Settings"),540,20,78,34);
         more.Click+=(_,_)=>OpenPreferences();
 
         var a=At(desktop,new Card(),22,74,596,410);
@@ -257,7 +255,7 @@ internal sealed partial class MainForm : Form
         StopUpdateChecks();
         timing?.Close();
         preferences?.Close();
-        if(busy || testing) { status.Text=Words.Get("Closing");return; }
+        if(busy || testing) { status.Set(Words.Get("Pc"),Words.Get("Closing"),Secondary);FitBadges();return; }
         if(session!=null) { _=Disconnect();return; }
         finishing=true;
         Close();
@@ -565,18 +563,30 @@ internal sealed partial class MainForm : Form
         if(!renamed)info.Text=Words.Get("AliasPending");
     }
 
+    // A2DP carries the phone's media mix even if the last Wi-Fi source was an isolated app.
+    // Do not infer a capture scope from the empty fields sent without remote control.
+    internal static string ActiveRoute(bool bluetooth,bool? singleApp){
+        string path=Words.Get(bluetooth?"RouteBluetooth":"RouteWifi");
+        if(!bluetooth && singleApp==null)return path;
+        string mode=Words.Get(!bluetooth && singleApp==true?"RouteOneApp":"GlobalAudio");
+        return mode+" · "+path;
+    }
+
+    void FitBadges(){
+        int gap=(int)Math.Round(8*DeviceDpi/96d);
+        int available=more.Left-status.Left-3*gap;
+        int pc=Math.Min(status.IdealWidth,Math.Max(available/2,available-mobileStatus.IdealWidth));
+        status.Width=Math.Max(1,pc);
+        mobileStatus.SetBounds(status.Right+gap,status.Top,Math.Max(1,Math.Min(available-pc,mobileStatus.IdealWidth)),status.Height);
+    }
+
     void ShowRouteStatus(int count){
-        void PaintRoute(Label lamp,string name,string caption,Color color,bool live) {
-            string text=(live?"●  ":"○  ")+Words.Get(name)+"   "+caption;
-            if(lamp.Text!=text)lamp.Text=text;
-            if(lamp.ForeColor!=color)lamp.ForeColor=color;
-        }
         bool pc=session!=null && !busy && !testing;
         string? issue=pc?NetworkRecovery.Label(recovery.Status):null;
         bool ready=pc && count>0 && issue==null;
         string pcText=busy?Words.Get("Busy"):testing?Words.Get("Test"):
-            issue ?? (ready?Words.Get("BtCountWifi",count):pc?Words.Get("WaitingConnection"):Words.Get("InLocal"));
-        PaintRoute(status,"Pc",pcText,ready?Green:issue!=null?Danger:Secondary,ready);
+            issue ?? (ready?ActiveRoute(false,false):pc?Words.Get("WaitingConnection"):Words.Get("InLocal"));
+        status.Set(Words.Get("Pc"),pcText,ready?Green:issue!=null?Danger:Secondary);
 
         bool online=link.Online && Phone!=null;
         bool direct=online && Phone.Yes("direct");
@@ -589,9 +599,10 @@ internal sealed partial class MainForm : Form
             online && (blue || Phone.Yes("relay"))?issue:null;
         bool mobile=online && !handoff && fault==null && destinations>0;
         string text=!online?Words.Get("Disconnected"):handoff?Words.Get("BtSwitchingLed"):
-            fault ?? (mobile?Words.Get(blue?"BtCountBlue":"BtCountWifi",destinations):
+            fault ?? (mobile?ActiveRoute(blue,Phone.Yes("control")?Phone.Yes("singleApp"):null):
             direct || Phone.Yes("relay")?Words.Get("WaitingConnection"):Words.Get("InLocal"));
-        PaintRoute(mobileStatus,"Phone",text,mobile?(blue?Blue:Green):fault!=null?Danger:Secondary,mobile);
+        mobileStatus.Set(Words.Get("Phone"),text,mobile?(blue?Blue:Green):fault!=null?Danger:Secondary);
+        FitBadges();
     }
     void UpdateUi()
     {
@@ -711,6 +722,7 @@ internal sealed partial class MainForm : Form
                     !BtPermitted || !BtBound || !BtPreferred)
                     throw new InvalidOperationException(Words.Get("BtFailed"));
             }
+            if(handoffTime!=null)TraceRoute($"handoff routes verified +{handoffTime.ElapsedMilliseconds}ms");
             if(!tone)pending.Verify([]);
             session=pending;pending=null;
             joined.Clear();applied.Clear();reports.Clear();health.Clear();
@@ -719,9 +731,11 @@ internal sealed partial class MainForm : Form
             delayTicks=0;emptyTicks=0;
             lastDevice=dest?.Id;
             ShowStats(report);
+            if(handoffTime!=null)TraceRoute($"handoff levels ready +{handoffTime.ElapsedMilliseconds}ms");
             if(!tone && dest!=null) {
                 StartSystemVolume(dest.Id,session);
                 session.RouteReady();
+                if(handoffTime!=null)TraceRoute($"handoff stream ready +{handoffTime.ElapsedMilliseconds}ms");
             }
         } catch(Exception ex) {
             if(receive!=null){CloseInput();bt.Dispose();}

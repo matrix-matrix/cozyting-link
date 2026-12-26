@@ -103,8 +103,8 @@ internal sealed partial class MainForm
     void RefreshUpdateHints()
     {
         var available=updatePoller.Available;
-        updateHint.Text=available!=null?Words.Get("WindowsAvailable",available):Words.Get("GlobalAudio");
-        updateHint.ForeColor=available!=null?Blue:Muted;
+        updateHint.Text=available!=null?Words.Get("WindowsAvailable",available):"";
+        updateHint.Visible=available!=null;
         updateHint.Cursor=available!=null?Cursors.Hand:Cursors.Default;
         updateHint.AccessibleRole=available!=null?AccessibleRole.Link:AccessibleRole.StaticText;
         tips.SetToolTip(updateHint,available!=null?Words.Get("CheckUpdates"):"");

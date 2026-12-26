@@ -150,13 +150,9 @@ internal static class LayoutCheck
         if(tiles.Length!=4 || tiles.Any(t=>t.Left<0 || t.Right>t.Parent!.ClientSize.Width ||
             t.Bottom>t.Parent.ClientSize.Height || tiles.Any(k=>k!=t && k.Bounds.IntersectsWith(t.Bounds))))
             throw new InvalidOperationException("Route buttons");
-        var lamp=desktop.Controls.Find("ComputerRoute",true).Single();
-        var peerLamp=desktop.Controls.Find("PhoneRoute",true).Single();
+        var lamp=Field<RouteBadge>("status");
+        var peerLamp=Field<RouteBadge>("mobileStatus");
         var brand=desktop.Controls.OfType<PictureBox>().Single();
-        if(Math.Abs(lamp.Top+peerLamp.Bottom-brand.Top-brand.Bottom)>2 ||
-           peerLamp.Top-lamp.Top>Dip(21) || lamp.Height<lamp.Font.Height || peerLamp.Height<peerLamp.Font.Height)
-            throw new InvalidOperationException("Route rows must fit tightly around the header center");
-        Console.WriteLine($"Header lamps: pitch={peerLamp.Top-lamp.Top}, center={(lamp.Top+peerLamp.Bottom)/2}, brand={(brand.Top+brand.Bottom)/2}");
         var autoBt=collaboration.Controls.Find("BluetoothAuto",true).Single();
         var btSettings=collaboration.Controls.Find("TransportMode",true).Single();
         if(btSettings is not ActionButton { GearLink:true } gear || gear.Font.Bold ||
@@ -201,17 +197,53 @@ internal static class LayoutCheck
         }
         CheckGearHover();
         Console.WriteLine("PASS Bluetooth settings link fits without a permanent fill");
-        if(lamp.Left!=peerLamp.Left || lamp.Bottom>peerLamp.Top || autoBt.Parent!=tiles[0].Parent ||
+        if(lamp.Top!=peerLamp.Top || lamp.Right>=peerLamp.Left || autoBt.Parent!=tiles[0].Parent ||
            autoBt.Parent!=btSettings.Parent || autoBt.Right>btSettings.Left || autoBt.Top<tiles.Max(x=>x.Bottom) ||
            btSettings.Bottom>btSettings.Parent!.ClientSize.Height || Math.Abs(autoBt.Top-btSettings.Top)>Dip(4) ||
            collaboration.Controls.Find("PhoneTransport",true).Length!=0)
             throw new InvalidOperationException("Route lamps or Bluetooth row");
-        foreach(var view in new[]{lamp,peerLamp}){
-            var longest="●  "+Words.Get("Phone")+"   "+Words.Get("BtCountWifi",12);
-            if(TextRenderer.MeasureText(longest,view.Font).Width>view.Width)
-                throw new InvalidOperationException("Two-device caption does not fit on one line");
+        void CheckRouteHeader(){
+            var title=desktop.Controls.Find("BrandTitle",true).Single();
+            var subtitle=Field<Label>("updateHint");
+            var captionWidth=TextRenderer.MeasureText(title.Text,title.Font).Width;
+            if(captionWidth+title.Padding.Horizontal>title.Width)
+                throw new InvalidOperationException($"Title clipped: {captionWidth}+{title.Padding.Horizontal} > {title.Width}");
+            var settings=Field<ActionButton>("more");
+            if(title.Right>subtitle.Left || subtitle.Right>settings.Left || title.Bottom>lamp.Top ||
+               lamp.Left<brand.Right || lamp.Top!=peerLamp.Top || lamp.Bottom>Dip(66) ||
+               Math.Abs(title.Top+lamp.Bottom-brand.Top-brand.Bottom)>Dip(5) ||
+               Math.Abs(settings.Top+settings.Bottom-brand.Top-brand.Bottom)>2 ||
+               lamp.Font.Bold || peerLamp.Font.Bold || subtitle.Text.Length!=0)
+                throw new InvalidOperationException("Badges or title misaligned");
+            string all=Words.Get("GlobalAudio"),one=Words.Get("RouteOneApp");
+            if(!MainForm.ActiveRoute(false,true).StartsWith(one) ||
+               !MainForm.ActiveRoute(false,false).StartsWith(all) ||
+               !MainForm.ActiveRoute(true,true).StartsWith(all) ||
+               MainForm.ActiveRoute(false,null)!=Words.Get("RouteWifi"))
+                throw new InvalidOperationException("Invalid active scope");
+            foreach(var key in new[]{"local","wifi","bluetooth","global"}){
+                bool blue=key=="bluetooth",local=key=="local";
+                lamp.Set(Words.Get("Pc"),local?Words.Get("InLocal"):MainForm.ActiveRoute(false,false),
+                    local?Theme.Secondary:Theme.Green);
+                peerLamp.Set(Words.Get("Phone"),local?Words.Get("InLocal"):MainForm.ActiveRoute(blue,key=="wifi"),
+                    local?Theme.Secondary:blue?Theme.Blue:Theme.Green);
+                Call("FitBadges");
+                if(lamp.Right+Dip(7)>peerLamp.Left || peerLamp.Right+Dip(8)>settings.Left ||
+                   new[]{lamp,peerLamp}.Any(v=>v.Width<v.IdealWidth || v.Height<v.Font.Height ||
+                       v.Text.IndexOfAny(['●','○','台'])>=0 || v.Text.Any(char.IsDigit) || !v.Text.Contains(" | ")))
+                    throw new InvalidOperationException($"Badges clipped: {lamp.Text} {peerLamp.Text}");
+                using var preview=new Bitmap(desktop.Width+Dip(22),Dip(74));
+                using(var graph=Graphics.FromImage(preview))graph.Clear(Theme.Canvas);
+                foreach(Control item in new Control[]{brand,title,lamp,peerLamp,settings})
+                    item.DrawToBitmap(preview,item.Bounds);
+                var language=Words.English?"en":"zh";
+                preview.Save(Path.Combine(Settings.Folder,$"header-{key}-{language}.png"));
+            }
+            Call("ShowRouteStatus",0);
+            Console.WriteLine("PASS aligned regular-weight route badges under title, actual scope, no duplicate counts");
         }
-        Console.WriteLine("PASS stacked left-aligned indicators and Bluetooth row below the four routes");
+        CheckRouteHeader();
+        Console.WriteLine("PASS inline status labels and Bluetooth row below the four routes");
         var phone=collaboration.Controls.OfType<Card>().Single(c=>c.AccessibleName=="遥控手机");
         var playback=phone.Controls.OfType<ActionButton>().OrderBy(b=>b.Left).ToArray();
         if(!playback.Select(b=>b.Text).SequenceEqual(["上一曲","播放 / 暂停","下一曲"]) ||
@@ -377,6 +409,7 @@ internal static class LayoutCheck
                 prefsWindow.Text!="Settings  ·  CozyTing Link" || !lines[0].Pick.Text.Contains("客厅"))
                 throw new Exception("Live English translation / device name");
             CheckUpdateHints();
+            CheckRouteHeader();
             PreviewDownloads("en");
             CheckGearHover();
             var gate=new CastSilence();

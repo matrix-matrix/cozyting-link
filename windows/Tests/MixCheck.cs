@@ -52,6 +52,32 @@ internal static class MixCheck
     }
     public static int Run(){
         Task.Run(HandoffChecks).GetAwaiter().GetResult();
+        Check(BluetoothInput.IdlePin(true,true,false) && !BluetoothInput.IdlePin(true,true,true) &&
+              !BluetoothInput.IdlePin(false,true,false) && !BluetoothInput.IdlePin(true,false,false),
+              "only pinned idle Windows service is stale");
+        var cold=new BluetoothStartup(false);
+        cold.Observe(BluetoothStartup.Stage.Source,400);
+        Check(cold.DeadlineMs==3200,"normal source activation keeps its timeout");
+        var previous=new BluetoothStartup(true);
+        previous.Observe(BluetoothStartup.Stage.Source,110);
+        Check(previous.DeadlineMs is >=1250 and <1850,"stale pin still permits phone profile startup");
+        Check(!BluetoothInput.NeedsRecovery(false,false,0,7000) &&
+              !BluetoothInput.NeedsRecovery(true,false,0,200) &&
+              !BluetoothInput.NeedsRecovery(true,true,0,8000) &&
+              BluetoothInput.NeedsRecovery(true,false,0,1700) &&
+              !BluetoothInput.NeedsRecovery(true,false,1,1900) &&
+              BluetoothInput.NeedsRecovery(true,false,1,5300) &&
+              !BluetoothInput.NeedsRecovery(true,false,2,9000),"startup silence and pause never cycle an idle audio session");
+        previous.Observe(BluetoothStartup.Stage.Activation,135);
+        Check(previous.DeadlineMs==3200,"activation transition clears the stale classification");
+        var startup=new BluetoothStartup(true);
+        startup.Observe(BluetoothStartup.Stage.Render,180);
+        Check(startup.DeadlineMs==3200,"new service activity waits for the actual paired render");
+        for(int t=3000;t<4000;t+=90){
+            startup.Observe(BluetoothStartup.Stage.Source,t);
+            startup.Observe(BluetoothStartup.Stage.Render,t+40);
+        }
+        Check(startup.DeadlineMs==4000,"session flapping cannot indefinitely extend a connection");
         BluetoothReceiver.Source first=new("A","Phone"), other=new("B","PHONE");
         Check(BluetoothReceiver.Choose([first],"","model","phone")==first,"Bluetooth paired alias");
         Check(BluetoothReceiver.Choose([first,other],"","Phone","")==null,"Bluetooth duplicate names require selection");

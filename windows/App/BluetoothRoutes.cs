@@ -123,26 +123,32 @@ internal sealed partial class MainForm
         bool Wanted()=>current() && !stop.IsCancellationRequested && BtPermitted && BtBound && BtPreferred;
         if(!Wanted())return false;
         TraceRoute($"A2DP starting +{clock.ElapsedMilliseconds}ms");
+        var idle=await BluetoothInput.FindIdlePin(input.Container,stop);
+        if(!Wanted())return false;
+        TraceRoute($"A2DP pre-existing idle pin={idle!=null} +{clock.ElapsedMilliseconds}ms");
         for(int turn=0;turn<3 && Wanted();turn++){
             if(turn>0){
                 bt.Dispose();
-                await Task.Delay(500,stop);
+                if(idle!=null && turn==1){
+                    bool released=await BluetoothInput.WaitForRelease(idle,400,stop);
+                    TraceRoute($"A2DP previous pin released={released} +{clock.ElapsedMilliseconds}ms");
+                    await Task.Delay(275,stop);
+                }else await Task.Delay(500,stop);
                 if(!Wanted())return false;
             }
+            if(Devices.OutputId()!=output)throw new InvalidOperationException(Words.Get("OutputChanged"));
             if(!await bt.Start(input,stop)){
                 TraceRoute("bluetooth open failed "+bt.LastError);continue;
             }
             if(!Wanted())return false;
             TraceRoute($"A2DP profile +{clock.ElapsedMilliseconds}ms");
-            var incoming=await BluetoothInput.Open(input.Container,output,turn==0?1850:3200,stop,TraceRoute);
+            var incoming=await BluetoothInput.Open(input.Container,output,idle!=null && turn==0,stop,TraceRoute);
             if(incoming==null){
                 TraceRoute($"A2DP missing playback session, attempt {turn+1} +{clock.ElapsedMilliseconds}ms");
                 continue;
             }
             if(!Wanted()){incoming.Dispose();return false;}
             btInput=incoming;
-            await incoming.Activate(stop);
-            if(!Wanted())return false;
             if(bt.Open && Devices.OutputId()==output){
                 TraceRoute($"A2DP ready +{clock.ElapsedMilliseconds}ms");
                 return true;

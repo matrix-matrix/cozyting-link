@@ -179,7 +179,8 @@
   <data name="PhoneDelay" xml:space="preserve"><value>手机直投  ·  全组缓冲 + 单台补偿</value></data>
   <data name="Brand" xml:space="preserve"><value>窝爱听·Link</value></data>
   <data name="CastPc" xml:space="preserve"><value>电脑投送</value></data>
-  <data name="GlobalAudio" xml:space="preserve"><value>Windows 全局投音</value></data>
+  <data name="GlobalAudio" xml:space="preserve"><value>全局</value></data>
+  <data name="RouteOneApp" xml:space="preserve"><value>单 App 隔离</value></data>
   <data name="Disconnected" xml:space="preserve"><value>未连接</value></data>
   <data name="Settings" xml:space="preserve"><value>设置</value></data>
   <data name="Outputs" xml:space="preserve"><value>输出设备</value></data>
@@ -573,8 +574,8 @@
   <data name="BtReadyInfo" xml:space="preserve"><value>已配对，双端投送会优先使用 Wi-Fi</value></data>
   <data name="BtReturn" xml:space="preserve"><value>切回 Wi-Fi</value></data>
   <data name="BtToBlue" xml:space="preserve"><value>改用蓝牙</value></data>
-  <data name="BtCountBlue" xml:space="preserve"><value>蓝牙投送中·{0}台</value></data>
-  <data name="BtCountWifi" xml:space="preserve"><value>Wi-Fi 投送中·{0}台</value></data>
+  <data name="RouteBluetooth" xml:space="preserve"><value>蓝牙投送中</value></data>
+  <data name="RouteWifi" xml:space="preserve"><value>Wi-Fi 投送中</value></data>
   <data name="BtSwitchingLed" xml:space="preserve"><value>切换中</value></data>
   <data name="BtCaptureHelp" xml:space="preserve"><value>Spotify 等流媒体应用可能出于版权保护，限制部分音轨的 Wi-Fi 采集。开启后，即使原本仅手机投送，也会自动切到双端，电脑声音会一起播出。</value></data>
   <data name="BtVolumeHelp" xml:space="preserve"><value>仅连接这台电脑投送时，手机蓝牙媒体音量会临时调到最大。退出后恢复原值，静音和手动调整优先。</value></data>

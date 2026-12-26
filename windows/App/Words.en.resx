@@ -179,7 +179,8 @@
   <data name="PhoneDelay" xml:space="preserve"><value>Phone direct · Group delay + offset</value></data>
   <data name="Brand" xml:space="preserve"><value>CozyTing Link</value></data>
   <data name="CastPc" xml:space="preserve"><value>Cast PC</value></data>
-  <data name="GlobalAudio" xml:space="preserve"><value>Windows system audio</value></data>
+  <data name="GlobalAudio" xml:space="preserve"><value>All audio</value></data>
+  <data name="RouteOneApp" xml:space="preserve"><value>One app</value></data>
   <data name="Disconnected" xml:space="preserve"><value>Disconnected</value></data>
   <data name="Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Outputs" xml:space="preserve"><value>Outputs</value></data>
@@ -573,8 +574,8 @@
   <data name="BtReadyInfo" xml:space="preserve"><value>Paired. Dual casting starts with Wi-Fi.</value></data>
   <data name="BtReturn" xml:space="preserve"><value>Return to Wi-Fi</value></data>
   <data name="BtToBlue" xml:space="preserve"><value>Use Bluetooth now</value></data>
-  <data name="BtCountBlue" xml:space="preserve"><value>Bluetooth · {0} connected</value></data>
-  <data name="BtCountWifi" xml:space="preserve"><value>Wi-Fi · {0} connected</value></data>
+  <data name="RouteBluetooth" xml:space="preserve"><value>Bluetooth</value></data>
+  <data name="RouteWifi" xml:space="preserve"><value>Wi-Fi</value></data>
   <data name="BtSwitchingLed" xml:space="preserve"><value>Switching</value></data>
   <data name="BtCaptureHelp" xml:space="preserve"><value>Apps such as Spotify may restrict capture of some tracks for copyright reasons. With this on, even a phone-only cast switches to dual casting and includes PC audio.</value></data>
   <data name="BtVolumeHelp" xml:space="preserve"><value>Only while casting to this PC over Bluetooth, the phone temporarily raises its media volume to maximum. Leaving restores the original level. Mute and manual changes take priority.</value></data>
