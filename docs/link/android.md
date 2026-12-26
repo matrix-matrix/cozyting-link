@@ -1,6 +1,6 @@
 # Android 采集、音量键与首次授权
 
-[返回项目主页](../../README.md) · [Android 1.0.18](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.18) · [Windows 1.0.17](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.17)
+[返回项目主页](../../README.md) · [Android 1.0.19](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.19) · [Windows 1.0.17](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.17)
 
 [Link 问题反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [使用咨询](https://github.com/matrix-matrix/cozyting-link/discussions) · [私密安全报告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
@@ -53,7 +53,7 @@
 
 「投送音量键辅助」旁显示系统当前状态。按需辅助临时生效时，这里可以显示已开启，而「平时开启投送音量键辅助」仍为关。投送期间不能切换平时开关。
 
-| 你的操作 | Android 1.0.18 中的结果 |
+| 你的操作 | Android 1.0.19 中的结果 |
 | --- | --- |
 | 打开「投送时按需开启音量键辅助」 | 一并开启后台控制。下次开始手机投送或双端投送时，Link 尝试临时开启辅助，正常停投后恢复原状态。 |
 | 在 Link 内打开「平时开启投送音量键辅助」 | 系统服务成功开启后，Link 一并打开后台控制。在 Android 系统设置里手动开启服务时，请另行核对 Link 的后台控制。 |
@@ -112,6 +112,7 @@
 - 点「电脑协同」进入同一设置页。连接后，顶部显示连接状态和当前播放去向。下方可以配置蓝牙、调整混音和管理权限。电脑播放器的三个按键位于手机首页。
 - **混音时的传输**　主路无损，备用路采用加密 UDP 和独立压缩帧。主路没赶上混音时才用备用帧。UDP 不可用时回退到两条 TCP 连接，保留原配对。两路都会占用无线流量和电量。
 - **双端延迟**　双端投送时，手机和电脑调的是同一个全组缓冲。可先选 250 毫秒，卡顿时升到 400 毫秒。与手机直投直接交接时沿用当前缓冲。[选择档位](../../README.md#延迟怎么选)。
+- **采集中断**　Wi-Fi 仍然连接时，Android 也可能中断无感采集。Link 会在原会话和权限允许时尝试恢复。如果系统限制调试或恢复失败，手机切回本地，电脑可以继续投送。首页和通知会显示原因，重新打开首页不会因旧错误弹出设置引导。Link 不会因采集中断主动暂停播放器。耳机已断开时，声音可能从手机扬声器播放。需要恢复投送时，请重新选择「仅手机投送」或「双端投送」。 [查看恢复规则](android-recovery.md)
 - **Wi-Fi 中断**　手机短暂离开 Wi-Fi 时，Link 会尝试恢复原投送。连续 45 秒没有可用的局域网，手机就会切回本地播放。重新联网后，电脑可以自动连回，手机需手动选择「仅手机投送」或「双端投送」。
 - **切回本地后**　双端混音时，电脑可以继续投送。Link 不会因这次回退主动暂停播放器，声音会跟随 Android 当前的输出设备，可能从手机扬声器播放。长时间开启飞行模式后，打开 Link 不会再因上次投送弹出无线调试提醒。
 - **只有音箱离线**　如果只有音箱暂时离线，手机仍连着局域网，45 秒规则不适用。仍有音箱在线时继续投送。直投时，若网络可用但所有音箱在 60 秒重试后仍不可达，Link 会请求暂停并恢复本地输出。
