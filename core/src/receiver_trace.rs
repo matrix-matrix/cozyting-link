@@ -20,6 +20,13 @@ impl Probe {
     }
 
     pub fn control(self, f: &Frame, frames: u64, ticks: u64) {
+        if f.command == c::GET_VOLUME_ACK {
+            if frames < 160 || frames % 2700 < 95 {
+                let read = crate::frame::decode_volume_ack(&f.payload).filter(|n| *n <= 100);
+                self.event(&format!("volume poll seq={} bytes={} reading={read:?}",f.sequence,f.payload.len()));
+            }
+            return
+        }
         if f.command == c::HEARTBEAT_ACK {
             self.event(&format!("heartbeat frames={frames} ticks={ticks}"));
         } else if f.command != c::HEARTBEAT {
@@ -83,6 +90,10 @@ fn kind(f:&Frame)->String {
                 "first-audiopcm"|"first-aac"|"first-video"|"mirrorMode"|"mode"|"buffering" => name.as_str(),
                 _=>"unknown",
             };
+            if key=="volume" && f.payload.len()==12 && f.payload[7]==7 {
+                let reading=crate::frame::decode_volume_ack(&f.payload[8..]).filter(|v|*v<=100);
+                return format!("notify volume reading={reading:?}")
+            }
             let ty=f.payload.get(name.len()+1).copied();
             if let Some(val)=v {format!("notify {key}={val}")}
             else {format!("notify {key} type={ty:?}")}

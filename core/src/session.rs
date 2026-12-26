@@ -372,6 +372,7 @@ struct SharedAu {
 
 struct ReceiverHandle {
     keys: Arc<crate::receiver_keys::Keys>,
+    levels: Arc<Mutex<crate::receiver_levels::Feedback>>,
     ip: Ipv4Addr,
     stats: Arc<Mutex<ReceiverStats>>,
     runtime: RuntimeWriter,
@@ -396,6 +397,7 @@ struct ReceiverHandle {
 
 impl ReceiverHandle {
     fn set_volume(&self, v: u8) -> Result<u8> {
+        self.levels.lock().unwrap().local(now_us(), 3_100_000);
         let (tx, rx) = sync_channel(1);
         {
             let mut p = self.pending_ack.lock().unwrap();
@@ -407,6 +409,7 @@ impl ReceiverHandle {
         let got = crate::frame::decode_volume_ack(&f.payload)
             .ok_or_else(|| Error::Protocol(format!("bad SetVolume ack {:02x?}", f.payload)))?;
         self.stats.lock().unwrap().volume_now = Some(got);
+        self.levels.lock().unwrap().local(now_us(), 450_000);
         Ok(got)
     }
 
@@ -1100,6 +1103,8 @@ fn connect_receiver(
     {probe.event("ready");probe.watch_aux(&aux,alive.clone());}
     let keys = Arc::new(crate::receiver_keys::Keys::default());
     let incoming_keys = keys.clone();
+    let levels = Arc::new(Mutex::new(crate::receiver_levels::Feedback::default()));
+    let (incoming_levels, level_check) = (levels.clone(),levels.clone());
     // 运行期控制
     let runtime = ctl.runtime_writer();
     let pending_ack: Arc<Mutex<Option<(u16, SyncSender<Frame>)>>> = Arc::new(Mutex::new(None));
@@ -1115,8 +1120,18 @@ fn connect_receiver(
             #[cfg(feature = "receiver-trace")]
             probe.control(&f, s.aus_written, s.timer_requests);
             incoming_keys.receive(&f, now_us());
+            if matches!(f.command,c::NOTIFY | c::GET_VOLUME_ACK) {
+                if let Some(level)=incoming_levels.lock().unwrap().observe(&f, now_us()) {
+                    #[cfg(feature="receiver-trace")]
+                    if s.volume_now != Some(level) {
+                        probe.event(&format!("level={} via={:04x}",level,f.command));
+                    }
+                    s.volume_now=Some(level);
+                }
+            }
             s.state = status.state.or(s.state);
             match f.command {
+                c::GET_VOLUME_ACK => {},
                 c::HEARTBEAT_ACK => s.heartbeat_acks += 1,
                 c::PAUSE_ACK => { s.pauses_acked += 1; s.notifies.push(format!("{}ms pause-ack", now_us() / 1000)); }
                 c::RESUME_ACK => { s.resumes_acked += 1; s.notifies.push(format!("{}ms resume-ack", now_us() / 1000)); }
@@ -1155,7 +1170,20 @@ fn connect_receiver(
     let al = alive.clone();
     std::thread::Builder::new().name(format!("hb-{ip}")).spawn(move || {
         while al.load(Ordering::Relaxed) {
-            for _ in 0..50 { if !al.load(Ordering::Relaxed) { return } std::thread::sleep(Duration::from_millis(100)); }
+            for tick in 1..=50 {
+                if !al.load(Ordering::Relaxed) { return }
+                std::thread::sleep(Duration::from_millis(100));
+                // Keep the original 5s heartbeat. This low-rate read has its
+                // own sequence; it never consumes a SetVolume acknowledgment.
+                if tick % 10 == 0 && al.load(Ordering::Relaxed) {
+                    if let Ok(mut meter) = level_check.try_lock() {
+                        let now=now_us();
+                        if meter.due(now) {
+                            if let Ok(seq)=hb.write(c::GET_VOLUME,vec![]) { meter.sent(seq,now); }
+                        }
+                    }
+                }
+            }
             if hb.heartbeat().is_err() { break }
         }
     })?;
@@ -1197,7 +1225,7 @@ fn connect_receiver(
     })?;
 
     let h = ReceiverHandle {
-        keys, ip, stats: stats.clone(), runtime, pending_ack, media_tx,
+        keys, levels, ip, stats: stats.clone(), runtime, pending_ack, media_tx,
         sockets: vec![rtsp_sock, aux, audio], timer_stop, alive,
         rtsp_writer, rtsp, rtsp_cseq, last_rx_us, rx_stall, blackhole_until, timer_mute, ctl_mute,
     };

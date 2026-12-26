@@ -53,6 +53,10 @@ internal sealed class Receiver : IDisposable
         body.CopyTo(buffer,9);
         lock(s) s.Write(buffer);
     }
+    public void PhysicalVolume(int level,bool notify) {
+        Volume=level;
+        if(notify) Reply(control!.GetStream(),0x22,81,[6,..Encoding.ASCII.GetBytes("volume"),7,0,0,0,(byte)level]);
+    }
     public void SignalPause(int sequence) => Reply(control!.GetStream(),0x22,sequence,
         [9,..Encoding.ASCII.GetBytes("key-pause"),0,0]);
     public void SignalSeize() => Reply(control!.GetStream(),0x22,19,[5,115,101,105,122,101,3,2]);

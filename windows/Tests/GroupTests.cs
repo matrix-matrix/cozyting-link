@@ -104,6 +104,17 @@ internal static class GroupTests
             await stream.ReflectPause(false);
             await Until(()=>a.Resumes==2 && b.Resumes==2 && a.Packets.Count>stopped);
             Ensure(a.Sessions==leftCount && b.Sessions==rightCount && !stream.DisplayPaused,"both receivers resume without a reconnect");
+            var sentChanges=(a.Changes.Count,b.Changes.Count);
+            int? ReadGain(Receiver s)=>stream.Stats().Receivers.First(r=>r.Ip==s.Ip).Volume;
+            a.PhysicalVolume(35,true);
+            await Until(()=>ReadGain(a)==35);
+            Ensure(ReadGain(b)==60,"receiver volume notification updates one room");
+            b.PhysicalVolume(55,false);
+            await Until(()=>ReadGain(b)==55);
+            Ensure(ReadGain(a)==35,"missed notification recovered by volume query");
+            a.PhysicalVolume(40,true);b.PhysicalVolume(60,true);
+            await Until(()=>ReadGain(a)==40 && ReadGain(b)==60);
+            Ensure(sentChanges==(a.Changes.Count,b.Changes.Count),"level feedback never writes to either receiver");
             var mixer=new RoomMix();
             mixer.Update(stream.Stats().Receivers);
             Ensure(mixer.Levels[a.Ip]==40 && mixer.Levels[b.Ip]==60,"read current volumes 40/60");

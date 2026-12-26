@@ -24,6 +24,7 @@ pub mod device_catalog;
 #[cfg(feature = "receiver-trace")]
 mod receiver_trace;
 mod receiver_keys;
+mod receiver_levels;
 pub mod session;
 pub mod engine;
 pub mod inspect;
