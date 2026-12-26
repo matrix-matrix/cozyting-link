@@ -185,6 +185,7 @@ class MainActivity : Activity() {
     private lateinit var statusBanner: LinearLayout
     private lateinit var statusDot: View
     private lateinit var statusLine: TextView
+    private var pcPlayerCard: View? = null
     private var qsTileTipBanner: LinearLayout? = null
     private var quickTileDialog: Dialog? = null
 
@@ -1476,6 +1477,10 @@ class MainActivity : Activity() {
         applyStatusBannerUi()
 
         content.addView(mainCard)
+        val player = buildPcPlayer()
+        pcPlayerCard = player
+        content.addView(player, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        updatePcPlayerVisibility()
 
         val qsTip = buildQsTileTipBanner()
         qsTileTipBanner = qsTip
@@ -2597,12 +2602,50 @@ class MainActivity : Activity() {
 
     // Keep the local route in the device model and in its usual position in
     // the list. Only its presentation changes when a controllable PC connects.
+    private fun buildPcPlayer(): View {
+        val panel = UiComponents.panelCard(this, palette, padDp = 14)
+        panel.addView(TextView(this).apply {
+            text = getString(R.string.route_win_controls)
+            textSize = 15f
+            setTextColor(palette.textPrimary)
+            setTypeface(null, Typeface.BOLD)
+        })
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            isBaselineAligned = false
+        }
+        panel.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        fun addKey(label: Int, command: String) {
+            val button = UiComponents.tonalButton(this, palette, getString(label), primary = command == "toggle") {
+                // Permissions may change between rendering the card and the tap.
+                if (!DeskLink.canControl || !DeskLink.send(packet("media", "key" to command))) {
+                    updatePcPlayerVisibility()
+                    showActionAlert(getString(R.string.desk_pc_off))
+                }
+            }
+            button.minimumHeight = dp(48)
+            button.setPadding(dp(4), dp(9), dp(4), dp(9))
+            row.addView(button, LinearLayout.LayoutParams(0, -1, 1f).apply {
+                if (row.childCount > 0) marginStart = dp(8)
+            })
+        }
+        addKey(R.string.desk_prev, "prev")
+        addKey(R.string.desk_toggle, "toggle")
+        addKey(R.string.desk_next, "next")
+        return panel
+    }
+
+    private fun updatePcPlayerVisibility() {
+        pcPlayerCard?.visibility = if (DeskLink.canControl) View.VISIBLE else View.GONE
+    }
+
     private lateinit var homeRoutes: LinearLayout
     private var displayedRoutes: Pair<RouteControls, Boolean>? = null
     private var awaitingRoute: OutputChoice? = null
     private var routeDeadline = 0L
 
     private fun refreshHomeRoutes() {
+        updatePcPlayerVisibility()
         if (!::homeRoutes.isInitialized) return
         if(displayedRoutes!=null && DeskLink.bt?.transitioning==true)return
         syncDiscovery()

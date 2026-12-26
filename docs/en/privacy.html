@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/link.ico">
 <link rel="stylesheet" href="../site.css?v=9">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Privacy policy · CozyTing Link","url":"https://matrix-matrix.github.io/cozyting-link/en/privacy.html","inLanguage":"en","description":"How CozyTing Link for Android and Windows handles local audio, pairing and updates. Learn how to revoke permissions, remove data and verify installers.","dateModified":"2026-12-25"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Privacy policy · CozyTing Link","url":"https://matrix-matrix.github.io/cozyting-link/en/privacy.html","inLanguage":"en","description":"How CozyTing Link for Android and Windows handles local audio, pairing and updates. Learn how to revoke permissions, remove data and verify installers.","dateModified":"2026-12-26"}</script>
 </head>
 <body>
 <a class="skip" href="#start">Skip to content</a>
@@ -29,7 +29,7 @@
 <div class="lang-links"><a lang="zh-CN" hreflang="zh-CN" href="../privacy.html">简体中文</a><span aria-current="page">English</span><a lang="ja" hreflang="ja" href="../ja/privacy.html">日本語</a></div>
 </div></header>
 <main class="wrap reading" id="start">
-<div class="kicker">Android 1.0.14 · Windows 1.0.14</div>
+<div class="kicker">Android 1.0.15 · Windows 1.0.15</div>
 <h1>Privacy policy</h1>
 <p class="reading-lead">CozyTing Link sends audio from Android or Windows to the MiPlay receivers you select on your local network. When both sources cast together, the paired PC mixes the phone audio with its own before sending it to the speakers. Casting requires no account. Link does not upload audio to the cloud or save recordings.</p>
 <div class="reading-links"><a href="#network">Who receives my data?</a><a href="#permissions">What can I turn off?</a><a href="#storage">How long is data kept?</a><a href="#downloads">When does Link go online?</a><a href="#verify">How can I verify a download?</a><a href="#contact">Contact the maintainer</a></div>
@@ -43,7 +43,7 @@
 </section>
 <section id="permissions">
 <h2>What can I turn off?</h2>
-<p><strong>Playback capture.</strong> Global Media can include multiple apps. Single App casts the selected app alone. Android’s system sharing mode uses the recording permission and system consent to capture playback audio. Link does not record the screen or microphone. Stop sharing through Android and revoke the recording permission in app settings. Windows captures the selected virtual output or system loopback.</p>
+<p><strong>Playback capture.</strong> Global Media can include multiple apps. With Wi-Fi, Single App casts the selected app alone. Android’s system sharing mode uses the recording permission and system consent to capture playback audio. Link does not record the screen or microphone. Stop sharing through Android and revoke the recording permission in app settings. Windows captures the selected virtual output or system loopback.</p>
 <p><strong>Notifications and background use.</strong> Foreground service notifications provide status and controls. Separate notification access lets Link read media sessions to show tracks, identify sources and control playback. Android settings let you disable notifications, notification access and battery optimization exemptions individually. Use playback controls to stop casting.</p>
 <p><strong>Wireless debugging and accessibility.</strong> Pairing Android’s local debugger grants debugging privileges for seamless capture. It is separate from PC pairing. During a pairing session, the optional accessibility helper can read the port and code from the system pairing dialog. A separate service handles volume keys during casting. Turn either off in Accessibility. To revoke local debugging access, identify and forget its entry under Wireless debugging.</p>
 <p>When playback is quiet, the Android capture helper can check the system audio policy locally. It keeps no copy of the policy report or audio. A paired PC with remote control enabled receives a short status code, without a track title or an application identifier from this check.</p>
@@ -51,6 +51,7 @@
 <p><strong>Volume key controls.</strong> Turning on the on-demand helper also enables background speaker control. Link will try to start the helper on the next cast that includes your phone. Enabling assistance between casts in Link also turns on background control once the service starts. Turning off just the on-demand option leaves background control available. Turning off background control clears the on-demand option and leaves manually enabled services running. You can stop them in Android Accessibility.</p>
 <p><strong>Revoke access.</strong> Stop casting and remote control, turn on wireless debugging manually and revoke authorization under Advanced automation access in Link settings. Then turn off unused services and debugging. <a href="https://github.com/matrix-matrix/cozyting-link/blob/main/README_EN.md">See the permission guide</a>.</p>
 <p><strong>PC network.</strong> Approved firewall rules allow specific phones and speakers to connect to Link on private networks. Review Windows Firewall after unpairing or uninstalling. VB-Audio supplies the optional VB-CABLE driver. You can choose to remove it when uninstalling Link.</p>
+<p><strong>Optional Bluetooth reception.</strong> System pairing is separate from Link pairing. Link uses Nearby devices permission to identify the approved PC and remembers the selected Bluetooth identifiers. Android routes media to Windows, which combines it with PC audio and casts to the selected receivers. Automatic switching can include PC sound and other phone apps even from a phone-only cast. Bluetooth does not isolate one app. Link may temporarily raise this verified route’s volume and attempts to restore it on exit, respecting manual changes. Turn off automatic switching in PC link. Return to Wi-Fi or stop casting, and revoke Nearby devices or forget the device in system Bluetooth settings. Unpairing in Link leaves system pairing intact.</p>
 </section>
 <section id="storage">
 <h2>How long is data kept?</h2>
@@ -72,7 +73,7 @@
 <h2>Contact the maintainer</h2>
 <p>Contact <a href="https://github.com/matrix-matrix">@matrix-matrix</a> via a <a href="https://github.com/matrix-matrix/cozyting-link/security/advisories/new">private vulnerability report</a> for security, exposed data or suspected tampering. For ordinary problems, <a href="https://github.com/matrix-matrix/cozyting-link/issues/new/choose">open a public GitHub issue</a>. Remove personal information, addresses, pairing codes and playback history first. Clearing local app data leaves public posts on GitHub intact.</p>
 </section>
-<p class="reading-date"><time datetime="2026-12-25">Updated December 25, 2026</time></p>
+<p class="reading-date"><time datetime="2026-12-26">Updated December 26, 2026</time></p>
 </main>
 <footer><div class="wrap">
 <a class="brand" href="./"><img src="../assets/link.ico" width="32" height="32" alt=""><span>CozyTing <b>Link</b></span></a>

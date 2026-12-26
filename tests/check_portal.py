@@ -136,6 +136,22 @@ class Portal(unittest.TestCase):
                     used.add(name)
         self.assertTrue(set(images.GUIDES).issubset(used))
 
+    def test_bluetooth_guide(self):
+        for prefix in ("", "en", "ja"):
+            text = (DOCS / prefix / "index.html").read_text(encoding="utf8")
+            self.assertEqual(text.count('id="bluetooth"'), 1)
+            guide = text.split('id="bluetooth"', 1)[1].split("</section>", 1)[0]
+            for name in ("bluetooth-pair.png", "bluetooth-phone.png", "bluetooth-windows.png"):
+                self.assertIn("assets/" + name, guide)
+                self.assertIn(name, images.FILES)
+            for term in ("Bluetooth" if prefix else "蓝牙", "Spotify", "Wi-Fi"):
+                self.assertIn(term, guide)
+            self.assertIn("Bluetooth" if prefix else "蓝牙", (DOCS / prefix / "privacy.html").read_text(encoding="utf8"))
+        guide = (ROOT / "README.md").read_text(encoding="utf8")
+        self.assertIn("电脑播放器", guide)
+        self.assertIn("自动切换", guide)
+        self.assertIn("单 App 隔离", guide)
+
     def test_image_publication(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

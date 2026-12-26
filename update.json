@@ -1,40 +1,40 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-26T03:08:32Z",
+  "generated_at": "2026-12-26T07:36:55Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.0.14",
-      "version": "1.0.14",
+      "tag": "v1.0.15",
+      "version": "1.0.15",
       "prerelease": false,
-      "published_at": "2026-12-26T03:08:32Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.14",
-      "notes": "手机和电脑分别显示音源状态。暂停时等待播放，遇到明确的音轨采集限制会提示。恢复网络后检查采集和音箱回应。按需无线调试在采集助手稳定后恢复原开关。",
+      "published_at": "2026-12-26T07:36:55Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.15",
+      "notes": "首页新增电脑播放器三键，连接并获准遥控时显示。手机音轨限制 Wi-Fi 采集时，可由已配对的 Windows 电脑接收手机蓝牙音频，再与电脑声音一起投到所选音箱。开启自动切换后，仅手机投送也可能转为双端并播出电脑声音。新增音源状态提示，改进断网恢复与设备音量保留。建议两端一起更新。",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.0.14-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.14/CozyTing-Link-Android-1.0.14-arm64-v8a.apk",
-            "size_bytes": 3114705,
-            "sha256": "416d27ac7c4e1cde22c69850d5e44b97dc18304e6da3d3d71f9b85372120bdeb",
+            "name": "CozyTing-Link-Android-1.0.15-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.15/CozyTing-Link-Android-1.0.15-arm64-v8a.apk",
+            "size_bytes": 3142717,
+            "sha256": "dec6980102abd057d73303ef5a435dd68afdbfe8a1cab95c2756e116c0a7b96a",
             "signed": true,
-            "link_signature": "NO28BipTZ5yKmlw3Ve9rmL30V5jwsZzsoq3rW+5HybB7L8Sylxj2KMclVk9adVglHkL1xgHwHZWHmU0hbZgEcw=="
+            "link_signature": "UewAOVi0FxYlQErCgRfh8evE7buzSExpP4ZqW3vXjjofz1meXrUYfRZFvz9whtasW/7Ajz9MT3LqaMU1IhxicA=="
           }
         ]
       }
     }
   },
   "windows": {
-    "version": "1.0.14",
-    "tag": "v1.0.14",
+    "version": "1.0.15",
+    "tag": "v1.0.15",
     "arch": "x64",
-    "name": "CozyTing-Windows-1.0.14-x64-Setup.exe",
-    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.14/CozyTing-Windows-1.0.14-x64-Setup.exe",
-    "size_bytes": 3486368,
-    "sha256": "b828991c871776f3c29ef0491dcc235a8b554c3042669b9f85db438a8f9ba70b",
-    "notes": "音源混音区分别显示电脑和手机的信号、静音、等待播放和采集受限状态。建议同时更新 Android 端。Check PC and phone audio states independently. Update both clients for phone capture diagnostics.",
-    "signature": "vZ28F9sA1UCXesPqZb87KTjVggKrXMFDqOMzN8zHk6SLdhiBWvwtoWXzqMGHL88wxnUzke8EdVAFJHpsZC/f8Q=="
+    "name": "CozyTing-Windows-1.0.15-x64-Setup.exe",
+    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.15/CozyTing-Windows-1.0.15-x64-Setup.exe",
+    "size_bytes": 7135507,
+    "sha256": "d518b55d70927634f561174cd397dd9e11b7050c7a47797d73631747ed5a4ec5",
+    "notes": "Windows 可接收已配对手机的蓝牙媒体音频，与电脑声音一起投到妙播设备。标题下方分别显示电脑与手机的播放状态。自动切换可能把仅手机投送转为双端。请同步更新 Android。 Pair Bluetooth separately to cast both sources when Wi-Fi capture is restricted. PC audio is included, even when switching from phone-only casting.",
+    "signature": "obxkcUMwVSAUkwxTQVaji1gKwWVlQNZbU7YtYJG02KF4syFrqnUeZY95bM1orWtH8TXWOAmnNsuVQQgBpzY6hA=="
   }
 }

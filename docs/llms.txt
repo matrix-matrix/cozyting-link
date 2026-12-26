@@ -6,24 +6,27 @@
 >
 > CozyTing Link は Android と Windows の再生音声を LAN 内の複数の MiPlay 対応スピーカーやスマートディスプレイに送信します。片方だけでも、PC でミックスしても再生でき、音量と遅延は機器ごとに調整できます。
 
-## Android 1.0.14 · Windows 1.0.14 · 2026-12-26
+## Android 1.0.15 · Windows 1.0.15 · 2026-12-26
 
 - [Source and releases](https://github.com/matrix-matrix/cozyting-link): Independent AGPL-3.0-only project maintained by @matrix-matrix, based on [JasirVoriya/cozyting](https://github.com/JasirVoriya/cozyting) v0.9.14 and fixes through a0e3357. No affiliation with Xiaomi.
 - [Latest release](https://github.com/matrix-matrix/cozyting-link/releases/latest) · [CNB mirror in China](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases) · [Installation](https://github.com/matrix-matrix/cozyting-link/blob/main/INSTALL.md)
-- [Android 1.0.14 and Windows 1.0.14 checksums](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.14/SHA256SUMS.txt) · [Source build and verification](https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/build.md)
+- [Android 1.0.15 and Windows 1.0.15 checksums](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.15/SHA256SUMS.txt) · [Source build and verification](https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/build.md)
 - [Supported models and test scope](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md): Receivers must support MiPlay. Two Xiaomi Smart Home Screens 10 were tested. Selected devices play the same program. Buffer settings do not measure acoustic delay.
 - Windows 10 version 2004 or later or Windows 11, x64 .NET 8 Desktop Runtime. Capture via optional VB-CABLE or system loopback. The installer has no Authenticode signature. The in-app updater verifies the signed manifest, file size, hash and version.
 - Android 10 or later on ARM64. Global Media casts shareable playback. Single-app isolation requires Android 13 or later and compatible wireless capture. App and firmware restrictions may apply.
 - Link waits for the LAN to return before looking for the original speakers. An available speaker keeps playing. If none reconnects within 60 seconds of network recovery, Link requests a pause and restores local output. Players that ignore system pause commands may still be audible.
-- The PC can keep casting while the phone is offline. With 1.0.14 on both ends, a locked phone can rejoin the same active mix on the same paired PC with the same speakers and permissions. Stopping or changing the route takes priority.
+- The PC can keep casting while the phone is offline. With 1.0.15 on both ends, a locked phone can rejoin the same active mix on the same paired PC with the same speakers and permissions. Stopping or changing the route takes priority.
 - When the PC casts alone or mixes both sources, the default Windows output must still be linked to the active cast for system mute to sync. The keyboard media mute key, taskbar mute, Link master speaker control and an authorized phone remote can mute or unmute the same cast. Per-speaker volume stays unchanged. Ending PC casting restores the PC’s prior volume and mute state. During phone-only casting, PC keys control local audio. Phone silent mode and Do Not Disturb are independent.
 - On Android, tap either on-demand switch for wireless debugging or volume key assistance. Link explains the shared optional permission, WRITE_SECURE_SETTINGS. Granting it on the phone requires local wireless debugging pairing and an active debugging connection. If access is missing, Link verifies it before changing preferences. Cancelling or failing verification preserves the previous settings. [Manual system controls](https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/android.md#手动路径) remain available without the grant.
-- On Android 1.0.14, enabling volume key assistance on demand also enables basic background speaker control. The same applies after successfully turning on the usual helper service within Link. Disabling background control clears on-demand assistance and leaves manually enabled system services alone. Disabling only on-demand assistance keeps basic control.
+- On Android 1.0.15, enabling volume key assistance on demand also enables basic background speaker control. The same applies after successfully turning on the usual helper service within Link. Disabling background control clears on-demand assistance and leaves manually enabled system services alone. Disabling only on-demand assistance keeps basic control.
 - Basic volume control usually works on the home and lock screens. In Fanqie Reader or another foreground app, Android may adjust phone volume first. Link tries to enable the optional helper the next time you cast from the phone, alone or with the PC. Support varies by system and foreground app. During PC-only casting, phone keys control the phone.
 - Starting with 1.0.9, Windows checks for Windows releases automatically at most once every 24 hours by default. The check only displays a notice. Downloads and installation require user action. Turn off automatic checks in Settings → About. Manual checks remain available. Both apps use GitHub first and can retry via Tencent CNB.
 - On an authenticated local connection, the apps exchange versions and supported features. A version difference alone does not trigger a suggestion. Older clients may omit version information. Link only suggests an update when a feature such as remote speaker mute is known to be missing. Playback can continue.
 - Since 1.0.8, About and the unpaired link panels offer companion downloads. On request, the apps check GitHub and CNB manifests and test public download links. The PC generates the Android QR code locally. The phone can share the Windows installer URL. Installation and pairing are separate steps.
 - Local casting needs no Xiaomi account or cloud audio relay. Pairing enables remote control and PC reception of phone audio by default. The authorized PC can initiate casting on a locked phone with seamless capture configured. Review the privacy policy before pairing.
+
+- [Bluetooth dual casting](https://matrix-matrix.github.io/cozyting-link/en/#bluetooth) requires a paired Windows PC with A2DP Sink. The PC sends its system mix to MiPlay speakers. Switching from phone-only can expose PC audio and other phone media. Keep Wi-Fi for single-app isolation.
+- A connected PC that allows remote control adds Previous, Play/pause and Next under the device list on Android Home. Windows shows two source labels under the title.
 
 ## Guides and privacy
 
@@ -40,4 +43,4 @@
 
 Windows 的「音源混音」区分别显示电脑和手机状态。Android 会区分等待播放、未检测到声音和采集受限。启用按需无线调试后，采集助手启动稳定就会恢复原开关。
 
-已连接音箱却没有声音时，先看音源状态。暂停时显示「等待播放」。播放器运行但持续没有信号时显示「未检测到声音」。当系统明确限制当前音轨时显示「采集受限」。部分 Spotify 音轨也会遇到这种情况。可以在播放器里选择支持的输出设备，或切回本机播放。不要仅凭静音判断断网。
+已连接音箱却没有声音时，先看音源状态。暂停时显示「等待播放」。播放器运行但持续没有信号时显示「未检测到声音」。当系统明确限制当前音轨时显示「采集受限」。部分 Spotify 音轨也会遇到这种情况。如果当前应用允许蓝牙播放，可通过已配对的电脑使用蓝牙双端投送。开启自动切换后也会播出电脑声音。

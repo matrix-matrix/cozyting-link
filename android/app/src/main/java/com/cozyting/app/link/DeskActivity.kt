@@ -358,10 +358,6 @@ class DeskActivity:Activity() {
                 if (DeskLink.relay && DeskLink.suspended) {
                     label(current, getString(R.string.desk_transfer_suspended), 13f)
                 }
-                val play=row(card(getString(R.string.route_win_controls)))
-                button(play,getString(R.string.desk_prev)){command("media","key" to "prev")}
-                button(play,getString(R.string.desk_toggle)){command("media","key" to "toggle")}
-                button(play,getString(R.string.desk_next)){command("media","key" to "next")}
                 val mix=card(getString(R.string.route_mix_controls))
                 fun signal(key:String)=getString(if(s.optBoolean(key))R.string.desk_audio else R.string.desk_quiet)
                 if(DeskLink.btLive) label(mix,getString(R.string.bt_details),13f)

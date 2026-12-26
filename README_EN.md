@@ -4,15 +4,15 @@ This is the main CozyTing Link repository. Upgrade in place to 0.7.15 or later. 
 
 [Project site](https://matrix-matrix.github.io/cozyting-link/en/) · [Privacy policy](https://matrix-matrix.github.io/cozyting-link/en/privacy.html) · [Device support](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [Report an issue](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [Discussions](https://github.com/matrix-matrix/cozyting-link/discussions) · [Private security report](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.14) · [Build instructions](docs/link/build.md)
+[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.15) · [Build instructions](docs/link/build.md)
 
 Play an audiobook on your phone and music on your PC. Mix both on Windows and play them in sync across multiple compatible Xiaomi speakers and smart displays, even of different models. Set the volume separately for each device.
 
-[Windows 1.0.14 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.14/CozyTing-Windows-1.0.14-x64-Setup.exe) · [Android 1.0.14 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.14/CozyTing-Link-Android-1.0.14-arm64-v8a.apk) · [CNB · Windows 1.0.14](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.14) · [CNB · Android 1.0.14](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.14) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.14/SHA256SUMS.txt)
+[Windows 1.0.15 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.15/CozyTing-Windows-1.0.15-x64-Setup.exe) · [Android 1.0.15 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.15/CozyTing-Link-Android-1.0.15-arm64-v8a.apk) · [CNB · Windows 1.0.15](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.15) · [CNB · Android 1.0.15](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.15) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.15/SHA256SUMS.txt)
 
-**1.0.14**　Windows shows PC and phone audio separately. Android distinguishes waiting for playback, missing audio and restricted capture. On-demand wireless debugging returns to its previous state once the capture helper is ready.
+**1.0.15** adds Bluetooth dual casting. With the PC connected and remote control allowed, the phone now shows **PC player** below the speaker list. Use Previous, Play/pause or Next without opening PC link. The card hides on disconnect or when permission is turned off.
 
-Connected speakers can receive silence. Waiting means playback has not started or is paused. No audio means the player is active with no detected signal. Restricted indicates an explicit capture limit on the current track, which can occur with Spotify. Choose a supported output in the player or switch to local playback.
+If a track in an app such as Spotify restricts playback capture, see [Bluetooth setup](#bluetooth-dual-casting). Windows shows separate PC and phone route labels under the title.
 
 **Get the other app.** On Windows, open **Settings → About → Get Android app** and scan the QR code with your phone. You can enlarge or save the code, or copy the APK link. On Android, open **About → Get the Windows app** and copy or share the x64 installer link with your PC. These options also appear in the link panels before pairing.
 
@@ -26,11 +26,11 @@ Mute silences the entire mix, including phone audio. Playback continues and each
 
 **Capture scope.** The home screen has two equal buttons. PC link opens the collaboration panel. Tap the scope on the right to switch between Global Media and Single App in wireless mode on Android 13 or later. Only Single App shows the source picker and automatic selection switch. Global Media keeps playback controls. In Settings, Global Media is on the left. In compatibility mode, tap Global Media to see why only global capture is available. Choose Open Settings to find the capture engine. On Android 13 or later, switch to Seamless mode to enable Single App.
 
-**Playback controls.** Choose where to play on the Android home screen or the right pane in Windows. The Android PC link page shows the current route above the player and mixer. The three Windows remote buttons control the phone player. Choose Local above them to stop casting and stay connected.
+**Playback controls.** Choose where to play on the Android home screen or the right pane in Windows. The Android home screen controls the PC player. PC link contains pairing, Bluetooth and mixer settings. The three Windows remote buttons control the phone player. Choose Local above them to stop casting and stay connected.
 
 **Updating Link on Android**　If you have 0.7.7 or earlier, install the signed APK once from the [latest release](https://github.com/matrix-matrix/cozyting-link/releases/latest). Version 0.7.8 recognizes the new version tags for in-app updates.
 
-**Windows update notices.** In **Settings → About**, **Check for Windows updates every 24 hours** is on by default. Link checks at most once every 24 hours, trying GitHub first and CNB if the connection fails. When a newer Windows release is available, click the notice under the main window title. The tray menu and About also show the new version. Android-only releases do not trigger a Windows update.
+**Windows update notices.** In **Settings → About**, **Check for Windows updates every 24 hours** is on by default. Link checks at most once every 24 hours, trying GitHub first and CNB if the connection fails. When a newer Windows release is available, click the notice beside the main window title. The tray menu and About also show the new version. Android-only releases do not trigger a Windows update.
 
 **Installing an update.** Automatic checks never download or install the package. Even with automatic checks off, choose **Settings → About → Check updates** or use the tray menu at any time. Select **Download and install** to proceed. Link checks the manifest signature and verifies the installer. Installation stops PC casting and reopens Link with your settings intact.
 
@@ -58,7 +58,7 @@ Update both clients to the latest release. The PC prefers lossless phone audio a
 
 **If the link drops**  Link waits for the LAN to return before looking for the original speakers. An available speaker keeps playing. If none reconnects within 60 seconds of network recovery, Link requests a pause and restores local output. Players that ignore system pause commands may still be audible.
 
-The PC can keep casting while the phone is offline. With 1.0.14 on both ends, a locked phone can rejoin the same active mix on the same paired PC with the same speakers and permissions. Stopping or changing the route takes priority.
+The PC can keep casting while the phone is offline. With 1.0.15 on both ends, a locked phone can rejoin the same active mix on the same paired PC with the same speakers and permissions. Stopping or changing the route takes priority.
 
 **Windows volume keys and mute.** While the PC casts alone or mixes both sources with system volume control active, Windows follows the group master without changing individual speaker levels. Adjusting the master changes each speaker by the same number of percentage points. For example, raising the master from 50% to 55% moves speakers at 30% and 50% to 35% and 55%. Lowering the master below the original minimum of 30% sets both speakers to the new value. They then move together until you adjust one separately or change the group. Changing one speaker leaves the master alone. Windows mute silences the whole mix and preserves the levels. With protection enabled, use CozyTing to confirm increases above the limit. Switching to phone-only or local playback restores the PC output, volume and mute state.
 
@@ -86,6 +86,18 @@ Android settings show the wireless debugging status and separate switches for no
 The optional volume-key accessibility service handles volume keys during casting. You can enable it manually in Android settings. On-demand toggling of that service and wireless debugging requires the powerful `WRITE_SECURE_SETTINGS` permission and compatible system behavior. These controls are optional. [Setup and revocation guide in Chinese](docs/link/android.md).
 
 The mix was first heard on one Xiaomi Smart Home Screen 10 and later tested on [two together](COMPATIBILITY.md). Two simulated receivers were used to check group timing and recovery. Only MiPlay-compatible receivers are supported. See [source and changes](docs/link/changes.md) and [AGPL-3.0-only](LICENSE).
+
+## Bluetooth dual casting
+
+When an app restricts Wi-Fi playback capture, Android can send media to a paired Windows PC over Bluetooth. Windows mixes it with PC audio and sends it over your home network to MiPlay speakers. **Automatic switching can include PC sounds even from phone-only mode, including while Link is in the background.** Keep the switch off if you need single-app isolation or want PC audio to stay private.
+
+1. Update both clients to 1.0.15, pair them in Link on the same network, enable both remote controls and PC reception of phone audio, and allow mixing.
+2. Pair the phone and PC separately in system Bluetooth settings. Allow Nearby devices when requested. The PC must support Bluetooth audio reception (A2DP Sink). Check the phone selected in Bluetooth settings on the PC.
+3. Choose Mi Play as the Windows output, then select your speakers. Enable automatic switching on either client, or start dual casting and manually select Bluetooth. For Spotify, keep playback on **This phone**. The same PC name in Spotify Connect starts a different route.
+4. Lower the speaker volume before testing. On Android 13 and later, Link temporarily maximizes the verified, unmuted PC Bluetooth route and restores it on exit unless you changed it. The system mix includes other phone media sent over Bluetooth. Use Wi-Fi for separate source controls.
+5. Switching can briefly pause playback. Pause and track changes keep Bluetooth active. Return to Wi-Fi manually or stop casting to start the next session on Wi-Fi. Keep the PC awake, online and in Bluetooth range. Bluetooth-only speakers still cannot receive MiPlay.
+
+[Illustrated setup](https://matrix-matrix.github.io/cozyting-link/en/#bluetooth)
 
 ## Optional Android permission
 
