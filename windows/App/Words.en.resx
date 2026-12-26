@@ -580,4 +580,8 @@
   <data name="BtCaptureHelp" xml:space="preserve"><value>Apps such as Spotify may restrict capture of some tracks for copyright reasons. With this on, even a phone-only cast switches to dual casting and includes PC audio.</value></data>
   <data name="BtVolumeHelp" xml:space="preserve"><value>Only while casting to this PC over Bluetooth, the phone temporarily raises its media volume to maximum. Leaving restores the original level. Mute and manual changes take priority.</value></data>
   <data name="BtRangeHelp" xml:space="preserve"><value>Keep the PC online and within Bluetooth range. Pause and track changes keep Bluetooth active. Exit manually to prefer Wi-Fi next time.</value></data>
+  <data name="SpeakerTracks" xml:space="preserve"><value>Speaker skips</value></data>
+  <data name="TrackAuto" xml:space="preserve"><value>Auto</value></data>
+  <data name="SkipBooks" xml:space="preserve"><value>Skip audiobook apps</value></data>
+  <data name="SpeakerTrackTip" xml:space="preserve"><value>In a mix, previous and next control one active player. Auto prefers music, then the side last controlled in Link, then the PC. Audiobooks can still pause and resume.</value></data>
 </root>

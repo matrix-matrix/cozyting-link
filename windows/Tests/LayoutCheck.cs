@@ -154,6 +154,14 @@ internal static class LayoutCheck
         var peerLamp=Field<RouteBadge>("mobileStatus");
         var brand=desktop.Controls.OfType<PictureBox>().Single();
         var autoBt=collaboration.Controls.Find("BluetoothAuto",true).Single();
+        var tracks=(ComboBox)collaboration.Controls.Find("TrackChoice",true).Single();
+        var books=(CheckBox)collaboration.Controls.Find("SkipBooks",true).Single();
+        if(tracks.Items.Count!=3 || tracks.Left>=tracks.Right || tracks.Bottom>autoBt.Top ||
+           tracks.Top<tiles.Max(x=>x.Bottom) || tracks.Right>books.Left ||
+           TextRenderer.MeasureText(books.Text,books.Font).Width+Dip(25)>books.Width ||
+           books.Right>books.Parent!.ClientSize.Width || books.Bottom>autoBt.Top)
+            throw new InvalidOperationException("Speaker track controls must fit in the routes panel");
+        Console.WriteLine("PASS speaker skip target and book protection fit the routing card");
         var btSettings=collaboration.Controls.Find("TransportMode",true).Single();
         if(btSettings is not ActionButton { GearLink:true } gear || gear.Font.Bold ||
            gear.Background!=Theme.White || gear.ForeColor!=Theme.Blue || gear.Height<Dip(32) ||

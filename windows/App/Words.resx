@@ -580,4 +580,8 @@
   <data name="BtCaptureHelp" xml:space="preserve"><value>Spotify 等流媒体应用可能出于版权保护，限制部分音轨的 Wi-Fi 采集。开启后，即使原本仅手机投送，也会自动切到双端，电脑声音会一起播出。</value></data>
   <data name="BtVolumeHelp" xml:space="preserve"><value>仅连接这台电脑投送时，手机蓝牙媒体音量会临时调到最大。退出后恢复原值，静音和手动调整优先。</value></data>
   <data name="BtRangeHelp" xml:space="preserve"><value>电脑需开机在线，超出蓝牙范围会断线。暂停或切歌不会退出，手动结束后下次优先使用 Wi-Fi。</value></data>
+  <data name="SpeakerTracks" xml:space="preserve"><value>音箱切歌</value></data>
+  <data name="TrackAuto" xml:space="preserve"><value>自动</value></data>
+  <data name="SkipBooks" xml:space="preserve"><value>切歌时跳过听书应用</value></data>
+  <data name="SpeakerTrackTip" xml:space="preserve"><value>双端投送时，上一首和下一首只控制正在播放的一端。自动模式优先音乐，两边都放音乐时优先最近在 Link 遥控的一端，未操作过时选电脑。跳过听书应用不影响暂停和继续。</value></data>
 </root>

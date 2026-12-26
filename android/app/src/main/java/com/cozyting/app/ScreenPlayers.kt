@@ -3,6 +3,7 @@ package com.cozyting.app
 import android.content.ComponentName
 import android.content.Context
 import android.media.AudioManager
+import android.media.AudioAttributes
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSession
@@ -68,12 +69,69 @@ internal class ScreenPlayers(private val context: Context) {
         }.getOrDefault(emptyList())
     }
 
+    // Keep the reference local. Rotate a short-lived serial if the selected
+    // player, classification, or cast changes between a heartbeat and a press.
+    private var advertised: MediaSession.Token? = null
+    private var serial = 0
+    private var advertisedKind = "none"
+    private var advertisedRoute = ""
+
+    private fun candidate(bluetooth: Boolean): Pair<MediaController, String>? {
+        val choices = players(bluetooth).mapNotNull { player ->
+            runCatching {
+                if (player.playbackState?.state != PlaybackState.STATE_PLAYING) return@runCatching null
+                val content = player.playbackInfo?.audioAttributes?.contentType
+                val kind = ScreenTracks.kind(player.packageName,
+                    content == AudioAttributes.CONTENT_TYPE_SPEECH,
+                    content == AudioAttributes.CONTENT_TYPE_MUSIC,
+                    player.metadata?.getString(MediaMetadata.METADATA_KEY_GENRE)
+                        ?.contains(Regex("audiobook|audio book|有声书|有声小说|听书", RegexOption.IGNORE_CASE)) == true)
+                player to kind
+            }.getOrNull()
+        }
+        return ScreenTracks.index(choices.map { it.second })?.let { choices[it] }
+    }
+
+    fun trackState(current: String, bluetooth: Boolean): Pair<String,Int> {
+        val pick = if (current.isBlank()) null else candidate(bluetooth)
+        val kind = pick?.second ?: "none"
+        if (advertised != pick?.first?.sessionToken || kind != advertisedKind || advertisedRoute != current) {
+            advertised = pick?.first?.sessionToken
+            advertisedKind = kind
+            advertisedRoute = current
+            serial = if (serial == Int.MAX_VALUE) 1 else serial + 1
+        }
+        return kind to serial
+    }
+
+    fun skip(key: Int, bluetooth: Boolean, skipBooks: Boolean, current: String, expected: Int): Boolean {
+        if (key !in 3..4 || current.isBlank() || heldIn(current).isNotEmpty() ||
+            context.getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL) return false
+        val (player, kind) = candidate(bluetooth) ?: return false
+        if (expected != -1 && (expected != serial || current != advertisedRoute ||
+                kind != advertisedKind || player.sessionToken != advertised)) return false
+        if (!ScreenTracks.allowed(kind,skipBooks)) return false
+        return runCatching {
+            val state = player.playbackState ?: return false
+            val mask = if (key == 4) PlaybackState.ACTION_SKIP_TO_NEXT else PlaybackState.ACTION_SKIP_TO_PREVIOUS
+            if (state.state != PlaybackState.STATE_PLAYING || state.actions and mask == 0L) return false
+            if (key == 4) player.transportControls.skipToNext() else player.transportControls.skipToPrevious()
+            Log.i("LinkScreen","skip direction=$key kind=$kind")
+            true
+        }.getOrDefault(false)
+    }
+
     // Some displays always send key-pause even on the second tap. Only a hold
     // we still own may turn that second edge into a play command.
     fun direct(key: Int, current: String) {
         val now = SystemClock.elapsedRealtime()
-        if (key !in 1..2 || now-lastKey < 420) return
+        if (key !in 1..4 || now-lastKey < 420) return
         lastKey = now
+        if (key == 3 || key == 4) {
+            // Direct casting has one endpoint. Dual-source preferences do not apply.
+            skip(key, false, false, current, -1)
+            return
+        }
         val held = heldIn(current)
         if (held.isNotEmpty()) apply(current,held,true,false)
         else if (key == 1) apply(current,now.toString(),false,false)

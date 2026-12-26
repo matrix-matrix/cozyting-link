@@ -8,6 +8,8 @@ internal sealed class LinkSettings
     public LinkSettings Copy()=>(LinkSettings)MemberwiseClone();
     public bool Control {get;set;}
     public bool Accept {get;set;}
+    public string TrackChoice {get;set;}="auto";
+    public bool SkipBooks {get;set;}=true;
     public string BtDevice {get;set;}="";
     public void EnablePairedControls(){
         Control=true;
@@ -22,6 +24,7 @@ internal sealed class LinkSettings
     public bool Limit {get;set;}=true;
     public int IdleMinutes {get;set;}
     public void Normalize(){
+        if(TrackChoice is not ("auto" or "phone" or "pc"))TrackChoice="auto";
         BtDevice??="";
         Pc=Math.Clamp(Pc,0,100);Phone=Math.Clamp(Phone,0,100);
         Mode=Math.Clamp(Mode,0,3);PcDelay=Math.Clamp(PcDelay,0,1000);PhoneDelay=Math.Clamp(PhoneDelay,0,1000);
@@ -37,7 +40,9 @@ internal sealed class LinkPanel: Panel
     readonly Label summary,pairText,desc,level,remoteState,pcInput,phoneInput;
     readonly ComboBox address;
     readonly ActionButton scan,getAndroid,transportMode;
-    readonly CheckBox bluetoothAuto;
+    readonly CheckBox bluetoothAuto,skipBooks;
+    readonly ComboBox trackChoice;
+    static readonly string[] trackChoices=["auto","phone","pc"];
     string discoveryHint="";
     bool scanning,found,automatic,guideOpen;
     int scanEpoch;
@@ -87,27 +92,27 @@ internal sealed class LinkPanel: Panel
         summary=TextAt(this,"",233,8,352,32,true,10);
         summary.TextAlign=ContentAlignment.MiddleRight;
         const int cardGap=12;
-        const int routesTop=49, routesHeight=137;
-        const int mixerTop=routesTop+routesHeight+cardGap, mixerHeight=182;
-        const int remoteTop=mixerTop+mixerHeight+cardGap, remoteHeight=128;
+        const int routesTop=49, routesHeight=171;
+        const int mixerTop=routesTop+routesHeight+cardGap, mixerHeight=174;
+        const int remoteTop=mixerTop+mixerHeight+cardGap, remoteHeight=120;
         const int pairTop=remoteTop+remoteHeight+cardGap;
         var a=Add(this,new Card(),22,pairTop,564,738-pairTop);
         TextAt(a,Words.Get("Permissions"),14,7,220,36,true,11);
         getAndroid=ButtonAt(a,Words.Get("GetAndroid"),359,8,190,()=>CompanionDialog.Open(owner));
         getAndroid.Name="AndroidDownload";
         getAndroid.Style(Soft,Blue,Soft);
-        address=Add(a,new ComboBox{Text=link.Address,AccessibleName=Words.Get("PhoneAddress"),Font=Face(9.6f),DropDownStyle=ComboBoxStyle.DropDown,DropDownWidth=340},16,55,234,30);
-        scan=ButtonAt(a,Words.Get("FindPhone"),257,51,94,async()=>await GuidedSearch());
-        pair=ButtonAt(a,Words.Get("Pair"),358,51,94,async()=>await Pair());
-        drop=ButtonAt(a,Words.Get("Unpair"),459,51,90,async()=>await Forget());
-        pairText=TextAt(a,"",13,92,537,29,true,10);
-        desc=TextAt(a,"",13,125,536,26,false,9);
-        control=Check(a,Words.Get("PhoneRemote"),17,162,173,v=>{settings.Control=v;owner.LinkChanged();});
-        accept=Check(a,Words.Get("ReceiveAudio"),190,162,168,v=>{settings.Accept=v;owner.LinkChanged();});
-        TextAt(a,Words.Get("IdleStop"),358,162,73,29,false,9);
-        var idle=Ms(a,432,162,67,0,60,v=>{settings.IdleMinutes=v;owner.LinkChanged();});
+        address=Add(a,new ComboBox{Text=link.Address,AccessibleName=Words.Get("PhoneAddress"),Font=Face(9.6f),DropDownStyle=ComboBoxStyle.DropDown,DropDownWidth=340},16,49,234,30);
+        scan=ButtonAt(a,Words.Get("FindPhone"),257,45,94,async()=>await GuidedSearch());
+        pair=ButtonAt(a,Words.Get("Pair"),358,45,94,async()=>await Pair());
+        drop=ButtonAt(a,Words.Get("Unpair"),459,45,90,async()=>await Forget());
+        pairText=TextAt(a,"",13,81,537,29,true,10);
+        desc=TextAt(a,"",13,112,536,26,false,9);
+        control=Check(a,Words.Get("PhoneRemote"),17,148,173,v=>{settings.Control=v;owner.LinkChanged();});
+        accept=Check(a,Words.Get("ReceiveAudio"),190,148,168,v=>{settings.Accept=v;owner.LinkChanged();});
+        TextAt(a,Words.Get("IdleStop"),358,148,73,29,false,9);
+        var idle=Ms(a,432,148,67,0,60,v=>{settings.IdleMinutes=v;owner.LinkChanged();});
         idle.Increment=1;idle.Value=settings.IdleMinutes;idle.AccessibleName=Words.Get("IdleMinutes");
-        TextAt(a,Words.Get("Minutes"),503,162,43,29,false,9);help.SetToolTip(idle,Words.Get("IdleTip"));
+        TextAt(a,Words.Get("Minutes"),503,148,43,29,false,9);help.SetToolTip(idle,Words.Get("IdleTip"));
         help.SetToolTip(control,Words.Get("PhoneControlHelp"));
         var routes=Add(this,new Card(),22,routesTop,564,routesHeight);
         TextAt(routes,Words.Get("PlaybackRoute"),15,2,103,30,true,11);
@@ -126,7 +131,21 @@ internal sealed class LinkPanel: Panel
             note.Cursor=Cursors.Hand;
             note.Click+=(_,_)=>tile.PerformClick();
         }
-        bluetoothAuto=Check(routes,Words.Get("BtAutomatic"),17,96,391,v=>{
+        var trackLabel=TextAt(routes,Words.Get("SpeakerTracks"),15,94,119,31);
+        trackChoice=Choice(routes,139,96,166);
+        trackChoice.Name="TrackChoice";
+        trackChoice.AccessibleName=Words.Get("SpeakerTracks");
+        trackChoice.Items.AddRange([Words.Get("TrackAuto"),Words.Get("Phone"),Words.Get("Pc")]);
+        trackChoice.SelectionChangeCommitted+=(_,_)=>{
+            if(!binding && trackChoice.SelectedIndex>=0)
+                owner.SetTrackOptions(trackChoices[trackChoice.SelectedIndex],settings.SkipBooks);
+        };
+        skipBooks=Check(routes,Words.Get("SkipBooks"),320,94,230,
+            v=>owner.SetTrackOptions(settings.TrackChoice,v));
+        skipBooks.Name="SkipBooks";
+        foreach(Control part in new Control[]{trackLabel,trackChoice,skipBooks})
+            help.SetToolTip(part,Words.Get("SpeakerTrackTip"));
+        bluetoothAuto=Check(routes,Words.Get("BtAutomatic"),17,130,391,v=>{
             owner.SetBluetoothAuto(v);
             if(!IsDisposed)RefreshState();
         });
@@ -136,7 +155,7 @@ internal sealed class LinkPanel: Panel
         help.AutoPopDelay=18000;
         help.SetToolTip(bluetoothAuto,string.Join("\n\n",audioHelp));
         transportMode=Add(routes,new ActionButton{GearLink=true,Text=Words.Get("BtSettingsButton"),
-            Font=Face(9.2f),Name="TransportMode"},427,94,122,34);
+            Font=Face(9.2f),Name="TransportMode"},427,128,122,34);
         transportMode.Style(White,Blue,White);
         transportMode.Click+=(_,_)=>owner.ShowBluetooth();
         var b=Add(this,new Card(),22,mixerTop,564,mixerHeight);
@@ -161,8 +180,8 @@ internal sealed class LinkPanel: Panel
         pcDelay=Ms(b,413,53,87,0,1000,v=>{settings.PcDelay=v;owner.LinkChanged();});
         mobileDelay=Ms(b,413,98,87,0,1000,v=>{settings.PhoneDelay=v;owner.LinkChanged();});
         TextAt(b,"ms",505,52,40,29);TextAt(b,"ms",505,97,40,29);
-        duck=Check(b,Words.Get("Duck"),17,139,293,v=>{settings.Duck=v;owner.LinkChanged();});
-        limit=Check(b,Words.Get("Limiter"),341,139,204,v=>{settings.Limit=v;owner.LinkChanged();});
+        duck=Check(b,Words.Get("Duck"),17,135,293,v=>{settings.Duck=v;owner.LinkChanged();});
+        limit=Check(b,Words.Get("Limiter"),341,135,204,v=>{settings.Limit=v;owner.LinkChanged();});
         var gainMenu=new ContextMenuStrip();
         gainMenu.Items.Add(Words.Get("PcMute"),null,(_,_)=>{settings.Pc=0;owner.LinkChanged();});
         gainMenu.Items.Add(Words.Get("PcRestore"),null,(_,_)=>{settings.Pc=100;owner.LinkChanged();});
@@ -170,7 +189,7 @@ internal sealed class LinkPanel: Panel
         help.SetToolTip(pc,Words.Get("PcTip"));
         var c=Add(this,new Card(),22,remoteTop,564,remoteHeight);
         TextAt(c,Words.Get("RemotePhone"),14,7,99,36,true,11);
-        remoteState=TextAt(c,"",15,43,534,28);
+        remoteState=TextAt(c,"",15,44,534,27);
         sourceTitle=TextAt(c,SourcePrompt,194,7,140,34);
         sourceTitle.TextAlign=ContentAlignment.MiddleRight;
         sources=Choice(c,344,11,202);
@@ -181,9 +200,9 @@ internal sealed class LinkPanel: Panel
                 link.Send(new{op="source",id=d.Id});
         };
         transport=[
-            ButtonAt(c,Words.Get("Previous"),15,80,170,()=>SendMedia("prev")),
-            ButtonAt(c,Words.Get("PlayPause"),195,80,170,()=>SendMedia("toggle")),
-            ButtonAt(c,Words.Get("Next"),375,80,170,()=>SendMedia("next"))
+            ButtonAt(c,Words.Get("Previous"),15,75,170,()=>SendMedia("prev")),
+            ButtonAt(c,Words.Get("PlayPause"),195,75,170,()=>SendMedia("toggle")),
+            ButtonAt(c,Words.Get("Next"),375,75,170,()=>SendMedia("next"))
         ];
         routes.TabIndex=0;b.TabIndex=1;c.TabIndex=2;a.TabIndex=3;
         a.AccessibleName=Words.Get("PhonePermissions");
@@ -200,7 +219,10 @@ internal sealed class LinkPanel: Panel
         Disposed+=(_,_)=>{readTimer.Dispose();help.Dispose();gainMenu.Dispose();};
         ResumeLayout(true);
     }
-    void SendMedia(string key){if(phone.Yes("control"))link.Send(new{op="media",key});else MessageBox.Show(this,Words.Get("AllowRemote"));}
+    void SendMedia(string key){
+        if(!phone.Yes("control"))MessageBox.Show(this,Words.Get("AllowRemote"));
+        else if(link.Send(new{op="media",key}))owner.TrackRemoteOperation("phone");
+    }
     record DeviceOption(string Id,string Name){public override string ToString()=>Name;}
     static List<JsonObject> Items(JsonObject? data,string key)=>data?[key] is JsonArray arr?arr.OfType<JsonObject>().Take(63).ToList():[];
     static void UpdateList(ComboBox box,List<JsonObject> items,ref string cache,string empty){
@@ -320,6 +342,14 @@ internal sealed class LinkPanel: Panel
             if(!mobileDelay.Focused)mobileDelay.Value=settings.PhoneDelay;
             ShowInput(pcInput,owner.PcInput);
             ShowInput(phoneInput,owner.PhoneInput);
+            skipBooks.Checked=settings.SkipBooks;
+            if(!trackChoice.DroppedDown){
+                var target=owner.ResolvedTrack;
+                var caption=Words.Get("TrackAuto")+(target=="" ? "" : " · "+Words.Get(target=="phone"?"Phone":"Pc"));
+                if(trackChoice.Items[0]?.ToString()!=caption)trackChoice.Items[0]=caption;
+                var index=Array.IndexOf(trackChoices,settings.TrackChoice);
+                if(trackChoice.SelectedIndex!=index)trackChoice.SelectedIndex=index;
+            }
             bluetoothAuto.Checked=link.Online && phone.Yes("btAuto");
             bluetoothAuto.Enabled=link.Online && phone.Yes("btFeature") && phone.Yes("control") &&
                 settings.Control && settings.Accept && settings.Mode!=2 && !owner.OutputBusy;
@@ -355,6 +385,8 @@ internal sealed class LinkPanel: Panel
         try {
             Words.Refresh(this,translate,help);
             Words.RefreshChoices(mode,translate);
+            Words.RefreshChoices(trackChoice,translate);
+            trackChoice.AccessibleName=Words.Get("SpeakerTracks");
             if(pc.ContextMenuStrip is { } gains)
                 foreach(ToolStripItem item in gains.Items)item.Text=translate(item.Text??"");
             pc.LabelAs(Words.Get("PcGain"));

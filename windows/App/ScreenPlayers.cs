@@ -27,6 +27,15 @@ internal sealed class ScreenCycle
         try { return player.GetPlaybackInfo()?.PlaybackStatus==Status.Paused; }
         catch { return false; }
     }
+    // A2DP can drain for more than a second after both players acknowledge
+    // Pause. A falling peak cannot invalidate a held media session.
+    public static bool ReleaseDisplay(bool matches,long ageMs,bool held,bool restarted) =>
+        !matches || ageMs>1200 && (!held || restarted);
+    public bool Restarted => Players.Any(p=>{
+        try { return p.GetPlaybackInfo()?.PlaybackStatus==Status.Playing; }
+        catch { return false; }
+    }) || PhoneRestarted;
+    public bool PhoneRestarted;
     public static int ActionFor(int key,bool held) =>
         key is not (1 or 2) ? 0 : held ? 2 : key==1 ? 1 : 0;
 }
@@ -47,9 +56,9 @@ internal sealed partial class MainForm
     void PollScreenKey(Streamer owner) {
         if(owner.DisplayPaused && !changingPlayers) {
             var hold=screenCycle;
-            if(hold==null || !hold.Matches(CurrentScreenRoute,joined) ||
-                Environment.TickCount64-hold.Started>1200 && (!hold.HasHold || owner.Level>.003f)) {
-                // A local Play operation, changed route, or a new audible source
+            if(hold==null || ScreenCycle.ReleaseDisplay(hold.Matches(CurrentScreenRoute,joined),
+                Environment.TickCount64-hold.Started,hold.HasHold,hold.Restarted)) {
+                // A local Play operation, changed route or released player
                 // releases only the receiver pause. Never start a player here.
                 screenCycle=null;
                 _=WakeDisplay(owner);
@@ -60,6 +69,12 @@ internal sealed partial class MainForm
             Environment.TickCount64-lastPress<420 || joined.Count==0 || !reports.Values.Any(r=>r.Streaming)) return;
         string route=CurrentScreenRoute;
         if(screenCycle is { } prior && !prior.Matches(route,joined))screenCycle=null;
+        if(key is 3 or 4) {
+            if(owner.DisplayPaused || screenCycle?.HasHold==true)return;
+            lastPress=Environment.TickCount64;
+            _=SkipFromScreen(owner,route,key);
+            return;
+        }
         var action=ScreenCycle.ActionFor(key,screenCycle?.HasHold==true);
         if(action==0)return;
         lastPress=Environment.TickCount64;
@@ -78,6 +93,8 @@ internal sealed partial class MainForm
     void ScreenPhoneState(JsonObject msg) {
         if(screenCycle is {PhoneAsked:true} cycle && msg.ContainsKey("screenHold") &&
             Environment.TickCount64-cycle.Started>1400 && cycle.Matches(CurrentScreenRoute,joined)) {
+            if(cycle.PhoneHeld && msg.Text("screenHold")!=cycle.Id && msg.Text("trackSession")==cycle.Route &&
+                msg.Text("trackKind") is "music" or "speech" or "other")cycle.PhoneRestarted=true;
             cycle.PhoneHeld=msg.Text("screenHold")==cycle.Id;
         }
     }

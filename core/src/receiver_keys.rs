@@ -19,6 +19,8 @@ impl Keys {
         let key = match label {
             b"key-pause" => 1,
             b"key-play" | b"key-resume" => 2,
+            b"key-prev" => 3,
+            b"key-next" => 4,
             _ => return,
         };
         let Ok(mut slot) = self.event.lock() else { return };
@@ -60,6 +62,18 @@ mod tests {
         assert_eq!(k.take(2_000_050),2);
         k.receive(&f,4_000_000);
         assert_eq!(k.take(6_000_000),0);
+    }
+    #[test]
+    fn track_keys_keep_direction_and_ignore_replays() {
+        let k = Keys::default();
+        for (i, label) in [b"\x08key-prev\0\0", b"\x08key-next\0\0"].iter().enumerate() {
+            let f=Frame::new(commands::NOTIFY, 50+i as u16, label.to_vec());
+            let now=1_000_000*i as i64;
+            k.receive(&f, now);
+            assert_eq!(k.take(now+1), 3+i as i32);
+            k.receive(&f, now+500_000);
+            assert_eq!(k.take(now+500_001), 0);
+        }
     }
     #[test]
     fn rejects_unrelated_packets() {

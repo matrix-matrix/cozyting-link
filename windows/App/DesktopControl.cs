@@ -133,6 +133,7 @@ internal sealed partial class MainForm
     void LinkTick(){
         RouteTick();
         BluetoothTick();
+        TrackPreview();
         if(awaitingYield && inviteExpiry<Environment.TickCount64){
             awaitingYield=false;failed=Words.Get("HandoffCancelled");UpdateUi();
         }
@@ -172,6 +173,7 @@ internal sealed partial class MainForm
         link.Send(new{op="state",castMuted=set.Control && session?.Silence.Muted==true,
             muteSession=set.Control && !testing?session?.Silence.Id??"":"",
             volumeAck=lastVolumeEdit,baseMaster=mix.Origin?.Master??-1,roomReady=CanSyncRooms && shared.Ready,roomAck=shared.Ack,roomRevision=shared.Revision,routes=true,directRoutes=true,canRediscover=Selected.Count>0,ready=Online,control=set.Control,accept=set.Accept,active=session!=null && !testing,virt=config.Virtual,
+            trackChoice=set.TrackChoice,skipBooks=set.SkipBooks,trackResolved=ResolvedTrack,
             btFeature=true,btHost=BtAddress,btLive=BtLive,btSession,btIssue,btChanging,
             networkStatus=recovery.Status,busy=busy||btChanging,receiving=feeding,mixSession=relayWindow.Session,standard=config.Delay is 800 or 1000,pc=set.Pc,mobile=set.Phone,dpc=set.PcDelay,dmobile=set.PhoneDelay,idle=set.IdleMinutes,
             duck=set.Duck,limit=set.Limit,mode=set.Mode,master=mix.Master??config.Master??35,delay=config.Delay,
@@ -216,11 +218,17 @@ internal sealed partial class MainForm
         try{
             string op=msg.Text("op");
             if(op=="state"){
+                lastPhoneReport=Environment.TickCount64;
                 ScreenPhoneState(msg);
                 ReceivePhoneState(msg);
                 if(msg.Yes("btWants") && !btAllowAddress && msg.Yes("control") && config.Link.Control){
                     btAllowAddress=true;_=ProbeBluetooth();
                 }
+                return;
+            }
+            if(op=="trackResult"){
+                if(CurrentScreenRoute!="" && msg.Text("session")==CurrentScreenRoute)
+                    TraceRoute($"screen track phoneAccepted={msg.Yes("ok")}");
                 return;
             }
             if(op=="screenResult"){ScreenResponse(msg);return;}
@@ -276,7 +284,14 @@ internal sealed partial class MainForm
                 case "castMute":
                     if(session?.Silence.Handle(msg)==true) MirrorCastMute();
                     break;
-                case "media":MediaKey(msg.Text("key"));break;
+                case "trackSettings":
+                    if(Phone.Yes("control"))
+                        SetTrackOptions(msg.ContainsKey("target")?msg.Text("target"):o.TrackChoice,
+                            msg.ContainsKey("skipBooks")?msg.Yes("skipBooks"):o.SkipBooks);
+                    break;
+                case "media":
+                    if(msg.Text("key") is "prev" or "next" or "toggle") TrackRemoteOperation("pc");
+                    MediaKey(msg.Text("key"));break;
                 case "output":
                     if(msg.Yes("virtual") && Devices.Cable()!=null && !Phone.Yes("direct")){
                         if(!config.Virtual && session!=null)await Disconnect();

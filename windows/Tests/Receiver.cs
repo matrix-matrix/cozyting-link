@@ -59,6 +59,8 @@ internal sealed class Receiver : IDisposable
     }
     public void SignalPause(int sequence) => Reply(control!.GetStream(),0x22,sequence,
         [9,..Encoding.ASCII.GetBytes("key-pause"),0,0]);
+    public void SignalTrack(bool next,int sequence) => Reply(control!.GetStream(),0x22,sequence,
+        [8,..Encoding.ASCII.GetBytes(next?"key-next":"key-prev"),0,0]);
     public void SignalSeize() => Reply(control!.GetStream(),0x22,19,[5,115,101,105,122,101,3,2]);
     async Task Run(TcpClient c)
     {

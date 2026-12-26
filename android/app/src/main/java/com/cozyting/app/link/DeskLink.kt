@@ -431,7 +431,10 @@ internal class DeskService:Service(){
             }
         }
         val gate=CastService.speakerGate.takeIf { control && direct }
-        return packet("state","screenHold" to screenPlayers.heldIn(screenRoute()),"muteSession" to gate?.id.orEmpty(),"castMuted" to (gate?.muted==true),"volumeAck" to phoneVolumeAck,"captureGap" to (queue?.captureGapMs?:0),"txSkip" to (queue?.skipped?:0),
+        val route = screenRoute()
+        val (kind, serial) = screenPlayers.trackState(route, DeskLink.btLive)
+        return packet("state","trackKind" to kind,"trackSerial" to serial,"trackSession" to route,
+            "screenHold" to screenPlayers.heldIn(route),"muteSession" to gate?.id.orEmpty(),"castMuted" to (gate?.muted==true),"volumeAck" to phoneVolumeAck,"captureGap" to (queue?.captureGapMs?:0),"txSkip" to (queue?.skipped?:0),
             "txPeak" to (queue?.txPeak?:0),"copyPeak" to (queue?.copyPeak?:0),"copySkip" to (queue?.copySkip?:0),
             "roomSync" to 1,"routes" to true,"directRoutes" to true,"direct" to direct,"relay" to DeskLink.relay,"suspended" to DeskLink.suspended,
             "networkStatus" to CastService.networkStatus,
@@ -621,6 +624,16 @@ internal class DeskService:Service(){
             "invite","ask"->{DeskLink.invite(this,R.string.route_invite_mix);return}
             "yield"->{bluetooth.holdBeforeRelease();DeskLink.castAction?.invoke("remoteYield");return}
             "screenKey"->{screenCommand(msg);return}
+            "screenTrack"->{
+                val route = screenRoute()
+                val serial = msg.optInt("serial",0)
+                if (route.isBlank() || route != msg.optString("session") || serial <= 0) return
+                val ok = screenPlayers.skip(msg.optInt("key"), DeskLink.btLive,
+                    msg.optBoolean("skipBooks",true) || DeskLink.state.optBoolean("skipBooks",true),
+                    route, serial)
+                send(packet("trackResult","session" to route,"ok" to ok))
+                return
+            }
             "media"->{bluetooth.cancelResume();media(msg.optString("key"));return}
             "suspend"->{if(DeskLink.relay)DeskLink.castAction?.invoke("suspend");return}
         }

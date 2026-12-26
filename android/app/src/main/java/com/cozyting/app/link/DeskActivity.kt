@@ -66,7 +66,8 @@ class DeskActivity:Activity() {
             val sig=listOf(ip,DeskLink.bt?.auto,DeskLink.bt?.bound,DeskLink.btLive,DeskLink.bt?.prefer,DeskLink.bt?.path,btSetup.status(),DeskLink.online,DeskLink.host,DeskLink.status,DeskLink.invitation,DeskLink.relay,
                 DeskLink.suspended,DeskLink.recovering,CastService.running.get(),DeskLink.paired(this@DeskActivity),
                 DeskLink.pcPeer?.version,DeskLink.pcPeer?.missing,state.optBoolean("accept"),
-                state.optBoolean("control"),state.optBoolean("active"),state.optBoolean("duck"),state.optBoolean("limit"),
+                state.optString("trackChoice"),state.optString("trackResolved"),state.optBoolean("skipBooks",true),
+                prefs.getBoolean("control",false),state.optBoolean("control"),state.optBoolean("active"),state.optBoolean("duck"),state.optBoolean("limit"),
                 state.optBoolean("hasPc"),state.optBoolean("hasPhone"),state.optInt("mode"),state.optInt("pc"),
                 state.optBoolean("busy"),state.optBoolean("receiving"),state.optBoolean("ready"),state.optInt("mobile"),state.optInt("dpc"),state.optInt("dmobile"),state.optInt("idle"),DeskLink.service!=null).joinToString("/")
             if((sig!=signature || showingTransition && DeskLink.bt?.transitioning!=true) && !editing && SystemClock.elapsedRealtime()-lastEdit>200){
@@ -164,6 +165,27 @@ class DeskActivity:Activity() {
         if(!DeskLink.send(packet(op,*fields))) Toast.makeText(this,getString(R.string.desk_pc_off),Toast.LENGTH_SHORT).show()
     }
     private fun selectedOutput() = RouteControls.live().selected
+
+    private fun trackCard() {
+        val s = DeskLink.state
+        if (!DeskLink.canControl || !prefs.getBoolean("control",false) || !s.has("trackChoice")) return
+        val panel = card(getString(R.string.speaker_tracks))
+        val buttons = row(panel)
+        val targets = mapOf("auto" to R.string.common_auto,"phone" to R.string.desk_phone,"pc" to R.string.desk_pc)
+        val selected = s.optString("trackChoice","auto")
+        for ((key,name) in targets) {
+            button(buttons,getString(name),selected == key) {
+                command("trackSettings","target" to key)
+            }
+        }
+        toggle(panel,getString(R.string.speaker_skip_books),s.optBoolean("skipBooks",true)) {
+            command("trackSettings","skipBooks" to it)
+        }
+        val target = targets[s.optString("trackResolved")]
+        if (target != null && target != R.string.common_auto)
+            label(panel,getString(R.string.speaker_target,getString(target)),13f,true)
+        label(panel,getString(R.string.speaker_track_help),12f)
+    }
 
     private fun transportCard(){
         val panel=UiComponents.panelCard(this,palette,15)
@@ -348,6 +370,7 @@ class DeskActivity:Activity() {
             button(actions,getString(R.string.pc_link_forget)){confirmForget()}
             if(!DeskLink.online)label(current,getString(R.string.pc_link_address)+"    "+LinkWire.wifiIp(this).ifBlank{getString(R.string.pc_link_no_wifi)}+"\n"+getString(R.string.pc_link_move),13f)
             transportCard()
+            trackCard()
             val privacy=card(getString(R.string.pc_link_remote))
             toggle(privacy,getString(R.string.pc_link_grant),prefs.getBoolean("control",false)){
                 prefs.edit().putBoolean("control",it).apply()

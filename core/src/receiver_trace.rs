@@ -86,7 +86,7 @@ fn kind(f:&Frame)->String {
             let Some((name,v))=decode_notify(&f.payload) else {return "notify malformed".into()};
             let key=match name.as_str() {
                 "state"|"play"|"status"|"playstate"|"playState"|"play-status"|"playStatus"|"pause"|"resume"|"stop"|"playback"|"play-pause"|
-                "key-pause"|"key-play"|"key-resume"|"deviceInfoEx"|"mediaInfoEx"|"control"|"action"|"event"|"key"|"keycode"|"command"|"next"|"prev"|"volume"|"seize"|"seek"|"mute"|
+                "key-prev"|"key-next"|"key-pause"|"key-play"|"key-resume"|"deviceInfoEx"|"mediaInfoEx"|"control"|"action"|"event"|"key"|"keycode"|"command"|"next"|"prev"|"volume"|"seize"|"seek"|"mute"|
                 "first-audiopcm"|"first-aac"|"first-video"|"mirrorMode"|"mode"|"buffering" => name.as_str(),
                 _=>"unknown",
             };

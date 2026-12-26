@@ -80,6 +80,36 @@ internal static class GroupTests
             Ensure(ScreenCycle.ActionFor(1,false)==1 && ScreenCycle.ActionFor(1,true)==2 &&
                 ScreenCycle.ActionFor(2,false)==0 && ScreenCycle.ActionFor(2,true)==2,
                 "second key-pause restores only a held player");
+            Ensure(ScreenCycle.ActionFor(3,true)==0 && ScreenCycle.ActionFor(4,false)==0,
+                "skip keys cannot wake a paused player");
+            Ensure(!ScreenCycle.ReleaseDisplay(true,1300,true,false) &&
+                !ScreenCycle.ReleaseDisplay(true,7000,true,false) &&
+                ScreenCycle.ReleaseDisplay(false,100,true,false) &&
+                ScreenCycle.ReleaseDisplay(true,2000,true,true) &&
+                ScreenCycle.ReleaseDisplay(true,2000,false,false),
+                "a held A2DP group survives the delayed audio tail and releases on direct play");
+            string Auto(string pc,string mobile,string recent="") =>
+                SpeakerTracks.Resolve(true,"auto",true,pc,mobile,recent);
+            Ensure(Auto("music","none","phone")=="pc" && Auto("none","music","pc")=="phone" &&
+                Auto("none","none")=="" && Auto("speech","none")=="" && Auto("none","speech")=="",
+                "only playing sources are eligible and books stay protected even alone");
+            Ensure(Auto("music","music")=="pc" && Auto("music","music","phone")=="phone" &&
+                Auto("music","speech","phone")=="pc" && Auto("speech","music","pc")=="phone" &&
+                Auto("other","music","pc")=="phone","automatic mode targets one active music player");
+            Ensure(SpeakerTracks.Resolve(true,"phone",true,"music","speech","")=="" &&
+                SpeakerTracks.Resolve(true,"phone",false,"music","speech","")=="phone" &&
+                SpeakerTracks.Resolve(true,"pc",true,"none","music","")=="" &&
+                SpeakerTracks.Resolve(false,"phone",true,"music","music","phone")=="pc",
+                "a fixed target cannot fall back or override book protection during a mix");
+            var prefs=new LinkSettings();
+            Ensure(prefs.TrackChoice=="auto" && prefs.SkipBooks && SpeakerTracks.Kind("番茄畅听","Music")=="speech",
+                "book protection defaults on for dual casting");
+            await Task.Delay(380);
+            a.SignalTrack(false,78);
+            await Until(()=>stream.TakeReceiverKey()==3);
+            b.SignalTrack(true,86);
+            await Until(()=>stream.TakeReceiverKey()==4);
+            Ensure(stream.TakeReceiverKey()==0,"two receivers preserve previous and next directions");
             var savedCycle=new ScreenCycle("session",new[]{a.Ip,b.Ip});
             Ensure(!savedCycle.Matches("other",new(){a.Ip,b.Ip}) &&
                 !savedCycle.Matches("session",new(){a.Ip}) && savedCycle.Matches("session",new(){b.Ip,a.Ip}),
