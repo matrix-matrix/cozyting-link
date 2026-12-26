@@ -47,6 +47,22 @@ class SessionNoticeTest {
         return items.single().notification
     }
 
+    @Test fun debugFailureUsesExistingCardAndDoesNotOverrideNewCast() {
+        startLink()
+        startCast()
+        hub.finish(phone)
+        hub.wirelessHelp(phone)
+        val first=one()
+        assertHomeAction(first)
+        val helpTitle=first.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+        hub.wirelessHelp(phone)
+        assertEquals(helpTitle,one().extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        startCast()
+        assertFalse(helpTitle==one().extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        hub.finish(phone)
+        hub.finish(pc)
+    }
+
     private fun startCast() = hub.startCast(phone, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK, playing)
     private fun startLink() = hub.startDesktop(pc, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE, linked)
     private val ids = listOf(R.id.notice_phone, R.id.notice_second)

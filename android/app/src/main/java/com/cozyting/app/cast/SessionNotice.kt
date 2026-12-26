@@ -48,7 +48,26 @@ internal class SessionNotice {
     private var cast: Cast? = null
     private var desk: Desktop? = null
     private var retainLocal = false
+    private var helpUntil = 0L
+    private val showHelp get() = SystemClock.elapsedRealtime() < helpUntil
     private var lastStamp = 0L
+
+    /** One quiet status in the existing card, never a new settings activity. */
+    fun wirelessHelp(owner: Service) {
+        onMain()
+        if (castOwner?.get()!=null || showHelp) return
+        helpUntil=SystemClock.elapsedRealtime()+90_000L
+        val expiry=helpUntil
+        val deskService=deskOwner?.get()
+        if (deskService==null) retainLocal=true
+        runCatching { refresh(deskService ?: owner) }
+        android.os.Handler(Looper.getMainLooper()).postDelayed({
+            if (helpUntil==expiry) {
+                helpUntil=0
+                deskOwner?.get()?.let { refresh(it) }
+            }
+        },90_000L)
+    }
     private var nextCheck = 0L
     private val stampKey = "link.route.revision"
 
@@ -79,6 +98,7 @@ internal class SessionNotice {
     fun startCast(owner: Service, type: Int, value: Cast) {
         onMain()
         retainLocal = false
+        helpUntil=0
         promote(owner, type, value, desk)
         castOwner = WeakReference(owner)
         cast = value
@@ -184,7 +204,8 @@ internal class SessionNotice {
             desk?.pcLive == true, desk?.mixing == true, desk?.receiving == true || desk?.bluetooth == true,
             desk?.busy == true || desk?.recovering == true, desk?.mixAllowed == true, desk?.pcReady != false,
         )
-        val line = desk?.routeStatus?.takeIf { it.isNotBlank() }?.let { DeviceLine(it) }
+        val needsHelp = cast==null && showHelp && desk?.bluetooth!=true
+        val line = if(needsHelp) DeviceLine(ctx.getString(R.string.cast_debug_retry)) else desk?.routeStatus?.takeIf { it.isNotBlank() }?.let { DeviceLine(it) }
             ?: displayLine(ctx, cast, desk)
         val title = line.title
         val status = when {
@@ -208,7 +229,9 @@ internal class SessionNotice {
             // header. Each route switch still consumes its own broadcast tap.
             .setContentIntent(home)
             .setContentTitle(title)
-            .setContentText(desk?.invitation?.takeIf { it.isNotBlank() } ?: text)
+            .setContentText(if (needsHelp) ctx.getString(R.string.cast_debug_retry_detail)
+                else desk?.invitation?.takeIf { it.isNotBlank() } ?: text)
+            .apply { if (needsHelp && desk==null) setTimeoutAfter(90_000L) }
             .setSubText(if (cast?.paused == true) ctx.getString(R.string.notice_route_paused, status) else status)
             .setStyle(Notification.DecoratedCustomViewStyle())
             .setCustomContentView(NoticeRoutes.view(ctx, controls, home, line))
