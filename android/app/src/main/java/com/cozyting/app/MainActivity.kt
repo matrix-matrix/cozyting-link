@@ -233,7 +233,6 @@ class MainActivity : Activity() {
     private var refreshAnim: ObjectAnimator? = null
     private var lastRenderedDark: Boolean = true
     private var appliedLanguageId: String = ""
-    private var lastPromptedWirelessError: String = ""
     private var lastStatusMessage: String = ""
     private var lastStatusKind: StatusBannerKind = StatusBannerKind.HIDDEN
 
@@ -2749,7 +2748,7 @@ class MainActivity : Activity() {
             showActionAlert(localizedReason)
             routeState = CastRouteSelection.selectThisDevice(routeState).state
             renderDevices()
-            showWirelessPrecheckGuideDialog(speakerIds, localizedReason)
+            if (userGesture && hasWindowFocus()) showWirelessPrecheckGuideDialog(speakerIds, localizedReason)
             return
         }
         val allowed = validation as CaptureEngineCapabilities.ValidationResult.Allowed
@@ -2809,6 +2808,15 @@ class MainActivity : Activity() {
         )
         if (appMode && allowed.effectiveEngine == CaptureEngineMode.WIRELESS_DEBUG) {
             WirelessDebugControl.prepareCast(this, settingsStore, base, userGesture)
+            if (!WirelessDebugControl.enabled(this) &&
+                !base.getBooleanExtra(CastService.EXTRA_REQUEST_WIRELESS_DEBUG, false)) {
+                routeState = CastRouteSelection.selectThisDevice(routeState).state
+                renderDevices()
+                val message = getString(R.string.cast_debug_retry_detail)
+                if (userGesture && hasWindowFocus()) showWirelessSetupForTap(message)
+                else showActionAlert(message)
+                return
+            }
             // 无感模式：零 MediaProjection 弹窗、直接启动 mediaPlayback 前台服务
             castRequested = true
             CastService.primeConnectingReceivers(speakerIds)
@@ -2951,23 +2959,16 @@ class MainActivity : Activity() {
         startCastTo(speakerIds)
     }
 
-    private fun maybePromptWirelessRecovery(failMessage: String) {
-        if (isFinishing || isDestroyed || intent?.getBooleanExtra("ui_preview", false) == true) return
-        if (settingsStore.captureEngineMode != CaptureEngineMode.WIRELESS_DEBUG) return
-        if (failMessage == lastPromptedWirelessError) return
-        val isWirelessError = failMessage.contains("无线调试") ||
-            failMessage.contains("无感采集") ||
-            failMessage.contains("Wireless Debugging", ignoreCase = true) ||
-            failMessage.contains("ワイヤレスデバッグ")
-        if (!isWirelessError) return
-        lastPromptedWirelessError = failMessage
-
+    /** Only called synchronously by the foreground start action. Rendering a
+     * notification, resuming this screen or consuming an error cannot open it. */
+    private fun showWirelessSetupForTap(message: String) {
+        if (isFinishing || isDestroyed || !hasWindowFocus() || intent?.getBooleanExtra("ui_preview", false) == true) return
         runCatching { wirelessPromptDialog?.dismiss() }
         wirelessPromptDialog = UiComponents.showStyleBDialog(
             activity = this,
             palette = palette,
             title = getString(R.string.wireless_dialog_recovery_title),
-            message = failMessage,
+            message = message,
             footnote = getString(R.string.wireless_dialog_recovery_footnote),
             primaryLabel = getString(R.string.wireless_dialog_open_wireless_debug),
             onPrimary = {
@@ -3193,7 +3194,6 @@ class MainActivity : Activity() {
             if (failMsg.isNotBlank()) {
                 castRequested = false
                 showAlertStatus(failMsg)
-                maybePromptWirelessRecovery(failMsg)
                 if (pendingStart == null && routeState.selectedSpeakerIds.isNotEmpty()) {
                     routeState = CastRouteSelection.selectThisDevice(routeState).state
                     if (::deviceList.isInitialized) renderDevices()
@@ -3209,9 +3209,10 @@ class MainActivity : Activity() {
                     clearStatusBanner()
                 }
             }
-            if (failMsg.isBlank() && !castRequested && pendingStart == null && hasWindowFocus() &&
-                SessionNotice.shared.takeLocalHint()) {
-                showTransientStatus(getString(R.string.net_phone_local_detail), durationMs = 7000L)
+            if (failMsg.isBlank() && !castRequested && pendingStart == null && hasWindowFocus()) {
+                SessionNotice.shared.takeHomeHint()?.let {
+                    showTransientStatus(getString(it.detail), durationMs = 7000L)
+                }
             }
         }
     }

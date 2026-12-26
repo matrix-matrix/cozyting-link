@@ -353,24 +353,14 @@ class CastService : Service() {
     // same capture backend. Invalidate its callbacks on capture replacement
     // or stop, never simply because the speaker handle has changed.
     @Volatile private var captureOwner = Any()
-    private val debugLock = Any()
-    private var debugSession: WirelessDebugSession? = null
-    private var debugRevision = 0L
-    private var debugPolicy = CaptureDebugPolicy()
-    private val debugHints by lazy { getSharedPreferences("cast_debug_recovery",MODE_PRIVATE) }
-    private val dependencyBuild get() = Build.VERSION.INCREMENTAL
-    @Volatile private var debugAttention = false
-    @Volatile private var localAfterOutage = false
-    private fun askForDebug() {
-        debugAttention = true
-        lastFailMessage = getString(R.string.cast_debug_retry_detail)
-    }
+    @Volatile private var wireless: WirelessCaptureSession? = null
+    @Volatile private var phoneRecovery = PhoneCastRecovery()
+    private val returningLocal get() = phoneRecovery.ending != null
+    @Volatile private var serviceHint: PhoneReturn? = null
     private val audioHealth = CaptureHealth()
     private val outputs = OutputProgress()
     private val heardPcm = java.util.concurrent.atomic.AtomicBoolean()
     private var quietTicks = 0
-    @Volatile private var helperUnavailable = false
-    private var unwatchDebug: (() -> Unit)? = null
     @Volatile private var keySession: VolumeKeyCastSession? = null
     private var unwatchKeys: (() -> Unit)? = null
     private val pcmBlocks = AtomicInteger(0)
@@ -661,6 +651,8 @@ class CastService : Service() {
         projectionType = source == "app" && activeEngineMode == CaptureEngineMode.STANDARD
 
         // Android 14+：先进入对应类型的 FGS，再 getMediaProjection（无感模式仅用 mediaPlayback）
+        phoneRecovery = PhoneCastRecovery()
+        serviceHint = null
         startForegroundCompat()
 
         speakerGate.begin()
@@ -763,21 +755,23 @@ class CastService : Service() {
             }
         }
         val ref = intent?.getStringExtra(EXTRA_REF).orEmpty()
-        synchronized(debugLock) {
-            debugAttention=false
-            debugPolicy=CaptureDebugPolicy(debugHints.getString("held_build",null)==dependencyBuild)
-        }
-        localAfterOutage=false
         val secs = intent?.getIntExtra(EXTRA_SECS, 0) ?: 0
-        if (source == "app" && activeEngineMode == CaptureEngineMode.WIRELESS_DEBUG &&
-            intent?.action == ACTION_START && initialIps.isNotEmpty() &&
-            intent.getBooleanExtra(EXTRA_REQUEST_WIRELESS_DEBUG, false) && settingsStore.wirelessDebugOnDemand
-        ) {
-            val result = synchronized(debugLock) { beginDebug() }
+        if (source == "app" && activeEngineMode == CaptureEngineMode.WIRELESS_DEBUG) {
+            val request = intent?.action == ACTION_START && initialIps.isNotEmpty() &&
+                intent.getBooleanExtra(EXTRA_REQUEST_WIRELESS_DEBUG, false)
+            val session = WirelessCaptureSession(
+                applicationContext, main, { settingsStore.wirelessDebugOnDemand },
+                online = { lan.address != null },
+                live = { running.get() && captureOwner === it && !returningLocal },
+                progress = { ((captureBackend as? ShellCaptureBackend)?.lastBeat ?: 0L) to pcmBlocks.get() },
+                visible = { visibleDebugSession = it?.let { lease -> java.lang.ref.WeakReference(lease) } },
+            )
+            wireless = session
+            val result = session.start(request)
             if (result != WirelessDebugControl.Result.SUBMITTED) {
-                lastFailMessage = getString(if (result == WirelessDebugControl.Result.NEED_WIFI)
-                    R.string.wifi_debug_need_wifi else R.string.wifi_debug_auto_blocked)
-                if(result!=WirelessDebugControl.Result.NEED_WIFI)askForDebug()
+                val wifiMissing = result == WirelessDebugControl.Result.NEED_WIFI
+                if (!wifiMissing) serviceHint = PhoneReturn.START_BLOCKED
+                lastFailMessage = getString(if (wifiMissing) R.string.wifi_debug_need_wifi else R.string.cast_debug_retry_detail)
                 event(lastFailMessage)
                 abortEarlyStart()
                 return START_NOT_STICKY
@@ -810,9 +804,7 @@ class CastService : Service() {
         networkStatus=""
         receiverNames.clear()
         restoredGeneration.clear()
-        returningLocal=false
-        dropWhileAway=false; inputRestarting=false; phoneOutage.clear()
-        helperUnavailable=false; outstandingSince=null
+        dropWhileAway=false; inputRestarting=false; outstandingSince=null
         resetAudioHealth()
         lan.start()
         if (lan.address == null && source == "app") onLanChanged()
@@ -1067,16 +1059,14 @@ class CastService : Service() {
     private var scanGeneration = 0
     private var scanRunning = false
     @Volatile private var outstandingSince: Long? = null
-    private val phoneOutage = PhoneLanOutage()
     private val checkOfflineDeadline = Runnable {
-        if (running.get() && phoneOutage.offline) {
+        if (running.get() && phoneRecovery.waitingForLan) {
             lan.refresh()
             checkPhoneNetwork()
         }
     }
     @Volatile private var dropWhileAway = false
     @Volatile private var inputRestarting = false
-    @Volatile private var returningLocal = false
     private val receiverNames = mutableMapOf<String,RoomIdentity>()
     private val restoredGeneration = mutableMapOf<String,Int>()
     private val lan by lazy { CastLan(this,main) { onLanChanged() } }
@@ -1091,7 +1081,7 @@ class CastService : Service() {
 
     private fun onLanChanged() {
         if (!running.get()) return
-        synchronized(debugLock) { debugPolicy.networkTransition() }
+        wireless?.networkChanged()
         if (!checkPhoneNetwork()) return
         resetChecks()
         if (lan.address==null) {
@@ -1108,29 +1098,38 @@ class CastService : Service() {
         if (source != "app") return true
         val now = android.os.SystemClock.elapsedRealtime()
         main.removeCallbacks(checkOfflineDeadline)
-        when (phoneOutage.observe(now, lan.address != null)) {
+        when (phoneRecovery.network(now, lan.address != null)) {
             PhoneLanOutage.Step.RETURN_LOCAL -> {
-                returnPhoneOutput("lan_offline_limit")
+                returnPhoneOutput(PhoneReturn.LAN_TIMEOUT)
                 return false
             }
             PhoneLanOutage.Step.WAIT ->
-                main.postDelayed(checkOfflineDeadline, requireNotNull(phoneOutage.remaining(now)))
+                main.postDelayed(checkOfflineDeadline, phoneRecovery.remaining(now))
             PhoneLanOutage.Step.ONLINE -> Unit
         }
         return true
     }
 
-    /** No player command, device selection or settings dialog on a passive return. */
-    private fun returnPhoneOutput(reason: String) {
-        if (!running.get() || returningLocal) return
-        returningLocal = true
-        localAfterOutage = true
-        debugAttention = false
-        lastFailMessage = ""
+    /** Only an actual receiver or relay failure requests a pause. Capture loss
+     * and the LAN deadline restore the current Android route without a player command. */
+    private fun returnPhoneOutput(cause: PhoneReturn) {
+        if (!running.get()) return
+        val session = phoneRecovery
+        val result = session.beginReturn(cause) ?: return
+        val h = handle
         DeskLink.afterRelease = null
-        AppLog.i(TAG,"ROUTE local return reason=$reason relay="+DeskLink.relay)
-        stopCast(reason, nextOutput="pc")
-        stopSelf()
+        AppLog.i(TAG, "ROUTE local return reason=" + result.trigger + " relay=" + DeskLink.relay)
+        fun complete() {
+            if (session !== phoneRecovery || !running.get() || handle != h) return
+            lastFailMessage = if (result.pauseFirst) getString(result.detail) else ""
+            stopCast(result.trigger, nextOutput = "pc")
+            stopSelf()
+        }
+        if (result.pauseFirst) {
+            showRecovery("local")
+            runCatching { pauseSource() }
+            main.postDelayed({ complete() }, 450)
+        } else complete()
     }
 
     private fun showRecovery(status:String) {
@@ -1153,108 +1152,9 @@ class CastService : Service() {
         // deadline releases the capture and both locks even without a PC.
     }
 
-    // These callbacks can run on a helper thread holding respawnLock.
-    // Do not enter captureLock here. A stale timer must not close a later lease.
-    private fun beginDebug(): WirelessDebugControl.Result {
-        closeDebug()
-        val session = WirelessDebugControl.newSession(applicationContext)
-        debugSession = session
-        visibleDebugSession = java.lang.ref.WeakReference(session)
-        val result = runCatching {
-            unwatchDebug = WirelessDebugControl.observe(applicationContext, session)
-            session.begin()
-        }.getOrDefault(WirelessDebugControl.Result.USE_SETTINGS)
-        val revision = debugRevision
-        if (session.isTemporary()) main.postDelayed({
-            synchronized(debugLock) { if (revision == debugRevision) closeDebug() }
-        }, 20_000)
-        return result
-    }
-
-    private fun prepareHelper(owner: Any, disconnected: Boolean): Boolean {
-        val decision = synchronized(debugLock) {
-            if (!running.get() || captureOwner !== owner || returningLocal ||
-                activeEngineMode != CaptureEngineMode.WIRELESS_DEBUG) return false
-            val enabled = WirelessDebugControl.enabled(this)
-            if (!enabled && debugSession != null) debugPolicy.externalOff()
-            debugPolicy.restart(android.os.SystemClock.elapsedRealtime(),lan.address!=null,enabled,
-                settingsStore.wirelessDebugOnDemand,WirelessDebugControl.canWrite(this),disconnected)
-        }
-        when(decision) {
-            CaptureDebugPolicy.Restart.ALREADY_ON -> return true
-            CaptureDebugPolicy.Restart.WAIT_FOR_NETWORK -> return false
-            CaptureDebugPolicy.Restart.ASK_USER -> {
-                askForDebug()
-                return false
-            }
-            CaptureDebugPolicy.Restart.REOPEN_ONCE -> Unit
-        }
-        // Android may still be tearing down the previous local debug service.
-        // This is a worker thread. Never sleep while holding the settings lock.
-        Thread.sleep(400L)
-        return synchronized(debugLock) {
-            if(!running.get() || captureOwner!==owner || returningLocal || lan.address==null) return false
-            if(WirelessDebugControl.enabled(this)) return true
-            if(!debugPolicy.canReopen || !settingsStore.wirelessDebugOnDemand ||
-                !WirelessDebugControl.canWrite(this)) {
-                askForDebug()
-                return false
-            }
-            if(debugPolicy.learned) {
-                debugHints.edit().putString("held_build",dependencyBuild).apply()
-                AppLog.i(TAG,"HELPER ended immediately after automatic release, holding only through cast")
-            }
-            val ok=beginDebug()==WirelessDebugControl.Result.SUBMITTED
-            if(!ok)askForDebug()
-            ok
-        }
-    }
-
-    private fun settleHelper(owner: Any, ok: Boolean) = synchronized(debugLock) {
-        if (owner !== captureOwner || debugSession == null) return@synchronized
-        if (!ok || !running.get()) {
-            closeDebug()
-            return@synchronized
-        }
-        // Retire the startup timeout only after a successful authenticated
-        // capture handshake. A failed start still closes the temporary lease.
-        debugRevision++
-        if (!debugSession!!.isTemporary()) {
-            closeDebug()
-            return@synchronized
-        }
-        if (debugPolicy.keepUntilStop) {
-            AppLog.i(TAG,"HELPER verified, temporary debug window held until stop")
-            return@synchronized
-        }
-        val revision = debugRevision
-        val ready = android.os.SystemClock.elapsedRealtime()
-        val frames = pcmBlocks.get()
-        main.postDelayed(object : Runnable {
-            override fun run() = synchronized(debugLock) {
-                if (revision != debugRevision || captureOwner !== owner) return@synchronized
-                val beat = (captureBackend as? ShellCaptureBackend)?.lastBeat ?: 0L
-                val elapsed = android.os.SystemClock.elapsedRealtime() - ready
-                if (!running.get() || DebugWindow.release(elapsed, beat >= ready, frames != pcmBlocks.get())) {
-                    val healthy = running.get() && beat >= ready && frames != pcmBlocks.get()
-                    val ours = debugSession?.isTemporary()==true && WirelessDebugControl.enabled(this@CastService)
-                    closeDebug()
-                    if (healthy && ours && !WirelessDebugControl.enabled(this@CastService)) {
-                        debugPolicy.releasedByLink(android.os.SystemClock.elapsedRealtime())
-                    }
-                    AppLog.i(TAG,"HELPER launch complete, temporary debug window released")
-                } else {
-                    main.postDelayed(this, 500)
-                    Unit
-                }
-            }
-        }, 2500)
-        Unit
-    }
-
     private fun restartInputLocked(h: Long): Boolean {
         if (h != handle || !running.get() || returningLocal || lan.address == null ||
-            !WirelessDebugControl.enabled(this)) return false
+            wireless?.canReuse() != true) return false
         stopCaptureOnlyLocked()
         val ok = startCaptureLocked(captureUid, reuseEncoder = true)
         if (ok) applyLocalMuteForActiveBackend()
@@ -1263,7 +1163,7 @@ class CastService : Service() {
 
     private fun wakeInput():Boolean {
         if (inputRestarting) return false
-        if (!helperUnavailable) {
+        if (!phoneRecovery.inputMissing) {
             outstandingSince=null
             dropWhileAway=false
             return true
@@ -1284,10 +1184,10 @@ class CastService : Service() {
                 inputRestarting=false
                 if (!ok) {
                     AppLog.w(TAG,"ROUTE capture unavailable after reconnect")
-                    if (lan.address != null) returnPhoneOutput("lan_capture_lost")
+                    if (lan.address != null) returnPhoneOutput(phoneRecovery.inputFailure)
                     return@post
                 }
-                helperUnavailable=false
+                phoneRecovery.inputReady()
                 resetAudioHealth()
                 if (lan.address!=null) {
                     outstandingSince=null
@@ -1321,21 +1221,6 @@ class CastService : Service() {
         }
     }
 
-    private fun fallbackLocal() {
-        if (!running.get() || returningLocal) return
-        val h=handle
-        returningLocal=true
-        showRecovery("local")
-        runCatching { pauseSource() }
-        main.postDelayed({
-            if (running.get() && returningLocal && handle==h) {
-                lastFailMessage=getString(if(debugAttention)R.string.cast_debug_retry_detail else R.string.net_local)
-                stopCast("network_timeout",nextOutput="pc")
-                stopSelf()
-            }
-        },450)
-    }
-
     private fun routeSample(h:Long, stats:JSONObject) {
         if (!running.get() || h!=handle || returningLocal || source!="app" || DeskLink.recovering) return
         if (!checkPhoneNetwork()) return
@@ -1362,10 +1247,10 @@ class CastService : Service() {
         val live=playing.map { it.optString("ip") }.toSet()
         val lost=targets-live
         val claimed=rows.filter { it.optString("error")=="taken_over" }.map { it.optString("ip") }.toSet()
-        if(claimed.containsAll(targets)) { fallbackLocal(); return }
+        if(claimed.containsAll(targets)) { returnPhoneOutput(PhoneReturn.TAKEN_OVER); return }
         val step=recovery.evaluate(now,lan.address!=null,live.size,targets.size)
         if(step==RouteRecovery.Step.WAIT_NETWORK) { showRecovery("wifi"); noteOutage(); return }
-        if(step==RouteRecovery.Step.PAUSE_LOCAL) { fallbackLocal(); return }
+        if(step==RouteRecovery.Step.PAUSE_LOCAL) { returnPhoneOutput(PhoneReturn.RECEIVERS_GONE); return }
         if(live.isEmpty()) noteOutage()
         // Restore saved levels before accepting initial PLAY acknowledgements.
         if(live.isNotEmpty()){
@@ -1472,7 +1357,7 @@ class CastService : Service() {
                     state.optBoolean("receiving"),lastRequest?.let { now-it<4000 }==true,
                     step==RouteRecovery.Step.PAUSE_LOCAL)
                 when(next.withInputReady { wakeInput() }){
-                    RelayRecovery.END -> { fallbackLocal(); return }
+                    RelayRecovery.END -> { returnPhoneOutput(PhoneReturn.RELAY_ENDED); return }
                     RelayRecovery.DONE -> {
                         DeskLink.awaitingResume=false
                         showRecovery(state.optString("networkStatus"))
@@ -1602,8 +1487,8 @@ class CastService : Service() {
             "direct"->{
                 if(DeskLink.relay)resumeDirect()
             }
-            "endRelay"->if(DeskLink.awaitingResume)fallbackLocal() else endRelay()
-            "lostSpeakers"->fallbackLocal()
+            "endRelay"->if(DeskLink.awaitingResume)returnPhoneOutput(PhoneReturn.RELAY_ENDED) else endRelay()
+            "lostSpeakers"->returnPhoneOutput(PhoneReturn.RECEIVERS_GONE)
             "lost"->if(DeskLink.relay)recoverRelay()
         }
     }
@@ -1703,7 +1588,7 @@ class CastService : Service() {
             }
             return
         }
-        if (paused || dropWhileAway || returningLocal || helperUnavailable ||
+        if (paused || dropWhileAway || returningLocal || phoneRecovery.inputMissing ||
             lan.address == null || DeskLink.suspended || DeskLink.recovering) {
             resetAudioHealth()
             return
@@ -1844,13 +1729,12 @@ class CastService : Service() {
     }
 
     private fun finishCastNotice() {
-        val local=localAfterOutage
-        val help=debugAttention
+        val session = phoneRecovery
+        val hint = serviceHint ?: session.ending?.takeUnless { it.pauseFirst }
         fun finish() {
-            if (running.get()) return
+            if (running.get() || session !== phoneRecovery) return
             SessionNotice.shared.finish(this)
-            if (local) SessionNotice.shared.returnedToPhone(this)
-            else if (help) SessionNotice.shared.wirelessHelp(this)
+            if (hint != null) SessionNotice.shared.showHint(this, hint)
         }
         if (Looper.myLooper()==Looper.getMainLooper()) finish() else main.post { finish() }
     }
@@ -2218,6 +2102,8 @@ class CastService : Service() {
     private fun startCaptureLocked(uid: Int, reuseEncoder: Boolean): Boolean {
         val owner = Any()
         captureOwner = owner
+        val debug = wireless
+        val session = phoneRecovery
         val backend: AudioCaptureBackend = when (activeEngineMode) {
             CaptureEngineMode.STANDARD -> {
                 val proj = projection
@@ -2238,11 +2124,9 @@ class CastService : Service() {
                     isSessionRunning = { running.get() && captureOwner === owner },
                     onEvent = { event(it) },
                     onRoute = ::reportIsolatedRoute,
-                    prepareRestart = { prepareHelper(owner, disconnected = true) },
-                    onDiscoveryUnavailable = {
-                        if (running.get() && captureOwner === owner && lan.address != null) askForDebug()
-                    },
-                    afterRestart = { settleHelper(owner, it) },
+                    prepareRestart = { debug?.prepareRestart(owner) == true },
+                    onDiscoveryUnavailable = { debug?.discoveryFailed(owner) },
+                    afterRestart = { debug?.handshake(owner, it) },
                 )
             }
         }
@@ -2271,24 +2155,23 @@ class CastService : Service() {
             request = req,
             onPcmFrame = { buf, len -> onCapturedPcmFrame(enc, buf, len) },
             onFatalError = failure@{ reason ->
-                if(!running.get() || captureOwner !== owner || captureBackend !== backend) return@failure
-                if (backend is ShellCaptureBackend && (DeskLink.awaitingResume || lan.address == null ||
-                    (outstandingSince != null && debugPolicy.changedNetwork))) {
-                    helperUnavailable = true
-                    return@failure
-                }
-                lastFailMessage = if(debugAttention)getString(R.string.cast_debug_retry_detail) else reason
-                event(lastFailMessage)
+                // The reader can end immediately, even before start() returns.
+                // Ownership, not the publication order of captureBackend, identifies this cast.
+                if (!running.get() || captureOwner !== owner) return@failure
                 main.post {
-                    if(!running.get() || captureOwner!==owner || captureBackend !== backend)return@post
-                    if (backend is ShellCaptureBackend && debugPolicy.changedNetwork) {
-                        returnPhoneOutput("lan_capture_lost")
+                    if (!running.get() || session !== phoneRecovery || captureOwner !== owner ||
+                        returningLocal) return@post
+                    if (backend is ShellCaptureBackend) {
+                        lan.refresh()
+                        if (!checkPhoneNetwork()) return@post
+                        val cause = debug?.failure() ?: PhoneReturn.INPUT_LOST
+                        AppLog.w(TAG, "CAPTURE ended reason=" + cause.trigger)
+                        session.inputEnded(cause, lan.address != null, DeskLink.awaitingResume)
+                            ?.let { returnPhoneOutput(it) }
                         return@post
                     }
-                    if(debugAttention) {
-                        fallbackLocal()
-                        return@post
-                    }
+                    lastFailMessage = reason
+                    event(reason)
                     stopCast(CastStopDiagnostics.TRIGGER_CAPTURE_FATAL_ERROR)
                     stopSelf()
                     targetChangeListener?.invoke()
@@ -2298,15 +2181,20 @@ class CastService : Service() {
         return when (result) {
             is AudioCaptureBackend.StartResult.Started -> {
                 captureBackend = backend
-                if (backend is ShellCaptureBackend) settleHelper(owner, true)
+                if (backend is ShellCaptureBackend) debug?.handshake(owner, true)
                 activeMuteHandling = result.muteHandling
                 armProbe(route, uid)
                 true
             }
             is AudioCaptureBackend.StartResult.Failed -> {
-                if (backend is ShellCaptureBackend) settleHelper(owner, false)
-                lastFailMessage = if(debugAttention)getString(R.string.cast_debug_retry_detail) else result.messageZh
-                event(lastFailMessage)
+                if (backend is ShellCaptureBackend) debug?.handshake(owner, false)
+                if (captureOwner === owner) captureOwner = Any()
+                if (!reuseEncoder && running.get() && session === phoneRecovery) {
+                    if (backend is ShellCaptureBackend && debug?.failure() == PhoneReturn.DEBUG_UNAVAILABLE)
+                        serviceHint = PhoneReturn.START_BLOCKED
+                    lastFailMessage = result.messageZh
+                    event(lastFailMessage)
+                }
                 runCatching { backend.stop() }
                 false
             }
@@ -2407,23 +2295,8 @@ class CastService : Service() {
                     android.widget.Toast.LENGTH_LONG).show()
             }
         }
-        synchronized(debugLock) { closeDebug() }
-    }
-
-    private fun closeDebug() {
-        debugRevision++
-        val session = debugSession ?: return
-        debugSession = null
-        if (visibleDebugSession?.get() === session) visibleDebugSession = null
-        runCatching { unwatchDebug?.invoke() }
-        unwatchDebug = null
-        if (!runCatching { session.finish() }.getOrDefault(false)) {
-            AppLog.w(TAG, "Could not restore wireless debugging")
-            main.post {
-                android.widget.Toast.makeText(applicationContext, R.string.wifi_debug_restore_failed,
-                    android.widget.Toast.LENGTH_LONG).show()
-            }
-        }
+        if (wireless?.finish() == false) serviceHint = PhoneReturn.SWITCH_RESTORE
+        wireless = null
     }
 
     private fun abortEarlyStart() {
@@ -2445,7 +2318,6 @@ class CastService : Service() {
         if (!running.getAndSet(false)) return
         main.removeCallbacks(pollScreenButtons)
         main.removeCallbacks(checkOfflineDeadline)
-        phoneOutage.clear()
         screenPlayers.reset()
         displayPausedHandle = 0L
         playerRestarted = false
@@ -2453,7 +2325,6 @@ class CastService : Service() {
         speakerGate.end()
         retryRelayGeneration++
         scanGeneration++
-        returningLocal=false
         networkStatus=""
         audioStatus=""
         outstandingSince=null
@@ -2476,7 +2347,7 @@ class CastService : Service() {
         hotSwitchFeedback.set("")
         main.post { stopAutoSourceMonitor() }
         synchronized(captureLock) {
-            val ended = if (localAfterOutage) localMute.restoreCurrentOutput() else localMute.restore()
+            val ended = if (phoneRecovery.ending?.pauseFirst == false) localMute.restoreCurrentOutput() else localMute.restore()
             publishMute(ended)
             if(ended.status==LocalOutputMute.Status.RESTORE_PENDING) {
                 main.postDelayed({ MediaMuteReceipt.recoverIfIdle(applicationContext) },350)

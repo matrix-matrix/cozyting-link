@@ -40,6 +40,35 @@ class PhoneOfflineServiceTest {
     @Test fun overnightMixStopsWithoutLaunchingSettings() = offline(true)
     @Test fun directCastStopsAndRestoresCurrentOutput() = offline(false)
 
+    @Test fun callerDoesNotPauseOrStartActivitiesOnLostCapture() {
+        for (reason in listOf(PhoneReturn.DEBUG_UNAVAILABLE, PhoneReturn.INPUT_LOST)) {
+            val controller = Robolectric.buildService(CastService::class.java).create()
+            val service = controller.get()
+            val output = Output()
+            val mute = LocalOutputMute(output, restoreVolumeIndex = true)
+            mute.beginMuteForCast()
+            output.level = 2
+            ReflectionHelpers.setField(service, "localMute", mute)
+            CastService.running.set(true)
+            CastService.handle = 0L
+            CastService.source = "app"
+            DeskLink.relay = true
+            DeskLink.mixSession = "original"
+            CastService.lastFailMessage = service.getString(R.string.cast_debug_retry_detail)
+            ReflectionHelpers.callInstanceMethod<Unit>(service, "returnPhoneOutput",
+                ReflectionHelpers.ClassParameter.from(PhoneReturn::class.java, reason))
+            assertFalse(CastService.running.get())
+            assertFalse(output.muted)
+            assertEquals(2, output.level)
+            assertFalse(DeskLink.relay)
+            assertEquals("", DeskLink.mixSession)
+            assertEquals("", CastService.lastFailMessage)
+            assertTrue(CastService.recentEventsSnapshot().any { "trigger=" + reason.trigger in it })
+            assertNull(shadowOf(service).nextStartedActivity)
+            controller.destroy()
+        }
+    }
+
     private fun offline(relay:Boolean) {
         val controller=Robolectric.buildService(CastService::class.java).create()
         val service=controller.get()
@@ -48,7 +77,6 @@ class PhoneOfflineServiceTest {
         mute.beginMuteForCast()
         output.level=0
         ReflectionHelpers.setField(service,"localMute",mute)
-        ReflectionHelpers.setField(service,"debugAttention",true)
         CastService.running.set(true)
         CastService.handle=0L
         CastService.source="app"

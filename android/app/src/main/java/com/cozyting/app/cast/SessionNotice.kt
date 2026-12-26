@@ -14,6 +14,7 @@ import java.lang.ref.WeakReference
 import com.cozyting.app.CastService
 import com.cozyting.app.MainActivity
 import com.cozyting.app.R
+import com.cozyting.app.PhoneReturn
 import com.cozyting.app.link.RouteControls
 import com.cozyting.app.link.OutputChoice
 import com.cozyting.app.ui.AppLocaleManager
@@ -48,38 +49,38 @@ internal class SessionNotice {
     private var cast: Cast? = null
     private var desk: Desktop? = null
     private var retainLocal = false
-    private var helpUntil = 0L
-    private var localReturn = false
-    private var pendingHomeHint = false
-    internal fun takeLocalHint(): Boolean {
-        onMain()
-        if (!pendingHomeHint || !showHelp || !localReturn || cast != null || desk?.bluetooth==true) return false
-        pendingHomeHint=false
-        return true
+    private class Hint(val cause: PhoneReturn) {
+        val expires = SystemClock.elapsedRealtime() + 90_000L
+        var read = false
     }
-    private val showHelp get() = SystemClock.elapsedRealtime() < helpUntil
+    private var hint: Hint? = null
     private var lastStamp = 0L
 
-    /** One quiet status in the existing card, never a new settings activity. */
-    fun wirelessHelp(owner: Service) = showHint(owner, false)
-    fun returnedToPhone(owner: Service) = showHint(owner, true)
+    private fun currentHint() = hint?.takeIf { SystemClock.elapsedRealtime() < it.expires }
 
-    private fun showHint(owner: Service, returned: Boolean) {
+    internal fun takeHomeHint(): PhoneReturn? {
         onMain()
-        if (castOwner?.get()!=null || showHelp) return
-        localReturn=returned
-        pendingHomeHint=returned
-        helpUntil=SystemClock.elapsedRealtime()+90_000L
-        val expiry=helpUntil
-        val deskService=deskOwner?.get()
-        if (deskService==null) retainLocal=true
+        val current = currentHint() ?: return null
+        if (current.read || cast != null || desk?.bluetooth == true) return null
+        current.read = true
+        return current.cause
+    }
+
+    /** Status only. The notification body opens the home screen, never system settings. */
+    fun showHint(owner: Service, cause: PhoneReturn) {
+        onMain()
+        if (castOwner?.get() != null || currentHint() != null || desk?.bluetooth == true) return
+        val notice = Hint(cause)
+        hint = notice
+        val deskService = deskOwner?.get()
+        if (deskService == null) retainLocal = true
         runCatching { refresh(deskService ?: owner) }
         android.os.Handler(Looper.getMainLooper()).postDelayed({
-            if (helpUntil==expiry) {
-                helpUntil=0
+            if (hint === notice) {
+                hint = null
                 deskOwner?.get()?.let { refresh(it) }
             }
-        },90_000L)
+        }, 90_000L)
     }
     private var nextCheck = 0L
     private val stampKey = "link.route.revision"
@@ -111,9 +112,7 @@ internal class SessionNotice {
     fun startCast(owner: Service, type: Int, value: Cast) {
         onMain()
         retainLocal = false
-        helpUntil=0
-        pendingHomeHint=false
-        localReturn=false
+        hint = null
         promote(owner, type, value, desk)
         castOwner = WeakReference(owner)
         cast = value
@@ -143,6 +142,7 @@ internal class SessionNotice {
             cast = null
         }
         if (!force && !ghost && desk == value && !missingOrReplaced(owner)) return
+        if (value.bluetooth) hint = null
         desk = value
         refresh(owner)
     }
@@ -220,11 +220,14 @@ internal class SessionNotice {
             desk?.busy == true || desk?.recovering == true, desk?.mixAllowed == true, desk?.pcReady != false,
             waitingForRelay = desk?.recovering == true || cast?.network == "wifi",
         )
-        val needsHelp = cast==null && showHelp && desk?.bluetooth!=true
-        val line = when {
-            needsHelp && localReturn -> DeviceLine(ctx.getString(
-                if (desk?.online==true && desk.pcLive) R.string.net_local_pc else R.string.net_phone_local))
-            needsHelp -> DeviceLine(ctx.getString(R.string.cast_debug_retry))
+        val help = currentHint()?.takeIf { cast == null && desk?.bluetooth != true }
+        val line = when (help?.cause) {
+            PhoneReturn.SWITCH_RESTORE -> DeviceLine(ctx.getString(R.string.wifi_debug_restore_failed))
+            PhoneReturn.START_BLOCKED -> DeviceLine(ctx.getString(R.string.cast_debug_retry))
+            PhoneReturn.LAN_TIMEOUT -> DeviceLine(ctx.getString(
+                if (desk?.online == true && desk.pcLive) R.string.net_local_pc else R.string.net_phone_local))
+            PhoneReturn.DEBUG_UNAVAILABLE -> DeviceLine(ctx.getString(R.string.capture_debug_return))
+            PhoneReturn.INPUT_LOST -> DeviceLine(ctx.getString(R.string.capture_return))
             else -> desk?.routeStatus?.takeIf { it.isNotBlank() }?.let { DeviceLine(it) }
                 ?: displayLine(ctx, cast, desk)
         }
@@ -250,10 +253,9 @@ internal class SessionNotice {
             // header. Each route switch still consumes its own broadcast tap.
             .setContentIntent(home)
             .setContentTitle(title)
-            .setContentText(if (needsHelp) ctx.getString(
-                if (localReturn) R.string.net_phone_local_detail else R.string.cast_debug_retry_detail)
-                else desk?.invitation?.takeIf { it.isNotBlank() } ?: text)
-            .apply { if (needsHelp && desk==null) setTimeoutAfter(90_000L) }
+            .setContentText(help?.let { ctx.getString(it.cause.detail) }
+                ?: desk?.invitation?.takeIf { it.isNotBlank() } ?: text)
+            .apply { if (help != null && desk == null) setTimeoutAfter((help.expires - SystemClock.elapsedRealtime()).coerceAtLeast(1L)) }
             .setSubText(if (cast?.paused == true) ctx.getString(R.string.notice_route_paused, status) else status)
             .setStyle(Notification.DecoratedCustomViewStyle())
             .setCustomContentView(NoticeRoutes.view(ctx, controls, home, line))
