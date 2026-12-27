@@ -1,58 +1,74 @@
 package com.cozyting.app
 
+import com.cozyting.app.capture.shell.ShellCaptureProtocol
+
 /**
- * One instance per cast. Only the scoped Android adapter is allowed to write the
- * switch. An ordinary restart and a failure immediately after our own release
- * are different events. Neither grants an unbounded right to reopen debugging.
+ * One policy per cast. Eligibility depends on the wireless switch, its owner
+ * and the current Android restrictions. USB mode is not a wireless permission.
+ * All calls are serialized by WirelessCaptureSession.
  */
 internal class CaptureDebugPolicy {
     enum class Step { USE_ENABLED, REOPEN, REOPEN_AND_HOLD, WAIT_FOR_LAN, RETURN_LOCAL }
+    enum class Block { SYSTEM, UNKNOWN_SWITCH, EXTERNAL_OFF, NEW_NETWORK, OPT_OUT, NO_PERMISSION, RETRY_LIMIT }
     data class Signals(
         val online: Boolean,
         val enabled: Boolean?,
         val optedIn: Boolean,
         val mayWrite: Boolean,
         val developerEnabled: Boolean,
-        val usbAllowed: Boolean?,
-    )
+        val systemAllowsDebug: Boolean,
+    ) {
+        val allowed get() = developerEnabled && systemAllowsDebug
+    }
 
     private var lastRelease: Long? = null
     private var ordinaryUsed = false
     private var dependencyUsed = false
-    private var usbWasAllowed = false
     private var sawEnabled = false
-    private var externallyDisabled = false
-    private var leftNetwork = false
+    private var inhibitWrites: Block? = null
+    var block: Block? = null
+        private set
+
+    private fun inhibit(reason: Block) {
+        if (inhibitWrites == null) inhibitWrites = reason
+        lastRelease = null
+    }
 
     /** Observe ownership for the entire session, including gaps between leases. */
     fun observe(s: Signals) {
         if (!s.online) networkTransition()
-        if (!s.developerEnabled || s.enabled == null ||
-            (usbWasAllowed && s.usbAllowed != true) || (sawEnabled && s.enabled == false)) {
-            externallyDisabled = true
-            lastRelease = null
+        when {
+            !s.allowed -> inhibit(Block.SYSTEM)
+            s.enabled == null -> inhibit(Block.UNKNOWN_SWITCH)
+            sawEnabled && !s.enabled -> inhibit(Block.EXTERNAL_OFF)
         }
-        if (s.usbAllowed == true) usbWasAllowed = true
         sawEnabled = s.enabled == true
     }
 
-    fun networkTransition() {
-        leftNetwork = true
-        lastRelease = null
-    }
+    fun networkTransition() = inhibit(Block.NEW_NETWORK)
 
-    /** Called under the same lock as observe(), after a verified on -> off. */
+    /** Called only after a verified on -> off by this cast, before our own observer runs. */
     fun releasedByLink(now: Long, healthy: Boolean) {
         sawEnabled = false
-        lastRelease = if (healthy && !externallyDisabled && !leftNetwork) now else null
+        lastRelease = if (healthy && inhibitWrites == null) now else null
+    }
+
+    private fun stop(reason: Block): Step {
+        block = reason
+        return Step.RETURN_LOCAL
     }
 
     private fun barrier(s: Signals): Step? {
+        block = null
         observe(s)
         if (!s.online) return Step.WAIT_FOR_LAN
-        if (externallyDisabled) return Step.RETURN_LOCAL
-        if (s.enabled == true) return Step.USE_ENABLED
-        if (leftNetwork || !s.optedIn || !s.mayWrite) return Step.RETURN_LOCAL
+        if (!s.allowed) return stop(Block.SYSTEM)
+        if (s.enabled == null) return stop(Block.UNKNOWN_SWITCH)
+        // Reuse needs no write privilege. A manual re-enable stays user-owned.
+        if (s.enabled) return Step.USE_ENABLED
+        inhibitWrites?.let { return stop(it) }
+        if (!s.optedIn) return stop(Block.OPT_OUT)
+        if (!s.mayWrite) return stop(Block.NO_PERMISSION)
         return null
     }
 
@@ -61,12 +77,12 @@ internal class CaptureDebugPolicy {
         val since = lastRelease?.let { now - it }
         lastRelease = null
         return when {
-            dependencyUsed -> Step.RETURN_LOCAL
+            dependencyUsed -> stop(Block.RETRY_LIMIT)
             since != null && since in 0..DEPENDENCY_WINDOW_MS -> {
                 dependencyUsed = true
                 Step.REOPEN_AND_HOLD
             }
-            ordinaryUsed -> Step.RETURN_LOCAL
+            ordinaryUsed -> stop(Block.RETRY_LIMIT)
             else -> {
                 ordinaryUsed = true
                 Step.REOPEN
@@ -74,7 +90,13 @@ internal class CaptureDebugPolicy {
         }
     }
 
-    /** Re-check external changes after the worker's delay. Do not spend a second attempt. */
+    /** Re-arm only after a recovered helper has continued producing frames and
+     * heartbeats beyond the transport's rate-limit window. Never re-arm a hold. */
+    fun verifiedProgress(now: Long) {
+        val release = lastRelease ?: return
+        if (now - release >= STABLE_MS && !dependencyUsed) ordinaryUsed = false
+    }
+
     fun confirm(planned: Step, s: Signals): Step {
         require(planned == Step.REOPEN || planned == Step.REOPEN_AND_HOLD)
         return barrier(s) ?: planned
@@ -82,5 +104,8 @@ internal class CaptureDebugPolicy {
 
     fun canReuseAfterNetwork(s: Signals) = barrier(s) == Step.USE_ENABLED
 
-    private companion object { const val DEPENDENCY_WINDOW_MS = 1500L }
+    companion object {
+        private const val DEPENDENCY_WINDOW_MS = 1500L
+        const val STABLE_MS = ShellCaptureProtocol.AUTO_RESPAWN_WINDOW_MS
+    }
 }

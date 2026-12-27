@@ -20,13 +20,13 @@
 
 [网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) · [Link CI](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml)
 
-[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.19) · [家庭屏反向控制](#家庭屏反向控制) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [蓝牙双端投送](#蓝牙双端投送) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
+[**下载安装包**](#下载) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.20) · [家庭屏反向控制](#家庭屏反向控制) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [蓝牙双端投送](#蓝牙双端投送) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
 
 ## 下载
 
-**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.17/CozyTing-Windows-1.0.17-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.19/CozyTing-Link-Android-1.0.19-arm64-v8a.apk) · [Android 1.0.19 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.19) · [Windows 1.0.17 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.17)
+**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.17/CozyTing-Windows-1.0.17-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.0.20/CozyTing-Link-Android-1.0.20-arm64-v8a.apk) · [Android 1.0.20 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.20) · [Windows 1.0.17 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.17)
 
-**Android 1.0.19 · 无感采集中断后怎么办？**　Wi-Fi 仍然连接时，Android 也可能中断无感采集。Link 会在原会话和权限允许时尝试恢复。如果系统限制调试或恢复失败，手机切回本地，电脑可以继续投送。首页和通知会显示原因，重新打开首页不会因旧错误弹出设置引导。 [查看恢复规则](docs/link/android-recovery.md)
+**Android 1.0.20 · 无线调试怎么选？**　在「设置 → 投送与系统权限 → 无线调试」中，可单独选择投送时的行为。建议先用「智能管理」，采集稳定后 Link 会尝试关闭临时开启的无线调试。如果这时经常断音，可在可信 Wi-Fi 下选「保持开启」，手机停投后恢复原状态。选「手动管理」则由你控制系统开关。 [查看设置与恢复规则](docs/link/android-recovery.md)
 
 **[家庭屏反向控制](#家庭屏反向控制)**　点家庭屏暂停两端，在另一台继续。上一首、下一首每次只切一路，默认保护听书进度。
 
@@ -39,8 +39,8 @@
 | 平台 | 安装文件 | 运行条件 |
 | --- | --- | --- |
 | Windows | [下载 1.0.17 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/CozyTing-Windows-1.0.17-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| Android | [下载 1.0.19 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.19/CozyTing-Link-Android-1.0.19-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
-| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.19/CozyTing-Windows-1.0.19-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.19/CozyTing-Android-1.0.19-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.19) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.19/SHA256SUMS.txt) |
+| Android | [下载 1.0.20 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.20/CozyTing-Link-Android-1.0.20-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
+| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.20/CozyTing-Windows-1.0.20-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.20/CozyTing-Android-1.0.20-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.0.20) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.20/SHA256SUMS.txt) |
 
 Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
 
@@ -162,13 +162,13 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 ![Windows 遥控手机和选择投送音源App](https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/windows-source.png)
 
-在手机「设置 → 投送与系统权限」中，「无线调试配对」下方显示当前无线调试状态、平时开关和按需开关。可选的「高级自动化权限」供无线调试和音量键辅助共用。「音量键控制」将后台按键、辅助服务和按需开关放在一起。
+在手机「设置 → 投送与系统权限」中，「无线调试配对」下方显示系统当前状态。「平时开启」控制空闲时的开关，「投送时」可选保持开启、智能管理或手动管理。自动管理无线调试与音量键辅助共用可选的「高级自动化权限」。
 
 ## 家庭屏反向控制
 
 手机在读番茄小说，电脑在放音乐。想换首歌，直接点家庭屏妙播页的「下一首」，小说继续读。想让两边都安静，点「暂停」。走到另一台已投送的家庭屏，点「播放」就能接着听。
 
-**开始前**　双端投送请使用 Android 1.0.19 和 Windows 1.0.17，在 Link 中配对并允许双向遥控。手机需开启 Link 的「通知使用权」，播放器需支持系统媒体控制。投送开始后，打开家庭屏的妙播播放页即可使用，无需另外开启反向控制。
+**开始前**　双端投送请使用 Android 1.0.20 和 Windows 1.0.17，在 Link 中配对并允许双向遥控。手机需开启 Link 的「通知使用权」，播放器需支持系统媒体控制。投送开始后，打开家庭屏的妙播播放页即可使用，无需另外开启反向控制。
 
 | 在家庭屏上操作 | 实际效果 |
 | --- | --- |
@@ -204,7 +204,7 @@ Windows 在「手机协同 → 播放去向 → 音箱切歌」里设置。Andro
 
 ### 第一次使用
 
-1. **先配对 Link。** 安装 Android 1.0.19 和 Windows 1.0.17，在同一局域网打开 Link。电脑选「搜索手机 → 开始配对」，手机输入电脑显示的 6 位码。已有协同连接可跳过。两端允许互相遥控，电脑勾选「允许接收手机声音」，混音策略选「智能协商」。
+1. **先配对 Link。** 安装 Android 1.0.20 和 Windows 1.0.17，在同一局域网打开 Link。电脑选「搜索手机 → 开始配对」，手机输入电脑显示的 6 位码。已有协同连接可跳过。两端允许互相遥控，电脑勾选「允许接收手机声音」，混音策略选「智能协商」。
 2. **再配对系统蓝牙。** 两端打开蓝牙。首次配对 Link 时可勾选「同时设置电脑蓝牙配对」。已经连上 Link 的手机，从「电脑协同 → 音频采集受限时怎么办？」点「配对或检查蓝牙」。按需允许「附近设备」，核对并确认系统配对请求。没有弹窗时，在 Windows「设置 → 蓝牙和设备 → 添加设备」添加手机，然后回 Link 刷新。
 3. **选对输入和音箱。** 在电脑右栏「播放去向 → 蓝牙设置」确认蓝牙音源是这部手机。建议先在 Windows 系统输出里选「小米妙播」，再勾选要播放的妙播设备。两端应选中同一组音箱。电脑要支持系统蓝牙音频接收（A2DP Sink），仅能连接蓝牙耳机不代表支持接收。
 
@@ -256,7 +256,7 @@ Windows 在「手机协同 → 播放去向 → 音箱切歌」里设置。Andro
 
 1. 手机在「设置」完成无感模式配对，选好音源。支持的设备首次安装默认使用**无感模式和全局媒体**。
 2. 确认两端的遥控开关都已开启。混音还需要 Windows 允许接收手机声音并退出独占播放。新配对默认开启三项协同权限，之前手动关闭过的选项需自行打开。
-3. 在电脑主窗口或托盘选择「仅手机投送」或「双端投送」。手机已授权按需开启无线调试时，可以自动开启。系统需要确认时，请在手机上按提示操作。
+3. 在电脑主窗口或托盘选择「仅手机投送」或「双端投送」。手机已授权并选择「智能管理」或「保持开启」时，Link 会按需打开无线调试。系统需要确认时，请在手机上按提示操作。
 
 **遥控范围**　仅在信任的电脑上开启。已配对电脑可在手机锁屏时启动当前音源的投送。选择「双端投送」会把选定的音频发送给电脑，全局媒体可能包含多个应用。切到「各自本地」可以停投并保留配对。要取消电脑的控制权，在手机关闭「允许电脑控制手机播放」。电脑重新连接本身不会发起采音。
 
@@ -361,7 +361,7 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 | 需求 | 手动路径，无需额外 ADB 授权 | 自动路径，需要「高级自动化权限」 |
 | --- | --- | --- |
 | 其他 App 在前台时用侧键控制音箱 | 到手机「设置 → 无障碍 → 已安装的服务」，选择「窝爱听·Link · 投送音量键辅助」并亲自确认。用完可在同处关闭 | 希望辅助仅在投送时启用，请在未投送时关闭「平时开启投送音量键辅助」，再打开按需辅助。正常停止后恢复投送前的服务状态 |
-| 无感模式的无线调试 | 在「开发者选项」手动开关「无线调试」，首次按 App 引导完成本机配对 | 保留开发者选项，先完成无线调试配对，再打开「投送时按需开启无线调试」。连接可信 Wi-Fi 后，在应用内或解锁后点通知开关主动开始无感投送时按需启用 |
+| 无感模式的无线调试 | 选「手动管理」，在系统「开发者选项」中开关无线调试，首次按 App 引导完成本机配对 | 连接可信 Wi-Fi，保留开发者选项，完成本机配对。在「投送时」选「智能管理」或「保持开启」并按提示授权 |
 
 > [!WARNING]
 > **权限范围**　「高级自动化权限」对应 Android 的 [WRITE_SECURE_SETTINGS](https://developer.android.com/reference/android/Manifest.permission#WRITE_SECURE_SETTINGS)，可读写多项系统安全设置，权限范围大于这两个开关。Link 在这里用它切换无线调试、管理自己的音量键辅助。两项自动功能可分别关闭。请先核对安装包来源。仅使用手动路径时可跳过授权。
@@ -369,11 +369,11 @@ Windows 显示的发送端估算是从编码后的音频入队到计划播放的
 **免电脑授权（Android 11 及以上）**
 
 1. 在可信 Wi-Fi 下，打开开发者选项和「无线调试」。在 Link 里按无感模式引导完成**这部手机的无线调试配对**。已配对的手机可以直接继续。电脑协同的配对码只用于连接 Windows。
-2. 在「设置 → 投送与系统权限」点想启用的「投送时按需开启无线调试」或「投送时按需开启音量键辅助」。尚未授权时，Link 会说明这项功能为何需要「高级自动化权限」，可点「前往授权」，也可取消并按上表手动操作。
-3. 阅读说明并点「确认授权」，保持页面打开，等待 Link 核对系统结果。验证通过后，选无线调试就只开无线调试的按需选项，选音量键辅助则一并开启后台音量键控制。取消或验证失败时，原有偏好不变。若从首次配对引导或「高级自动化权限」卡片单独授权，请再选择所需的按需开关。
-4. 若平时希望两个开关都关闭，**在未投送时关闭这两个系统开关**，保留 Link 的按需选项。下次投送时，Link 在采集助手启动稳定后关闭临时开启的无线调试，在停止投送后关闭临时启用的音量键辅助。手动打开的开关保持开启。
+2. 在「设置 → 投送与系统权限」中，选择无线调试的「智能管理」或「保持开启」，或点「投送时按需开启音量键辅助」。尚未授权时，Link 会说明用途，可点「前往授权」或取消后手动操作。
+3. 点「确认授权」，保持页面打开。验证通过后，Link 会应用刚选的无线调试策略，或启用按需音量键辅助及后台音量键控制。取消或验证失败时原设置不变。从权限卡片单独授权后，需另行选择要用的功能。
+4. 若平时不需要这两个系统开关，在未投送时将它们关闭。智能管理会在采集稳定后尝试关闭临时无线调试。保持开启和按需音量键辅助会在手机停投后恢复各自的原状态。
 
-**在手机撤销**　正常停止投送和音量键遥控，等临时开关恢复。手动开启无线调试，进入「设置 → 投送与系统权限 → 高级自动化权限」，点「撤销授权 → 确认撤销」。若 Android 重启应用，重新打开并点「检测状态」。两项按需偏好会保留，撤权期间不生效。最后在系统里关闭不再需要的服务和调试开关。
+**在手机撤销**　正常停止投送和音量键遥控，等临时开关恢复。手动开启无线调试，进入「设置 → 投送与系统权限 → 高级自动化权限」，点「撤销授权 → 确认撤销」。若 Android 重启应用，重新打开并点「检测状态」。无线调试策略和音量键辅助偏好会保留，撤权期间不生效。最后在系统里关闭不再需要的服务和调试开关。
 
 [手机免电脑授权步骤](docs/link/android.md#在手机上授权) · [用 USB 授权和验证](docs/link/android.md#通过电脑授权) · [撤销权限](docs/link/android.md#撤销权限) · [常见报错](docs/link/android.md#常见报错)
 

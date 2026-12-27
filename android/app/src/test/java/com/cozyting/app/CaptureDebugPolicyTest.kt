@@ -6,7 +6,10 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CaptureDebugPolicyTest {
-    private val normal = CaptureDebugPolicy.Signals(true, false, true, true, true, true)
+    private val normal = CaptureDebugPolicy.Signals(
+        online = true, enabled = false, optedIn = true, mayWrite = true,
+        developerEnabled = true, systemAllowsDebug = true,
+    )
     private val enabled = normal.copy(enabled = true)
 
     @Test fun replayRelease33msWithNoPriorExit() {
@@ -47,7 +50,7 @@ class CaptureDebugPolicyTest {
     }
 
     @Test fun disabledBySystemOrUserWinsEvenDuringDelay() {
-        for (denied in listOf(normal.copy(usbAllowed = false), normal.copy(developerEnabled = false),
+        for (denied in listOf(normal.copy(systemAllowsDebug = false), normal.copy(developerEnabled = false),
             normal.copy(enabled = null), normal.copy(optedIn = false), normal.copy(mayWrite = false))) {
             val policy = CaptureDebugPolicy()
             policy.observe(normal)
@@ -58,11 +61,44 @@ class CaptureDebugPolicyTest {
         changed.observe(enabled)
         changed.observe(normal)
         assertEquals(RETURN_LOCAL, changed.onHelperExit(5010, normal))
-        assertEquals(RETURN_LOCAL, changed.onHelperExit(5020, enabled))
-        val withoutUsb = CaptureDebugPolicy()
-        val wifiOnly = normal.copy(usbAllowed = false)
-        withoutUsb.observe(wifiOnly)
-        assertEquals(REOPEN, withoutUsb.onHelperExit(1000, wifiOnly))
+        assertEquals(CaptureDebugPolicy.Block.EXTERNAL_OFF, changed.block)
+        assertEquals(USE_ENABLED, changed.onHelperExit(5020, enabled))
+        assertEquals(RETURN_LOCAL, changed.onHelperExit(5030, normal))
+    }
+
+    @Test fun alreadyEnabledRequiresNoWritePermissionButHonorsDevicePolicy() {
+        val policy = CaptureDebugPolicy()
+        assertEquals(USE_ENABLED, policy.onHelperExit(100, enabled.copy(optedIn = false, mayWrite = false)))
+        assertEquals(RETURN_LOCAL, policy.onHelperExit(101, enabled.copy(systemAllowsDebug = false)))
+        assertEquals(CaptureDebugPolicy.Block.SYSTEM, policy.block)
+        assertEquals(RETURN_LOCAL, policy.onHelperExit(102, enabled.copy(developerEnabled = false)))
+        assertEquals(CaptureDebugPolicy.Block.SYSTEM, policy.block)
+        assertEquals(USE_ENABLED, policy.onHelperExit(103, enabled))
+        assertNull(policy.block)
+    }
+
+    @Test fun ordinaryRepairNeedsAHealthyReleaseAndFreshEvidenceBeforeRearming() {
+        fun next(healthy: Boolean, whenVerified: Long?): CaptureDebugPolicy.Step {
+            val policy = CaptureDebugPolicy()
+            assertEquals(REOPEN, policy.onHelperExit(1000, normal))
+            policy.observe(enabled)
+            policy.releasedByLink(4000L, healthy)
+            if (whenVerified != null) policy.verifiedProgress(4000L + whenVerified)
+            return policy.onHelperExit(62000L, normal)
+        }
+        assertEquals(RETURN_LOCAL, next(true, null))
+        assertEquals(RETURN_LOCAL, next(false, 60000))
+        assertEquals(RETURN_LOCAL, next(true, CaptureDebugPolicy.STABLE_MS - 1))
+        assertEquals(REOPEN, next(true, CaptureDebugPolicy.STABLE_MS))
+    }
+
+    @Test fun confirmedDependencyDoesNotLoopAfterSecondDisconnect() {
+        val policy = CaptureDebugPolicy()
+        policy.releasedByLink(0L, true)
+        assertEquals(REOPEN_AND_HOLD, policy.onHelperExit(43L, normal))
+        policy.verifiedProgress(90000L)
+        assertEquals(RETURN_LOCAL, policy.onHelperExit(90001L, normal))
+        assertEquals(CaptureDebugPolicy.Block.RETRY_LIMIT, policy.block)
     }
 
     @Test fun lanAndManualChangesRevokePendingReopens() {

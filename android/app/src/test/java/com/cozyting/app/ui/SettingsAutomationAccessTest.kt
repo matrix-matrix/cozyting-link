@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import com.cozyting.app.BuildConfig
 import com.cozyting.app.R
 import com.cozyting.app.SettingsActivity
+import com.cozyting.app.WirelessDebugMode
 import com.cozyting.app.WirelessDebugControl
 import com.cozyting.app.capture.CaptureEngineMode
 import com.cozyting.app.capture.shell.PairingNotificationGuide
@@ -39,7 +40,9 @@ import org.robolectric.shadows.ShadowViewRootImpl
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "zh-rCN-w412dp-h915dp-xxhdpi")
 class SettingsAutomationAccessTest {
-    private val wifi = R.string.wifi_debug_auto
+    private val wifi = R.string.debug_mode_smart
+    private val keep = R.string.debug_mode_keep
+    private val manual = R.string.debug_mode_manual
     private val keys = R.string.cast_keys_on_demand
     private val remote = R.string.cast_remote_title
     private val usual = R.string.cast_keys_usual
@@ -60,7 +63,7 @@ class SettingsAutomationAccessTest {
         assumeFalse(BuildConfig.IS_ACCEPTANCE)
         val before = prefs
         val oldEngine = before.captureEngineMode
-        val oldWifi = before.wirelessDebugOnDemand
+        val oldWifi = before.wirelessDebugMode
         val oldRemote = before.remoteKeys
         val oldKeys = before.volumeKeysOnDemand
         val oldPermission = WirelessDebugControl.canWrite(app)
@@ -69,7 +72,7 @@ class SettingsAutomationAccessTest {
         val oldServices = Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
         try {
             before.captureEngineMode = CaptureEngineMode.WIRELESS_DEBUG
-            before.wirelessDebugOnDemand = false
+            before.wirelessDebugMode = WirelessDebugMode.MANUAL
             before.volumeKeysOnDemand = false
             before.remoteKeys = false
             setPermission(granted)
@@ -85,7 +88,7 @@ class SettingsAutomationAccessTest {
         } finally {
             if (::controller.isInitialized) controller.pause().stop().destroy()
             before.captureEngineMode = oldEngine
-            before.wirelessDebugOnDemand = oldWifi
+            before.wirelessDebugMode = oldWifi
             before.remoteKeys = oldRemote
             before.volumeKeysOnDemand = oldKeys
             setPermission(oldPermission)
@@ -128,7 +131,11 @@ class SettingsAutomationAccessTest {
             return matches.isNotEmpty()
         }
         assertTrue(contains(R.string.access_needed_title))
-        assertTrue(contains(if (id == wifi) R.string.access_need_wifi_demand else R.string.access_need_keys_demand))
+        assertTrue(contains(when (id) {
+            wifi -> R.string.access_need_wifi_demand
+            keep -> R.string.access_need_wifi_keep
+            else -> R.string.access_need_keys_demand
+        }))
         assertEquals(screen.getString(android.R.string.cancel),
             dialog.getButton(DialogInterface.BUTTON_NEGATIVE).text.toString())
         assertEquals(screen.getString(R.string.access_continue),
@@ -140,7 +147,7 @@ class SettingsAutomationAccessTest {
 
     @Suppress("DEPRECATION")
     @Test fun bothSwitchesExplainTheirOwnNeedAndCancelOrBackLeavesBothOff() = withSettings {
-        for (id in listOf(wifi, keys)) {
+        for (id in listOf(wifi, keep, keys)) {
             for (back in listOf(false, true)) {
                 controller.windowFocusChanged(true)
                 val dialog = explanation(id)
@@ -184,7 +191,8 @@ class SettingsAutomationAccessTest {
         controller.resume().windowFocusChanged(true)
         // Include one full foreground refresh in case the result arrived before focus.
         main.idleFor(1100, TimeUnit.MILLISECONDS)
-        expectChoices(granted && id == wifi, granted && id == keys)
+        expectChoices(granted && id in listOf(wifi, keep), granted && id == keys)
+        if (id != keys) expectMode(if (granted) id else manual)
     }
 
     @Test fun backFromPairingDiscardsPendingKeysEvenIfPermissionChanged() = withSettings {
@@ -198,6 +206,36 @@ class SettingsAutomationAccessTest {
         main.idleFor(1100, TimeUnit.MILLISECONDS)
         expectChoices(false, false)
         assertFalse(ShadowAlertDialog.getLatestAlertDialog()?.isShowing == true)
+    }
+
+    private fun expectMode(label: Int) {
+        assertEquals(label, prefs.wirelessDebugMode.label)
+        for (id in listOf(keep, wifi, manual)) {
+            val button = requireNotNull(screen.window.decorView.findViewWithTag<View>(id))
+            assertTrue(button.isEnabled)
+            assertEquals(id == label, button.isSelected)
+            assertEquals(id == label, button.createAccessibilityNodeInfo().isChecked)
+        }
+    }
+
+    @Test fun grantResumesTheRequestedKeepOnChoice() = withSettings {
+        returnFromGuide(keep, true)
+        expectMode(keep)
+    }
+
+    @Test fun cancelKeepOnLeavesManualSelected() = withSettings {
+        explanation(keep).getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
+        main.idle()
+        expectMode(manual)
+    }
+
+    @Test fun selectingModesDoesNotToggleDebugOrChangeKeySettings() = withSettings(granted = true) {
+        expectMode(manual)
+        for (id in listOf(keep, wifi, manual, wifi, keep, manual)) {
+            tap(id)
+            expectMode(id)
+            expectChoices(id != manual, false)
+        }
     }
 
     @Test fun guideGrantOptInAppliesToWifiOnly() = withSettings { returnFromGuide(wifi, true) }
@@ -221,7 +259,7 @@ class SettingsAutomationAccessTest {
         expectChoices(true, false)
         tap(keys)
         expectChoices(true, true)
-        tap(wifi)
+        tap(manual)
         expectChoices(false, true)
         tap(keys)
         expectChoices(false, false, background = true)

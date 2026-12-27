@@ -13,10 +13,37 @@ import org.robolectric.annotation.Config
 class OnDemandAccessTest {
     private val validKeyModes = listOf(false to false, true to false, true to true)
 
+    @Test fun upgradeAndSelectionAreIndependentOfButtonOrder() {
+        val context = RuntimeEnvironment.getApplication()
+        val raw = context.getSharedPreferences("cozyting_ui_settings", android.content.Context.MODE_PRIVATE)
+        val legacy = "wireless_debug_on_demand"
+        val current = "wireless_debug_mode"
+        val store = PrefsCastSettingsStore(context)
+        try {
+            raw.edit().remove(current).remove(legacy).apply()
+            assertEquals(WirelessDebugMode.MANUAL, store.wirelessDebugMode)
+            raw.edit().putBoolean(legacy, false).apply()
+            assertEquals(WirelessDebugMode.MANUAL, store.wirelessDebugMode)
+            raw.edit().putBoolean(legacy, true).apply()
+            assertEquals(WirelessDebugMode.SMART, store.wirelessDebugMode)
+            for (mode in WirelessDebugMode.entries) {
+                store.wirelessDebugMode = mode
+                assertEquals(mode.id, raw.getString(current, null))
+                assertEquals(mode, PrefsCastSettingsStore(context).wirelessDebugMode)
+                assertEquals(mode.automatic, store.wirelessDebugOnDemand)
+                assertFalse(raw.contains(legacy))
+            }
+            raw.edit().putString(current, "unknown").apply()
+            assertEquals(WirelessDebugMode.MANUAL, store.wirelessDebugMode)
+        } finally {
+            raw.edit().remove(current).remove(legacy).apply()
+        }
+    }
+
     @Test fun unverifiedResultDoesNotChangeAnyPreference() {
         val prefs = PrefsCastSettingsStore(RuntimeEnvironment.getApplication())
         for (wifi in listOf(true, false)) for ((remote, demand) in validKeyModes) {
-            prefs.wirelessDebugOnDemand = wifi
+            prefs.wirelessDebugMode = if (wifi) WirelessDebugMode.SMART else WirelessDebugMode.MANUAL
             prefs.remoteKeys = remote
             prefs.volumeKeysOnDemand = demand
             for (feature in OnDemandFeature.entries) {
@@ -31,10 +58,10 @@ class OnDemandAccessTest {
     @Test fun wirelessGrantPreservesBothKeyPreferences() {
         val prefs = PrefsCastSettingsStore(RuntimeEnvironment.getApplication())
         for ((remote, demand) in validKeyModes) {
-            prefs.wirelessDebugOnDemand = false
+            prefs.wirelessDebugMode = WirelessDebugMode.MANUAL
             prefs.remoteKeys = remote
             prefs.volumeKeysOnDemand = demand
-            assertTrue(OnDemandFeature.WIRELESS.enableIfGranted(prefs, true))
+            assertTrue(OnDemandFeature.WIRELESS_SMART.enableIfGranted(prefs, true))
             assertTrue(prefs.wirelessDebugOnDemand)
             assertEquals(remote, prefs.remoteKeys)
             assertEquals(demand, prefs.volumeKeysOnDemand)
@@ -44,7 +71,7 @@ class OnDemandAccessTest {
     @Test fun verifiedKeyGrantEnablesBackgroundControlsAndLeavesWirelessChoiceUntouched() {
         val prefs = PrefsCastSettingsStore(RuntimeEnvironment.getApplication())
         for (wifi in listOf(false, true)) {
-            prefs.wirelessDebugOnDemand = wifi
+            prefs.wirelessDebugMode = if (wifi) WirelessDebugMode.SMART else WirelessDebugMode.MANUAL
             prefs.remoteKeys = false
             assertTrue(OnDemandFeature.VOLUME_KEYS.enableIfGranted(prefs, true))
             assertTrue(prefs.remoteKeys)
@@ -107,15 +134,15 @@ class OnDemandAccessTest {
 
     @Test fun cancellationAndReplacingAnEarlierRequestDiscardAnyStaleAction() {
         val next = OnDemandReturn()
-        next.leave(OnDemandFeature.WIRELESS, OnDemandReturn.From.SETTINGS)
+        next.leave(OnDemandFeature.WIRELESS_SMART, OnDemandReturn.From.SETTINGS)
         next.clear()
         next.onResult(ok = true)
         assertNull(next.take(true, false))
         next.leave(OnDemandFeature.VOLUME_KEYS, OnDemandReturn.From.PAIRING)
         next.onResult(ok = true)
-        next.leave(OnDemandFeature.WIRELESS, OnDemandReturn.From.SETTINGS)
+        next.leave(OnDemandFeature.WIRELESS_SMART, OnDemandReturn.From.SETTINGS)
         assertNull(next.take(true, false))
         next.onResult(ok = true)
-        assertEquals(OnDemandFeature.WIRELESS, next.take(true, false)?.feature)
+        assertEquals(OnDemandFeature.WIRELESS_SMART, next.take(true, false)?.feature)
     }
 }

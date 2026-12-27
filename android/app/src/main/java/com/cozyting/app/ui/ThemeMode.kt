@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import com.cozyting.app.R
+import com.cozyting.app.WirelessDebugMode
 import com.cozyting.app.capture.CaptureEngineMode
 import com.cozyting.app.capture.CaptureScopeMode
 import com.cozyting.app.update.UpdateChannel
@@ -56,9 +57,18 @@ class PrefsCastSettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_KEEP_LOCAL, false)
         set(value) = prefs.edit().putBoolean(KEY_KEEP_LOCAL, value).apply()
 
-    var wirelessDebugOnDemand: Boolean
-        get() = prefs.getBoolean("wireless_debug_on_demand", false)
-        set(value) = prefs.edit().putBoolean("wireless_debug_on_demand", value).apply()
+    internal var wirelessDebugMode: WirelessDebugMode
+        get() = WirelessDebugMode.fromSaved(
+            prefs.getString("wireless_debug_mode", null),
+            prefs.getBoolean("wireless_debug_on_demand", false),
+        )
+        set(value) {
+            prefs.edit().putString("wireless_debug_mode", value.id)
+                .remove("wireless_debug_on_demand").apply()
+        }
+
+    // Home, notification and desktop requests share the same permission gate.
+    val wirelessDebugOnDemand: Boolean get() = wirelessDebugMode.automatic
 
     internal fun muteMode(pkg: String) = com.cozyting.app.capture.FanqieRoute.Mode.entries
         .firstOrNull { it.name == prefs.getString("route_mode_$pkg",null) }

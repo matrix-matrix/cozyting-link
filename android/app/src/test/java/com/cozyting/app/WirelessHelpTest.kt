@@ -5,16 +5,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WirelessHelpTest {
-    private val ready = WirelessCardState(enabled = false, granted = true, onDemand = true,
+    private val ready = WirelessCardState(enabled = false, granted = true, mode = WirelessDebugMode.SMART,
         paired = true, developerReady = true, casting = false, temporary = false)
 
-    @Test fun onlySuggestSwitchingOffWhenSetupIsCompleteAndIdle() {
-        assertEquals(R.string.wifi_debug_no_permission, ready.copy(granted = false).help)
-        assertEquals(R.string.wifi_debug_help, ready.copy(onDemand = false).help)
-        assertEquals(R.string.wifi_debug_pair_first, ready.copy(paired = false).help)
-        assertEquals(R.string.wifi_debug_dev_first, ready.copy(developerReady = false).help)
-        assertEquals(R.string.wifi_debug_during_cast, ready.copy(casting = true).help)
-        assertEquals(R.string.wifi_debug_when_needed, ready.help)
+    @Test fun hintsFollowThePreferenceAndLiveState() {
+        assertEquals(R.string.wifi_debug_no_permission, ready.copy(granted = false).hint)
+        assertEquals(R.string.debug_mode_suggest, ready.copy(mode = WirelessDebugMode.MANUAL, granted = false).hint)
+        assertEquals(R.string.wifi_debug_pair_first, ready.copy(paired = false).hint)
+        assertEquals(R.string.wifi_debug_dev_first, ready.copy(developerReady = false).hint)
+        assertEquals(R.string.wifi_debug_during_cast, ready.copy(casting = true).hint)
+        assertEquals(R.string.wifi_debug_when_needed, ready.mode.description)
+        assertNull(ready.hint)
     }
 
     @Test fun temporaryOnIsNotTheUsualState() {
