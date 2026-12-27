@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-27T00:11:52Z",
+  "generated_at": "2026-12-27T14:55:29Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.0.20",
-      "version": "1.0.20",
+      "tag": "v1.0.21",
+      "version": "1.0.21",
       "prerelease": false,
-      "published_at": "2026-12-27T00:11:44Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.20",
-      "notes": "新增三种无线调试设置。智能管理会在采集稳定后尝试关闭无线调试。若手机容易断音，可在可信 Wi-Fi 下选择「保持开启」，停投时恢复原状态。选择「手动管理」可自行控制系统开关。Windows 保持 1.0.17。",
+      "published_at": "2026-12-27T14:55:21Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.21",
+      "notes": "新增「停用 ADB 授权超时」。新配对向导默认勾选，可取消。已授予高级自动化权限时，点完成后应用。此设置影响整部手机信任的 USB 和无线调试设备。已有配对升级不自动修改，可在「无线调试」中恢复原期限。本版也改进了配对失效引导和通话后的媒体静音恢复。Windows 保持 1.0.17。",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.0.20-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.20/CozyTing-Link-Android-1.0.20-arm64-v8a.apk",
-            "size_bytes": 3189537,
-            "sha256": "301b9708aab7fa9e15be70c7dc9d28a8adb6797e07c43fea1d1609e4b6d04673",
+            "name": "CozyTing-Link-Android-1.0.21-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.21/CozyTing-Link-Android-1.0.21-arm64-v8a.apk",
+            "size_bytes": 3213273,
+            "sha256": "768956004b57b2e4fb3b5ed47e2b7271a4ee5491b343e0894d4dbf7d71d3d8e9",
             "signed": true,
-            "link_signature": "wr2KPlvwhRDMQdaSVqMms+Llgn3hrJpMs6wgYtA1Q2Yf62JbyBU8hBE5AupUFbPRbsB5LfUZjvg/uuIlSpVqQg=="
+            "link_signature": "/1UM4JXD0ofxBFUhMO22/5XMWgIts4FEFhtY0VJzQD6rdi9EaqugOm6KUqA6P7r2r5AmPrLksRzLFNLPv4KpjQ=="
           }
         ]
       }

@@ -42,6 +42,7 @@ class ShellCaptureBackend(
     private val prepareRestart: () -> Boolean = { true },
     private val afterRestart: (Boolean) -> Unit = {},
     private val onDiscoveryUnavailable: () -> Unit = {},
+    private val onPairingRejected: () -> Unit = {},
 ) : AudioCaptureBackend {
     companion object {
         private const val TAG = "ShellCaptureBackend"
@@ -192,6 +193,10 @@ class ShellCaptureBackend(
     ): ConnectResult {
         val keyStore = PairingNotificationGuide.keyStore(context)
         if (!keyStore.isPaired()) {
+            if (keyStore.trust.rejected) {
+                onPairingRejected()
+                return ConnectResult.Failed(locStr(R.string.adb_pairing_rejected))
+            }
             return ConnectResult.Failed(locStr(R.string.shell_err_not_paired))
         }
         val attemptGeneration = sessionGen.get()
@@ -264,6 +269,7 @@ class ShellCaptureBackend(
             // 不叠加 1 秒启动延迟；若无线 ADB 自身报错（证书未信任/端口拒绝）则立刻关闭监听以快速报错。
             val apkPath = context.applicationInfo.sourceDir
             val cmd = ShellCaptureProtocol.buildAppProcessLaunchCommand(apkPath, ctlPort, pcmPort, tokenHex)
+            val trustTicket = keyStore.trust.ticket()
             val identity = keyStore.getOrCreateIdentity()
             if (!isRespawn) {
                 onEvent("正在经内置无线调试（127.0.0.1:${endpoint.port}）启动无感采集引擎…")
@@ -285,7 +291,14 @@ class ShellCaptureBackend(
                 when (launch) {
                     is WirelessAdbShellClient.ShellResult.Error -> {
                         if (!handshakeDone.get()) {
-                            launchErrRef.compareAndSet(null, launch.messageZh)
+                            if (valid() && launch.pairingRejected) {
+                                keyStore.trust.record(trustTicket, launch)
+                                onPairingRejected()
+                                AppLog.w(TAG, "Wireless debugging pairing rejected by Android")
+                            }
+                            val detail = if (launch.pairingRejected) R.string.adb_pairing_rejected
+                                else R.string.adb_connection_interrupted
+                            launchErrRef.compareAndSet(null, locStr(detail))
                             runCatching { ctlSrv.close() }
                             runCatching { pcmSrv.close() }
                         }

@@ -9,6 +9,7 @@ internal enum class PhoneReturn(
 ) {
     SWITCH_RESTORE("debug_cleanup_failed", R.string.wifi_debug_restore_failed),
     START_BLOCKED("capture_start_blocked", R.string.cast_debug_retry_detail),
+    PAIRING_REJECTED("pairing_rejected", R.string.adb_pairing_rejected),
     LAN_TIMEOUT("lan_offline_limit", R.string.net_phone_local_detail),
     INPUT_LOST("capture_lost", R.string.capture_return_detail),
     DEBUG_UNAVAILABLE("debug_unavailable", R.string.capture_debug_return_detail),

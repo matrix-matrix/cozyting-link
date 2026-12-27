@@ -78,7 +78,9 @@ internal object InlineCast {
         val ids = destination(devices.loadDevices(), devices.loadLastSelectedSpeakerIds(), controls)
         if (ids.isEmpty()) return R.string.inline_cast_receiver
 
-        val paired = !silent && PairingNotificationGuide.keyStore(ctx).isPaired()
+        val pairing = PairingNotificationGuide.keyStore(ctx)
+        if (!silent && pairing.trust.rejected) return R.string.adb_pairing_rejected
+        val paired = !silent && pairing.isPaired()
         val scope = if (silent) CaptureScopeMode.SINGLE_APP else settings.captureScopeMode
         val engine = if (silent) CaptureEngineMode.STANDARD else settings.captureEngineMode
         if (!silent) {

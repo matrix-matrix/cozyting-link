@@ -12,4 +12,10 @@
     <string name="capture_return_detail">音声の取得が中断したため、スマホは本体再生に戻りました。必要に応じて配信を選び直してください。</string>
     <string name="capture_debug_return">デバッグ接続が中断 · 本体再生</string>
     <string name="capture_debug_return_detail">音声取得用のデバッグ接続が使えないため、本体再生に戻りました。必要に応じて配信を選び直してください。</string>
+    <string name="adb_pairing_short">スマホ配信停止中 · ペア設定を再確認</string>
+    <string name="adb_pairing_rejected">保存済みのペア設定が拒否されました。Link の設定でワイヤレス デバッグのペア設定を確認し、必要に応じて再設定してください。</string>
+    <string name="adb_pairing_help">信頼できる Wi-Fi でワイヤレス デバッグをオンにして再確認してください。再度拒否された場合は、以下の手順でペア設定をやり直してください。証明書の削除や PC との再設定は不要です。</string>
+    <string name="adb_recheck">要確認</string>
+    <string name="adb_verify_saved">保存したペア設定を再確認</string>
+    <string name="adb_connection_interrupted">ワイヤレス デバッグの接続が中断されました。信頼できる Wi-Fi とワイヤレス デバッグの設定を確認し、もう一度お試しください。</string>
 </resources>

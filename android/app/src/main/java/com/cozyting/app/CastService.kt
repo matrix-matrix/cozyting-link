@@ -47,6 +47,7 @@ import com.cozyting.app.cast.CastNotificationFormatter
 import com.cozyting.app.cast.SessionNotice
 import com.cozyting.app.cast.CastStopDiagnostics
 import com.cozyting.app.cast.LocalOutputMute
+import com.cozyting.app.cast.CommunicationMonitor
 import com.cozyting.app.cast.MediaMuteReceipt
 import com.cozyting.app.cast.MediaProjectionLifecycleGuard
 import com.cozyting.app.cast.NowPlayingTracker
@@ -432,6 +433,26 @@ class CastService : Service() {
      * 仅在 [onCreate] 之后赋值。
      */
     private lateinit var localMute: LocalOutputMute
+    private var communication: CommunicationMonitor? = null
+
+    private fun monitorPhoneMute() {
+        val session = phoneRecovery
+        communication?.close()
+        communication = CommunicationMonitor(
+            getSystemService(android.media.AudioManager::class.java), main,
+            enabled = {
+                session === phoneRecovery && running.get() && !returningLocal &&
+                    !activeKeepLocalOutput && activeMuteHandling ==
+                    AudioCaptureBackend.LocalMuteHandling.MANAGED_BY_GLOBAL_STREAM_MUTE
+            },
+            observe = { active ->
+                localMute.communicationMode(active)?.let { snap ->
+                    publishMute(snap)
+                    AppLog.i(TAG, "LOCAL_MUTE after communication muted=" + snap.streamMuted)
+                }
+            },
+        )
+    }
     private var remoteVolume: CastVolumeSession? = null
     private lateinit var settingsStore: PrefsCastSettingsStore
     private lateinit var targetStore: PrefsTargetAppStore
@@ -451,6 +472,7 @@ class CastService : Service() {
             // not turn the phone speaker back on.
             verifyAudibleSamples = 1,
             journal = MediaMuteReceipt(applicationContext),
+            elapsedMs = android.os.SystemClock::elapsedRealtime,
         )
     }
 
@@ -651,6 +673,8 @@ class CastService : Service() {
         projectionType = source == "app" && activeEngineMode == CaptureEngineMode.STANDARD
 
         // Android 14+：先进入对应类型的 FGS，再 getMediaProjection（无感模式仅用 mediaPlayback）
+        communication?.close()
+        communication = null
         phoneRecovery = PhoneCastRecovery()
         serviceHint = null
         startForegroundCompat()
@@ -666,11 +690,18 @@ class CastService : Service() {
 
         if (source == "app") {
             if (activeEngineMode == CaptureEngineMode.WIRELESS_DEBUG) {
+                val pairing = PairingNotificationGuide.keyStore(this)
+                if (pairing.trust.rejected) {
+                    serviceHint = PhoneReturn.PAIRING_REJECTED
+                    lastFailMessage = getString(R.string.adb_pairing_rejected)
+                    abortEarlyStart()
+                    return START_NOT_STICKY
+                }
                 val caps = CaptureEngineCapabilities.forSdkInt(Build.VERSION.SDK_INT)
                 val validation = caps.validate(
                     requestedEngine = activeEngineMode,
                     requestedScope = activeScopeMode,
-                    hasPairedCertificate = PairingNotificationGuide.keyStore(this).isPaired(),
+                    hasPairedCertificate = pairing.isPaired(),
                     keepLocalOutput = activeKeepLocalOutput,
                 )
                 if (validation is CaptureEngineCapabilities.ValidationResult.Rejected) {
@@ -1644,9 +1675,12 @@ class CastService : Service() {
     }
 
     private fun statsLoop() {
+        val session = phoneRecovery
         main.post(object : Runnable {
             override fun run() {
-                if (!running.get() || handle == 0L) return
+                if (!running.get() || session !== phoneRecovery || handle == 0L) return
+                if (communication == null) monitorPhoneMute()
+                communication?.tick()
                 val h = handle
                 if (statsTick%5==0) lan.refresh()
                 bg("stats") {
@@ -2126,6 +2160,7 @@ class CastService : Service() {
                     onRoute = ::reportIsolatedRoute,
                     prepareRestart = { debug?.prepareRestart(owner) == true },
                     onDiscoveryUnavailable = { debug?.discoveryFailed(owner) },
+                    onPairingRejected = { debug?.pairingRejected(owner) },
                     afterRestart = { debug?.handshake(owner, it) },
                 )
             }
@@ -2190,8 +2225,11 @@ class CastService : Service() {
                 if (backend is ShellCaptureBackend) debug?.handshake(owner, false)
                 if (captureOwner === owner) captureOwner = Any()
                 if (!reuseEncoder && running.get() && session === phoneRecovery) {
-                    if (backend is ShellCaptureBackend && debug?.failure() == PhoneReturn.DEBUG_UNAVAILABLE)
-                        serviceHint = PhoneReturn.START_BLOCKED
+                    if (backend is ShellCaptureBackend) when (debug?.failure()) {
+                        PhoneReturn.DEBUG_UNAVAILABLE -> serviceHint = PhoneReturn.START_BLOCKED
+                        PhoneReturn.PAIRING_REJECTED -> serviceHint = PhoneReturn.PAIRING_REJECTED
+                        else -> Unit
+                    }
                     lastFailMessage = result.messageZh
                     event(lastFailMessage)
                 }
@@ -2316,6 +2354,13 @@ class CastService : Service() {
 
     internal fun stopCast(trigger: String = CastStopDiagnostics.SOURCE_UNSPECIFIED, nextOutput: String = "") {
         if (!running.getAndSet(false)) return
+        val endedSession = phoneRecovery
+        main.post {
+            if (phoneRecovery === endedSession && !running.get()) {
+                communication?.close()
+                communication = null
+            }
+        }
         main.removeCallbacks(pollScreenButtons)
         main.removeCallbacks(checkOfflineDeadline)
         screenPlayers.reset()

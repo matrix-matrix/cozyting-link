@@ -32,6 +32,7 @@ class LocalOutputMute(
      */
     private val verifyAudibleSamples: Int = 6,
     private val journal: Journal? = null,
+    private val elapsedMs: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
     /** A receipt exists only for a positive, previously audible media stream
      * muted by this app. It is independent of pairing and mixer settings. */
@@ -86,6 +87,7 @@ class LocalOutputMute(
         fun mute()
         fun unmute()
         fun setIndex(index: Int)
+        fun outputKey(): String? = null
     }
 
     private var status: Status = Status.IDLE
@@ -97,6 +99,56 @@ class LocalOutputMute(
     private var activePolicy: Policy = Policy.GLOBAL_STREAM_MUTE
     private var silentStreak: Int = 0
     private var pendingZeroStreak: Int = 0
+
+    // An external unmute still releases ownership immediately. Retain only a
+    // short-lived candidate in memory in case a VoIP app unmuted media just
+    // before Android announced communication mode. Never persist this intent.
+    private class CallCandidate(val index: Int, val outputs: String) {
+        var unmutedAt: Long? = null
+        var inCall = false
+        var returnedAt: Long? = null
+    }
+    private var call: CallCandidate? = null
+
+    /** Only reapply a verified Link-owned mute once, after returning to NORMAL.
+     * In particular a volume key, a media pause or a focus gain cannot arm it. */
+    @Synchronized internal fun communicationMode(communicating: Boolean): Snapshot? {
+        val c = call ?: return null
+        val now = elapsedMs()
+        if (activePolicy != Policy.GLOBAL_STREAM_MUTE) { call = null; return null }
+        if (communicating) {
+            if (!c.inCall && c.unmutedAt?.let { now - it !in 0..1500L } == true) {
+                call = null
+                return null
+            }
+            c.inCall = true
+            c.returnedAt = null
+            return null
+        }
+        if (c.inCall) {
+            c.inCall = false
+            c.returnedAt = now
+        }
+        val ended = c.returnedAt
+        if (ended == null) {
+            if (c.unmutedAt?.let { now - it > 1500L } == true) call = null
+            return null
+        }
+        // Some dialers explicitly unmute STREAM_MUSIC after posting MODE_NORMAL.
+        val delay = now - ended
+        if (delay > 1600L) {
+            c.returnedAt = null
+            if (!ownsMute) call = null
+            return null
+        }
+        if (delay < 70L || runCatching { volume.isMuted() }.getOrDefault(true)) return null
+        call = null
+        val unchanged = runCatching {
+            volume.getIndex() == c.index && volume.outputKey() == c.outputs && !volume.isMuted()
+        }.getOrDefault(false)
+        if (!unchanged) return null
+        return beginMuteForCast()
+    }
 
     @Synchronized fun snapshot(): Snapshot {
         val mutedNow = runCatching { volume.isMuted() }.getOrDefault(false)
@@ -133,6 +185,7 @@ class LocalOutputMute(
     }
 
     @Synchronized fun skip(reason: String = "non-app source"): Snapshot {
+        call = null
         if (ownsMute) restoreInternal(false)
         activePolicy = Policy.GLOBAL_STREAM_MUTE
         probeLocked = false
@@ -145,6 +198,7 @@ class LocalOutputMute(
     @Synchronized fun beginMuteForCast(policy: Policy = Policy.GLOBAL_STREAM_MUTE): Snapshot {
         activePolicy = policy
         if (policy == Policy.KEEP_LOCAL_OUTPUT) {
+            call = null
             if (ownsMute) restoreInternal(false)
             probeLocked = false
             audibleCount = 0
@@ -159,6 +213,7 @@ class LocalOutputMute(
         }
         if (alreadyMuted && (status == Status.ACTIVE_VERIFIED || status == Status.PENDING_VERIFY ||
                 status == Status.UNVERIFIED_NO_CAPTURE_ENERGY)) return snapshot()
+        call = null
         val pending = if (alreadyMuted) journal?.pending() else null
         savedIndex = if (alreadyMuted) pending else runCatching { volume.getIndex() }.getOrNull()
         ownsMute = pending != null
@@ -176,6 +231,10 @@ class LocalOutputMute(
                 if (runCatching { volume.isMuted() }.getOrDefault(false)) journal?.confirmed()
             }
             status = Status.PENDING_VERIFY
+            val prior = savedIndex
+            if (ownsMute && prior != null && prior > 0 && runCatching { volume.isMuted() }.getOrDefault(false)) {
+                runCatching { volume.outputKey() }.getOrNull()?.let { call = CallCandidate(prior, it) }
+            }
         }.onFailure {
             status = Status.UNAVAILABLE_CAPTURE_SILENCED
             if (!ownsMute) journal?.clear()
@@ -199,7 +258,10 @@ class LocalOutputMute(
         val mutedNow = runCatching { volume.isMuted() }.getOrElse { return snapshot() }
         if (!mutedNow) {
             status = Status.EXTERNAL_UNMUTED
-            if (ownsMute) journal?.clear()
+            if (ownsMute) {
+                call?.unmutedAt = elapsedMs()
+                journal?.clear()
+            }
             ownsMute = false
             savedIndex = null
             return snapshot()
@@ -267,6 +329,7 @@ class LocalOutputMute(
     }
 
     private fun restoreInternal(fromFailure: Boolean, allowIndexRestore: Boolean = true) {
+        call = null
         val responsible=ownsMute
         runCatching {
             // Don't raise the volume if the user started muted or changed it

@@ -31,6 +31,7 @@ internal class WirelessCaptureSession(
     private var finished = false
     private var hold = false
     private var failedDiscovery = false
+    private var pairingRejected = false
     private var blocked = false
     private var restoreFailed = false
 
@@ -62,19 +63,26 @@ internal class WirelessCaptureSession(
     @Synchronized fun networkChanged() { policy.networkTransition() }
 
     @Synchronized fun canReuse(): Boolean =
-        !finished && policy.canReuseAfterNetwork(snapshot())
+        !finished && !pairingRejected && policy.canReuseAfterNetwork(snapshot())
 
     @Synchronized fun discoveryFailed(owner: Any) {
         if (!finished && live(owner)) failedDiscovery = true
     }
 
-    @Synchronized fun failure(): PhoneReturn =
-        if (blocked || failedDiscovery) PhoneReturn.DEBUG_UNAVAILABLE else PhoneReturn.INPUT_LOST
+    @Synchronized fun pairingRejected(owner: Any) {
+        if (!finished && live(owner)) pairingRejected = true
+    }
+
+    @Synchronized fun failure(): PhoneReturn = when {
+        pairingRejected -> PhoneReturn.PAIRING_REJECTED
+        blocked || failedDiscovery -> PhoneReturn.DEBUG_UNAVAILABLE
+        else -> PhoneReturn.INPUT_LOST
+    }
 
     /** Worker only. Revalidate the owner, LAN, permission and settings before a write. */
     fun prepareRestart(owner: Any): Boolean {
         val plan = synchronized(this) {
-            if (finished || !live(owner)) return false
+            if (finished || !live(owner) || pairingRejected) return false
             failedDiscovery = false
             blocked = false
             val signals = snapshot()
@@ -89,7 +97,7 @@ internal class WirelessCaptureSession(
         }
         Thread.sleep(400L)
         return synchronized(this) {
-            if (finished || !live(owner)) return false
+            if (finished || !live(owner) || pairingRejected) return false
             val signals = snapshot()
             val step = policy.confirm(plan, signals)
             if (step != plan) trace("recheck", step, signals)

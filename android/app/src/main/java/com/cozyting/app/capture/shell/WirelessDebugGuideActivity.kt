@@ -29,6 +29,8 @@ import com.cozyting.app.compat.WindowInsetsApplyCompat
 import com.cozyting.app.ui.AppLocaleManager
 import com.cozyting.app.ui.PrefsCastSettingsStore
 import com.cozyting.app.ui.UiComponents
+import com.cozyting.app.AdbAuthorizationTimeout
+import com.cozyting.app.WirelessDebugControl
 import com.cozyting.app.ui.UiPalette
 
 /**
@@ -55,6 +57,8 @@ class WirelessDebugGuideActivity : Activity() {
     private val scrollHost by lazy(LazyThreadSafetyMode.NONE) { UiComponents.ScrollContentHost(this) }
 
     private val automation by lazy { com.cozyting.app.AutomationAccess(this) { renderUi() } }
+    private val adbTimeout by lazy { AdbAuthorizationTimeout(this) }
+    private var offeredTimeout = false
     private var connectionVerified = false
     private var connectedPort = 0
     private var testingConnection = false
@@ -155,7 +159,7 @@ class WirelessDebugGuideActivity : Activity() {
             notificationsGranted = isNotificationsReady(),
             developerOptionsEnabled = isDeveloperOptionsEnabled(),
             accessibilityEnabled = isAccessibilityHelperEnabled(),
-            accessibilitySkipped = accessibilitySkipped,
+            accessibilitySkipped = accessibilitySkipped || PairingNotificationGuide.keyStore(this).trust.rejected,
             paired = PairingNotificationGuide.keyStore(this).isPaired(),
             connectionVerified = connectionVerified,
             connectedPort = connectedPort,
@@ -168,6 +172,7 @@ class WirelessDebugGuideActivity : Activity() {
         palette = UiPalette.forMode(isDark)
         WindowInsetsApplyCompat.applyEdgeToEdge(this, isDark)
         val state = computeLiveState()
+        offeredTimeout = false
 
         val pad = dp(16)
         val root = LinearLayout(this).apply {
@@ -259,6 +264,22 @@ class WirelessDebugGuideActivity : Activity() {
         }
         root.addView(heroCard)
 
+        val pairing = PairingNotificationGuide.keyStore(this)
+        if (previewStateOverride == null && state.supported && pairing.trust.rejected) {
+            root.addView(spacer(10))
+            root.addView(TextView(this).apply {
+                text = getString(R.string.adb_pairing_help)
+                textSize = 14f
+                setTextColor(palette.statusWarning)
+            })
+            if (pairing.hasSavedPairing()) {
+                root.addView(spacer(8))
+                root.addView(UiComponents.tonalButton(this, palette, getString(R.string.adb_verify_saved)) {
+                    testConnection(silent = false)
+                }.apply { isEnabled = !testingConnection })
+            }
+        }
+
         if (!state.supported) {
             root.addView(spacer(14))
             root.addView(
@@ -305,6 +326,10 @@ class WirelessDebugGuideActivity : Activity() {
         // —— 底部主操作：完成并启用无感模式 ——
         if (state.paired) {
             if (previewStateOverride == null) automation.addTo(root, palette, guide = true)
+            if (previewStateOverride == null && adbTimeout.awaitingFinish && adbTimeout.current != 0L) {
+                root.addView(timeoutChoice())
+                offeredTimeout = true
+            }
             val enableLabel = if (state.connectionVerified) {
                 getString(R.string.guide_btn_enable_done)
             } else {
@@ -313,7 +338,7 @@ class WirelessDebugGuideActivity : Activity() {
             root.addView(
                 UiComponents.tonalButton(this, palette, enableLabel, primary = true) {
                     applyAndFinish()
-                },
+                }.apply { filterTouchesWhenObscured = true },
             )
             root.addView(spacer(10))
         }
@@ -443,6 +468,11 @@ class WirelessDebugGuideActivity : Activity() {
                 setPadding(dp(34), dp(6), 0, 0)
             },
         )
+
+        if (step.id == WirelessDebugOnboardingState.StepId.WIRELESS_PAIRING &&
+            !state.paired && previewStateOverride == null && adbTimeout.current != 0L) {
+            card.addView(timeoutChoice())
+        }
 
         // 步骤动作区
         val actionLabel = step.primaryActionLabelZh
@@ -700,6 +730,7 @@ class WirelessDebugGuideActivity : Activity() {
                 when (res) {
                     is WirelessAdbPairingClient.PairResult.Success -> {
                         store.markPaired()
+                        com.cozyting.app.AdbAuthorizationTimeout(appCtx).paired()
                         PairingNotificationGuide.cancelNotification(appCtx)
                         manualPairExpanded = false
                         feedbackText = getString(R.string.guide_feedback_pair_success)
@@ -720,7 +751,7 @@ class WirelessDebugGuideActivity : Activity() {
     private fun testConnection(silent: Boolean) {
         if (testingConnection) return
         val store = PairingNotificationGuide.keyStore(this)
-        if (!store.isPaired()) {
+        if (!store.hasSavedPairing()) {
             if (!silent) {
                 feedbackText = getString(R.string.guide_feedback_need_pair_first)
                 feedbackIsError = true
@@ -736,7 +767,8 @@ class WirelessDebugGuideActivity : Activity() {
         }
         val appCtx = applicationContext
         Thread({
-            val ep = WirelessAdbDiscovery(appCtx).discoverOnce(WirelessAdbDiscovery.SERVICE_CONNECT, 3_500L)
+            val trustTicket = store.trust.ticket()
+            val ep = WirelessAdbDiscovery(appCtx).waitForLocalConnection(3_500L)
             if (ep == null) {
                 main.post {
                     testingConnection = false
@@ -750,19 +782,26 @@ class WirelessDebugGuideActivity : Activity() {
             }
             val identity = store.getOrCreateIdentity()
             val res = WirelessAdbShellClient.runShellCommand(ep.host, ep.port, identity, "id")
+            if (res !is WirelessAdbShellClient.ShellResult.Ok || res.output.contains("uid=2000")) {
+                store.trust.record(trustTicket, res)
+            }
             main.post {
+                if (isFinishing || isDestroyed) return@post
                 testingConnection = false
                 when (res) {
                     is WirelessAdbShellClient.ShellResult.Ok -> {
-                        connectionVerified = true
-                        connectedPort = ep.port
-                        feedbackText = getString(R.string.guide_feedback_conn_ok, ep.port, res.output.take(44))
-                        feedbackIsError = false
+                        connectionVerified = store.isPaired() && res.output.contains("uid=2000")
+                        connectedPort = if (connectionVerified) ep.port else 0
+                        feedbackText = if (connectionVerified)
+                            getString(R.string.guide_feedback_conn_ok, ep.port, res.output.take(44))
+                        else getString(R.string.adb_connection_interrupted)
+                        feedbackIsError = !connectionVerified
                     }
                     is WirelessAdbShellClient.ShellResult.Error -> {
                         connectionVerified = false
                         connectedPort = 0
-                        feedbackText = res.messageZh
+                        feedbackText = getString(if (res.pairingRejected) R.string.adb_pairing_rejected
+                            else R.string.adb_connection_interrupted)
                         feedbackIsError = true
                     }
                 }
@@ -771,7 +810,41 @@ class WirelessDebugGuideActivity : Activity() {
         }, "guide-test-conn").start()
     }
 
+    private fun timeoutChoice() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(4), dp(8), dp(4), dp(8))
+        addView(android.widget.CheckBox(this@WirelessDebugGuideActivity).apply {
+            tag = R.string.adb_timeout_intro
+            setText(R.string.adb_timeout_intro)
+            textSize = 14f
+            setTextColor(palette.textPrimary)
+            isChecked = adbTimeout.chosen
+            filterTouchesWhenObscured = true
+            minHeight = dp(46)
+            setOnCheckedChangeListener { _, checked -> adbTimeout.chosen = checked }
+        })
+        addView(TextView(this@WirelessDebugGuideActivity).apply {
+            text = getString(R.string.adb_timeout_scope) +
+                if (WirelessDebugControl.canWrite(this@WirelessDebugGuideActivity)) ""
+                else "\n" + getString(R.string.adb_timeout_denied)
+            textSize = 12f
+            setTextColor(palette.textSecondary)
+            setLineSpacing(dp(2).toFloat(), 1f)
+            setPadding(dp(8), 0, dp(4), dp(5))
+        })
+    }
+
     private fun applyAndFinish() {
+        if (previewStateOverride == null && offeredTimeout && hasWindowFocus()) {
+            val result = adbTimeout.finishPairing(PairingNotificationGuide.keyStore(this).isPaired())
+            val message = when (result) {
+                AdbAuthorizationTimeout.Result.APPLIED -> R.string.adb_timeout_done
+                AdbAuthorizationTimeout.Result.DENIED -> R.string.adb_timeout_denied
+                AdbAuthorizationTimeout.Result.FAILED -> R.string.adb_timeout_failed
+                AdbAuthorizationTimeout.Result.UNCHANGED -> null
+            }
+            if (message != null) android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show()
+        }
         val caps = CaptureEngineCapabilities.forSdkInt(Build.VERSION.SDK_INT)
         settingsStore.captureEngineMode = CaptureEngineMode.WIRELESS_DEBUG
         if (!caps.supportsShellSingleAppPolicy && caps.supportsShellGlobalSubmix) {
