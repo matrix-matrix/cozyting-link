@@ -1,8 +1,13 @@
 """Mirror published Link releases from a dedicated CNB branch, without a PAT."""
+from email.utils import parsedate_to_datetime
 from hashlib import sha256
+from http.client import IncompleteRead
 import json
+import math
 import os
+import random
 import re
+import ssl
 from pathlib import Path
 import subprocess
 import sys
@@ -48,6 +53,79 @@ class SafeRedirect(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+class ReadBudget:
+    """Shared by all pages and attachments in one mirror process."""
+    def __init__(self):
+        self.retries = 8
+        self.seconds = 190
+
+    def wait(self, service, reason, attempt, delay):
+        # Never shorten a server-specified wait to fit this run.
+        if attempt >= 3 or self.retries == 0 or delay > self.seconds:
+            print('Read retries stopped:', service, reason, 'limit reached', flush=True)
+            return False
+        delay += min(random.uniform(0, 1), self.seconds - delay)
+        self.retries -= 1
+        self.seconds -= delay
+        print('Read retry:', service, reason, f'{attempt+1}/3 in {delay:.1f}s', flush=True)
+        time.sleep(delay)
+        return True
+
+
+READS = ReadBudget()
+
+
+def server_wait(headers, now):
+    """Return the longest applicable lower bound, or None if unspecified."""
+    waits = []
+    value = headers.get('Retry-After', '').strip()
+    if value:
+        try:
+            if value.isascii() and value.isdigit():
+                waits.append(int(value))
+            else:
+                date = parsedate_to_datetime(value)
+                if date.tzinfo:
+                    waits.append(date.timestamp() - now)
+        except (ValueError, OverflowError, OSError):
+            pass
+    if headers.get('X-RateLimit-Remaining') == '0':
+        try:
+            waits.append(int(headers.get('X-RateLimit-Reset', '')) - now)
+        except (ValueError, OverflowError):
+            pass
+    return max(0, math.ceil(max(waits))) if waits else None
+
+
+def read_delay(error, attempt):
+    backoff = 2 ** (attempt + 1)
+    if not isinstance(error, HTTPError):
+        cause = getattr(error, 'reason', error)
+        if isinstance(cause, ssl.SSLError):
+            return None
+        return backoff
+    headers = error.headers or {}
+    if error.code == 403:
+        if urlsplit(error.url).hostname != 'api.github.com':
+            return None
+        # A bare GitHub 403 may be transient. Do not print the response, or
+        # retry an explicit access denial. An unreadable error body is optional.
+        try:
+            message = error.read(4096).lower()
+        except (OSError, IncompleteRead):
+            message = b''
+        if any(s in message for s in (b'bad credentials', b'not accessible', b'access denied',
+                                      b'permission denied', b'requires authentication', b'blocked')):
+            return None
+    elif error.code not in (408, 429, 500, 502, 503, 504):
+        return None
+    wait = server_wait(headers, time.time())
+    if wait is None and error.code in (403, 429):
+        # GitHub secondary limit without a reset time: wait at least a minute.
+        return 60 * 2**attempt
+    return max(backoff, wait or 0)
+
+
 def request(url, method='GET', body=None, private=False, limit=LIMIT):
     require(valid(url), 'HTTPS required')
     headers = {'User-Agent':'CozyTing-Link-Release-Mirror'}
@@ -62,17 +140,28 @@ def request(url, method='GET', body=None, private=False, limit=LIMIT):
         headers['Content-Type'] = 'application/json'
     if method == 'PUT':
         headers['Content-Type'] = 'application/octet-stream'
-    req = Request(url, data=body, headers=headers, method=method)
-    for retry in range(3):
+    attempt = 0
+    while True:
+        # A fresh request discards any partial download and redirect state.
+        req = Request(url, data=body, headers=headers, method=method)
         try:
             with build_opener(SafeRedirect()).open(req, timeout=40) as response:
                 result = response.read(limit+1)
                 require(len(result) <= limit, 'response too large')
                 return result
-        except (URLError, TimeoutError) as e:
-            if method != 'GET' or retry == 2 or (isinstance(e, HTTPError) and e.code < 500):
+        except (URLError, TimeoutError, ConnectionError, IncompleteRead) as e:
+            try:
+                # A timed-out write may already have succeeded on CNB.
+                if method != 'GET' or body is not None:
+                    raise
+                delay = read_delay(e, attempt)
+            finally:
+                if isinstance(e, HTTPError):
+                    e.close()
+            reason = f'HTTP {e.code}' if isinstance(e, HTTPError) else type(e).__name__
+            if delay is None or not READS.wait(urlsplit(url).hostname, reason, attempt, delay):
                 raise
-            time.sleep(2**retry)
+            attempt += 1
 
 
 def api(path='', method='GET', body=None):
@@ -80,8 +169,8 @@ def api(path='', method='GET', body=None):
     return json.loads(raw) if raw else None
 
 
-def git(*args):
-    return subprocess.check_output(['git', *args], stderr=subprocess.PIPE)
+def git(*args, timeout=None):
+    return subprocess.check_output(['git', *args], stderr=subprocess.PIPE, timeout=timeout)
 
 
 def validate(tag, files):
@@ -141,7 +230,16 @@ def cnb_releases():
 
 
 def tag_refs(remote):
-    lines = git('-c', 'credential.helper=', 'ls-remote', '--tags', '--refs', remote).decode().splitlines()
+    attempt = 0
+    while True:
+        try:
+            raw = git('-c', 'credential.helper=', 'ls-remote', '--tags', '--refs', remote, timeout=45)
+            break
+        except subprocess.TimeoutExpired:
+            if not READS.wait('git ls-remote', 'timeout', attempt, 2 ** (attempt + 1)):
+                raise
+            attempt += 1
+    lines = raw.decode().splitlines()
     tags = {}
     for line in lines:
         sha, ref = line.split('\t')
@@ -306,20 +404,28 @@ def domestic_notes(body, tag):
             .replace(PROJECT + '/blob/' + tag + '/', 'https://cnb.cool/' + CN + '/-/blob/' + tag + '/'))
 
 
-def mirror(row, expected_ref):
-    tag = row['tag_name']
-    print('Checking',tag,flush=True)
+def destination(tag):
     same = [r for r in cnb_releases() if r['tag_name'] == tag]
     require(not same or (len(same) == 1 and same[0]['draft']), 'will not overwrite a public release')
     require(current() < version(tag), 'newer release present')
+    return same[0]['id'] if same else None
+
+
+def mirror(row, expected_ref):
+    tag = row['tag_name']
+    print('Checking',tag,flush=True)
+    draft_id = destination(tag)
     files = fetch(row)
+    # A concurrent job could have finished while a GitHub download backed off.
+    require(destination(tag) == draft_id, 'release changed during download')
     sha = source(tag, files, expected_ref)
     # Without the original tag, even a draft creates a different annotated
     # tag on CNB. Never move a tag to reconcile different objects.
     ref = 'refs/tags/' + tag
     git('push', 'origin', ref + ':' + ref)
-    if same:
-        release, = same
+    require(destination(tag) == draft_id, 'release changed during tag sync')
+    if draft_id is not None:
+        release = dict(id=draft_id, tag_name=tag)
     else:
         intro = (f'[安装与使用说明](https://cnb.cool/{CN}/-/blob/{tag}/INSTALL.md) · '
                  f'[GitHub 正式版]({PROJECT}/releases/tag/{tag})\n\n')
@@ -328,7 +434,8 @@ def mirror(row, expected_ref):
                       prerelease=False, make_latest='false'))
     path = '/'+str(release['id'])
     draft = api(path)
-    require(draft['draft'] and draft['tag_name'] == tag, 'release is no longer our draft')
+    require(draft['draft'] and draft['tag_name'] == tag and draft['id'] == release['id'],
+            'release is no longer our draft')
     previous = draft.get('assets') or []
     existing = {a['name'] for a in previous}
     require(len(existing) == len(previous) and existing <= files.keys(), 'unrecognized draft attachment')
@@ -343,7 +450,7 @@ def mirror(row, expected_ref):
             print('Uploading', name, len(data), flush=True)
             upload(release, name, data)
     draft = api(path)
-    require(draft['draft'] and draft['tag_name'] == tag, 'draft state changed')
+    require(draft['draft'] and draft['tag_name'] == tag and draft['id'] == release['id'], 'draft state changed')
     assets = draft['assets']
     require(len(assets) == len(files) and {a['name'] for a in assets} == files.keys(), 'incomplete draft')
     for a in assets:
@@ -352,7 +459,7 @@ def mirror(row, expected_ref):
         require((a.get('hash_algo') or '').lower().replace('-', '') == 'sha256'
                 and (a.get('hash_value') or '').lower() == sha256(data).hexdigest(),
                 'remote digest mismatch')
-    require(current() < version(tag),'newer release present')
+    require(current() < version(tag), 'newer release present')
     api(path,'PATCH',dict(draft=False,prerelease=False,make_latest='true'))
     for name, data in files.items():
         require(request(f'{PUBLIC}/download/{tag}/{name}')==data,'public download mismatch')

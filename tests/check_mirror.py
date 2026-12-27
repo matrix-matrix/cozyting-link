@@ -1,13 +1,133 @@
 """Offline release gates. All files and failure conditions are synthetic."""
 from hashlib import sha256
+from io import BytesIO, StringIO
+from email.message import Message
+from email.utils import formatdate
 import sys
 from pathlib import Path
 import json
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, call
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import cnb_mirror as sync
+
+
+class RetryTest(unittest.TestCase):
+    url = 'https://api.github.com/repos/' + sync.GH + '/releases'
+
+    def setUp(self):
+        def start(p):
+            self.addCleanup(p.stop)
+            return p.start()
+        start(patch.object(sync, 'READS', sync.ReadBudget()))
+        start(patch.dict(sync.os.environ, CNB_TOKEN='test-secret'))
+        start(patch.object(sync.random, 'uniform', return_value=0))
+        start(patch.object(sync.time, 'time', return_value=1700000000))
+        self.sleep = start(patch.object(sync.time, 'sleep'))
+        self.log = start(patch('sys.stdout', new_callable=StringIO))
+        self.open = start(patch.object(sync, 'build_opener')).return_value.open
+
+    def error(self, code, headers=None, body=b'', url=None):
+        h = Message()
+        for name, value in (headers or {}).items():
+            h[name] = value
+        return sync.HTTPError(url or self.url, code, 'secret-reason', h, BytesIO(body))
+
+    def test_pages_retry_only_failed_read_and_hide_error_contents(self):
+        err = self.error(403, body=b'secret-body')
+        self.open.side_effect = [BytesIO(json.dumps(list(range(30))).encode()), err,
+                                 sync.URLError(TimeoutError()), self.error(502), BytesIO(b'[30]')]
+        self.assertEqual(sync.github_releases(), list(range(31)))
+        self.assertEqual([c.args[0].full_url[-1] for c in self.open.call_args_list], list('12222'))
+        self.assertEqual(self.sleep.call_args_list, [call(60), call(4), call(8)])
+        self.assertTrue(err.closed)
+        self.assertIn('HTTP 403', self.log.getvalue())
+        self.assertNotIn('secret', self.log.getvalue())
+
+    def test_rate_limits_respect_server_time(self):
+        for code, h, delay in [
+            (403, {'X-RateLimit-Remaining':'0', 'X-RateLimit-Reset':'1700000022'}, 22),
+            (429, {'retry-after':'5', 'x-ratelimit-remaining':'0', 'x-ratelimit-reset':'1700000008'}, 8),
+            (429, {'Retry-After':formatdate(1700000013, usegmt=True)}, 13),
+            (403, {'Retry-After':'invalid'}, 60), (429, {}, 60),
+            (503, {'Retry-After':'9'}, 9), (408, {}, 2)
+        ]:
+            with self.subTest(code=code, headers=h):
+                self.open.side_effect = [self.error(code, h), BytesIO(b'ok')]
+                self.assertEqual(sync.request(self.url), b'ok')
+                self.sleep.assert_called_once_with(delay)
+                self.sleep.reset_mock()
+
+    def test_excessive_wait_stops_without_early_retry(self):
+        self.open.side_effect = self.error(403, {'X-RateLimit-Remaining':'0',
+                                                'X-RateLimit-Reset':'1700003600'})
+        with self.assertRaises(sync.HTTPError):
+            sync.request(self.url)
+        self.sleep.assert_not_called()
+        self.assertEqual(self.open.call_count, 1)
+
+    def test_request_and_process_limits(self):
+        self.open.side_effect = TimeoutError('secret')
+        for attempts in [4, 4, 3, 1]:
+            self.open.reset_mock()
+            with self.assertRaises(TimeoutError):
+                sync.request(self.url)
+            self.assertEqual(self.open.call_count, attempts)
+        self.assertEqual(self.sleep.call_count, 8)
+        self.assertNotIn('secret', self.log.getvalue())
+
+    def test_cumulative_wait_budget_and_partial_download(self):
+        self.open.side_effect = [sync.IncompleteRead(b'untrusted'), ConnectionResetError(), BytesIO(b'clean')]
+        self.assertEqual(sync.request(self.url), b'clean')
+        self.open.side_effect = [self.error(429) for _ in range(3)]
+        with self.assertRaises(sync.HTTPError):
+            sync.request(self.url)
+        self.assertEqual(self.sleep.call_args_list, [call(2), call(4), call(60), call(120)])
+
+    def test_permanent_denials_tls_and_integrity_errors_are_terminal(self):
+        for e in [self.error(401), self.error(403, body=b'{"message":"Resource not accessible"}'),
+                  self.error(403, url=sync.API), self.error(404),
+                  sync.URLError(sync.ssl.SSLCertVerificationError()), ValueError('bad redirect')]:
+            with self.subTest(error=type(e).__name__):
+                self.open.side_effect = e
+                with self.assertRaises(type(e)):
+                    sync.request(self.url)
+        self.open.side_effect = [BytesIO(b'bad')]
+        with self.assertRaisesRegex(ValueError, 'download mismatch'):
+            sync.check_download(self.url, 3, '0'*64, 'test')
+        self.sleep.assert_not_called()
+
+    def test_writes_never_replayed_on_uncertain_outcome(self):
+        for method in ('POST', 'PUT', 'PATCH', 'DELETE'):
+            for e in [TimeoutError(), self.error(503), self.error(429), ConnectionResetError()]:
+                with self.subTest(method=method, error=type(e).__name__):
+                    self.open.reset_mock()
+                    self.open.side_effect = e
+                    with self.assertRaises(type(e)):
+                        sync.request(sync.API, method, b'payload', private=True)
+                    self.assertEqual(self.open.call_count, 1)
+        self.sleep.assert_not_called()
+        self.assertNotIn('test-secret', self.log.getvalue())
+
+    def test_tag_read_timeout_only_retries_listing(self):
+        line = b'a'*40 + b'\trefs/tags/v1.2.3\n'
+        with patch.object(sync, 'git', side_effect=[sync.subprocess.TimeoutExpired('git',45),line]) as git:
+            self.assertEqual(sync.tag_refs(sync.PROJECT+'.git'), {'v1.2.3':'a'*40})
+            self.assertEqual(git.call_count, 2)
+            self.assertTrue(all('ls-remote' in c.args for c in git.call_args_list))
+
+    def test_failed_inventory_cannot_reach_a_write(self):
+        self.open.side_effect = [self.error(403) for _ in range(4)]
+        with patch.dict(sync.os.environ, CNB_REPO_SLUG=sync.CN, CNB_BRANCH='codex/cnb-sync'), \
+                patch.object(sync, 'current', return_value=(1,0,6)), patch.object(sys,'argv',['script']), \
+                patch.object(sync,'mirror') as publish, patch.object(sync,'git') as git:
+            with self.assertRaises(sync.HTTPError):
+                sync.run()
+            self.assertEqual(self.open.call_count, 3)
+            self.assertTrue(all(c.args[0].get_method() == 'GET' for c in self.open.call_args_list))
+            publish.assert_not_called()
+            git.assert_not_called()
 
 
 class MirrorTest(unittest.TestCase):
@@ -148,7 +268,7 @@ class MirrorTest(unittest.TestCase):
             draft['assets'].append(dict(name=name,size=len(data),hash_algo='sha256',
                                         hash_value=sha256(data).hexdigest()))
         with patch.object(sync, 'cnb_releases', return_value=[]), patch.object(sync,'git') as push, \
-                patch.object(sync,'current',side_effect=[(1,0,6),(1,0,6),(99,0,0)]), \
+                patch.object(sync,'current',side_effect=[(1,0,6)]*4+[(99,0,0)]), \
                 patch.object(sync,'source',return_value=sha), patch.object(sync,'fetch',return_value=files), \
                 patch.object(sync,'api', side_effect=handle), patch.object(sync,'upload',side_effect=upload), \
                 patch.object(sync,'request',side_effect=lambda url:files[url.split('/')[-1]]) as read:
@@ -167,6 +287,23 @@ class MirrorTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'existing draft attachment'):
                 sync.mirror(dict(tag_name=tag), 'a'*40)
             upload.assert_not_called()
+
+    def test_competing_run_cannot_trigger_a_second_draft(self):
+        tag = 'v99.0.0'
+        draft = dict(tag_name=tag, id=42, draft=True)
+        public = dict(draft, draft=False)
+        for states in [ [[], [public]], [[], [], [public]], [[], [], [draft]],
+                        [[draft], [dict(draft,id=43)]] ]:
+            with self.subTest(states=states), patch.object(sync, 'cnb_releases', side_effect=states), \
+                    patch.object(sync, 'current', return_value=(1,0,6)), patch.object(sync, 'source') as source, \
+                    patch.object(sync, 'fetch', return_value=self.files), patch.object(sync, 'git') as push, \
+                    patch.object(sync, 'api') as api:
+                with self.assertRaisesRegex(ValueError, 'not overwrite|release changed'):
+                    sync.mirror(dict(tag_name=tag), 'a'*40)
+                if len(states) == 2:
+                    source.assert_not_called()
+                    push.assert_not_called()
+                api.assert_not_called()
 
     def test_upload_rechecks_slot_at_each_step(self):
         draft = dict(id=7, tag_name='v99.0.0', draft=True, assets=[])
