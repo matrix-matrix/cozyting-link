@@ -2,6 +2,8 @@
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
+**[v1.0.20](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.20)**　Android 新增无线调试的「保持开启」「智能管理」「手动管理」，改进无感采集恢复。Windows 保持 1.0.17。
+
 **[v1.0.19](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.19)**　Android 修复无感采集中断后反复弹出无线调试提醒的问题。采集无法恢复时切回本地，电脑可继续投送。Windows 保持 1.0.17。
 
 **[v1.0.18](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.18)**　Android 修复退出飞行模式后弹出无线调试提醒的问题。手机连续断开局域网 45 秒后恢复本地播放，电脑可以继续投送。Windows 仍为 1.0.17。

@@ -6,13 +6,13 @@ This is the main CozyTing Link repository. Upgrade in place to 0.7.15 or later. 
 
 [Project site](https://matrix-matrix.github.io/cozyting-link/en/) · [Privacy policy](https://matrix-matrix.github.io/cozyting-link/en/privacy.html) · [Device support](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [Report an issue](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [Discussions](https://github.com/matrix-matrix/cozyting-link/discussions) · [Private security report](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.19) · [Build instructions](../docs/link/build.md)
+[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.20) · [Build instructions](../docs/link/build.md)
 
 Play an audiobook on your phone and music on your PC. Mix both on Windows and play them in sync across multiple compatible Xiaomi speakers and smart displays, even of different models. Set the volume separately for each device.
 
-[Windows 1.0.17 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/CozyTing-Windows-1.0.17-x64-Setup.exe) · [Android 1.0.19 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.19/CozyTing-Link-Android-1.0.19-arm64-v8a.apk) · [CNB · Windows 1.0.17](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.17) · [CNB · Android 1.0.19](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.19) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.19/SHA256SUMS.txt)
+[Windows 1.0.17 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.17/CozyTing-Windows-1.0.17-x64-Setup.exe) · [Android 1.0.20 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.20/CozyTing-Link-Android-1.0.20-arm64-v8a.apk) · [CNB · Windows 1.0.17](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.17) · [CNB · Android 1.0.20](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.0.20) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.20/SHA256SUMS.txt)
 
-**Android 1.0.19 · Capture recovery**  Android can interrupt audio capture even when Wi-Fi stays connected. Link tries to recover when permitted. If it cannot, the phone returns to local playback and the PC can keep casting. The home screen and notification show the reason without reopening a settings dialog. Audio may continue through the phone speaker. Select phone or dual casting to try again.
+**Android 1.0.20 · Wireless debugging**  Under Wireless debugging → While casting, start with Smart. Link tries to turn off temporary debugging once capture is stable. If that frequently interrupts audio, use Keep on over trusted Wi-Fi. Link restores the previous setting when phone casting ends. With Manual, you control the switch.
 
 **[Smart display controls](#control-playback-from-a-smart-display)**. Pause and resume both players from either display. Change one song at a time and keep your place in an audiobook.
 
@@ -75,7 +75,7 @@ The 45-second timer only runs while the phone has no local network. In a direct 
 
 *Light and dark Android home screens with sample speakers and playback information.*
 
-Android settings show the wireless debugging status and separate switches for normal use and on-demand casting. Optional automation access is shared with the volume key assistant. Background volume control, accessibility assistance and its on-demand switch are grouped under Volume keys.
+The Wireless debugging card shows the current system state. “On between casts” controls the idle setting. “While casting” controls what happens when the phone casts. Upgrading keeps on-demand users on Smart. Users who had the option off stay on Manual.
 
 
 ## Getting started
@@ -97,7 +97,7 @@ The mix was first heard on one Xiaomi Smart Home Screen 10 and later tested on [
 
 With Fanqie reading on your phone and music playing on your PC, tap **Next** on the MiPlay screen to change the song without losing your place. Tap **Pause** to stop both players, then **Play** on either display to resume only the sessions Link paused. In a single-source cast, the display controls only the casting device.
 
-Use Android 1.0.19 and Windows 1.0.17, pair them in Link and allow remote control in both directions. Grant notification access on Android. Players must support system media controls. Display volume keys change that device alone. Its slider follows the reported level.
+Use Android 1.0.20 and Windows 1.0.17, pair them in Link and allow remote control in both directions. Grant notification access on Android. Players must support system media controls. Display volume keys change that device alone. Its slider follows the reported level.
 
 On Windows, open **Phone link → Playback → Speaker skips**. On Android, open **PC link → Speaker track controls during a mix**. The settings sync in both directions.
 
@@ -116,7 +116,7 @@ Both the mainland and Google Play editions of Fanqie are recognized. Other playe
 
 When an app restricts Wi-Fi playback capture, Android can send media to a paired Windows PC over Bluetooth. Windows mixes it with PC audio and sends it over your home network to MiPlay speakers. **Automatic switching can include PC sounds even from phone-only mode, including while Link is in the background.** Keep the switch off if you need single-app isolation or want PC audio to stay private.
 
-1. Use Android 1.0.19 and Windows 1.0.17, pair them in Link on the same network, enable both remote controls and PC reception of phone audio, and allow mixing.
+1. Use Android 1.0.20 and Windows 1.0.17, pair them in Link on the same network, enable both remote controls and PC reception of phone audio, and allow mixing.
 2. Pair the phone and PC separately in system Bluetooth settings. Allow Nearby devices when requested. The PC must support Bluetooth audio reception (A2DP Sink). Check the phone selected in Bluetooth settings on the PC.
 3. Choose Mi Play as the Windows output, then select your speakers. Enable automatic switching on either client, or start dual casting and manually select Bluetooth. For Spotify, keep playback on **This phone**. The same PC name in Spotify Connect starts a different route.
 4. Lower the speaker volume before testing. On Android 13 and later, Link temporarily maximizes the verified, unmuted PC Bluetooth route and restores it on exit unless you changed it. The system mix includes other phone media sent over Bluetooth. Use Wi-Fi for separate source controls.
@@ -137,8 +137,8 @@ Turning off background control also turns off the on-demand option. Any accessib
 **On the phone (Android 11+)** · [WRITE_SECURE_SETTINGS](https://developer.android.com/reference/android/Manifest.permission#WRITE_SECURE_SETTINGS) can change multiple protected system settings. Link uses it to manage its own accessibility service and wireless debugging. Grant it only to a build you trust.
 
 1. Enable Developer options and Wireless debugging on trusted Wi-Fi. Pair Link with this phone once. PC pairing is a separate step.
-2. Under **Settings → Casting & Permissions**, tap **Enable wireless debugging when casting** or **Enable the volume key helper while casting**. If **Advanced automation access** is missing, Link explains why the selected feature needs it. Both options use the same permission. Choose **Continue** to proceed or cancel and use the manual controls.
-3. Review the request and tap **Grant access**. After verification, selecting wireless debugging enables only that option. Selecting the volume key helper also enables background control. Cancelling or failing verification leaves your preferences unchanged. If you grant access separately from the pairing prompt or permission card, select the switches yourself. For temporary assistance, leave **Keep assistance on between casts** off.
+2. In **Settings → Casting & Permissions**, choose **Smart** or **Keep on** under Wireless debugging, or enable the volume key helper while casting. If needed, Link explains how to grant **Advanced automation access**. You can cancel and manage the switches yourself.
+3. Review the request and tap **Grant access**. Once verified, Link applies the selected mode or turns on the volume key helper and background control. Cancelling or failing verification leaves your preferences unchanged. Granting access separately does not select a mode.
 4. To revoke, first end casting and volume-key remote control. Manually enable wireless debugging if needed. Choose **Revoke access → Revoke**, reopen Link if prompted, then check the status. The app retains your preferences. Check active services separately.
 
 **USB fallback** · On a trusted computer, connect one USB-debugging phone and approve the connection. Run the following in PowerShell from the [Platform-Tools](https://developer.android.com/tools/releases/platform-tools) directory.
@@ -148,7 +148,7 @@ Turning off background control also turns off the on-demand option. Any accessib
 .\adb.exe -d shell "dumpsys package io.github.matrixmatrix.cozyting.link | grep 'android.permission.WRITE_SECURE_SETTINGS: granted='"
 ```
 
-Check for `granted=true`. In Link, separately enable the on-demand switches you need. For temporary volume key assistance, leave the service off between casts. For wireless debugging, keep Developer options enabled and connect to trusted Wi-Fi.
+Check for `granted=true`. In Link, choose your wireless debugging mode and volume key preferences. For temporary volume key assistance, leave the service off between casts. For wireless debugging, keep Developer options enabled and connect to trusted Wi-Fi.
 
 **Revoke over USB** · End casting and remote control, turn off both automatic switches, and check the services in Android settings. Revoking alone will not turn off active services. Run the following command and repeat the check above.
 

@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-26T23:00:38Z",
+  "generated_at": "2026-12-27T00:11:52Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.0.19",
-      "version": "1.0.19",
+      "tag": "v1.0.20",
+      "version": "1.0.20",
       "prerelease": false,
-      "published_at": "2026-12-26T23:00:31Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.19",
-      "notes": "修复 Wi-Fi 仍连接时，采集中断后反复弹出无线调试提示的问题。Link 会在权限允许时尝试恢复。无法恢复时手机切回本地，仅在首页和通知中提示。播放器可能继续从手机扬声器出声。电脑可继续投送，Windows 保持 1.0.17。",
+      "published_at": "2026-12-27T00:11:44Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.20",
+      "notes": "新增三种无线调试设置。智能管理会在采集稳定后尝试关闭无线调试。若手机容易断音，可在可信 Wi-Fi 下选择「保持开启」，停投时恢复原状态。选择「手动管理」可自行控制系统开关。Windows 保持 1.0.17。",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.0.19-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.19/CozyTing-Link-Android-1.0.19-arm64-v8a.apk",
-            "size_bytes": 3187737,
-            "sha256": "e33d30c4d2f3c17263098180ef0dfb92f5366a29df7b4e20086e5947d83c8b09",
+            "name": "CozyTing-Link-Android-1.0.20-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.20/CozyTing-Link-Android-1.0.20-arm64-v8a.apk",
+            "size_bytes": 3189537,
+            "sha256": "301b9708aab7fa9e15be70c7dc9d28a8adb6797e07c43fea1d1609e4b6d04673",
             "signed": true,
-            "link_signature": "8GEY9bVbdGzFk/HHMO8sU6ff33I4JCbCgCEH645PfDQsm7/TAT6+wQEh/ZThHS8CdGkYKiO/BFcTOZ8dQPPopQ=="
+            "link_signature": "wr2KPlvwhRDMQdaSVqMms+Llgn3hrJpMs6wgYtA1Q2Yf62JbyBU8hBE5AupUFbPRbsB5LfUZjvg/uuIlSpVqQg=="
           }
         ]
       }
