@@ -2861,7 +2861,9 @@ class MainActivity : Activity() {
         if (!allowInPreview && intent?.getBooleanExtra("ui_preview", false) == true) return
         runCatching { wirelessPromptDialog?.dismiss() }
         val caps = CaptureEngineCapabilities.forSdkInt(Build.VERSION.SDK_INT)
-        val paired = PairingNotificationGuide.keyStore(this).isPaired()
+        val savedPairing = PairingNotificationGuide.keyStore(this)
+        val paired = savedPairing.isPaired()
+        val repair = savedPairing.trust.rejected
 
         wirelessPromptDialog = when {
             !caps.supportsWirelessDebugEngine -> {
@@ -2883,9 +2885,10 @@ class MainActivity : Activity() {
                 UiComponents.showStyleBDialog(
                     activity = this,
                     palette = palette,
-                    title = getString(R.string.wireless_dialog_need_pair_title),
-                    message = reasonZh,
-                    footnote = getString(R.string.wireless_dialog_need_pair_footnote),
+                    title = getString(if (repair) R.string.settings_wireless_pair_title
+                        else R.string.wireless_dialog_need_pair_title),
+                    message = if (repair) getString(R.string.adb_pairing_help) else reasonZh,
+                    footnote = if (repair) null else getString(R.string.wireless_dialog_need_pair_footnote),
                     primaryLabel = getString(R.string.wireless_dialog_open_5step_guide),
                     onPrimary = {
                         startActivity(Intent(this, WirelessDebugGuideActivity::class.java))
