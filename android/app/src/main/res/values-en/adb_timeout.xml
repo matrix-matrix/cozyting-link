@@ -1,0 +1,17 @@
+<resources>
+    <string name="adb_timeout_title">Disable ADB authorization timeout</string>
+    <string name="adb_timeout_intro">Disable ADB authorization timeout after pairing</string>
+    <string name="adb_timeout_scope">Applies to the entire phone. Trusted USB and wireless debugging devices will no longer expire after inactivity. Keep only trusted devices. You can revoke access in Android settings.</string>
+    <string name="adb_timeout_on">Disabled. Turn this switch off to restore the previous timeout (%1$s).</string>
+    <string name="adb_timeout_off">Current timeout is %1$s. Enabling this option does not turn on wireless debugging.</string>
+    <string name="adb_timeout_denied">Requires advanced automation access. Finishing without it keeps the current system setting.</string>
+    <string name="adb_timeout_unknown">Cannot read the system timeout. Check Developer options.</string>
+    <string name="adb_timeout_failed">Could not verify the change. Check the ADB authorization timeout in Developer options.</string>
+    <string name="adb_timeout_done">ADB authorization timeout disabled for this phone</string>
+    <string name="adb_timeout_restored">ADB authorization timeout restored</string>
+    <string name="adb_timeout_restore_reason">Restore the ADB authorization timeout for this phone. Inactive devices may need authorization again.</string>
+    <string name="adb_timeout_days">%1$d days</string>
+    <string name="adb_timeout_hours">%1$d hours</string>
+    <string name="adb_timeout_minutes">%1$d min</string>
+    <string name="adb_timeout_ms">%1$d ms</string>
+</resources>

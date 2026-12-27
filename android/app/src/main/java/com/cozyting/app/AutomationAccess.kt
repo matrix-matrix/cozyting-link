@@ -165,9 +165,14 @@ internal class AutomationAccess(private val activity: Activity, private val redr
 
     private fun complete(feature: OnDemandFeature) {
         val prefs = PrefsCastSettingsStore(activity)
-        val ok = feature.enableIfGranted(prefs, granted())
+        val timeout = if (feature.changesTimeout) AdbAuthorizationTimeout(activity) else null
+        val ok = feature.enableIfGranted(prefs, granted(), timeout)
         redraw()
-        message(if (ok) feature.done else R.string.access_failed)
+        message(when {
+            ok -> feature.done
+            feature.changesTimeout -> R.string.adb_timeout_failed
+            else -> R.string.access_failed
+        })
     }
 
     private fun launchSetup(intent: Intent, feature: OnDemandFeature?, from: OnDemandReturn.From) {

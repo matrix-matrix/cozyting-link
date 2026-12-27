@@ -46,6 +46,7 @@ class WirelessPairingReceiver : BroadcastReceiver() {
                         when (val res = WirelessAdbPairingClient.pair("127.0.0.1", port, input, identity)) {
                             is WirelessAdbPairingClient.PairResult.Success -> {
                                 store.markPaired()
+                                com.cozyting.app.AdbAuthorizationTimeout(appCtx).paired()
                                 PairingNotificationGuide.stopPairingWatcher()
                                 PairingFloatingOverlay.dismiss(appCtx)
                                 PairingNotificationGuide.postResultNotification(

@@ -6,14 +6,27 @@ import com.cozyting.app.ui.PrefsCastSettingsStore
 internal enum class OnDemandFeature(val reason: Int, val done: Int) {
     WIRELESS_SMART(R.string.access_need_wifi_demand, R.string.access_wifi_enabled),
     WIRELESS_KEEP(R.string.access_need_wifi_keep, R.string.access_wifi_keep_enabled),
+    DISABLE_AUTH_TIMEOUT(R.string.adb_timeout_scope, R.string.adb_timeout_done),
+    RESTORE_AUTH_TIMEOUT(R.string.adb_timeout_restore_reason, R.string.adb_timeout_restored),
     VOLUME_KEYS(R.string.access_need_keys_demand, R.string.access_keys_enabled);
 
-    fun enableIfGranted(prefs: PrefsCastSettingsStore, verified: Boolean): Boolean {
+    val changesTimeout get() = this == DISABLE_AUTH_TIMEOUT || this == RESTORE_AUTH_TIMEOUT
+
+    fun enableIfGranted(
+        prefs: PrefsCastSettingsStore,
+        verified: Boolean,
+        timeout: AdbAuthorizationTimeout? = null,
+    ): Boolean {
         if (!verified) return false
         when (this) {
             WIRELESS_SMART -> prefs.wirelessDebugMode = WirelessDebugMode.SMART
             WIRELESS_KEEP -> prefs.wirelessDebugMode = WirelessDebugMode.KEEP_ON
             VOLUME_KEYS -> prefs.volumeKeysOnDemand = true
+            DISABLE_AUTH_TIMEOUT, RESTORE_AUTH_TIMEOUT -> {
+                val result = timeout?.setDisabled(this == DISABLE_AUTH_TIMEOUT) ?: return false
+                return result == AdbAuthorizationTimeout.Result.APPLIED ||
+                    result == AdbAuthorizationTimeout.Result.UNCHANGED
+            }
         }
         return true
     }

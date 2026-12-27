@@ -88,6 +88,7 @@ class SettingsActivity : Activity() {
     private var routeStatus: TextView? = null
     private var debugSwitchHost: LinearLayout? = null
     private var renderedDebugState: WirelessCardState? = null
+    private val adbTimeout by lazy { AdbAuthorizationTimeout(this) }
     private var pairedForDebugHint = false
     private var keySwitchHost: LinearLayout? = null
     private var keySwitchRender: KeySwitchRender? = null
@@ -1384,6 +1385,7 @@ class SettingsActivity : Activity() {
             casting = CastService.running.get(),
             temporary = CastService.wirelessTemporarilyEnabled,
             busy = automation.wirelessGrantPending,
+            timeoutMs = adbTimeout.current,
         )
         if (renderedDebugState == state) return
         renderedDebugState = state
@@ -1436,10 +1438,66 @@ class SettingsActivity : Activity() {
             setLineSpacing(dp(2).toFloat(), 1f)
             setPadding(dp(2), dp(8), dp(2), dp(2))
         })
+        if (Build.VERSION.SDK_INT >= 30) addTimeoutSwitch(host, state)
         if (!state.granted && !state.casting) host.addView(UiComponents.tonalButton(this, palette,
             getString(R.string.wifi_debug_open_settings)) {
             if (hasWindowFocus()) runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
         }.apply { filterTouchesWhenObscured = true })
+    }
+
+    private fun addTimeoutSwitch(host: LinearLayout, state: WirelessCardState) {
+        val disabled = state.timeoutMs == 0L
+        val available = !state.busy && state.timeoutMs != null && (state.paired || disabled)
+        val row = UiComponents.switchRow(this, palette, getString(R.string.adb_timeout_title),
+            initialChecked = disabled, flat = true) { next ->
+            if (available && hasWindowFocus() && !isFinishing && !isDestroyed &&
+                adbTimeout.current == state.timeoutMs && next != disabled) {
+                if (WirelessDebugControl.canWrite(this)) {
+                    val result = adbTimeout.setDisabled(next, state.timeoutMs)
+                    val message = when {
+                        result != AdbAuthorizationTimeout.Result.APPLIED -> R.string.adb_timeout_failed
+                        next -> R.string.adb_timeout_done
+                        else -> R.string.adb_timeout_restored
+                    }
+                    android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show()
+                } else {
+                    automation.offer(if (next) OnDemandFeature.DISABLE_AUTH_TIMEOUT
+                        else OnDemandFeature.RESTORE_AUTH_TIMEOUT)
+                }
+            }
+            // The switch reflects the OS, including external changes and failed writes.
+            renderedDebugState = null
+            refreshDebugButton()
+        }.apply {
+            tag = R.string.adb_timeout_title
+            isEnabled = available
+            filterTouchesWhenObscured = true
+            minimumHeight = dp(48)
+            if (!available) alpha = .6f
+            accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View, info: android.view.accessibility.AccessibilityNodeInfo,
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = android.widget.Switch::class.java.name
+                    info.isCheckable = true
+                    info.isChecked = disabled
+                }
+            }
+        }
+        host.addView(row)
+        val summary = when (val timeout = state.timeoutMs) {
+            null -> getString(R.string.adb_timeout_unknown)
+            0L -> getString(R.string.adb_timeout_on, adbTimeout.duration(adbTimeout.restoreValue))
+            else -> getString(R.string.adb_timeout_off, adbTimeout.duration(timeout))
+        }
+        host.addView(TextView(this).apply {
+            text = summary + "\n" + getString(R.string.adb_timeout_scope)
+            setTextColor(palette.textSecondary)
+            textSize = 12f
+            setLineSpacing(dp(2).toFloat(), 1f)
+            setPadding(dp(2), 0, dp(2), dp(2))
+        })
     }
 
     private fun wirelessModeSelector(state: WirelessCardState): LinearLayout {
@@ -1826,6 +1884,7 @@ internal data class WirelessCardState(
     val enabled: Boolean, val granted: Boolean, val mode: WirelessDebugMode,
     val paired: Boolean, val developerReady: Boolean, val casting: Boolean,
     val temporary: Boolean, val busy: Boolean = false,
+    val timeoutMs: Long? = null,
 ) {
     // The badge is live. An automatic off-to-on change never moves the usual switch.
     val usual get() = enabled && !temporary

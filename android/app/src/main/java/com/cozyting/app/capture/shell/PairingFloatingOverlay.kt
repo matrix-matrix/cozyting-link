@@ -365,6 +365,7 @@ object PairingFloatingOverlay {
                     is WirelessAdbPairingClient.PairResult.Success -> {
                         pairingSucceeded = true
                         store.markPaired()
+                        com.cozyting.app.AdbAuthorizationTimeout(appCtx).paired()
                         PairingNotificationGuide.stopPairingWatcher()
                         statusTextZh = appCtx.getString(R.string.overlay_status_success)
                         statusTone = StatusTone.SUCCESS

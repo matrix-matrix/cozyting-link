@@ -1,0 +1,17 @@
+<resources>
+    <string name="adb_timeout_title">停用 ADB 授权超时</string>
+    <string name="adb_timeout_intro">配对完成后停用 ADB 授权超时</string>
+    <string name="adb_timeout_scope">影响整部手机。已信任的 USB 和无线调试设备将不再因闲置自动失效。只保留可信设备，可在系统中手动撤销授权。</string>
+    <string name="adb_timeout_on">已停用。关闭此开关可恢复 %1$s 的授权超时。</string>
+    <string name="adb_timeout_off">当前超时为 %1$s。开启后不会自动打开无线调试。</string>
+    <string name="adb_timeout_denied">需要高级自动化权限。未授权时完成配对会保留系统原设置。</string>
+    <string name="adb_timeout_unknown">无法读取系统超时设置，请到开发者选项检查。</string>
+    <string name="adb_timeout_failed">未能确认系统设置，请到开发者选项检查 ADB 授权超时。</string>
+    <string name="adb_timeout_done">已停用这部手机的 ADB 授权超时</string>
+    <string name="adb_timeout_restored">已恢复 ADB 授权超时</string>
+    <string name="adb_timeout_restore_reason">恢复这部手机的 ADB 授权超时。超过期限的已信任设备可能需要重新授权。</string>
+    <string name="adb_timeout_days">%1$d 天</string>
+    <string name="adb_timeout_hours">%1$d 小时</string>
+    <string name="adb_timeout_minutes">%1$d 分钟</string>
+    <string name="adb_timeout_ms">%1$d 毫秒</string>
+</resources>
