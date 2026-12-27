@@ -12,4 +12,10 @@
     <string name="capture_return_detail">手机音频采集中断，已切回本地。需要时请重新选择投送。</string>
     <string name="capture_debug_return">调试连接中断 · 手机已切回本地</string>
     <string name="capture_debug_return_detail">无感采集的调试连接不可用，手机已切回本地。需要时请重新选择投送。</string>
+    <string name="adb_pairing_short">手机投送未连接 · 请重新验证无线调试配对</string>
+    <string name="adb_pairing_rejected">系统未接受原配对。请在 Link 设置的「无线调试配对」中重新验证，仍失败时重新配对。</string>
+    <string name="adb_pairing_help">系统未接受 Link 的无线调试配对。请在可信 Wi-Fi 下打开系统无线调试，再验证原配对。若仍提示配对失效，请按下方步骤重新配对，无需删除原证书或重新配对电脑。</string>
+    <string name="adb_recheck">需验证</string>
+    <string name="adb_verify_saved">重新验证原配对</string>
+    <string name="adb_connection_interrupted">无线调试连接中断。请确认手机已连接可信 Wi-Fi 且无线调试可用，再重试。</string>
 </resources>

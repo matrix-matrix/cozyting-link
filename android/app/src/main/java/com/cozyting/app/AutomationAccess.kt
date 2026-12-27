@@ -271,13 +271,19 @@ internal class AutomationAccess(private val activity: Activity, private val redr
     private fun applyConfirmed(ctx: Context, grant: Boolean, ticket: Int): Int {
         val command = operation(ctx.packageName, grant) ?: return R.string.access_failed
         val store = PairingNotificationGuide.keyStore(ctx)
+        if (store.trust.rejected) return R.string.adb_pairing_rejected
         if (!store.isPaired() || !WirelessDebugControl.enabled(ctx)) return R.string.access_no_adb
+        val trustTicket = store.trust.ticket()
         val ep = WirelessAdbDiscovery(ctx).waitForLocalConnection(5000L) ?: return R.string.access_no_adb
         if (ep.host != "127.0.0.1" || ep.port !in 1..65535) return R.string.access_no_adb
         val identity = store.getOrCreateIdentity()
         if (ticket != generation || (!grant && active())) return R.string.access_failed
         if (WirelessDebugControl.canWrite(ctx) != grant) {
             val reply = WirelessAdbShellClient.runShellCommand("127.0.0.1", ep.port, identity, command)
+            if (reply is WirelessAdbShellClient.ShellResult.Error && reply.pairingRejected) {
+                store.trust.record(trustTicket, reply)
+                return R.string.adb_pairing_rejected
+            }
             // A successful ADB transport does not mean that PackageManager accepted the change.
             for (i in 0..12) {
                 if (WirelessDebugControl.canWrite(ctx) == grant) break

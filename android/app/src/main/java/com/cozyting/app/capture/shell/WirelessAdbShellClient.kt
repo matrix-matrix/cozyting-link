@@ -76,7 +76,10 @@ object WirelessAdbShellClient {
 
     sealed class ShellResult {
         data class Ok(val output: String) : ShellResult()
-        data class Error(val messageZh: String, val cause: Throwable? = null) : ShellResult()
+        data class Error(
+            val cause: Throwable? = null,
+            val pairingRejected: Boolean = false,
+        ) : ShellResult()
     }
 
     /**
@@ -137,12 +140,12 @@ object WirelessAdbShellClient {
                         break
                     }
                     A_AUTH -> {
-                        return ShellResult.Error("设备未信任当前配对证书，请在设置中重新配对无线调试")
+                        return ShellResult.Error(pairingRejected = true)
                     }
                 }
             }
             if (!connected) {
-                return ShellResult.Error("无线 ADB 握手未完成，请确认「无线调试」已开启")
+                return ShellResult.Error()
             }
 
             // 3. 打开 exec:<command>（非 PTY 裸流）或 shell:<command> 流
@@ -176,7 +179,7 @@ object WirelessAdbShellClient {
             }
             ShellResult.Ok(outBuf.toString("UTF-8").trim())
         } catch (e: Exception) {
-            ShellResult.Error("无线 ADB 连接失败：${e.message ?: e.javaClass.simpleName}", e)
+            ShellResult.Error(e, tlsSocket != null && PairingStatus.isTrustAlert(e))
         } finally {
             runCatching { tlsSocket?.close() }
             runCatching { rawSocket?.close() }

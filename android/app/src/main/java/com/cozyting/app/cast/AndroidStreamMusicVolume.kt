@@ -17,6 +17,8 @@ class AndroidStreamMusicVolume(
     override fun getMaxIndex(): Int = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
     override fun isMuted(): Boolean = am.isStreamMute(AudioManager.STREAM_MUSIC)
 
+    override fun outputKey(): String? = outputs(am)?.takeIf { it.isNotEmpty() }
+
     override fun mute() {
         am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0)
     }
@@ -30,6 +32,11 @@ class AndroidStreamMusicVolume(
     }
 
     companion object {
+        internal fun outputs(am: AudioManager): String? = runCatching {
+            am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { "${it.type}/${it.id}" }
+                .sorted().joinToString(",")
+        }.getOrNull()
+
         /**
          * @param attachedContext 已附加的 Context（推荐 Service.applicationContext / Application）
          */

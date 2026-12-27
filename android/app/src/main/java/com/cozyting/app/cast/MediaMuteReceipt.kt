@@ -20,9 +20,7 @@ internal class MediaMuteReceipt(private val context:Context):LocalOutputMute.Jou
     private var touched=-1L
     private val audio=context.getSystemService(AudioManager::class.java)
     private fun boot()=runCatching{Settings.Global.getInt(context.contentResolver,Settings.Global.BOOT_COUNT)}.getOrNull()
-    private fun outputs()=runCatching{
-        audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map{"${it.type}/${it.id}"}.sorted().joinToString(",")
-    }.getOrNull()
+    private fun outputs() = AndroidStreamMusicVolume.outputs(audio)
     override fun remember(index:Int){
         if(index<=0)return
         val start=boot()?:return

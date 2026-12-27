@@ -2744,7 +2744,9 @@ class MainActivity : Activity() {
             )
         }
         if (validation is CaptureEngineCapabilities.ValidationResult.Rejected) {
-            val localizedReason = validation.message(this)
+            val localizedReason = if (requestedEngine == CaptureEngineMode.WIRELESS_DEBUG &&
+                PairingNotificationGuide.keyStore(this).trust.rejected) getString(R.string.adb_pairing_rejected)
+                else validation.message(this)
             showActionAlert(localizedReason)
             routeState = CastRouteSelection.selectThisDevice(routeState).state
             renderDevices()

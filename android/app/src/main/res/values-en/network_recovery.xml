@@ -12,4 +12,10 @@
     <string name="capture_return_detail">Audio capture stopped. The phone returned to local output. Select a cast mode to try again.</string>
     <string name="capture_debug_return">Debug connection lost · Phone playing locally</string>
     <string name="capture_debug_return_detail">The debug connection for audio capture is unavailable. The phone returned to local output. Select a cast mode to try again.</string>
+    <string name="adb_pairing_short">Phone not casting · Check wireless pairing</string>
+    <string name="adb_pairing_rejected">Android rejected the saved pairing. Verify it in Link settings under Wireless debugging pairing. Pair again if it is still rejected.</string>
+    <string name="adb_pairing_help">Enable wireless debugging on trusted Wi-Fi and verify the saved pairing. If Android still rejects it, pair again below. Keep your existing certificate and PC pairing.</string>
+    <string name="adb_recheck">Check pairing</string>
+    <string name="adb_verify_saved">Verify saved pairing</string>
+    <string name="adb_connection_interrupted">Wireless debugging was interrupted. Check trusted Wi-Fi and wireless debugging, then try again.</string>
 </resources>

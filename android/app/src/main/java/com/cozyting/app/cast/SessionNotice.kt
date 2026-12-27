@@ -226,6 +226,7 @@ internal class SessionNotice {
             PhoneReturn.START_BLOCKED -> DeviceLine(ctx.getString(R.string.cast_debug_retry))
             PhoneReturn.LAN_TIMEOUT -> DeviceLine(ctx.getString(
                 if (desk?.online == true && desk.pcLive) R.string.net_local_pc else R.string.net_phone_local))
+            PhoneReturn.PAIRING_REJECTED -> DeviceLine(ctx.getString(R.string.adb_pairing_short))
             PhoneReturn.DEBUG_UNAVAILABLE -> DeviceLine(ctx.getString(R.string.capture_debug_return))
             PhoneReturn.INPUT_LOST -> DeviceLine(ctx.getString(R.string.capture_return))
             else -> desk?.routeStatus?.takeIf { it.isNotBlank() }?.let { DeviceLine(it) }

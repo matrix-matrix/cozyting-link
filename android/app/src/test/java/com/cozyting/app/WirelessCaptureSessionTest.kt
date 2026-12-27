@@ -36,6 +36,22 @@ class WirelessCaptureSessionTest {
         selection = { mode }, online = { online }, live = { live && it === owner },
         progress = { SystemClock.elapsedRealtime() to blocks }, visible = { lease = it })
 
+    @Test fun staleRejectionIgnoredAndCurrentPairingFailureStopsRetries() {
+        mode = WirelessDebugMode.KEEP_ON
+        val s = session()
+        s.start(true)
+        assertTrue(enabled)
+        s.pairingRejected(Any())
+        assertEquals(PhoneReturn.INPUT_LOST,s.failure())
+        s.pairingRejected(owner)
+        s.handshake(owner,false)
+        assertEquals(PhoneReturn.PAIRING_REJECTED,s.failure())
+        assertFalse(s.prepareRestart(owner))
+        assertFalse(s.canReuse())
+        assertFalse(enabled)
+        s.finish()
+    }
+
     @Suppress("DEPRECATION")
     @Before fun system() {
         shadowOf(ctx).grantPermissions(Manifest.permission.WRITE_SECURE_SETTINGS)

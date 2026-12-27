@@ -1574,20 +1574,24 @@ class SettingsActivity : Activity() {
             )
         }
 
-        val paired = PairingNotificationGuide.keyStore(this).isPaired()
+        val pairing = PairingNotificationGuide.keyStore(this)
+        val paired = pairing.isPaired()
+        val repair = pairing.trust.rejected
         pairedForDebugHint = paired
         card.addView(spacer(8))
         card.addView(
             permissionRow(
                 title = getString(R.string.settings_wireless_pair_title),
-                subtitle = if (paired) {
+                subtitle = if (repair) {
+                    getString(R.string.adb_pairing_help)
+                } else if (paired) {
                     getString(R.string.settings_wireless_pair_sub_done)
                 } else {
                     getString(R.string.settings_wireless_pair_sub_todo)
                 },
                 granted = paired,
                 grantedLabel = getString(R.string.settings_wireless_paired),
-                missingLabel = getString(R.string.settings_wireless_unpaired),
+                missingLabel = getString(if (repair) R.string.adb_recheck else R.string.settings_wireless_unpaired),
             ) {
                 openWirelessDebugGuide(autoVerify = paired)
             },

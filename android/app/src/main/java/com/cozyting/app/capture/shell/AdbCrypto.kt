@@ -293,6 +293,7 @@ class WirelessAdbKeyStore(private val dir: File) {
     private val keyFile get() = File(dir, "adb_client.pk8")
     private val certFile get() = File(dir, "adb_client.der")
     private val pairedFlagFile get() = File(dir, "paired.ok")
+    internal val trust = PairingStatus(dir)
 
     @Synchronized
     fun getOrCreateIdentity(): AdbCrypto.AdbIdentity {
@@ -313,12 +314,14 @@ class WirelessAdbKeyStore(private val dir: File) {
         return created
     }
 
-    fun isPaired(): Boolean = pairedFlagFile.exists() && keyFile.exists() && certFile.exists()
+    internal fun hasSavedPairing(): Boolean = pairedFlagFile.exists() && keyFile.exists() && certFile.exists()
+    fun isPaired(): Boolean = hasSavedPairing() && !trust.rejected
 
     @Synchronized
     fun markPaired() {
         dir.mkdirs()
         writeOwnerOnly(pairedFlagFile, "paired".toByteArray(Charsets.US_ASCII))
+        trust.reset()
     }
 
     @Synchronized
@@ -326,6 +329,7 @@ class WirelessAdbKeyStore(private val dir: File) {
         runCatching { pairedFlagFile.delete() }
         runCatching { keyFile.delete() }
         runCatching { certFile.delete() }
+        trust.reset()
     }
 
     private fun writeOwnerOnly(file: File, bytes: ByteArray) {
