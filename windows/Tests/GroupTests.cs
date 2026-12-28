@@ -55,9 +55,18 @@ internal static class GroupTests
             RoomSelection.Match(restored,[left,newRight]);
             Ensure(restored.Trim(newRight)==120 && restored.Targets?.Last().Id==newRight.Id,"delay follows unique room after DHCP");
             MiPlay.Guard(true,60);
+            using(var abandoned=new Streamer(null,400,waitForRoute:true)){
+                Ensure(await abandoned.Prepare([a.Ip,b.Ip]),"prepare both controls before relinquishing playback");
+                Ensure(a.Sessions==0 && b.Sessions==0 && a.Changes.IsEmpty && b.Changes.IsEmpty,
+                    "aborted preparation never opens a stream or changes volume");
+            }
             using var stream=new Streamer(null,400,waitForRoute:true);
             stream.Adjust(b.Ip,120);
+            Ensure(await stream.Prepare([a.Ip,b.Ip]) && a.Sessions==0 && b.Sessions==0,
+                "retrying a prepared handoff is silent until commit");
             var start=await stream.Connect([a.Ip,b.Ip,a.Ip],400);
+            Ensure(a.Sessions==1 && b.Sessions==1 && a.Volume==40 && b.Volume==60,
+                "one commit per receiver preserves independent levels");
             Ensure(start.Receivers.Length==2 && a.Multi && b.Multi,"multi_room handshake and deduplication");
             await Until(()=>a.Offsets.Count>0 && b.Offsets.Count>0);
             Ensure(b.Offsets.Last()-a.Offsets.Last()==120000,"startup offset +120 ms");

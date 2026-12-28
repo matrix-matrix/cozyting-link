@@ -66,6 +66,9 @@ internal object DeskLink {
     val mode get()=state.optInt("mode",0)
     val main=Handler(Looper.getMainLooper())
     var castAction:((String)->Unit)?=null
+    var transferAction:((JSONObject)->Unit)?=null
+    @Volatile var preparing=false
+    val stagedTransfer get()=canControl && state.optInt("transferV")==1 && !btLive
     var afterRelease:(()->Unit)?=null
     fun paired(c:Context)=c.linkPrefs().contains("secret")
     fun open(c:Context, offer:LinkWire.Host?=null){
@@ -93,8 +96,13 @@ internal object DeskLink {
         if (state.optBoolean("directRoutes")) return service?.routes?.setComputer(on) == true
         return if (on) send(packet("start")) else send(packet("output", "virtual" to false))
     }
+    fun acceptsAudio():Boolean {
+        val s=state
+        return online && relay && !awaitingResume && !suspended &&
+            (s.optBoolean("receiving") || (mixSession.isNotEmpty() && s.optString("priming")==mixSession))
+    }
     fun audio(buf:ByteArray,n:Int){
-        if(online && relay && !awaitingResume && !suspended && state.optBoolean("receiving"))service?.audio(buf,n)
+        if(acceptsAudio())service?.audio(buf,n)
     }
     val sharedRooms get() = if (canControl) service?.selection?.selected else null
     val desktopOnly: Boolean get() = pcLive && canControl && !CastService.running.get() &&
@@ -130,7 +138,7 @@ internal object DeskLink {
     fun roomTrimCommand(id:String,ms:Int)=canControl && send(packet("trim","id" to id,"v" to ms))
     fun roomTrim(c:Context,id:String)=c.linkPrefs().getInt("trim_$id",0)
     fun setTrim(c:Context,id:String,ms:Int){c.linkPrefs().edit().putInt("trim_$id",ms.coerceIn(-2950,4950)).apply()}
-    fun sendJoin(transferDelay:Int=0, direct:HandoffLevels?=null){
+    fun sendJoin(transferDelay:Int=0, direct:HandoffLevels?=null, prepared:String=""){
         val c=service?:return
         val levels=PrefsCastSettingsStore(c)
         val entries=JSONArray()
@@ -143,8 +151,8 @@ internal object DeskLink {
         requestAt=SystemClock.elapsedRealtime()
         // Bind the recovery window before Windows starts its room handshake.
         // The first receiving status can itself be lost during a handoff.
-        mixSession=java.util.UUID.randomUUID().toString().replace("-","")
-        send(packet("join","castMuted" to (transferDelay>0 && CastService.speakerGate.muted),"transferDelay" to transferDelay,"baseMaster" to (origin?.master?:-1),"rooms" to entries,"master" to master,"joinRef" to mixSession))
+        mixSession=prepared.ifEmpty { java.util.UUID.randomUUID().toString().replace("-","") }
+        send(packet("join","prepared" to prepared.isNotEmpty(),"castMuted" to (transferDelay>0 && CastService.speakerGate.muted),"transferDelay" to transferDelay,"baseMaster" to (origin?.master?:-1),"rooms" to entries,"master" to master,"joinRef" to mixSession))
     }
     fun desktopStats():String {
         val s=state
@@ -331,8 +339,7 @@ internal class DeskService:Service(){
                     val peer=PcPeer.fromWelcome(welcome)
                     DeskLink.pcPeer=peer
                     queue=tx;DeskLink.host=host;DeskLink.online=true;DeskLink.status=R.string.desk_connected;DeskLink.receivedAt=SystemClock.elapsedRealtime()
-                    fun canSendPcm()=live && queue===tx && DeskLink.relay && !DeskLink.awaitingResume && !DeskLink.suspended &&
-                        DeskLink.state.optBoolean("receiving")
+                    fun canSendPcm()=live && queue===tx && DeskLink.acceptsAudio()
                     if(dual)repair?.start(s,welcome,tx,::canSendPcm)
                     val copy=if(dual)AudioLane(this,host,tx,ticket,::canSendPcm) else null
                     val writer=thread(name="cozy-audio-tx"){
@@ -391,6 +398,7 @@ internal class DeskService:Service(){
         }
     }
     private fun lost(){
+        DeskLink.castAction?.invoke("cancelTransfer")
         bluetooth.disconnected()
         routes.clear()
         DeskLink.edits.reset()
@@ -439,7 +447,7 @@ internal class DeskService:Service(){
         return packet("state","trackKind" to kind,"trackSerial" to serial,"trackSession" to route,
             "screenHold" to screenPlayers.heldIn(route),"muteSession" to gate?.id.orEmpty(),"castMuted" to (gate?.muted==true),"volumeAck" to phoneVolumeAck,"captureGap" to (queue?.captureGapMs?:0),"txSkip" to (queue?.skipped?:0),
             "txPeak" to (queue?.txPeak?:0),"copyPeak" to (queue?.copyPeak?:0),"copySkip" to (queue?.copySkip?:0),
-            "roomSync" to 1,"routes" to true,"directRoutes" to true,"direct" to direct,"relay" to DeskLink.relay,"suspended" to DeskLink.suspended,
+            "transferV" to 1,"roomSync" to 1,"routes" to true,"directRoutes" to true,"direct" to direct,"relay" to DeskLink.relay,"suspended" to DeskLink.suspended,
             "networkStatus" to CastService.networkStatus,
             "inputState" to (if (control && CastService.running.get()) CastService.audioStatus else ""),
             "paused" to CastService.paused,"control" to control,"rooms" to rooms,"sources" to sources,
@@ -466,6 +474,7 @@ internal class DeskService:Service(){
     // In PC-only mode there is no CastService to mirror levels. Persist
     // the live owner's snapshot before a release, including its group basis.
     private fun cacheLiveLevels(s: JSONObject) {
+        if (CastService.running.get()) return // CastService owns both direct and relay volume while active.
         if (!DeskLink.canControl || !prefs.getBoolean("control",false) || DeskLink.waitingVolume ||
             !s.optBoolean("active") || selection.pending || !s.optBoolean("roomReady")) return
         val selected = selection.selected ?: return
@@ -549,6 +558,11 @@ internal class DeskService:Service(){
 
     private fun handle(msg:JSONObject){
         when(msg.optString("op")){
+            "stageDirect","mixReady","commitDirect","cancelTransfer"->{
+                if(DeskLink.stagedTransfer && prefs.getBoolean("control",false))
+                    DeskLink.transferAction?.invoke(msg)
+                return
+            }
             "state"->{
                 val arrived=msg.optBoolean("btLive") && !DeskLink.btLive
                 DeskLink.state=msg

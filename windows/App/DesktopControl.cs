@@ -29,13 +29,14 @@ internal sealed partial class MainForm
     }
     void InitializeLink(){
         System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged+=NetworkChanged;
+        System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged+=NetworkChanged;
         SystemEvents.PowerModeChanged+=PowerEvent;
         mixer.Set(config.Link);
         link.RepairEnabled=()=>feeding;
         link.MixerWaiting=()=>mixer.Incoming.Waiting;
         mixer.Incoming.PullRepair=link.PullRepair;
         link.Diagnostic+=reason=>OnUi(()=>TraceRoute("link "+reason));
-        link.Pcm+=data=>{if(feeding)mixer.Incoming.Push(data);};
+        link.Pcm+=data=>{if(feeding || incomingSession!="")mixer.Incoming.Push(data);};
         link.Message+=msg=>{
             var received=Environment.TickCount64;
             OnUi(()=>{
@@ -55,6 +56,8 @@ internal sealed partial class MainForm
             LinkChanged();
         });
         link.Connection+=connected=>OnUi(()=>{
+            CancelStage(false);
+            ++peerEpoch;phoneGroup="";checkedGroup=[];
             if(!connected){
                 ResetBluetooth();
                 btAllowAddress=false;btIssue="";
@@ -75,7 +78,9 @@ internal sealed partial class MainForm
         link.Restore();
     }
     void CloseLink(){
+        CancelStage(false);
         System.Net.NetworkInformation.NetworkChange.NetworkAddressChanged-=NetworkChanged;
+        System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged-=NetworkChanged;
         SystemEvents.PowerModeChanged-=PowerEvent;
         ResetBluetooth();
         link.Dispose();
@@ -83,10 +88,11 @@ internal sealed partial class MainForm
     void PowerEvent(object sender,PowerModeChangedEventArgs e){
         if(e.Mode==PowerModes.Suspend)OnUi(()=>{
             suspending=true;
+            ChangedLan();
             if(feeding)link.Send(new{op="suspending"});
             if(session!=null && !busy)_=Disconnect();
         });
-        if(e.Mode==PowerModes.Resume)OnUi(()=>{suspending=false;_=Discover(false);});
+        if(e.Mode==PowerModes.Resume)OnUi(()=>{suspending=false;ChangedLan();});
     }
     async Task<bool> CoordinateStart(bool tone){
         if(pendingJoin || !link.Online)return true;
@@ -131,6 +137,7 @@ internal sealed partial class MainForm
         Share();
     }
     void LinkTick(){
+        if(transferTicket is {} t && Environment.TickCount64-t.Started>=12000)CancelStage();
         RouteTick();
         BluetoothTick();
         TrackPreview();
@@ -170,12 +177,12 @@ internal sealed partial class MainForm
             estimate=reports.GetValueOrDefault(d.Id)?.Estimate,
             phase=reports.GetValueOrDefault(d.Id)?.Phase=="streaming"?"streaming":joined.Contains(d.Id)?"connecting":"idle"
         }).ToArray();
-        link.Send(new{op="state",castMuted=set.Control && session?.Silence.Muted==true,
+        link.Send(new{op="state",transferV=1,priming=incomingSession,castMuted=set.Control && session?.Silence.Muted==true,
             muteSession=set.Control && !testing?session?.Silence.Id??"":"",
             volumeAck=lastVolumeEdit,baseMaster=mix.Origin?.Master??-1,roomReady=CanSyncRooms && shared.Ready,roomAck=shared.Ack,roomRevision=shared.Revision,routes=true,directRoutes=true,canRediscover=Selected.Count>0,ready=Online,control=set.Control,accept=set.Accept,active=session!=null && !testing,virt=config.Virtual,
             trackChoice=set.TrackChoice,skipBooks=set.SkipBooks,trackResolved=ResolvedTrack,
             btFeature=true,btHost=BtAddress,btLive=BtLive,btSession,btIssue,btChanging,
-            networkStatus=recovery.Status,busy=busy||btChanging,receiving=feeding,mixSession=relayWindow.Session,standard=config.Delay is 800 or 1000,pc=set.Pc,mobile=set.Phone,dpc=set.PcDelay,dmobile=set.PhoneDelay,idle=set.IdleMinutes,
+            networkStatus=recovery.Status,busy=busy||btChanging||TransferBusy,receiving=feeding,mixSession=relayWindow.Session,standard=config.Delay is 800 or 1000,pc=set.Pc,mobile=set.Phone,dpc=set.PcDelay,dmobile=set.PhoneDelay,idle=set.IdleMinutes,
             duck=set.Duck,limit=set.Limit,mode=set.Mode,master=mix.Master??config.Master??35,delay=config.Delay,
             pcInput=set.Control?PcInput:"",outputHealthy=OutputHealthy,
             hasPc=mixer.PcPeak>.0003f,hasPhone=mixer.PhonePeak>.0003f,rooms=set.Control?rooms:[]});
@@ -199,6 +206,7 @@ internal sealed partial class MainForm
     internal void Handback()=>_=ReleaseHost(true);
     async Task ReleaseHost(bool notify){
         if(busy){return;}
+        if(notify && CanStage && feeding && session!=null){await ReturnDirect();return;}
         // Publish the last applied per-room values before disconnecting the
         // physical endpoints. Their shutdown reports can contain prior levels.
         if(session!=null) {
@@ -241,9 +249,24 @@ internal sealed partial class MainForm
                 return;
             }
             if(op=="routeResult"){await CompletePhoneRoute(msg.Number("request"),msg.Text("result"));return;}
+            if(op=="stageMix"){await PrepareDesktop(msg);return;}
+            if(op=="returnDirect"){
+                if(CanStage && msg.Text("session")==relayWindow.Session)await ReturnDirect();
+                return;
+            }
+            if(op=="directReady"){
+                if(transferTicket is {} t && directAck!=null && msg.Text("session")==relayWindow.Session &&
+                   Current(t,msg.Text("ref"),Selected.Select(d=>d.Id).ToArray()))directAck.TrySetResult(true);
+                return;
+            }
+            if(op=="cancelTransfer"){
+                if(transferTicket is {} t && msg.Text("ref")==t.Id)CancelStage(false);
+                return;
+            }
             if(op=="chooseComputer"){await SetComputerFromPhone(msg);return;}
             if(op=="forget"){await RevokePeer(false);return;}
             if(op=="leave"){
+                CancelStage();
                 if(btChanging && Phone!=null)Phone["relay"]=false;
                 relayWindow.Clear();
                 bool finish=RoutePolicy.StopOnLeave(msg.Text("next"),config.Link.Control,phoneStartedHost,feeding,mixer.PcPeak<.0004f);
@@ -273,7 +296,7 @@ internal sealed partial class MainForm
                 awaitingYield=false;
                 if(Phone!=null)Phone["direct"]=false;
                 if(btReleased!=null){btReleased.TrySetResult(true);return;}
-                if(session==null && Online)await Connect();
+                if(session==null && Selected.Count>0)await Connect();
                 return;
             }
             if(busy||volumeDialog)return;
@@ -297,13 +320,13 @@ internal sealed partial class MainForm
                         if(!config.Virtual && session!=null)await Disconnect();
                         if(config.Capture==CapturePreference.Loopback)config.Capture=CapturePreference.Cable;
                         Observe();config.Save();UpdateUi();
-                        if(session==null && Online)await Connect();
+                        if(session==null && Selected.Count>0)await Connect();
                     }else if(!msg.Yes("virtual")) {
                         if(session!=null)await Disconnect();
                         RestoreOutput();
                     }
                     break;
-                case "start": if(!Phone.Yes("direct") && session==null && Online)await Connect();break;
+                case "start": if(!Phone.Yes("direct") && session==null && Selected.Count>0)await Connect();break;
                 case "stop": if(session!=null)await Disconnect();break;
                 case "discover":await Discover(true);break;
                 case "delay" when session!=null && v is >=50 and <=3000:delay.Value=v;break;
@@ -338,25 +361,52 @@ internal sealed partial class MainForm
         }catch(Exception ex){failed=Nice(ex);UpdateUi();}
     }
     async Task JoinPhone(JsonObject msg){
-        if(!config.Link.Accept || !config.Link.Control || config.Link.Mode==2 || busy || scanning || pendingJoin || BtLive || btChanging){
+        int transfer=msg.Number("transferDelay");
+        if(pendingJoin)return;
+        if(!config.Link.Accept || !config.Link.Control || config.Link.Mode==2 || busy || scanning || checkingGroup || BtLive || btChanging || suspending){
+            if(ReceiverDiscovery.GiveBack(transfer,session==null,config.Link.Control && Phone.Yes("control")
+                && !suspending && !closing && !btChanging,busy || session!=null)){
+                if(link.Send(new{op="handback",@explicit=true}))ReportRoute(Words.Get("ReturnDirect"));
+                return;
+            }
             link.Send(new{op="reject"});return;
         }
         pendingJoin=true;
         bool startHere=session==null;
+        int peer=peerEpoch;
         var handoff=msg.Text("joinRef");
+        Streamer? staged=null;
         relayWindow.Join(handoff);
         var joining=relayWindow.Session;
+        bool StillCurrent()=>pendingJoin && joining==relayWindow.Session && !closing && !suspending &&
+            peer==peerEpoch && link.Online && config.Link.Control && Phone.Yes("control");
+        void Reject(){
+            if(!StillCurrent())return;
+            if(ReceiverDiscovery.GiveBack(transfer,startHere,true,session!=null)){
+                // The current Android client has already released its sender
+                // before JOIN. Keep its capture and resume the original group.
+                bool sent=link.Send(new{op="handback",@explicit=true});
+                TraceRoute($"join-return-direct sent={sent}");
+                if(sent)ReportRoute(Words.Get("ReturnDirect"));
+            }else link.Send(new{op="reject"});
+        }
         TraceRoute($"join-start newHost={startHere} rooms={Selected.Count}");
         try{
             if(session==null){
                 var selection=msg["rooms"] as JsonArray;
-                if(selection!=null){
-                    var known=RoomSync.Match(selection,destinations,false);
-                    if(known==null || known.Count==0){
-                        link.Send(new{op="reject"});ReportRoute(Words.Get("RefreshFirst"));return;
-                    }
+                if(selection==null){Reject();return;}
+                {
+                    var ids=ReceiverDiscovery.ActiveIds(selection,false);
+                    if(msg.Yes("prepared")){
+                        if(transferTicket is not {} ticket || !Current(ticket,handoff,ids) || nextSender==null){
+                            Reject();return;
+                        }
+                        staged=nextSender;nextSender=null;CancelStage(false);
+                    }else if(TransferBusy){Reject();return;}
+                    var known=await PrepareGroup(ids,true,transfer>0);
+                    if(!StillCurrent())return;
+                    if(known==null || !config.Link.Accept || config.Link.Mode==2){Reject();return;}
                     config.Select(known);
-                    int transfer=msg.Number("transferDelay");
                     if(transfer is >=50 and <=3000)config.Delay=transfer;
                     if(Phone!=null)Phone["direct"]=false;
                     SyncTiming();
@@ -376,13 +426,19 @@ internal sealed partial class MainForm
                     config.GroupOrigin=basis.Fits(config.Master.Value,known.ToDictionary(d=>d.Id,d=>config.SavedLevel(d)??35))?basis:null;
                     config.Save();DisplayList();UpdateUi();
                 }
-                if(Online)await Connect(startMuted:msg.Yes("castMuted"));
+                if(Online){
+                    if(staged!=null){incomingSession=handoff;Share();}
+                    await Connect(startMuted:msg.Yes("castMuted"),handoffValid:StillCurrent,
+                        handoffTime:System.Diagnostics.Stopwatch.StartNew(),warm:staged);
+                    staged=null;
+                }
             }
             if(session==null || !pendingJoin || !config.Link.Accept || !config.Link.Control ||
                 config.Link.Mode==2 || joining!=relayWindow.Session){
-                link.Send(new{op="reject"});return;
+                Reject();return;
             }
-            phoneStartedHost=startHere; requestedOutput=null; mixer.Incoming.Clear();
+            phoneStartedHost=startHere; requestedOutput=null;
+            if(incomingSession=="")mixer.Incoming.Clear();
             // If the socket dropped mid-handoff the new socket must explicitly
             // rejoin this exact mix. Never infer consent from reconnection.
             if(!link.Online || relayWindow.Interrupted){
@@ -390,9 +446,16 @@ internal sealed partial class MainForm
                 TraceRoute("join-await-resume");Share();return;
             }
             feeding=true;TraceRoute("mix-joined");Share();
+        } catch(Exception ex) {
+            TraceRoute("join-error "+ex.GetType().Name);
+            if(StillCurrent()){RouteFailure(Nice(ex));Reject();}
         } finally{
+            if(staged!=null)_=Task.Run(staged.Dispose);
+            incomingSession="";
             pendingJoin=false;
+            checkedGroup=[];
             if(!feeding && (!relayWindow.Interrupted || session==null))relayWindow.Clear();
+            if(!closing && !IsDisposed){UpdateUi();linkView.RefreshState();}
         }
     }
 }

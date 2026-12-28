@@ -30,6 +30,7 @@ object NativeBridge {
     @JvmStatic external fun probe(ip: String): String
     /** 立即返回句柄。silent=true 用内置 AAC 静音帧，否则用 pushAac 喂数据。 */
     @JvmStatic external fun create(silent: Boolean): Long
+    @JvmStatic external fun stageTransfer(handle: Long, ips: String, sourceName: String): Boolean
     /**
      * 阻塞：连接全部音箱直到推流开始。delayMs <= 0 = 自动（5 GHz 800 / 其他 1000）；
      * premute >= 0：推流前先用单独的 8899 会话把音量设为该值；volumeAfterPlay >= 0：PLAY 后（含中途加入/重连）再设一次。

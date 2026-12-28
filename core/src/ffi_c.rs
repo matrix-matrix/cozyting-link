@@ -38,6 +38,36 @@ pub unsafe extern "C" fn cozyting_string_free(ptr: *mut c_char) {
     }
 }
 
+/// Prepare control channels on a new sender without acquiring playback.
+#[no_mangle]
+pub unsafe extern "C" fn cozyting_stage_transfer(handle: i64, ips: *const c_char, name: *const c_char) -> bool {
+    engine::stage_transfer(handle, cstr_to_str(ips), cstr_to_str(name))
+}
+
+/// Windows 交接前只读查询已知接收端。不会建立或抢占投送会话。
+#[cfg(windows)]
+#[no_mangle]
+pub unsafe extern "C" fn cozyting_receiver_identity_json(
+    address: *const c_char,
+    timeout_ms: i32,
+) -> *mut c_char {
+    let Ok(ip) = cstr_to_str(address).parse::<std::net::Ipv4Addr>() else {
+        return into_c_string("null".into());
+    };
+    if !ip.is_private() {
+        return into_c_string("null".into());
+    }
+    let timeout = std::time::Duration::from_millis(timeout_ms.clamp(100, 1500) as u64);
+    match crate::control::fetch_device_info_meta(ip, timeout) {
+        Some(meta) => into_c_string(format!(
+            r#"{{"name":{},"room_name":{}}}"#,
+            device_catalog::json_escape(meta.mi_name.as_deref().unwrap_or_default()),
+            device_catalog::json_escape(meta.room_name.as_deref().unwrap_or_default())
+        )),
+        None => into_c_string("null".into()),
+    }
+}
+
 /// 扫描局域网设备并融合本地缓存，返回结构化 JSON。
 #[no_mangle]
 pub unsafe extern "C" fn cozyting_discover_json(

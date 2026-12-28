@@ -88,7 +88,7 @@ internal sealed class MiPlay : IDisposable
         var b=ip.GetAddressBytes();
         return b[0]==10 || b[0]==172 && b[1] is >=16 and <32 || b[0]==192 && b[1]==168;
     }
-    static IEnumerable<string> Interfaces()
+    static IEnumerable<UnicastIPAddressInformation> Bindings()
     {
         foreach(var nic in NetworkInterface.GetAllNetworkInterfaces()
             .Where(n=>n.OperationalStatus==OperationalStatus.Up && n.NetworkInterfaceType is NetworkInterfaceType.Wireless80211 or NetworkInterfaceType.Ethernet)
@@ -96,8 +96,37 @@ internal sealed class MiPlay : IDisposable
             var props=nic.GetIPProperties();
             if(!props.GatewayAddresses.Any(a=>a.Address.AddressFamily==AddressFamily.InterNetwork)) continue;
             foreach(var uni in props.UnicastAddresses)
-                if(Local(uni.Address.ToString())) yield return uni.Address.ToString();
+                if(Local(uni.Address.ToString())) yield return uni;
         }
+    }
+    static IEnumerable<string> Interfaces()=>Bindings().Select(u=>u.Address.ToString());
+    // Only previously known speakers on a directly attached LAN are eligible.
+    // The phone cannot supply a port, a public address or an arbitrary host to probe.
+    internal static bool OnLink(IPAddress local, IPAddress mask, IPAddress peer) {
+        if (local.Equals(peer)) return false;
+        var a=local.GetAddressBytes();var b=peer.GetAddressBytes();var m=mask.GetAddressBytes();
+        if(a.Length!=4 || b.Length!=4 || m.Length!=4 || m[0]!=255)return false;
+        bool anyHost=false,anyZero=false;
+        for(int i=0;i<4;i++){
+            if(((a[i]^b[i]) & m[i])!=0)return false;
+            anyHost|=(b[i]&~m[i])!=0;
+            anyZero|=(b[i]|m[i])!=255;
+        }
+        return anyHost && anyZero;
+    }
+    [DllImport(Lib,CallingConvention=C)]
+    static extern nint cozyting_receiver_identity_json([MarshalAs(U)] string address,int timeout);
+    public static Speaker? Identity(string id)
+    {
+        if(!Local(id) || !IPAddress.TryParse(id,out var peer))return null;
+        try {
+            if(!Bindings().Any(u=>OnLink(u.Address,u.IPv4Mask,peer)))return null;
+            using var doc=JsonDocument.Parse(Take(cozyting_receiver_identity_json(id,850)));
+            var row=doc.RootElement;
+            return row.ValueKind==JsonValueKind.Object
+                ?new Speaker(id,row.GetProperty("name").GetString()??"",row.GetProperty("room_name").GetString()??"")
+                :null;
+        }catch(NetworkInformationException){return null;}
     }
     internal static bool HasLan {
         get { try {return Interfaces().Any();} catch(NetworkInformationException){return false;} }
@@ -141,6 +170,11 @@ internal sealed class MiPlay : IDisposable
             throw new ArgumentException(Words.Get("PrivateSpeaker"));
         return members;
     }
+    [DllImport(Lib,CallingConvention=C)]
+    [return:MarshalAs(UnmanagedType.I1)]
+    static extern bool cozyting_stage_transfer(long handle,[MarshalAs(U)] string ips,[MarshalAs(U)] string name);
+    public bool Prepare(IEnumerable<string> ips) =>
+        cozyting_stage_transfer(handle,string.Join(",",Members(ips)),"CozyTing Windows");
     public Report Connect(IEnumerable<string> ips,int delay)
     {
         var members=Members(ips);

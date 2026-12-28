@@ -86,6 +86,55 @@ pub struct Engine {
     stopped: AtomicBool,
     last_error: Mutex<String>,
     coord: Mutex<CoordState>,
+    staged: Mutex<Option<StagedGroup>>,
+}
+
+// Bound to an unused sender, not a process-wide IP cache. The incumbent
+// continues streaming until the paired clients commit this exact group.
+struct StagedGroup {
+    created: std::time::Instant,
+    identity: SourceIdentity,
+    auth: AuthMode,
+    sockets: HashMap<Ipv4Addr, crate::session::PreparedControl>,
+}
+
+impl StagedGroup {
+    fn matches(&self, ips: &[Ipv4Addr], cfg: &CastConfig) -> bool {
+        self.created.elapsed() < Duration::from_secs(9)
+            && cfg.premute.is_none() && self.auth == cfg.auth
+            && self.identity.source_name == cfg.identity.source_name
+            && self.identity.ref_function == cfg.identity.ref_function
+            && ips.len() == self.sockets.len()
+            && ips.iter().all(|ip| self.sockets.contains_key(ip))
+    }
+}
+
+/// Only called for an explicitly requested transfer. No SET_PLAY_SOURCE,
+/// OPEN, volume command, player command or CLOSE is sent during preparation.
+pub fn stage_transfer(handle: i64, raw: &str, name: &str) -> bool {
+    let Some(e) = engine(handle) else { return false };
+    let ips = parse_ip_list(raw);
+    if ips.is_empty() || ips.len() > crate::session::MAX_RECEIVERS ||
+        ips.len() != raw.split(',').count() ||
+        ips.iter().any(|ip| !(ip.is_private() || ip.is_loopback())) ||
+        e.source.lock().unwrap().is_none() || e.stopped.load(Ordering::SeqCst) { return false; }
+    let auth = current_auth_mode();
+    let identity = SourceIdentity {
+        source_name: name.trim().into(),
+        ref_function: if ips.len() > 1 { "multi_room" } else { "single_room" }.into(),
+    };
+    let created = std::time::Instant::now();
+    let sockets: HashMap<_,_> = std::thread::scope(|s| {
+        let workers: Vec<_> = ips.iter().copied().map(|ip| {
+            let id = &identity;
+            s.spawn(move || crate::session::connect_bootstrapped(ip, id, auth).ok().map(|c| (ip, c)))
+        }).collect();
+        workers.into_iter().filter_map(|t| t.join().ok().flatten()).collect()
+    });
+    if sockets.len() != ips.len() || created.elapsed() > Duration::from_secs(6) ||
+        e.stopped.load(Ordering::SeqCst) || e.source.lock().unwrap().is_none() { return false; }
+    *e.staged.lock().unwrap() = Some(StagedGroup {created, identity, auth, sockets});
+    true
 }
 
 fn engine(handle: i64) -> Option<Arc<Engine>> {
@@ -325,6 +374,7 @@ pub fn create(silent: bool) -> i64 {
         stopped: AtomicBool::new(false),
         last_error: Mutex::new(String::new()),
         coord: Mutex::new(CoordState::default()),
+        staged: Mutex::new(None),
     });
     let id = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
     engines().lock().unwrap().insert(id, eng);
@@ -444,7 +494,9 @@ pub fn connect_with_volume_confirmed(
         }
     }
     let adjustments = std::mem::take(&mut e.coord.lock().unwrap().startup_adjustments);
-    match CastSession::start_with_adjustments(&ips, source, cfg, adjustments) {
+    let prepared = e.staged.lock().unwrap().take()
+        .filter(|v| v.matches(&ips, &cfg)).map(|v| v.sockets).unwrap_or_default();
+    match CastSession::start_with_adjustments(&ips, source, cfg, adjustments, prepared) {
         Ok((s, init)) => {
             for st in init {
                 log::info!("initial {}", st.to_json());

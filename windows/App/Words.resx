@@ -32,7 +32,9 @@
   <data name="EnablePhoneRemote" xml:space="preserve"><value>请先在手机协同页允许电脑控制手机播放。</value></data>
   <data name="PhoneLink" xml:space="preserve"><value>手机协同</value></data>
   <data name="ConfirmMix" xml:space="preserve"><value>请在手机的电脑协同页面确认加入混音。</value></data>
-  <data name="RefreshFirst" xml:space="preserve"><value>请先在电脑刷新并确认所有选中音箱在线</value></data>
+  <data name="CheckingGroup" xml:space="preserve"><value>正在核对所选音箱…</value></data>
+  <data name="GroupNotReady" xml:space="preserve"><value>未能确认全部所选音箱在线，请检查设备和 Wi-Fi 后重试。</value></data>
+  <data name="ReturnDirect" xml:space="preserve"><value>电脑接管失败，已请求手机恢复直投。</value></data>
   <data name="Reselect" xml:space="preserve"><value>播放设备已断开，请重新选择输出设备</value></data>
   <data name="OutputGone" xml:space="preserve"><value>指定的播放设备已断开</value></data>
   <data name="NoCable" xml:space="preserve"><value>没有可用的虚拟声卡</value></data>
