@@ -53,7 +53,9 @@ internal sealed partial class MainForm
         if(!testing)session?.Verify([]);
     }
     void NetworkChanged(object? sender,EventArgs e)=>OnUi(()=>{
-        if(closing || session==null || testing)return;
+        if(closing || testing)return;
+        ChangedLan();
+        if(session==null)return;
         ResetRecovery();
         if(!MiPlay.HasLan)recovery.Observe(Environment.TickCount64,false,0,joined.Count);
         UpdateUi();

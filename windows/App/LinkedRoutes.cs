@@ -93,7 +93,7 @@ internal sealed partial class MainForm {
             if (OutputBusy || phoneRequest != 0 || volumeDialog) { result = "busy"; return; }
             if (on && session == null) {
                 if (Phone == null || Phone.Yes("direct") || Phone.Yes("relay")) { result = "busy"; return; }
-                if (!Online && Selected.Count > 0) await Discover(false);
+                if (await PrepareGroup(IntendedRooms(),true,false)==null){ result="rooms";return; }
                 if (!Online) { result = "rooms"; return; }
                 if (!link.Online || !config.Link.Control || Phone == null || Phone.Yes("direct") ||
                     Phone.Yes("relay") || OutputBusy) { result = "busy"; return; }

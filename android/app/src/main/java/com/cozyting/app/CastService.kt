@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import com.cozyting.app.link.DeskLink
 import com.cozyting.app.link.HandoffLevels
+import com.cozyting.app.link.TransferState
+import com.cozyting.app.link.DirectSnapshot
 import com.cozyting.app.link.packet
 import com.cozyting.app.link.rooms
 import com.cozyting.app.link.linkPrefs
@@ -841,6 +843,7 @@ class CastService : Service() {
         if (lan.address == null && source == "app") onLanChanged()
         resetChecks()
         DeskLink.castAction=::linkAction
+        DeskLink.transferAction=::receiveTransfer
         bg("cast-start") {
             val srcLabel = if (source == "app") "app=$targetPackage uid=$captureUid" else "silent"
             event("连接音箱 $ips（source=$srcLabel, delay=${delay}ms${if (reqDelay <= 0) "(自动)" else ""}, 音量=$premute）")
@@ -1112,6 +1115,7 @@ class CastService : Service() {
 
     private fun onLanChanged() {
         if (!running.get()) return
+        cancelTransfer()
         wireless?.networkChanged()
         if (!checkPhoneNetwork()) return
         resetChecks()
@@ -1413,7 +1417,85 @@ class CastService : Service() {
         },16500)
     }
 
+    private var transfer:TransferState?=null
+    private var preparedSender=0L
+    private fun cancelTransfer(t:TransferState?=transfer, notify:Boolean=true){
+        if(t==null || t!==transfer)return
+        transfer=null
+        DeskLink.preparing=false
+        val unused=preparedSender
+        preparedSender=0L
+        if(unused!=0L)bg("cancel-stage"){NativeBridge.stop(unused)}
+        if(notify && DeskLink.online)DeskLink.send(packet("cancelTransfer","ref" to t.ref))
+    }
+
+    private fun beginTransfer(ref:String,direct:Boolean):TransferState? {
+        val ids=activeReceiverIps().toSet()
+        if(transfer!=null || ref.length!=32 || ids.isEmpty() || !running.get() ||
+            !DeskLink.stagedTransfer || DeskLink.recovering || DeskLink.awaitingResume ||
+            direct!=DeskLink.relay || returningLocal || !linkPrefs().getBoolean("control",false))return null
+        val t=TransferState(ref,handle,ids,DeskLink.mixSession,direct,android.os.SystemClock.elapsedRealtime())
+        transfer=t
+        DeskLink.preparing=true
+        main.postDelayed({cancelTransfer(t)},12000L)
+        return t
+    }
+
+    private fun validTransfer(t:TransferState)=transfer===t && running.get() && !returningLocal &&
+        t.direct==DeskLink.relay && DeskLink.stagedTransfer && !DeskLink.awaitingResume &&
+        linkPrefs().getBoolean("control",false) &&
+        t.accepts(t.ref,handle,activeReceiverIps().toSet(),DeskLink.mixSession,android.os.SystemClock.elapsedRealtime())
+
+    private fun receiveTransfer(msg:JSONObject) {
+        val ref=msg.optString("ref")
+        when(msg.optString("op")){
+            "cancelTransfer"->{transfer?.takeIf{it.ref==ref}?.let{cancelTransfer(it,false)}}
+            "stageDirect"->{
+                val session=DeskLink.mixSession
+                if(session.isEmpty() || msg.optString("session")!=session ||
+                    !DeskLink.state.optBoolean("receiving") ||
+                    DirectSnapshot.read(msg,activeReceiverIps().toSet())==null) {
+                    DeskLink.send(packet("cancelTransfer","ref" to ref));return
+                }
+                val t=beginTransfer(ref,true)?:run{DeskLink.send(packet("cancelTransfer","ref" to ref));return}
+                val sender=NativeBridge.create(false)
+                if(sender==0L){cancelTransfer(t);return}
+                preparedSender=sender
+                bg("stage-direct"){
+                    val ok=runCatching{NativeBridge.stageTransfer(sender,t.rooms.joinToString(","),Build.MODEL?:"Android")}.getOrDefault(false)
+                    main.post {
+                        if(!ok || !validTransfer(t) || !DeskLink.send(packet("directReady","ref" to ref,"session" to session))){
+                            cancelTransfer(t)
+                        }
+                    }
+                }
+            }
+            "mixReady"->{
+                val t=transfer?.takeIf{!it.direct && it.ref==ref}?:return
+                if(!validTransfer(t) || !DeskLink.canMix || paused || !lastStats.contains("streaming")){
+                    cancelTransfer(t);return
+                }
+                cancelTransfer(t,false)
+                commitMix(ref)
+            }
+            "commitDirect"->{
+                val t=transfer?.takeIf{it.direct && it.ref==ref}?:return
+                val final=DirectSnapshot.read(msg,t.rooms)
+                if(final==null || preparedSender==0L || msg.optString("session")!=t.session ||
+                    !validTransfer(t) || DeskLink.recovering){cancelTransfer(t);return}
+                val next=preparedSender
+                preparedSender=0L
+                cancelTransfer(t,false)
+                val old=handle
+                handle=next
+                bg("release-relay"){NativeBridge.stop(old)}
+                resumeDirect(final)
+            }
+        }
+    }
+
     private fun linkAction(action:String){
+        if(action=="cancelTransfer"){cancelTransfer(notify=false);return}
         if (action == "exitOffline") {
             // Revalidate on the service thread. Cancelling recovery is an explicit
             // local stop, not a request to stop the other sender on reconnect.
@@ -1464,42 +1546,16 @@ class CastService : Service() {
                 if(DeskLink.relay){DeskLink.suspended=!DeskLink.suspended;DeskLink.clearAudio()}
             }
             "mix"->{
-                if(DeskLink.relay || !DeskLink.canMix || DeskLink.recovering || paused)return
+                if(DeskLink.relay || !DeskLink.canMix || DeskLink.recovering || DeskLink.preparing || paused)return
                 if(!lastStats.contains("streaming"))return
-                resetChecks()
-                val old=handle
-                val fresh=NativeBridge.create(false)
-                if(fresh==0L)return
-                val ids=activeReceiverIps()
-                if(ids.isEmpty()){NativeBridge.stop(fresh);return}
-                val lastDirect=lastStats
-                val editing=localVolumePending()
-                val desired=settingsStore.loadSpeakerVolumes()
-                val master=settingsStore.loadMasterVolume(35)
-                val transferDelay=settingsStore.delayMs.takeIf { it in 50..3000 } ?: autoDelayMs(this)
-                activeInitialIps=ids.toList()
-                remoteVolume?.release()
-                remoteVolume=null
-                DeskLink.clearAudio()
-                DeskLink.mixSession=""
-                speakerGate.begin(speakerGate.muted)
-                DeskLink.relay=true
-                DeskLink.suspended=false
-                handle=fresh
-                lastStats=mergeConnectingReceivers("",ids)
-                bg("phone-to-desktop"){
-                    val latest=runCatching { NativeBridge.stats(old) }.getOrNull()
-                    val snapshot=HandoffLevels.direct(ids, master, desired,
-                        latest?.takeIf { it.contains("streaming") } ?: lastDirect, editing)
-                    AppLog.i(TAG,"MIX_HANDOFF master=$master editing=$editing levels="+snapshot.items.values.joinToString(","))
-                    NativeBridge.stop(old)
-                    if(handle==fresh && running.get() && DeskLink.relay){
-                        if(DeskLink.canMix) {
-                            DeskLink.sendJoin(transferDelay, snapshot)
-                            scheduleJoinTimeout(fresh)
-                        }else main.post{if(handle==fresh)endRelay()}
-                    }
-                }
+                if(DeskLink.stagedTransfer) {
+                    val ref=java.util.UUID.randomUUID().toString().replace("-","")
+                    val t=beginTransfer(ref,false)?:return
+                    val ids=JSONArray()
+                    t.rooms.forEach{ids.put(JSONObject().put("id",it))}
+                    if(!DeskLink.send(packet("stageMix","ref" to ref,"rooms" to ids,
+                            "delay" to settingsStore.delayMs,"castMuted" to speakerGate.muted)))cancelTransfer(t)
+                }else commitMix("")
             }
             "pcOnly", "bothLocal" -> {
                 if (!DeskLink.relay || !DeskLink.canControl) return
@@ -1513,7 +1569,10 @@ class CastService : Service() {
                 stopSelf()
             }
             "requestBack"->{
-                if(DeskLink.relay)DeskLink.requestRelease {resumeDirect()}
+                if(DeskLink.relay && !DeskLink.preparing){
+                    if(DeskLink.stagedTransfer)DeskLink.send(packet("returnDirect","session" to DeskLink.mixSession))
+                    else DeskLink.requestRelease {resumeDirect()}
+                }
             }
             "direct"->{
                 if(DeskLink.relay)resumeDirect()
@@ -1524,23 +1583,75 @@ class CastService : Service() {
         }
     }
 
+    private fun commitMix(prepared:String){
+        resetChecks()
+        val old=handle
+        val fresh=NativeBridge.create(false)
+        if(fresh==0L)return
+        val ids=activeReceiverIps()
+        if(ids.isEmpty()){NativeBridge.stop(fresh);return}
+        val lastDirect=lastStats
+        val editing=localVolumePending()
+        val desired=settingsStore.loadSpeakerVolumes()
+        val master=settingsStore.loadMasterVolume(35)
+        val transferDelay=settingsStore.delayMs.takeIf { it in 50..3000 } ?: autoDelayMs(this)
+        activeInitialIps=ids.toList()
+        remoteVolume?.release()
+        remoteVolume=null
+        DeskLink.clearAudio()
+        DeskLink.mixSession=""
+        speakerGate.begin(speakerGate.muted)
+        DeskLink.relay=true
+        DeskLink.suspended=false
+        handle=fresh
+        lastStats=mergeConnectingReceivers("",ids)
+        bg("phone-to-desktop"){
+            val latest=runCatching { NativeBridge.stats(old) }.getOrNull()
+            val snapshot=HandoffLevels.direct(ids, master, desired,
+                latest?.takeIf { it.contains("streaming") } ?: lastDirect, editing)
+            AppLog.i(TAG,"MIX_HANDOFF master=$master editing=$editing levels="+snapshot.items.values.joinToString(","))
+            NativeBridge.stop(old)
+            if(handle==fresh && running.get() && DeskLink.relay){
+                if(DeskLink.canMix) {
+                    DeskLink.sendJoin(transferDelay, snapshot,prepared)
+                    scheduleJoinTimeout(fresh)
+                }else main.post{if(handle==fresh)endRelay()}
+            }
+        }
+    }
+
     /** The relay's native engine is unused until hand-back. Keep the same capture,
      * audio permission and on-demand session through the change of output. */
-    private fun resumeDirect(){
+    private fun resumeDirect(final:DirectSnapshot?=null){
         if(!running.get() || !DeskLink.relay || DeskLink.recovering)return
         val h=handle
         val ids=activeInitialIps
         if(ids.isEmpty()){stopCast();stopSelf();return}
-        val delay=DeskLink.state.optInt("delay").takeIf { it in 50..3000 }
+        val delay=final?.delay ?: DeskLink.state.optInt("delay").takeIf { it in 50..3000 }
             ?: settingsStore.delayMs.takeIf{it>0} ?: autoDelayMs(this)
         settingsStore.delayMs=delay
         val policy=settingsStore.volumeGuardPolicy()
         val saved=settingsStore.loadSpeakerVolumes()
-        val master=settingsStore.loadMasterVolume(35)
-        val levels=ids.associateWith { VolumeSafetyGuard.clampForColdStartRestore(policy,saved[it]?:master) }
-        val initial=levels.values.minOrNull()?:0
+        val master=final?.master ?: VolumeSafetyGuard.clampForColdStartRestore(policy,settingsStore.loadMasterVolume(35))
+        val levels=final?.levels ?: ids.associateWith { VolumeSafetyGuard.clampForColdStartRestore(policy,saved[it]?:master) }
+        // A live transfer inherits the receiver levels. Don't turn a handoff
+        // into a cold start. Any real increase still goes through the guard.
+        val initial=if(final!=null) -1 else levels.values.minOrNull()?:0
+        resetChecks()
+        restoredGeneration.clear()
+        outstandingSince=null
+        dropWhileAway=false
+        networkStatus=""
+        if(final!=null){
+            settingsStore.saveMasterVolume(master)
+            settingsStore.saveSpeakerVolumes(saved+levels)
+            settingsStore.roomBalance=final.origin?.takeIf {it.fits(master,levels)}
+            for((ip,trim) in final.trims)DeskLink.setTrim(this,ip,trim)
+            markVolumePending()
+            levelsChanged()
+        }
         DeskLink.recovering=true
-        speakerGate.begin(speakerGate.muted)
+        speakerGate.begin(final?.muted?:speakerGate.muted)
         DeskLink.mixSession=""
         DeskLink.relay=false
         DeskLink.suspended=false
@@ -1566,7 +1677,18 @@ class CastService : Service() {
                 }else{
                     NativeBridge.verifyRoutes(h,"")
                     lastStats=data
-                    applyDirectLevels(h,levels,false)
+                    val observed=runCatching{JSONObject(data).optJSONArray("receivers")}.getOrNull()
+                    val matches=mutableSetOf<String>()
+                    if(initial<0 && observed!=null)for(i in 0 until observed.length()){
+                        val r=observed.optJSONObject(i)?:continue
+                        val id=r.optString("ip")
+                        if(r.optInt("volume_now",-1)==levels[id])matches+=id
+                    }
+                    val pending=levels.filterKeys{it !in matches}.mapValues{(_,v)->
+                        VolumeSafetyGuard.clampForColdStartRestore(settingsStore.volumeGuardPolicy(),v)
+                    }
+                    applyDirectLevels(h,pending,false)
+                    AppLog.i(TAG,"HANDOFF direct ready matched="+matches.size+" total="+levels.size)
                     if(paused)bg("pause-return"){NativeBridge.pause(h)}
                     updateNotification(force=true)
                     QuickSettingsTileCompat.requestListeningState(this)
@@ -2380,6 +2502,8 @@ class CastService : Service() {
         DeskLink.suspended=false
         DeskLink.recovering=false
         DeskLink.awaitingResume=false
+        cancelTransfer()
+        DeskLink.transferAction=null
         DeskLink.castAction=null
         DeskLink.clearAudio()
         val oldRemote=remoteVolume

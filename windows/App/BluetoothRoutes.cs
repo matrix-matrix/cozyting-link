@@ -158,7 +158,16 @@ internal sealed partial class MainForm
         return false;
     }
     async Task<bool> BeginBluetooth() {
-        if(!BtPermitted || !BtBound || !BtPreferred || !Online || btChanging)return false;
+        if(!BtPermitted || !BtBound || !BtPreferred || btChanging || checkingGroup || pendingJoin)return false;
+        if(session==null){
+            bool direct=Phone.Yes("direct");
+            var ids=IntendedRooms();
+            var group=await PrepareGroup(ids,true,direct);
+            if(group==null || !BtPermitted || !BtBound || !BtPreferred || btChanging || pendingJoin ||
+               Phone.Yes("direct")!=direct || !ids.Order().SequenceEqual(IntendedRooms().Order()))return false;
+            if(direct){config.Select(group);config.Save();DisplayList();UpdateUi();}
+        }
+        if(!Online)return false;
         btChanging=true;
         var startSession=session==null;
         btIssue="";

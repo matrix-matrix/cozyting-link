@@ -208,6 +208,7 @@ internal sealed partial class MainForm : Form
             ScheduleUpdateCheck();
             await Discover(false);
             started=true;
+            if(!Online || Available.Length!=Selected.Count)discovery.Restart(Environment.TickCount64);
         };
         pulse.Tick+=(_,_)=>Tick();
         volumeTick.Tick+=(_,_)=>PollSystemVolume();
@@ -469,7 +470,7 @@ internal sealed partial class MainForm : Form
             // A burst of volume edits does not need to rebuild speaker rows,
             // connection state, delay labels or buttons on every message.
             int? limit=config.Protect?config.Threshold:null;
-            bool editable=!busy && !testing && !scanning && !closing;
+            bool editable=!busy && !testing && !scanning && !checkingGroup && !pendingJoin && !closing;
             master.Display(mix.Master,editable && Selected.Count>0,limit);
             foreach(var line in lines){
                 if(mix.Levels.TryGetValue(line.Device.Id,out var level))
@@ -487,7 +488,7 @@ internal sealed partial class MainForm : Form
             int desired=SafeRestore(d,config.SavedLevel(d)??config.Master??35);
             return (d.Id,r is {Streaming:true,Volume:not null}?r.Volume.Value:desired);
         }));
-        bool editable=!busy && !testing && !scanning && !closing;
+        bool editable=!busy && !testing && !scanning && !checkingGroup && !pendingJoin && !closing;
         var phoneOnly=session==null && Phone.Yes("direct") && CanSyncRooms;
         master.Display(phoneOnly?Phone.Number("master"):mix.Master,editable && rooms.Count>0,threshold);
         var preview=master.Editing && !phoneOnly ? mix.Preview(master.Value) : null;
@@ -525,18 +526,20 @@ internal sealed partial class MainForm : Form
     }
     async Task Discover(bool manual)
     {
-        if(scanning || busy || testing) return;
+        if(scanning || checkingGroup || pendingJoin || TransferBusy || busy || testing) return;
+        discovery.Cancel();
+        checkedGroup=[];
+        int epoch=lanEpoch;
         scanning=true;failed=null;UpdateUi();
         try {
-            var devices=await Task.Run(MiPlay.Discover);
-            if(IsDisposed || closing) return;
+            var devices=(await BrowseOnce()).ToList();
+            if(IsDisposed || closing || epoch!=lanEpoch || suspending) return;
             foreach(var d in Selected.Where(d=>joined.Contains(d.Id))) {
                 devices.RemoveAll(x=>x.Id==d.Id);
                 devices.Add(d);
             }
-            destinations=devices.OrderBy(d=>d.Room).ThenBy(d=>d.Name).ThenBy(d=>d.Id).ToList();
-            RoomSelection.Match(config,destinations);
-            config.Save();DisplayList();
+            InstallDiscovery(devices);
+            if(session==null && Available.Length!=Selected.Count)discovery.Restart(Environment.TickCount64);
             if(destinations.Count==0 && manual)failed=Words.Get("Empty");
         } catch(Exception ex) {failed=Nice(ex);}
         finally {scanning=false;if(!IsDisposed)UpdateUi();}
@@ -609,14 +612,14 @@ internal sealed partial class MainForm : Form
     void UpdateUi()
     {
         bool live=session!=null && !busy;
-        bool available=!busy && !testing && !scanning && !closing;
+        bool available=!busy && !testing && !scanning && !checkingGroup && !pendingJoin && !TransferBusy && !closing;
         bool ready=available && Online;
         int playing=reports.Values.Count(x=>x.Streaming);
         refresh.Enabled=available;
         guardButton.Enabled=!busy;
         preferences?.RefreshAvailability();
         refresh.Text=scanning?Words.Get("Searching"):Words.Get("Refresh");
-        deviceText.Text=scanning?Words.Get("SearchingNetwork"):lines.Count==0?Words.Get("NoMiPlay"):
+        deviceText.Text=checkingGroup?Words.Get("CheckingGroup"):scanning?Words.Get("SearchingNetwork"):lines.Count==0?Words.Get("NoMiPlay"):
             live?Words.Get("PlayingCount", playing, joined.Count):Words.Get("SelectedCount", Selected.Count, destinations.Count);
         route.Text=config.Virtual
             ? cableDevice==null?Words.Get("NoVirtual"):Words.Get("SpeakersOnly", CableName)
@@ -627,7 +630,7 @@ internal sealed partial class MainForm : Form
         ShowRouteStatus(playing);
         cast.Text=verb;
         cast.Style(live?White:Blue,live?Danger:White,live?Edge:Blue);
-        cast.Enabled=available && (live || (ready && (config.Virtual?cableDevice!=null:current!=null)));
+        cast.Enabled=available && (live || (Selected.Count>0 && (config.Virtual?cableDevice!=null:current!=null)));
         test.Text=testing?Words.Get("PlayingAudio"):Words.Get("Test");
         test.Enabled=ready;
         delay.Enabled=preset.Enabled=!busy && !testing;
@@ -668,12 +671,19 @@ internal sealed partial class MainForm : Form
     }
     async Task Connect(bool tone=false,bool startMuted=false,
         Func<string,CancellationToken,Task>? receive=null, CancellationToken switchStop=default,
-        Stopwatch? handoffTime=null)
+        Stopwatch? handoffTime=null,Func<bool>? handoffValid=null,Streamer? warm=null)
     {
+        if(!tone && !pendingJoin && receive==null && session==null && !busy && !scanning && !testing && !suspending &&
+           (Available.Length!=Selected.Count || !Online || discovery.Pending)){
+            if(await PrepareGroup(Selected.Select(d=>d.Id).ToArray(),false,false)==null)return;
+        }
         var chosen=Available;
-        if(!Online || session!=null || busy || scanning || suspending) return;
+        if(!Online || session!=null || busy || scanning || checkingGroup || suspending || TransferBusy){
+            if(warm!=null)await Task.Run(warm.Dispose);
+            return;
+        }
         busy=true;failed=null; UpdateUi();
-        Streamer? pending=null;
+        Streamer? pending=warm;
         try {
             if(!await CoordinateStart(tone)){
                 RestoreOutput();
@@ -681,37 +691,46 @@ internal sealed partial class MainForm : Form
             }
             var missing=SpeakerFirewall.Check(chosen).Where(id=>!askedRules.Contains(id)).ToArray();
             if(missing.Length>0 && !closing)await UpdateFirewall(chosen,missing);
-            if(closing)return;
+            if(closing)throw new OperationCanceledException();
             // The idle observer already tracks the chosen VB-CABLE endpoint.
             // Revalidate that particular device instead of enumerating all drivers.
-            if(receive==null || !config.Virtual || cableDevice==null)Observe();
+            if(receive==null && warm==null || !config.Virtual || cableDevice==null)Observe();
             var dest=config.Virtual?cableDevice:current;
             if(!tone && dest==null) throw new InvalidOperationException(Words.Get("BadOutput"));
             // Do not forward any unrelated audio during an isolated test.
-            mixer.Clear();
+            if(warm!=null && warm.EndpointId!=dest?.Id)throw new InvalidOperationException(Words.Get("OutputChanged"));
+            if(warm==null)mixer.Clear();
             mixer.Incoming.Tune(config.Delay);
-            pending=new Streamer(tone?null:dest?.Id,config.Delay,mixer:tone?null:mixer,waitForRoute:!tone);
+            pending??=new Streamer(tone?null:dest?.Id,config.Delay,mixer:tone?null:mixer,waitForRoute:!tone);
             if(startMuted && !tone) pending.Silence.Set(pending.Silence.Id,true);
             foreach(var d in chosen) pending.Adjust(d.Id,config.Trim(d));
             var preparing=pending;
             async Task<Report> ConnectSelected() {
                 if(handoffTime!=null)TraceRoute($"speakers starting +{handoffTime.ElapsedMilliseconds}ms");
                 var connected=await preparing.Connect(chosen.Select(s=>s.Id).ToArray(),config.Delay);
+                if(handoffValid!=null && !handoffValid())throw new InvalidOperationException(Words.Get("ChangedRoute"));
                 if(!connected.Receivers.Any(r=>r.Streaming))throw new InvalidOperationException(Words.Get("NotReady"));
+                if(handoffValid!=null && !chosen.All(d=>connected.Receivers.Any(r=>r.Ip==d.Id && r.Streaming)))
+                    throw new InvalidOperationException(Words.Get("GroupNotReady"));
                 if(handoffTime!=null)TraceRoute($"speakers ready +{handoffTime.ElapsedMilliseconds}ms");
                 return connected;
             }
             void RouteDesktop(){
                 if(tone)return;
                 if(config.Virtual){
-                    if(receive!=null)config.RouteForHandoff(dest!,current);
+                    if(receive!=null || warm!=null)config.RouteForHandoff(dest!,current);
                     else config.Route(dest!);
                 }
                 if(Devices.OutputId()!=dest!.Id)
                     throw new InvalidOperationException(Words.Get(config.Virtual?"SwitchFailed":"OutputChanged"));
             }
             Report report;
-            if(receive==null){
+            if(warm!=null){
+                var opening=ConnectSelected();
+                try{RouteDesktop();}
+                catch{try{await opening;}catch{}throw;}
+                report=await opening;
+            }else if(receive==null){
                 report=await ConnectSelected();
                 RouteDesktop();
             }else{
@@ -758,7 +777,7 @@ internal sealed partial class MainForm : Form
         try { config.Restore();Observe(); lastDevice=current?.Id; }
         catch { failed=Words.Get("SwitchBack"); }
     }
-    async Task Disconnect(string? error=null)
+    async Task Disconnect(string? error=null,Action? afterRelease=null)
     {
         if(session==null || busy) return;
         FlushLevels();
@@ -775,6 +794,7 @@ internal sealed partial class MainForm : Form
         try { await Task.Run(old.Dispose); }
         catch(Exception ex) {failed=Nice(ex);}
         finally {
+            afterRelease?.Invoke();
             StopSystemVolume();
             RestoreOutput();busy=false;UpdateUi();
             if(endRelay && link.Online) {
@@ -884,6 +904,7 @@ internal sealed partial class MainForm : Form
         if(stop.WaitOne(0)) { ExitApp();return; }
         if(open.WaitOne(0)) ShowApp();
         LinkTick();
+        if(discovery.Pending && !automaticBrowse)_=BrowseIdle();
         if(!closing)ShowRouteStatus(reports.Values.Count(x=>x.Streaming));
         if(busy || closing || !started || volumeDialog) return;
         try {
@@ -899,7 +920,7 @@ internal sealed partial class MainForm : Form
                 }
                 if(tick%5==0 && !readingStats) _=RefreshStats(session);
             }
-            if(testing || scanning || readingDevices || tick%5!=0) return;
+            if(testing || scanning || checkingGroup || pendingJoin || TransferBusy || readingDevices || tick%5!=0) return;
             // Core Audio enumeration may wait on a third-party driver. Only
             // publish the result if it still belongs to this playback session.
             var active=session;

@@ -137,6 +137,15 @@ internal sealed class Streamer : IDisposable
         player=new(delay);
         pump=Task.Factory.StartNew(Feed,CancellationToken.None,TaskCreationOptions.LongRunning,TaskScheduler.Default);
     }
+    internal string? EndpointId=>endpoint;
+    public async Task<bool> Prepare(string[] ips)
+    {
+        // Prime WASAPI, the encoder and control sessions while the original
+        // sender is still streaming. Only Connect may claim the speakers.
+        var group=Task.Run(()=>player.Prepare(ips));
+        await Task.WhenAll(ready.Task,group).WaitAsync(TimeSpan.FromSeconds(7)).ConfigureAwait(false);
+        return group.Result && fault==null;
+    }
     public async Task<Report> Connect(IEnumerable<string> ips,int delay)
     {
         await ready.Task.WaitAsync(TimeSpan.FromSeconds(6)).ConfigureAwait(false);

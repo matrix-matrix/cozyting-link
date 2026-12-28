@@ -123,6 +123,13 @@ mod android {
     }
 
     #[no_mangle]
+    pub extern "system" fn Java_com_cozyting_app_NativeBridge_stageTransfer(
+        mut env: JNIEnv, _c: JClass, h: jlong, ips: JString, name: JString,
+    ) -> jboolean {
+        engine::stage_transfer(h, &jstr(&mut env, &ips), &jstr(&mut env, &name)) as jboolean
+    }
+
+    #[no_mangle]
     pub extern "system" fn Java_com_cozyting_app_NativeBridge_connect(
         mut env: JNIEnv,
         _c: JClass,

@@ -126,7 +126,7 @@ internal data class RouteControls(
             if (DeskLink.btLive && DeskLink.canControl) return RouteControls(true,OutputChoice.BOTH,s.optBoolean("busy"),DeskLink.canMix,true,false,true)
             return state(CastService.running.get(), CastService.paused, DeskLink.online, DeskLink.canControl,
                 DeskLink.pcLive, DeskLink.relay, s.optBoolean("receiving"),
-                DeskLink.recovering || (DeskLink.canControl && s.optBoolean("busy")),
+                DeskLink.preparing || DeskLink.recovering || (DeskLink.canControl && s.optBoolean("busy")),
                 DeskLink.canMix && DeskLink.mode != 2, s.optBoolean("ready", true) || s.optBoolean("canRediscover"),
                 DeskLink.awaitingResume || CastService.networkStatus == "wifi")
         }

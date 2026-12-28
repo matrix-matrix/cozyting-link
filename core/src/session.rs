@@ -925,11 +925,14 @@ fn check_premute_volume(expected: u8, actual: u8) -> Result<bool> {
     Ok(actual == expected)
 }
 
+pub(crate) type PreparedControl = (ControlSession, &'static str);
+
 fn connect_receiver(
     ip: Ipv4Addr,
     cfg: &CastConfig,
     stats: Arc<Mutex<ReceiverStats>>,
     offset_provider: Box<dyn FnOnce() -> Result<i64> + Send>,
+    prepared: Option<PreparedControl>,
 ) -> Result<ReceiverHandle> {
     #[cfg(feature = "receiver-trace")]
     let probe = crate::receiver_trace::Probe::open();
@@ -950,7 +953,10 @@ fn connect_receiver(
         std::thread::sleep(Duration::from_millis(300));
     }
     phase(&format!("8899 connect + bootstrap auth_requested={}", cfg.auth.as_str()));
-    let (mut ctl, route) = connect_bootstrapped(ip, &cfg.identity, cfg.auth)?;
+    let (mut ctl, route) = match prepared {
+        Some(c) => c,
+        None => connect_bootstrapped(ip, &cfg.identity, cfg.auth)?,
+    };
     let native_ver = if route == "safety" {
         crate::control::SAFETY_NATIVE_VERSION
     } else {
@@ -1310,7 +1316,7 @@ impl Inner {
         }
         // offset 可能在连接期间因恢复播放而更新：provider 在 PLAY 时刻读取最新值
         let off_now = self.offset_for(ip);
-        let mut conn_res = connect_receiver(ip, &cfg, stats.clone(), Box::new(move || Ok(off_now)));
+        let mut conn_res = connect_receiver(ip, &cfg, stats.clone(), Box::new(move || Ok(off_now)), None);
         if let Err(ref first_err) = conn_res {
             if is_initial_late_join
                 && !self.stop.load(Ordering::Relaxed)
@@ -1337,7 +1343,7 @@ impl Inner {
                     && !self.removed.lock().unwrap().contains(&ip)
                 {
                     let off_retry = self.offset_for(ip);
-                    conn_res = connect_receiver(ip, &cfg, stats.clone(), Box::new(move || Ok(off_retry)));
+                    conn_res = connect_receiver(ip, &cfg, stats.clone(), Box::new(move || Ok(off_retry)), None);
                 }
             }
         }
@@ -1367,12 +1373,13 @@ impl Inner {
 impl CastSession {
     /// 并行连接所有音箱，成功 ≥1 台即开始推流。
     pub fn start(ips: &[Ipv4Addr], source: Box<dyn AuSource>, cfg: CastConfig) -> Result<(Self, Vec<ReceiverStats>)> {
-        Self::start_with_adjustments(ips, source, cfg, HashMap::new())
+        Self::start_with_adjustments(ips, source, cfg, HashMap::new(), HashMap::new())
     }
 
     pub(crate) fn start_with_adjustments(
         ips: &[Ipv4Addr], source: Box<dyn AuSource>, cfg: CastConfig,
         adjustments: HashMap<Ipv4Addr, i64>,
+        mut prepared: HashMap<Ipv4Addr, PreparedControl>,
     ) -> Result<(Self, Vec<ReceiverStats>)> {
         if ips.is_empty() || ips.len() > MAX_RECEIVERS { return Err(Error::Protocol("bad receiver count".into())) }
         let media = Arc::new(Mutex::new(MediaState::new(source)));
@@ -1381,6 +1388,7 @@ impl CastSession {
         for &ip in ips {
             let (cfg2, media2, barrier2) = (cfg.clone(), media.clone(), barrier.clone());
             let adjustment = *adjustments.get(&ip).unwrap_or(&0);
+            let socket = prepared.remove(&ip);
             let stats = Arc::new(Mutex::new(ReceiverStats { ip: ip.to_string(), ..Default::default() }));
             joins.push((stats.clone(), std::thread::spawn(move || {
                 let arrived = Arc::new(AtomicBool::new(false));
@@ -1390,7 +1398,7 @@ impl CastSession {
                     arrived2.store(true, Ordering::SeqCst);
                     b3.arrive(&m3, d).map(|base| receiver_offset(base, d, adjustment))
                 });
-                let r = connect_receiver(ip, &cfg2, stats.clone(), provider);
+                let r = connect_receiver(ip, &cfg2, stats.clone(), provider, socket);
                 if let Err(e) = &r {
                     log::error!("[{ip}] failed: {e}");
                     stats.lock().unwrap().error = Some(e.to_string());

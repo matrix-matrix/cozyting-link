@@ -11,9 +11,14 @@ extern "C" {
 
 /* 释放所有 cozyting_* 返回的 UTF-8 堆字符串；允许传入 NULL。 */
 void cozyting_string_free(char *ptr);
+bool cozyting_stage_transfer(int64_t handle, const char *ips, const char *source_name);
 
 /* 发现局域网设备并融合本地缓存，返回结构化 JSON（rows / merged / cacheable）。 */
 char *cozyting_discover_json(const char *local_ip, int32_t timeout_ms, const char *cached_json);
+#ifdef _WIN32
+/* Read-only identification of a known LAN receiver. Free the JSON with cozyting_string_free. */
+char *cozyting_receiver_identity_json(const char *address, int32_t timeout_ms);
+#endif
 
 /* 发现局域网设备并按需并发只读查 8899 miName/roomName；force_refresh_names=true 用于手动刷新重查。 */
 char *cozyting_discover_json_ex(

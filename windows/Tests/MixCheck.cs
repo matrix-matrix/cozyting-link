@@ -51,6 +51,15 @@ internal static class MixCheck
         catch(OperationCanceledException){Check(cancelled.IsCanceled,"cancel during handoff never resumes phone");}
     }
     public static int Run(){
+        Task.Run(ReceiverDiscoveryCheck.Run).GetAwaiter().GetResult();
+        var id=Guid.NewGuid().ToString("N");
+        var ticket=new TransferTicket(id,2,1,["A","B"],100);
+        Check(ticket.Valid(id,2,1,["B","A"],101),"transfer group order is irrelevant");
+        Check(!ticket.Valid(id,2,1,["A","A"],101) && !ticket.Valid(id,2,1,["A"],101),
+            "duplicate or partial groups cannot commit");
+        Check(!ticket.Valid(id,3,1,["A","B"],101) && !ticket.Valid(id,2,2,["A","B"],101) &&
+            !ticket.Valid(id,2,1,["A","B"],12100) && !ticket.Valid("stale",2,1,["A","B"],101),
+            "peer, network, deadline and transaction must all match");
         Task.Run(HandoffChecks).GetAwaiter().GetResult();
         Check(BluetoothInput.IdlePin(true,true,false) && !BluetoothInput.IdlePin(true,true,true) &&
               !BluetoothInput.IdlePin(false,true,false) && !BluetoothInput.IdlePin(true,false,false),

@@ -85,12 +85,13 @@ internal sealed partial class MainForm
         }
         var wasDirect=Phone.Yes("direct");
         Phone=state;
+        ObservePhoneGroup(state);
         foreach(var line in lines) RefreshCaption(line);
         if(session==null && (wasDirect || Phone.Yes("direct"))){SyncTiming();RenderLevels();}
         if(!CanSyncRooms){shared.Reset();return;}
         if(state.Yes("direct") && session==null && !busy && !testing)
             RememberPhoneLevels(state);
-        if(shared.Ready || busy || scanning || testing || !started)return;
+        if(shared.Ready || busy || scanning || checkingGroup || pendingJoin || testing || !started)return;
         // Respect an already playing phone on initial link. Never import
         // an arbitrary network target or silently drop one member of a group.
         if(state.Yes("direct") && session==null){
@@ -134,7 +135,7 @@ internal sealed partial class MainForm
     void ReceivePick(JsonObject msg)
     {
         if(!CanSyncRooms || !shared.Next(msg.Number("edit")))return;
-        if(!busy && !scanning && !testing && !volumeDialog &&
+        if(!busy && !scanning && !checkingGroup && !pendingJoin && !testing && !volumeDialog &&
            msg["on"] is JsonValue v && v.TryGetValue<bool>(out var enabled))
             SelectRoom(msg.Text("id"),enabled);
         Share();

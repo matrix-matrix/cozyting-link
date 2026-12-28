@@ -90,7 +90,7 @@ internal class LinkedRoutes(private val owner: DeskService) {
                 if (DeskLink.castAction == null || !CastService.lastStats.contains("streaming")) "busy"
                 else {
                     DeskLink.castAction?.invoke("mix")
-                    if (!DeskLink.relay) "mix" else null
+                    if (!DeskLink.relay && !DeskLink.preparing) "mix" else null
                 }
             } else {
                 when (InlineCast.start(owner, now, choice.goal.pc, choice.id)) {
@@ -174,6 +174,7 @@ internal class LinkedRoutes(private val owner: DeskService) {
         when {
             !permitted() -> finish(t, "control")
             CastService.running.get() && streaming -> finish(t, "ok")
+            t.choice.source.phone && !DeskLink.preparing && !DeskLink.relay -> finish(t, "failed")
             elapsed >= 22000 || elapsed >= 2000 && !CastService.running.get() -> finish(t, "failed")
         }
     }
