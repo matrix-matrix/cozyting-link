@@ -95,7 +95,8 @@ internal sealed partial class MainForm
     // A cheap preview for the two settings panels. Resolve again on every key.
     async void TrackPreview() {
         if(CurrentScreenRoute.Length==0 || session==null || testing || closing) {
-            pcTrackKind="none";recentTrackRoute="";recentTrackSide="";trackManager=null;
+            pcTrackKind="none";recentTrackRoute="";recentTrackSide="";
+            if(!RemoteMediaAllowed)trackManager=null;
             return;
         }
         long now=Environment.TickCount64;

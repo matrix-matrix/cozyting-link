@@ -149,6 +149,7 @@ internal sealed partial class MainForm
         RouteTick();
         BluetoothTick();
         TrackPreview();
+        PreviewPlayer();
         if(awaitingYield && inviteExpiry<Environment.TickCount64){
             awaitingYield=false;failed=Words.Get("HandoffCancelled");UpdateUi();
         }
@@ -188,6 +189,7 @@ internal sealed partial class MainForm
         link.Send(new{op="state",assignmentV=Independent?1:0,transferV=1,priming=incomingSession,castMuted=set.Control && session?.Silence.Muted==true,
             muteSession=set.Control && !testing?session?.Silence.Id??"":"",
             volumeAck=lastVolumeEdit,baseMaster=mix.Origin?.Master??-1,roomReady=CanSyncRooms && shared.Ready,roomAck=shared.Ack,roomRevision=shared.Revision,routes=true,directRoutes=true,canRediscover=Selected.Count>0,ready=Online,control=set.Control,accept=set.Accept,active=session!=null && !testing,virt=config.Virtual,
+            mediaState=set.Control?pcPlayer.State:"",mediaSerial=set.Control?pcPlayer.Serial:0,
             trackChoice=set.TrackChoice,skipBooks=set.SkipBooks,trackResolved=ResolvedTrack,
             btFeature=true,btHost=BtAddress,btLive=BtLive,btSession,btIssue,btChanging,
             networkStatus=recovery.Status,busy=busy||btChanging||TransferBusy,receiving=feeding,mixSession=relayWindow.Session,standard=config.Delay is 800 or 1000,pc=set.Pc,mobile=set.Phone,dpc=set.PcDelay,dmobile=set.PhoneDelay,idle=set.IdleMinutes,
@@ -321,8 +323,8 @@ internal sealed partial class MainForm
                             msg.ContainsKey("skipBooks")?msg.Yes("skipBooks"):o.SkipBooks);
                     break;
                 case "media":
-                    if(msg.Text("key") is "prev" or "next" or "toggle") TrackRemoteOperation("pc");
-                    MediaKey(msg.Text("key"));break;
+                    await SendPlayerKey(msg);
+                    return;
                 case "output":
                     if(msg.Yes("virtual") && Devices.Cable()!=null && !Phone.Yes("direct")){
                         if(!config.Virtual && session!=null)await Disconnect();

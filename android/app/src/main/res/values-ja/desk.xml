@@ -3,6 +3,8 @@
     <string name="desk_pc_off">PC に接続されていません</string>
     <string name="desk_title">PC 連携</string>
     <string name="desk_prev">前へ</string>
+    <string name="desk_play">再生</string>
+    <string name="desk_pause">一時停止</string>
     <string name="desk_toggle">再生 / 一時停止</string>
     <string name="desk_next">次へ</string>
     <string name="desk_meter">PC %1$s  ·  スマホ %2$s</string>

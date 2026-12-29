@@ -46,6 +46,8 @@ internal sealed class Fader:Panel
         track.SetBounds(27,4,width-100,29);
         percent.SetBounds(width-45,0,45,30);
         Controls.AddRange([minus,track,plus,percent]);
+        track.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right;
+        plus.Anchor=percent.Anchor=AnchorStyles.Top|AnchorStyles.Right;
         track.Scroll+=(_,_)=>{
             editing=true;
             percent.Text=$"{track.Value}%";

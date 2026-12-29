@@ -3,7 +3,6 @@ package com.cozyting.app.link
 import android.app.*
 import com.cozyting.app.ui.AppLocaleManager
 import android.content.*
-import android.media.session.MediaSessionManager
 import android.os.*
 import android.widget.Toast
 import com.cozyting.app.*
@@ -468,7 +467,7 @@ internal class DeskService:Service(){
             "sourceId" to (if(sources.length()>0)CastService.targetPackage else ""),
             "source" to if(!control || !CastService.running.get())"" else if(CastService.activeScopeMode==CaptureScopeMode.SINGLE_APP)CastService.targetLabel.take(64) else AppLocaleManager.localizedContext(this).getString(R.string.cast_notif_global_media),
             "master" to master,"delay" to (if(direct && store.delayMs>0)store.delayMs
-                else stats?.optJSONObject("latency")?.optInt("playback_delay_ms",store.delayMs)?:store.delayMs)).also { bluetooth.fill(it, control) }
+                else stats?.optJSONObject("latency")?.optInt("playback_delay_ms",store.delayMs)?:store.delayMs)).also { bluetooth.fill(it, control); remotePlayer.fill(it, control) }
     }
     private val pulse=object:Runnable{
         override fun run(){
@@ -555,6 +554,8 @@ internal class DeskService:Service(){
     }
 
     private val screenPlayers by lazy { ScreenPlayers(this) }
+    private val remotePlayer by lazy { PlayerRemote(this) }
+    private val reportPlayer = Runnable { if (live && DeskLink.online) shareTransport() }
     private fun screenRoute(): String {
         if (!DeskLink.online || !DeskLink.canControl || !prefs.getBoolean("control",false)) return ""
         if (DeskLink.btLive) return DeskLink.state.optString("btSession")
@@ -667,7 +668,12 @@ internal class DeskService:Service(){
                 send(packet("trackResult","session" to route,"ok" to ok))
                 return
             }
-            "media"->{bluetooth.cancelResume();media(msg.optString("key"));return}
+            "media" -> {
+                remotePlayer.perform(msg) { bluetooth.cancelResume() }
+                main.removeCallbacks(reportPlayer)
+                main.postDelayed(reportPlayer, 160)
+                return
+            }
             "suspend"->{if(DeskLink.relay)DeskLink.castAction?.invoke("suspend");return}
         }
         if(!CastService.running.get())return
@@ -741,20 +747,8 @@ internal class DeskService:Service(){
             "pause"->action(if(CastService.paused)CastService.ACTION_RESUME else CastService.ACTION_PAUSE)
         }
     }
-    private fun media(key:String){
-        runCatching{
-            val m=getSystemService(MediaSessionManager::class.java)
-            val sessions=m.getActiveSessions(ComponentName(this,NowPlayingNotificationListener::class.java))
-                .filter{it.packageName!=packageName}
-            val c=sessions.firstOrNull{it.playbackState?.state==android.media.session.PlaybackState.STATE_PLAYING}?:sessions.firstOrNull()?:return
-            when(key) {
-                "next"->c.transportControls.skipToNext()
-                "prev"->c.transportControls.skipToPrevious()
-                "toggle"->if(c.playbackState?.state==android.media.session.PlaybackState.STATE_PLAYING)c.transportControls.pause() else c.transportControls.play()
-            }
-        }
-    }
     override fun onDestroy(){
+        main.removeCallbacks(reportPlayer)
         screenPlayers.reset()
         live=false
         SessionNotice.shared.finish(this)

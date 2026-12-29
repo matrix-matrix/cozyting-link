@@ -64,6 +64,7 @@ import com.cozyting.app.cast.InlineCast
 import com.cozyting.app.cast.SessionNotice
 import com.cozyting.app.cast.NowPlayingInfo
 import com.cozyting.app.link.DeskLink
+import com.cozyting.app.link.PlayerKeys
 import com.cozyting.app.link.PhoneDiscovery
 import com.cozyting.app.link.rooms
 import com.cozyting.app.link.packet
@@ -187,6 +188,7 @@ class MainActivity : Activity() {
     private lateinit var statusDot: View
     private lateinit var statusLine: TextView
     private var pcPlayerCard: View? = null
+    private var pcPlayerKeys: PlayerKeys? = null
     private var qsTileTipBanner: LinearLayout? = null
     private var quickTileDialog: Dialog? = null
 
@@ -439,7 +441,7 @@ class MainActivity : Activity() {
     }
 
     private var desktopVolumeMode = false
-    private val volumeObserver: () -> Unit = { syncRemoteKeys() }
+    private val volumeObserver: () -> Unit = { syncRemoteKeys(); updatePcPlayerVisibility() }
     private val desktopOutput get() = DeskLink.desktopOnly || (DeskLink.relay && DeskLink.canControl)
     private fun volumeIds(): Set<String> = if(desktopOutput)
         DeskLink.sharedRooms ?: routeState.selectedSpeakerIds else routeState.selectedSpeakerIds
@@ -2692,33 +2694,24 @@ class MainActivity : Activity() {
             setTextColor(palette.textPrimary)
             setTypeface(null, Typeface.BOLD)
         })
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            isBaselineAligned = false
-        }
-        panel.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-        fun addKey(label: Int, command: String) {
-            val button = UiComponents.tonalButton(this, palette, getString(label), primary = false) {
-                // Permissions may change between rendering the card and the tap.
-                if (!DeskLink.canControl || !DeskLink.send(packet("media", "key" to command))) {
-                    updatePcPlayerVisibility()
-                    showActionAlert(getString(R.string.desk_pc_off))
-                }
+        val keys = PlayerKeys(this, palette) { action, token ->
+            val sent = DeskLink.canControl && DeskLink.send(packet("media", "key" to action, "mediaSerial" to token))
+            if (!sent) {
+                updatePcPlayerVisibility()
+                showActionAlert(getString(R.string.desk_pc_off))
             }
-            button.minimumHeight = dp(48)
-            button.setPadding(dp(4), dp(9), dp(4), dp(9))
-            row.addView(button, LinearLayout.LayoutParams(0, -1, 1f).apply {
-                if (row.childCount > 0) marginStart = dp(8)
-            })
+            sent
         }
-        addKey(R.string.desk_prev, "prev")
-        addKey(R.string.desk_toggle, "toggle")
-        addKey(R.string.desk_next, "next")
+        pcPlayerKeys = keys
+        panel.addView(keys, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         return panel
     }
 
     private fun updatePcPlayerVisibility() {
-        pcPlayerCard?.visibility = if (DeskLink.canControl) View.VISIBLE else View.GONE
+        val control = DeskLink.canControl
+        pcPlayerCard?.visibility = if (control) View.VISIBLE else View.GONE
+        val peer = DeskLink.state
+        pcPlayerKeys?.update(if (control) peer.optString("mediaState") else "idle", peer.optInt("mediaSerial"))
     }
 
     private lateinit var homeRoutes: LinearLayout

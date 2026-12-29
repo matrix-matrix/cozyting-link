@@ -123,6 +123,8 @@
   <data name="PcTip" xml:space="preserve"><value>Drag to adjust the PC input. Right-click to mute or restore.</value></data>
   <data name="RemotePhone" xml:space="preserve"><value>Remote</value></data>
   <data name="Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="PlayerPlay" xml:space="preserve"><value>Play</value></data>
+  <data name="PlayerPause" xml:space="preserve"><value>Pause</value></data>
   <data name="PlayPause" xml:space="preserve"><value>Play / pause</value></data>
   <data name="Next" xml:space="preserve"><value>Next</value></data>
   <data name="PhonePermissions" xml:space="preserve"><value>Phone connection and permissions</value></data>

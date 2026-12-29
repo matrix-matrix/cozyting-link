@@ -195,8 +195,11 @@ internal sealed partial class MainForm : Form
                 await updatePoller.CheckIfDue(DateTimeOffset.UtcNow);
         };
         Disposed+=(_,_)=>{updateTimer.Dispose();updatePoller.Dispose();};
-        Load+=(_,_)=>FitWorkspace(Screen.FromControl(this).WorkingArea);
-        DpiChanged+=(_,e)=>BeginInvoke((Action)(()=>FitWorkspace(Screen.FromRectangle(e.SuggestedRectangle).WorkingArea)));
+        Load+=(_,_)=>FitWorkspace(StartupArea(Screen.AllScreens.OrderByDescending(s=>s.Primary)
+            .Select(s=>s.WorkingArea).ToArray()));
+        ResizeBegin+=(_,_)=>movingWorkspace=true;
+        ResizeEnd+=(_,_)=>{movingWorkspace=false;RefreshWorkspace();};
+        DpiChanged+=(_,_)=>BeginInvoke((Action)RefreshWorkspace);
         Shown+=async(_,_)=>{
             if(hidden) Hide();
             WindowsUpdates.CleanDownloads();
@@ -224,30 +227,74 @@ internal sealed partial class MainForm : Form
         ResumeLayout(true);
     }
 
-    // Fit both columns at the current DPI. A narrow desktop gets a single scrollable
-    // page with the same controls and live connection, never a second form.
+    bool movingWorkspace, fittingWorkspace;
+    Rectangle fittedWorkspace;
+    int fittedDpi;
+    int SideWidth => (int)Math.Round(LinkPanel.ColumnDip * DeviceDpi / 96d);
+
+    internal Rectangle StartupArea(params Rectangle[] areas)
+    {
+        // Prefer the primary display if it can show both columns. In particular
+        // don't let the pointer over a portrait screen decide the startup layout.
+        foreach (var area in areas)
+            if (!MeasureWorkspace(area).Narrow) return area;
+        return areas.FirstOrDefault(a=>a.Width>=a.Height,areas[0]);
+    }
+
     internal (Size Client, bool Narrow) MeasureWorkspace(Rectangle area)
     {
         var chrome=Size-ClientSize;
         int maxWidth=Math.Max(1,area.Width-chrome.Width);
         int maxHeight=Math.Max(1,area.Height-chrome.Height);
-        int full=desktop.Width+linkView.Width;
+        int full=desktop.Width+SideWidth;
         int bar=SystemInformation.VerticalScrollBarWidth+4;
-        int required=full+(desktop.Height>maxHeight?bar:0);
-        bool narrow=required>maxWidth;
-        int width=narrow?Math.Max(desktop.Width,linkView.Width)+bar:required;
-        int height=narrow?desktop.Height+linkView.Height:desktop.Height;
+        int wideHeight=Math.Max(desktop.Height,linkView.Height);
+        bool narrow=area.Width<area.Height || full+(wideHeight>maxHeight?bar:0)>maxWidth;
+        int height=narrow?desktop.Height+linkView.Height:wideHeight;
+        int width=(narrow?desktop.Width+list.Parent!.Left:full)+(height>maxHeight?bar:0);
         return (new Size(Math.Min(width,maxWidth),Math.Min(height,maxHeight)),narrow);
+    }
+
+    void RefreshWorkspace()
+    {
+        if(movingWorkspace || fittingWorkspace || IsDisposed || Disposing || !Visible ||
+            WindowState!=FormWindowState.Normal)return;
+        ApplyCurrentMonitor();
+    }
+
+    void ApplyCurrentMonitor()
+    {
+        var area=Screen.FromControl(this).WorkingArea;
+        if(area!=fittedWorkspace || DeviceDpi!=fittedDpi)FitWorkspace(area);
     }
 
     void FitWorkspace(Rectangle area)
     {
-        if(IsDisposed || Disposing)return;
-        var (client,narrow)=MeasureWorkspace(area);
-        columns.AutoScrollPosition=Point.Empty;
-        columns.FlowDirection=narrow?FlowDirection.TopDown:FlowDirection.LeftToRight;
-        ClientSize=client;
-        Location=new Point(area.Left+(area.Width-Width)/2,area.Top+(area.Height-Height)/2);
+        if(IsDisposed || Disposing || fittingWorkspace)return;
+        fittingWorkspace=true;
+        try {
+            var (client,narrow)=MeasureWorkspace(area);
+            var reference=list.Parent!;
+            int inset=reference.Left;
+            int panelWidth=narrow?desktop.Width+inset:SideWidth;
+            int cardWidth=narrow?reference.Width:panelWidth-2*inset;
+            bool center=fittedWorkspace.IsEmpty || (columns.FlowDirection==FlowDirection.TopDown)!=narrow;
+            var origin=Location;
+            columns.SuspendLayout();
+            try {
+                columns.AutoScrollPosition=Point.Empty;
+                columns.FlowDirection=narrow?FlowDirection.TopDown:FlowDirection.LeftToRight;
+                linkView.ArrangeCards(panelWidth,inset,cardWidth,DeviceDpi);
+                ClientSize=client;
+            } finally { columns.ResumeLayout(true); }
+            int Position(int value,int start,int space,int extent) => center
+                ? start+Math.Max(0,(space-extent)/2)
+                : Math.Clamp(value,start,Math.Max(start,start+space-extent));
+            fittedWorkspace=area;
+            fittedDpi=DeviceDpi;
+            Location=new Point(Position(origin.X,area.Left,area.Width,Width),
+                Position(origin.Y,area.Top,area.Height,Height));
+        } finally { fittingWorkspace=false; }
     }
 
     void ShowApp()
@@ -918,6 +965,9 @@ internal sealed partial class MainForm : Form
     {
         if(stop.WaitOne(0)) { ExitApp();return; }
         if(open.WaitOne(0)) ShowApp();
+        // Also cover keyboard monitor moves, topology changes and restoring
+        // from the tray. Equal-DPI monitors don't raise DpiChanged.
+        if(!closing && linkClock%4==0)RefreshWorkspace();
         LinkTick();
         if(discovery.Pending && !automaticBrowse)_=BrowseIdle();
         if(!closing)ShowRouteStatus(reports.Values.Count(x=>x.Streaming));

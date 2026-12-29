@@ -123,6 +123,8 @@
   <data name="PcTip" xml:space="preserve"><value>拖动调整电脑声音，右键静音或恢复。</value></data>
   <data name="RemotePhone" xml:space="preserve"><value>遥控手机</value></data>
   <data name="Previous" xml:space="preserve"><value>上一曲</value></data>
+  <data name="PlayerPlay" xml:space="preserve"><value>播放</value></data>
+  <data name="PlayerPause" xml:space="preserve"><value>暂停</value></data>
   <data name="PlayPause" xml:space="preserve"><value>播放 / 暂停</value></data>
   <data name="Next" xml:space="preserve"><value>下一曲</value></data>
   <data name="PhonePermissions" xml:space="preserve"><value>手机连接与权限</value></data>
