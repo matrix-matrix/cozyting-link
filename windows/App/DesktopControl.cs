@@ -9,7 +9,15 @@ internal sealed partial class MainForm
     internal JsonObject? Phone {get;private set;}
     internal bool Mixing=>feeding;
     readonly AudioMix mixer=new();
-    bool feeding {get=>mixer.Enabled;set{mixer.Enabled=value;if(!value){link.ClearRepairs();mixer.Clear();}}}
+    bool feeding {get=>mixer.Enabled;set{
+        mixer.Enabled=value;
+        if(!value){link.ClearRepairs();mixer.Clear();}
+        if(session!=null && !busy && !closing && !testing){
+            if(!value && !relayWindow.Interrupted && !pendingJoin && !btChanging) {
+                try{ReconcileOutputs(2);}catch(Exception ex){failed=Nice(ex);RouteLanes();}
+            }else RouteLanes();
+        }
+    }}
     bool pendingJoin;
     bool phoneStartedHost,awaitingYield;
     long inviteExpiry;
@@ -169,15 +177,15 @@ internal sealed partial class MainForm
         if(!link.Online)return;
         volumeSnapshot++;
         var set=config.Link;
-        shared.Publish(Selected.Select(d=>d.Id));
+        shared.Publish(Selected.Select(d=>d.Id+"="+config.Assigned(d)+(ActiveSelection(d)?"+":"-")));
         var rooms=Selected.Concat(destinations).DistinctBy(d=>d.Id).Take(63).Select(d=>new{
-            id=d.Id,name=d.ToString(),roomName=d.Room,deviceName=d.Name,on=Chosen(d),trim=config.Trim(d),
+            id=d.Id,name=d.ToString(),roomName=d.Room,deviceName=d.Name,on=ActiveSelection(d),sources=config.Assigned(d),trim=config.Trim(d),
             volume=mix.Levels.TryGetValue(d.Id,out int actual)?actual:config.SavedLevel(d)??config.Master??35,
             basis=mix.Origin?.Rooms?.GetValueOrDefault(d.Id)??0,
             estimate=reports.GetValueOrDefault(d.Id)?.Estimate,
             phase=reports.GetValueOrDefault(d.Id)?.Phase=="streaming"?"streaming":joined.Contains(d.Id)?"connecting":"idle"
         }).ToArray();
-        link.Send(new{op="state",transferV=1,priming=incomingSession,castMuted=set.Control && session?.Silence.Muted==true,
+        link.Send(new{op="state",assignmentV=Independent?1:0,transferV=1,priming=incomingSession,castMuted=set.Control && session?.Silence.Muted==true,
             muteSession=set.Control && !testing?session?.Silence.Id??"":"",
             volumeAck=lastVolumeEdit,baseMaster=mix.Origin?.Master??-1,roomReady=CanSyncRooms && shared.Ready,roomAck=shared.Ack,roomRevision=shared.Revision,routes=true,directRoutes=true,canRediscover=Selected.Count>0,ready=Online,control=set.Control,accept=set.Accept,active=session!=null && !testing,virt=config.Virtual,
             trackChoice=set.TrackChoice,skipBooks=set.SkipBooks,trackResolved=ResolvedTrack,
@@ -396,7 +404,8 @@ internal sealed partial class MainForm
                 var selection=msg["rooms"] as JsonArray;
                 if(selection==null){Reject();return;}
                 {
-                    var ids=ReceiverDiscovery.ActiveIds(selection,false);
+                    var ids=JoinIds(ReceiverDiscovery.ActiveIds(selection,false));
+                    if(ids.Length==0){Reject();return;}
                     if(msg.Yes("prepared")){
                         if(transferTicket is not {} ticket || !Current(ticket,handoff,ids) || nextSender==null){
                             Reject();return;
@@ -437,6 +446,15 @@ internal sealed partial class MainForm
                 config.Link.Mode==2 || joining!=relayWindow.Session){
                 Reject();return;
             }
+            if(Independent && !startHere){
+                if(!Selected.Any(HasMobile) || !Selected.Any(HasDesktop)) {Reject();return;}
+                var missing=Selected.Where(d=>!joined.Contains(d.Id)).ToArray();
+                if(missing.Any(d=>!destinations.Contains(d)) || (missing.Length>0 && SpeakerFirewall.Check(missing).Length!=0)){
+                    RouteFailure(Words.Get("GroupNotReady")); Reject();return;
+                }
+                try{ ReconcileOutputs(3); }
+                catch{ReconcileOutputs(2);throw;}
+            }
             phoneStartedHost=startHere; requestedOutput=null;
             if(incomingSession=="")mixer.Incoming.Clear();
             // If the socket dropped mid-handoff the new socket must explicitly
@@ -453,6 +471,7 @@ internal sealed partial class MainForm
             if(staged!=null)_=Task.Run(staged.Dispose);
             incomingSession="";
             pendingJoin=false;
+            RouteLanes();
             checkedGroup=[];
             if(!feeding && (!relayWindow.Interrupted || session==null))relayWindow.Clear();
             if(!closing && !IsDisposed){UpdateUi();linkView.RefreshState();}

@@ -745,7 +745,20 @@
     <string name="route_pc">仅电脑投送</string>
     <string name="route_phone">仅手机投送</string>
     <string name="route_local">各自本地</string>
-    <string name="route_mix_detail">手机和电脑一起到音箱</string>
+    <string name="route_mix_detail">按各自选择投送</string>
+    <string name="source_phone">手机</string>
+    <string name="source_pc">电脑</string>
+    <string name="map_phone">仅手机</string>
+    <string name="map_pc">仅电脑</string>
+    <string name="map_mix">双端混音</string>
+    <string name="map_standby">待投送</string>
+    <string name="map_off">未分配</string>
+    <string name="map_last">这是这一路正在使用的最后一台设备，请先选另一台或切回本地。</string>
+    <string name="map_bluetooth">蓝牙会合并两路声音。请先切回 Wi-Fi，再分别选择设备。</string>
+    <string name="boot_link">开机自动连接电脑</string>
+    <string name="boot_link_hint">首次解锁后在后台连接已配对的电脑，保留通知。不会自动投送或打开无线调试。主动断开后需先重新连接。</string>
+    <string name="split_bt">请先让手机和电脑选择相同的音箱，再使用蓝牙混音。</string>
+    <string name="map_wait">设备状态正在同步，请稍后重试。</string>
     <string name="route_pc_detail">手机本地播放</string>
     <string name="route_phone_detail">电脑本地播放</string>
     <string name="route_local_detail">停止音箱投送</string>
@@ -852,4 +865,8 @@
     <string name="restore_interrupted_media_info">上次投送可能意外中断。手机当前已静音，投送前的媒体音量为 %1$d/%2$d。恢复后，正在播放的内容可能会立即出声。</string>
     <string name="recovery_leave_muted">保持静音</string>
     <string name="recovery_restore_index">恢复原音量</string>
+    <string name="assign_menu">分配设备</string>
+    <string name="assign_phone">手机跟随电脑选择</string>
+    <string name="assign_pc">电脑跟随手机选择</string>
+    <string name="assign_all">两端选择全部设备</string>
 </resources>

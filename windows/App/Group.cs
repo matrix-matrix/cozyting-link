@@ -28,6 +28,7 @@ internal static class RoomSelection
                 prefs.Volumes.RemoveAll(v=>v.Device.Id==old.Id);
                 prefs.SaveLevel(found,volume);
             }
+            if(found.Id!=old.Id)prefs.MoveSources(old,found);
             mapped.Add(found);
         }
         prefs.Select(mapped);

@@ -1429,6 +1429,31 @@ class MainActivity : Activity() {
             )
         }
         devHeader.addView(deviceCountView)
+        allocationMenu=TextView(this).apply {
+            text="⋯"
+            textSize=21f
+            contentDescription=getString(R.string.assign_menu)
+            gravity=Gravity.CENTER
+            setTextColor(palette.accentBright)
+            visibility=View.GONE
+            setOnClickListener { anchor ->
+                if(DeskLink.btLive){
+                    android.widget.Toast.makeText(this@MainActivity,R.string.map_bluetooth,android.widget.Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                android.widget.PopupMenu(this@MainActivity,anchor).apply{
+                    menu.add(0,1,1,R.string.assign_phone)
+                    menu.add(0,2,2,R.string.assign_pc)
+                    menu.add(0,3,3,R.string.assign_all)
+                    setOnMenuItemClickListener { item ->
+                        if(DeskLink.service?.selection?.preset(item.itemId)!=true)
+                            android.widget.Toast.makeText(this@MainActivity,R.string.map_wait,android.widget.Toast.LENGTH_SHORT).show()
+                        true
+                    }
+                }.show()
+            }
+        }
+        devHeader.addView(allocationMenu,LinearLayout.LayoutParams(dp(40),dp(38)))
         devHeader.addView(restoreLastBtn)
         devHeader.addView(refreshBtn)
         mainCard.addView(devHeader)
@@ -2174,6 +2199,13 @@ class MainActivity : Activity() {
     }
 
     private var displayedRoomIds: Set<String>? = null
+    private var shownAssignment:com.cozyting.app.link.SpeakerAssignment?=null
+    private var allocationMenu:TextView?=null
+    private var shownSources=0
+    private fun liveSources():Int =
+        (if (DeskLink.btLive || DeskLink.relay || CastService.running.get()) 1 else 0) or
+        (if (DeskLink.pcLive) 2 else 0)
+
     private var displayedRoomCasting = false
     private var displayedLabels: Map<String, String> = emptyMap()
 
@@ -2195,6 +2227,9 @@ class MainActivity : Activity() {
         speakerVolumeViews.clear()
         suppressRoute = true
         displayedRoomIds = DeskLink.sharedRooms
+        shownAssignment = DeskLink.assignment
+        allocationMenu?.visibility=if(shownAssignment!=null)View.VISIBLE else View.GONE
+        shownSources = liveSources()
         displayedLabels = currentSpeakerLabels()
         displayedRoomCasting = CastService.running.get() || DeskLink.desktopOnly
         val visible = CastRouteSelection.filterVisibleDevices(
@@ -2279,7 +2314,10 @@ class MainActivity : Activity() {
     }
 
     private fun deviceRow(d: CastRouteSelection.Device, isLast: Boolean = false): View {
-        val selected = if (d.isCastSink) displayedRoomIds?.contains(d.id) ?: d.selected else d.selected
+        val split = shownAssignment?.takeIf { d.isCastSink && d.castable && d.id in it.masks }
+        val mask = split?.masks?.get(d.id) ?: 0
+        val selected = if (split!=null) mask and shownSources != 0 ||
+            (shownSources==0 && mask!=0) else if (d.isCastSink) displayedRoomIds?.contains(d.id) ?: d.selected else d.selected
         val showVolume = d.isCastSink && selected && d.castable && (displayedRoomIds == null || displayedRoomCasting)
         val rowPalette = palette.forSpeakerRows()
         val bgColor = if (selected) rowPalette.rowSelectedBg else rowPalette.rowIdleBg
@@ -2311,7 +2349,8 @@ class MainActivity : Activity() {
             ).apply { bottomMargin = if (isLast) 0 else dp(8) }
             isClickable = true
             isFocusable = true
-            setOnClickListener { onDeviceClicked(d) }
+            if (split==null) setOnClickListener { onDeviceClicked(d) }
+            else {isClickable=false;isFocusable=false}
         }
 
         val row = LinearLayout(this).apply {
@@ -2365,7 +2404,7 @@ class MainActivity : Activity() {
             ellipsize = TextUtils.TruncateAt.END
             setPadding(0, dp(1), 0, 0)
         }
-        if (d.isCastSink) speakerSubtitles[d.id] = sub
+        if (d.isCastSink && split==null) speakerSubtitles[d.id] = sub
         val protoBadge = ImageView(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(15), dp(15)).apply {
                 marginStart = dp(3)
@@ -2373,7 +2412,50 @@ class MainActivity : Activity() {
             }
         }
         ProtocolBadge.bindWithTint(protoBadge, d.protocol, subColor)
-        if (d.isCastSink) {
+        if (split!=null) {
+            meta.setPadding(0,dp(3),0,0)
+            for(bit in 1..2) {
+                val on=mask and bit!=0
+                val label=getString(if(bit==1)R.string.source_phone else R.string.source_pc)
+                val choose=android.widget.ToggleButton(this).apply {
+                    textOn="✓ $label"
+                    textOff=label
+                    isChecked=on
+                    text=if(on)textOn else textOff
+                    isAllCaps=false
+                    textSize=12f
+                    setSingleLine()
+                    setAutoSizeTextTypeUniformWithConfiguration(10,12,1,android.util.TypedValue.COMPLEX_UNIT_SP)
+                    setPadding(dp(3),0,dp(3),0)
+                    minWidth=0;minHeight=0;minimumWidth=0;minimumHeight=0
+                    contentDescription="$displayName · $label"
+                    val color=if(on)rowPalette.accentBright else rowPalette.textSecondary
+                    setTextColor(color)
+                    background=UiComponents.rippleSurface(if(on)rowPalette.selectedPillBg else rowPalette.rowIdleBg,
+                        dpf(8f),rowPalette.ripple,if(on)color else rowPalette.rowIdleBorder,dp(1))
+                    setOnClickListener {
+                        val reason=when {
+                            DeskLink.btLive -> R.string.map_bluetooth
+                            split.changesLastLive(d.id,bit,!on,liveSources()) -> R.string.map_last
+                            DeskLink.assign(d.id,bit,!on) -> 0
+                            else -> R.string.map_wait
+                        }
+                        if(reason!=0){
+                            isChecked=on
+                            android.widget.Toast.makeText(this@MainActivity,reason,android.widget.Toast.LENGTH_SHORT).show()
+                        }else renderDevices()
+                    }
+                }
+                val pad=LinearLayout(this).apply{
+                    gravity=Gravity.CENTER
+                    addView(choose,LinearLayout.LayoutParams(-1,dp(24)))
+                    setOnClickListener{choose.performClick()}
+                    importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
+                meta.addView(pad,LinearLayout.LayoutParams(dp(if(resources.displayMetrics.widthPixels/resources.displayMetrics.density<370)54 else 62),dp(43)).apply{marginEnd=dp(5)})
+            }
+            sub.visibility=View.INVISIBLE
+        } else if (d.isCastSink) {
             meta.addView(protoBadge)
         } else {
             meta.setPadding(dp(30), dp(3), 0, 0)
@@ -2383,7 +2465,7 @@ class MainActivity : Activity() {
         })
         row.addView(icon)
         row.addView(name)
-        box.tooltipText = displayName
+        box.tooltipText = if(split!=null)"$displayName · ${d.id}" else displayName
 
         if (d.isCastSink) {
             val pillTextColor = if (selected) rowPalette.selectedPillText else rowPalette.textSecondary
@@ -2450,7 +2532,19 @@ class MainActivity : Activity() {
             } else meta.addView(indicator)
         }
 
-        if (d.isCastSink) {
+        if(split!=null){
+            row.addView(TextView(this).apply{
+                text=getString(when(mask and shownSources){
+                    1 -> R.string.map_phone
+                    2 -> R.string.map_pc
+                    3 -> R.string.map_mix
+                    else -> if(mask==0)R.string.map_off else R.string.map_standby
+                })
+                setTextColor(if(mask and shownSources != 0) rowPalette.accentBright else subColor)
+                textSize=11f
+                maxLines=1
+            })
+        } else if (d.isCastSink) {
             row.addView(UiComponents.checkCircle(this, rowPalette, selected = selected, enabled = d.castable))
         } else if (selected) {
             val dotSz = dp(8)
@@ -2650,6 +2744,7 @@ class MainActivity : Activity() {
         if(displayedRoutes!=null && DeskLink.bt?.transitioning==true && !RouteControls.live().localExitOnly)return
         syncDiscovery()
         if (::deviceList.isInitialized && (displayedRoomIds != DeskLink.sharedRooms ||
+                shownAssignment!=DeskLink.assignment || shownSources!=liveSources() ||
                 displayedLabels != currentSpeakerLabels() ||
                 displayedRoomCasting != (CastService.running.get() || DeskLink.desktopOnly))) {
             if (draggingSpeakerVolume) pendingDeviceListRender = true else renderDevices()

@@ -376,6 +376,10 @@ class DeskActivity:Activity() {
                 prefs.edit().putBoolean("control",it).apply()
             }
             label(privacy,getString(R.string.link_control_scope),12f)
+            toggle(privacy,getString(R.string.boot_link),prefs.getBoolean("bootLink",false)){
+                prefs.edit().putBoolean("bootLink",it).apply()
+            }
+            label(privacy,getString(R.string.boot_link_hint),12f)
             DeskLink.invitation.takeIf { it!=0 }?.let { label(current,getString(it),15f,true) }
             if(DeskLink.online && DeskLink.canControl){
                 if (DeskLink.relay && DeskLink.suspended) {

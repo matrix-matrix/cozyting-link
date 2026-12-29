@@ -107,7 +107,7 @@ internal sealed partial class MainForm
         finally { openingTracks=false; }
     }
 
-    async Task SkipFromScreen(Streamer owner, string route, int key) {
+    async Task SkipFromScreen(Streamer owner, string route, int key,int bits) {
         changingPlayers=true;
         var outputs=joined.ToArray();
         try {
@@ -118,7 +118,8 @@ internal sealed partial class MainForm
             bool dual=BtLive || feeding;
             if(dual && route=="")return;
             var options=config.Link;
-            var target=SpeakerTracks.Resolve(dual,options.TrackChoice,options.SkipBooks,kind,PhoneKind(route),RecentSide);
+            var target=SpeakerTracks.Resolve(dual,bits==1?"phone":bits==2?"pc":options.TrackChoice,
+                options.SkipBooks,kind,PhoneKind(route),RecentSide);
             bool next=key==4;
             TraceRoute($"screen track key={key} target={(target==""?"none":target)} pc={kind} phone={PhoneKind(route)}");
             if(target=="phone") {

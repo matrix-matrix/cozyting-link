@@ -161,6 +161,9 @@ internal sealed class Streamer : IDisposable
         return Task.Delay(2100);
     }
     public int TakeReceiverKey()=>player.TakeReceiverKey();
+    public ulong TakeAddressedKey()=>player.TakeAddressedKey();
+    volatile string? routes;
+    public void Assign(string value)=>routes=value;
     volatile bool displayPaused;
     public bool DisplayPaused => displayPaused;
     readonly SemaphoreSlim displayLock = new(1,1);
@@ -188,7 +191,8 @@ internal sealed class Streamer : IDisposable
     void Feed()
     {
         try {
-            using var enc=new Aac();
+            using var enc=mixer==null?new Aac():null;
+            using var split=mixer!=null?new SplitEncoder():null;
             using var input=endpoint==null?null:new Loop(endpoint);
             var pcm=new float[Aac.Samples];
             var data=new short[pcm.Length];
@@ -212,8 +216,9 @@ internal sealed class Streamer : IDisposable
                     Array.Clear(pcm);
                     chime?.Read(pcm,0,pcm.Length);
                 }
-                mixer?.Process(pcm);
-                if (waitingForRoute || Silence.Muted) Array.Clear(pcm);
+                if(split!=null)mixer!.Process(pcm,split.Phone,split.Computer);
+                bool mute=waitingForRoute || Silence.Muted;
+                if (mute) Array.Clear(pcm);
                 float peak=0;
                 for(int k=0;k<pcm.Length;k++){
                     float v=Math.Clamp(pcm[k],-1,1);
@@ -224,7 +229,8 @@ internal sealed class Streamer : IDisposable
                 // Meter the live inputs for a manual restart. Never queue stale AAC while paused.
                 if(!displayPaused) {
                     if(silentTest) send([0x21,0x10,0x04,0x60,0x8c,0x1c],6);
-                    else enc.Encode(data,send);
+                    else if(split!=null)split.Encode(data,player,routes??"",mute);
+                    else enc!.Encode(data,send);
                 }
                 Interlocked.Increment(ref frames);
                 if(peak>.0003f) Interlocked.Increment(ref active);

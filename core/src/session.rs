@@ -118,6 +118,33 @@ pub struct CapturedAu {
     /// App：`pushAac` 时刻；静音源：生成该帧的时刻。
     pub capture_us: i64,
     pub aac: Vec<u8>,
+    pub(crate) routes: Option<Box<SplitFrames>>,
+}
+
+/// Variants of a single 1024-sample interval. Unknown addresses never
+/// inherit another receiver's audio. The normal single-stream API is unchanged.
+#[derive(Clone, Debug)]
+pub(crate) struct SplitFrames {
+    pub phone: Vec<u8>,
+    pub pc: Vec<u8>,
+    pub map: Vec<(Ipv4Addr,u8)>,
+}
+impl SplitFrames {
+    fn frame<'a>(&'a self, ip: Ipv4Addr, both: &'a [u8]) -> &'a [u8] {
+        match self.map.iter().find(|entry|entry.0==ip).map(|entry|entry.1) {
+            Some(1) => &self.phone,
+            Some(2) => &self.pc,
+            Some(3) => both,
+            _ => &SILENT_AAC_LC_STEREO,
+        }
+    }
+}
+#[test]
+fn split_frames_isolate_output_by_receiver() {
+    let ip=|i|Ipv4Addr::new(192,0,2,i);
+    let f=SplitFrames{phone:vec![11],pc:vec![22],map:vec![(ip(1),1),(ip(2),2),(ip(3),3),(ip(4),1)]};
+    for (id,want) in [(1,11),(2,22),(3,33),(4,11)] {assert_eq!(f.frame(ip(id),&[33]), &[want]);}
+    assert_eq!(f.frame(ip(5),&[33]),&SILENT_AAC_LC_STEREO);
 }
 
 /// `AuSource::poll_au` 的单步结果，避免 `ChannelSource` 无期限阻塞并长期占用 `media` 互斥锁。
@@ -156,7 +183,7 @@ impl AuSource for SilenceSource {
             if *r == 0 { return None }
             *r -= 1;
         }
-        Some(CapturedAu { capture_us: now_us(), aac: SILENT_AAC_LC_STEREO.to_vec() })
+        Some(CapturedAu { routes: None, capture_us: now_us(), aac: SILENT_AAC_LC_STEREO.to_vec() })
     }
 }
 
@@ -368,6 +395,7 @@ struct SharedAu {
     pts_us: i64,
     capture_us: i64,
     aac: Vec<u8>,
+    routes: Option<Box<SplitFrames>>,
 }
 
 struct ReceiverHandle {
@@ -1204,7 +1232,8 @@ fn connect_receiver(
         let mut pk = Packetizer::new(PacketizerState::default());
         let mut previous = None;
         while let Ok(au) = media_rx.recv() {
-            let frames = pk.packetize(&au.aac, &au.ts);
+            let payload = au.routes.as_ref().map_or(au.aac.as_slice(), |f|f.frame(ip, &au.aac));
+            let frames = pk.packetize(payload, &au.ts);
             if now_us() < bh4.load(Ordering::Relaxed) { st4.lock().unwrap().aus_blackholed += 1; continue }
             let mut n = 0;
             let write_start = Instant::now();
@@ -1466,7 +1495,7 @@ impl CastSession {
                         dropped_stale as f64 * latency::AU_DURATION_MS
                     );
                 }
-                let CapturedAu { capture_us, aac } = match poll {
+                let CapturedAu { capture_us, aac, routes } = match poll {
                     PollAu::Au(au) => au,
                     PollAu::Pending => continue,
                     PollAu::Ended => { log::info!("source ended"); break }
@@ -1494,6 +1523,7 @@ impl CastSession {
                         ts: stamped.ts,
                         pts_us: stamped.pts_us,
                         capture_us,
+                        routes,
                         aac,
                     });
                     for r in i2.receivers.lock().unwrap().iter() {
@@ -1650,6 +1680,9 @@ impl CastSession {
     }
 
     pub(crate) fn take_receiver_key(&self) -> i32 {
+        self.take_key_with_address() as i32
+    }
+    pub(crate) fn take_key_with_address(&self) -> u64 {
         if self.inner.stop.load(Ordering::Relaxed) { return 0 }
         let Ok(receivers) = self.inner.receivers.try_lock() else { return 0 };
         let now = now_us();
@@ -1657,7 +1690,7 @@ impl CastSession {
         for r in receivers.iter() {
             let got = r.keys.take(now);
             if got != 0 && r.alive.load(Ordering::Relaxed) && !r.rx_stall.load(Ordering::Relaxed) {
-                key = got;
+                key = (u64::from(u32::from(r.ip)) << 32) | got as u64;
             }
         }
         key
@@ -2102,7 +2135,7 @@ mod tests {
     fn channel_source_flush_returns_dropped_count() {
         let (tx, rx) = sync_channel(8);
         for i in 0..5 {
-            tx.send(CapturedAu { capture_us: 1_000_000 + i, aac: vec![i as u8] }).unwrap();
+            tx.send(CapturedAu { routes: None, capture_us: 1_000_000 + i, aac: vec![i as u8] }).unwrap();
         }
         let mut src = ChannelSource(rx);
         assert_eq!(src.flush(), 5);
@@ -2286,7 +2319,7 @@ mod tests {
         let (tx, rx) = sync_channel(4);
         let mut src = ChannelSource(rx);
         assert!(matches!(src.poll_au(Duration::from_millis(10)), PollAu::Pending));
-        tx.send(CapturedAu { capture_us: 42, aac: vec![1, 2, 3] }).unwrap();
+        tx.send(CapturedAu { routes: None, capture_us: 42, aac: vec![1, 2, 3] }).unwrap();
         match src.poll_au(Duration::from_millis(10)) {
             PollAu::Au(au) => assert_eq!(au.capture_us, 42),
             other => panic!("expected Au, got {other:?}"),
@@ -2377,7 +2410,7 @@ mod tests {
         j.join().unwrap();
         assert!(start.elapsed() < Duration::from_millis(500));
         assert!(barrier.current().is_none());
-        assert!(tx.try_send(CapturedAu { capture_us: 1, aac: vec![1, 2, 3] }).is_ok());
+        assert!(tx.try_send(CapturedAu { routes: None, capture_us: 1, aac: vec![1, 2, 3] }).is_ok());
 
         let (tx2, rx2) = sync_channel(8);
         let media2 = Arc::new(Mutex::new(MediaState::new(Box::new(ChannelSource(rx2)))));
@@ -2385,7 +2418,7 @@ mod tests {
         barrier2.abandon(&media2, 0);
         barrier2.abandon(&media2, 0);
         assert!(barrier2.current().is_none());
-        assert!(tx2.try_send(CapturedAu { capture_us: 2, aac: vec![4, 5, 6] }).is_ok());
+        assert!(tx2.try_send(CapturedAu { routes: None, capture_us: 2, aac: vec![4, 5, 6] }).is_ok());
     }
 
     #[test]
@@ -2529,6 +2562,7 @@ mod tests {
         let mut media = MediaState::new(Box::new(ChannelSource(rx)));
         for i in 0..5 {
             media.runway.push_back(CapturedAu {
+                routes: None,
                 capture_us: base_us - (5 - i) * au_us,
                 aac: vec![i as u8],
             });
@@ -2541,7 +2575,7 @@ mod tests {
         // 1) 冷启动 5 AU runway + 45 帧稳态推流
         for frame in 0..50u64 {
             if frame >= 5 {
-                tx.send(CapturedAu { capture_us: now_us_sim, aac: vec![(frame & 0xff) as u8] })
+                tx.send(CapturedAu { routes: None, capture_us: now_us_sim, aac: vec![(frame & 0xff) as u8] })
                     .unwrap();
             }
             let (poll, dropped) = media.poll_next_au(Duration::from_millis(5), || now_us_sim);
@@ -2575,7 +2609,7 @@ mod tests {
             // 第一批：停顿期间已在 ChannelSource 积压 90 帧陈旧 AU
             for k in 0..90i64 {
                 let cap = (stall_start_us + k * au_us).min(now_us_sim);
-                tx.send(CapturedAu { capture_us: cap, aac: vec![0xaa] }).unwrap();
+                tx.send(CapturedAu { routes: None, capture_us: cap, aac: vec![0xaa] }).unwrap();
             }
 
             let (poll, dropped1) = media.poll_next_au(Duration::from_millis(5), || now_us_sim);
@@ -2611,6 +2645,7 @@ mod tests {
             now_inst_sim = st.next_due;
             for k in 0..60i64 {
                 tx.send(CapturedAu {
+                    routes: None,
                     capture_us: now_us_sim - (60 - k) * 100,
                     aac: vec![0xbb],
                 })
@@ -2622,7 +2657,7 @@ mod tests {
             let mut latest_cap_us = au.capture_us;
             for f in 0..15i64 {
                 if f > 0 {
-                    tx.send(CapturedAu { capture_us: now_us_sim, aac: vec![0xcc] }).unwrap();
+                    tx.send(CapturedAu { routes: None, capture_us: now_us_sim, aac: vec![0xcc] }).unwrap();
                 }
                 let (p, _) = media.poll_next_au(Duration::from_millis(5), || now_us_sim);
                 let cur = match p {
@@ -2667,6 +2702,7 @@ mod tests {
         let mut media = MediaState::new(Box::new(ChannelSource(rx)));
         for i in 0..STARTUP_RUNWAY_AUS {
             media.runway.push_back(CapturedAu {
+                routes: None,
                 capture_us: base_us - ((STARTUP_RUNWAY_AUS - i) as i64) * au_us,
                 aac: vec![i as u8],
             });
@@ -2684,6 +2720,7 @@ mod tests {
         let mut now_us_sim = base_us;
         for i in 0..6u8 {
             tx.send(CapturedAu {
+                routes: None,
                 capture_us: now_us_sim - (6 - i as i64) * au_us,
                 aac: vec![100 + i],
             })
@@ -2736,10 +2773,10 @@ mod tests {
         let now = 20_000_000i64;
         let (tx, rx) = sync_channel::<CapturedAu>(16);
         // 仅 4 帧（低于 MAX_LIVE_BACKLOG_AUS），但前 3 帧龄期超过 250ms，第 4 帧为新鲜帧
-        tx.send(CapturedAu { capture_us: now - 900_000, aac: vec![1] }).unwrap();
-        tx.send(CapturedAu { capture_us: now - 600_000, aac: vec![2] }).unwrap();
-        tx.send(CapturedAu { capture_us: now - 300_000, aac: vec![3] }).unwrap();
-        tx.send(CapturedAu { capture_us: now - 15_000, aac: vec![4] }).unwrap();
+        tx.send(CapturedAu { routes: None, capture_us: now - 900_000, aac: vec![1] }).unwrap();
+        tx.send(CapturedAu { routes: None, capture_us: now - 600_000, aac: vec![2] }).unwrap();
+        tx.send(CapturedAu { routes: None, capture_us: now - 300_000, aac: vec![3] }).unwrap();
+        tx.send(CapturedAu { routes: None, capture_us: now - 15_000, aac: vec![4] }).unwrap();
 
         let mut media = MediaState::new(Box::new(ChannelSource(rx)));
         let (poll, dropped) = media.poll_next_au(Duration::from_millis(5), || now);

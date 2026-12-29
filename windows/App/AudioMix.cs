@@ -231,7 +231,9 @@ internal sealed class AudioMix
             PcPeak=PhonePeak=0;compression=1;
         }
     }
-    public void Process(Span<float> pcm)
+    // Read the input ring once. All three variants use the same sample
+    // boundaries and per-source delays. Duck and limit apply to the mix only.
+    public void Process(Span<float> pcm,Span<short> phoneOnly=default,Span<short> pcOnly=default)
     {
         lock(gate){
             var opt=settings;
@@ -249,6 +251,8 @@ internal sealed class AudioMix
             for(int i=0;i<pcm.Length;i++){
                 pc=Math.Max(pc,Math.Abs(pcm[i]));
                 phone=Math.Max(phone,Math.Abs(mobile[i]));
+                if(!phoneOnly.IsEmpty)phoneOnly[i]=(short)(Math.Clamp(mobile[i]*right,-1,1)*32767);
+                if(!pcOnly.IsEmpty)pcOnly[i]=(short)(Math.Clamp(pcm[i]*left,-1,1)*32767);
                 if((i&1)==0)bed+=inc;
                 pcm[i]=pcm[i]*left*bed+mobile[i]*right;
                 peak=Math.Max(peak,Math.Abs(pcm[i]));

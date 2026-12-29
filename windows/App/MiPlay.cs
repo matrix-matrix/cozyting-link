@@ -191,6 +191,19 @@ internal sealed class MiPlay : IDisposable
     {
         if(!Local(ip) || !cozyting_engine_remove_receiver(handle,ip)) throw new InvalidOperationException(Words.Get("RemoveFailed"));
     }
+    [DllImport(Lib,CallingConvention=C)]
+    static extern int cozyting_engine_push_split(long h,byte[] phone,nuint np,byte[] pc,nuint nc,
+        byte[] both,nuint nb,[MarshalAs(U)] string routes);
+    [DllImport(Lib,CallingConvention=C)]
+    static extern ulong cozyting_engine_take_addressed_key(long h);
+    public ulong TakeAddressedKey()=>cozyting_engine_take_addressed_key(handle);
+    public void SendSplit(byte[] phone,byte[] pc,byte[] mix,string routes)
+    {
+        int result=cozyting_engine_push_split(handle,phone,(nuint)phone.Length,pc,(nuint)pc.Length,
+            mix,(nuint)mix.Length,routes);
+        if(result==-4) Interlocked.Increment(ref dropped);
+        else if(result!=0) throw new InvalidOperationException(Words.Get("QueueClosed",result));
+    }
     public void Send(byte[] data,int len)
     {
         int result=cozyting_engine_push_aac(handle,data,(nuint)len);

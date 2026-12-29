@@ -235,6 +235,40 @@ pub unsafe extern "C" fn cozyting_engine_push_aac(
     engine::push_aac(handle, slice.to_vec())
 }
 
+/// One clock tick for all receivers, with an explicit per-IP allow list.
+/// # Safety
+/// The caller supplies three readable buffers and a NUL-terminated UTF-8 map.
+#[no_mangle]
+pub unsafe extern "C" fn cozyting_engine_push_split(
+    h:i64, phone:*const u8, np:usize, pc:*const u8, nc:usize,
+    both:*const u8, nb:usize, routes:*const c_char,
+) -> i32 {
+    if phone.is_null() || pc.is_null() || both.is_null() || routes.is_null() ||
+        [np,nc,nb].iter().any(|n| !(1..=65536).contains(n)) { return -3; }
+    let spec=cstr_to_str(routes);
+    if spec.len()>2048 {return -3;}
+    let mut map=Vec::new();
+    if !spec.is_empty() {
+        for pair in spec.split(',') {
+            let Some((ip,bits))=pair.split_once('=') else {return -3;};
+            let Ok(ip)=ip.parse::<std::net::Ipv4Addr>() else {return -3;};
+            if map.iter().any(|&(seen,_)|seen==ip) {return -3;}
+            let mask=match bits {"1"=>1,"2"=>2,"3"=>3,_=>return -3};
+            map.push((ip,mask));
+        }
+    }
+    let frames=crate::session::SplitFrames{
+        phone:std::slice::from_raw_parts(phone,np).to_vec(),
+        pc:std::slice::from_raw_parts(pc,nc).to_vec(),map,
+    };
+    engine::push_routed(h,std::slice::from_raw_parts(both,nb).to_vec(),Some(Box::new(frames)))
+}
+
+#[no_mangle]
+pub extern "C" fn cozyting_engine_take_addressed_key(h:i64) -> u64 {
+    engine::take_key_with_address(h)
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn cozyting_engine_verify_routes(handle: i64, ips: *const c_char) {
     engine::verify_routes(handle, cstr_to_str(ips))

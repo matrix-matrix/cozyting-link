@@ -79,13 +79,34 @@ internal sealed class SpeakerLine:Panel
 {
     public readonly Speaker Device;
     public readonly CheckBox Pick;
+    public readonly CheckBox Mobile,Computer;
+    public readonly Label Title;
+    bool binding;
+    public event Action<int,bool>? SourceEdit;
+    public void Sources(bool show,int mask,bool editable){
+        binding=true;
+        try{
+            Pick.Visible=!show;
+            Title.Visible=Mobile.Visible=Computer.Visible=show;
+            Mobile.Enabled=Computer.Enabled=editable;
+            Mobile.Checked=(mask&1)!=0;Computer.Checked=(mask&2)!=0;
+            Title.ForeColor=mask!=0?Blue:Primary;
+            Title.Text=Pick.Text;
+            Title.AccessibleName=Pick.Text;
+            Mobile.Text=Words.Get("Phone");Computer.Text=Words.Get("Pc");
+            Mobile.AccessibleName=Pick.Text+" · "+Mobile.Text;
+            Computer.AccessibleName=Pick.Text+" · "+Computer.Text;
+            int x=LogicalToDeviceUnits(show?125:20);
+            State.SetBounds(x,State.Top,LogicalToDeviceUnits(217)-x,State.Height);
+        }finally{binding=false;}
+    }
     public readonly ActionButton Timing;
     public readonly Label State;
     public readonly Fader Gain;
     public void SetCaption(string caption)
     {
         if(Pick.Text==caption)return;
-        Pick.Text=Pick.AccessibleName=caption;
+        Pick.Text=Pick.AccessibleName=Title.Text=caption;
         Gain.LabelAs(caption+Words.Get("VolumeSuffix"));
         Timing.AccessibleName=caption+Words.Get("OffsetSuffix");
     }
@@ -102,7 +123,17 @@ internal sealed class SpeakerLine:Panel
         Gain=new Fader(Words.Get("DeviceVolume", d),207){Location=new Point(218,14)};
         Timing=new ActionButton {Font=Face(9,true),AccessibleName=Words.Get("DeviceOffset", d)};
         Timing.SetBounds(435,12,109,36);
-        Controls.AddRange([Pick,State,Gain,Timing]);
+        Title=new Label{Font=Pick.Font,Text=d.ToString(),AutoEllipsis=true,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false,Visible=false};
+        Title.SetBounds(3,4,212,26);
+        CheckBox Source(int x,int bit,string word,int width){
+            var box=new CheckBox{Text=Words.Get(word),Font=Face(8.7f),UseMnemonic=false,Cursor=Cursors.Hand,Visible=false,ForeColor=Primary};
+            box.SetBounds(x,30,width,25);
+            box.CheckedChanged+=(_,_)=>{if(!binding)SourceEdit?.Invoke(bit,box.Checked);};
+            return box;
+        }
+        Mobile=Source(3,1,"Phone",67);
+        Computer=Source(71,2,"Pc",54);
+        Controls.AddRange([Pick,State,Gain,Timing,Title,Mobile,Computer]);
         DoubleBuffered=true;
     }
     protected override void OnPaint(PaintEventArgs e)

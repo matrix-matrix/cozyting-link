@@ -14,6 +14,7 @@ internal sealed class ScreenCycle
     public readonly string[] Devices;
     public readonly long Started = Environment.TickCount64;
     public readonly List<Player> Players=new();
+    public int Sources=3;
     public bool PhoneAsked;
     public bool PhoneHeld;
     public ScreenCycle(string route, IEnumerable<string> devices) {
@@ -43,6 +44,11 @@ internal sealed class ScreenCycle
 internal sealed partial class MainForm
 {
     ScreenCycle? screenCycle;
+    readonly Dictionary<int,ScreenCycle> sourceCycles=new();
+    IEnumerable<ScreenCycle> HeldCycles(){
+        if(screenCycle!=null)yield return screenCycle;
+        foreach(var cycle in sourceCycles.Values)yield return cycle;
+    }
     bool changingPlayers;
     long lastPress=-2000;
     string CurrentScreenRoute => !link.Online || !config.Link.Control || !Phone.Yes("control") ? "" :
@@ -64,34 +70,48 @@ internal sealed partial class MainForm
                 _=WakeDisplay(owner);
             }
         }
-        int key=owner.TakeReceiverKey();
+        var input=owner.TakeAddressedKey();
+        int key=unchecked((int)input);
         if(key==0 || closing || testing || busy || changingPlayers || btChanging ||
             Environment.TickCount64-lastPress<420 || joined.Count==0 || !reports.Values.Any(r=>r.Streaming)) return;
         string route=CurrentScreenRoute;
+        var ip=new System.Net.IPAddress(System.Net.IPAddress.HostToNetworkOrder((int)(input>>32)) & 0xffffffffL).ToString();
+        var device=Selected.Find(d=>d.Id==ip);
+        if(device==null || !joined.Contains(ip))return;
+        int bits=WireBits(device);
+        if(bits==0)return;
+        bool independent=feeding && HasSeparate;
+        sourceCycles.TryGetValue(bits,out var isolated);
+        if(isolated!=null && !isolated.Matches(route,joined)){sourceCycles.Remove(bits);isolated=null;}
         if(screenCycle is { } prior && !prior.Matches(route,joined))screenCycle=null;
         if(key is 3 or 4) {
             if(owner.DisplayPaused || screenCycle?.HasHold==true)return;
             lastPress=Environment.TickCount64;
-            _=SkipFromScreen(owner,route,key);
+            _=SkipFromScreen(owner,route,key,bits);
             return;
         }
-        var action=ScreenCycle.ActionFor(key,screenCycle?.HasHold==true);
+        var previous=independent?isolated:screenCycle;
+        var action=ScreenCycle.ActionFor(key,previous?.HasHold==true);
         if(action==0)return;
         lastPress=Environment.TickCount64;
-        var cycle=action==2 ? screenCycle! : new ScreenCycle(route,joined);
-        screenCycle=action==2 ? null : cycle;
+        var cycle=action==2 ? previous! : new ScreenCycle(route,joined){Sources=bits};
+        if(independent) {
+            if(action==2)sourceCycles.Remove(bits);
+            else sourceCycles[bits]=cycle;
+        }else screenCycle=action==2 ? null : cycle;
         _=ControlScreenPlayers(owner,cycle,action==2);
     }
 
     void ScreenResponse(JsonObject msg) {
-        if(screenCycle is not { } cycle || !cycle.PhoneAsked || cycle.Id!=msg.Text("cycle") ||
+        if(HeldCycles().FirstOrDefault(s=>s.Id==msg.Text("cycle")) is not {} cycle || !cycle.PhoneAsked ||
            cycle.Route!=msg.Text("session") || !cycle.Matches(CurrentScreenRoute,joined) || msg.Text("action")!="pause")return;
         cycle.PhoneHeld=msg.Number("count")>0;
         TraceRoute($"screen phoneHeld={cycle.PhoneHeld}");
     }
 
     void ScreenPhoneState(JsonObject msg) {
-        if(screenCycle is {PhoneAsked:true} cycle && msg.ContainsKey("screenHold") &&
+        foreach(var cycle in HeldCycles())
+        if(cycle.PhoneAsked && msg.ContainsKey("screenHold") &&
             Environment.TickCount64-cycle.Started>1400 && cycle.Matches(CurrentScreenRoute,joined)) {
             if(cycle.PhoneHeld && msg.Text("screenHold")!=cycle.Id && msg.Text("trackSession")==cycle.Route &&
                 msg.Text("trackKind") is "music" or "speech" or "other")cycle.PhoneRestarted=true;
@@ -107,7 +127,7 @@ internal sealed partial class MainForm
             cycle.Matches(CurrentScreenRoute,joined);
         try {
             if (!Live())return;
-            if (cycle.Route!="" && (!resume || cycle.PhoneAsked)) {
+            if ((cycle.Sources&1)!=0 && cycle.Route!="" && (!resume || cycle.PhoneAsked)) {
                 sent=link.Send(new {op="screenKey",action=resume?"resume":"pause",cycle=cycle.Id,session=cycle.Route});
                 if (!resume) {
                     cycle.PhoneAsked=sent;
@@ -116,9 +136,10 @@ internal sealed partial class MainForm
             }
             // Wake the speakers before restarting the players. Resume retains
             // the current sockets, room offsets and volumes.
-            if(resume) await owner.ReflectPause(false);
+            if(resume && owner.DisplayPaused) await owner.ReflectPause(false);
             Player[] players;
-            if(resume) players=cycle.Players.ToArray();
+            if((cycle.Sources&2)==0) players=[];
+            else if(resume) players=cycle.Players.ToArray();
             else {
                 var manager=await GlobalSystemMediaTransportControlsSessionManager.RequestAsync()
                         .AsTask().WaitAsync(TimeSpan.FromMilliseconds(1300));
@@ -143,7 +164,7 @@ internal sealed partial class MainForm
             }
         } catch(Exception ex) { TraceRoute("screen service "+ex.GetType().Name); }
         finally{
-            if(!resume && Live() && (cycle.Players.Count>0 || cycle.PhoneHeld)){
+            if(!resume && Live() && (!feeding || !HasSeparate) && (cycle.Players.Count>0 || cycle.PhoneHeld)){
                 try { await owner.ReflectPause(true); }
                 catch(Exception ex) { TraceRoute("screen reflect "+ex.GetType().Name); }
             }

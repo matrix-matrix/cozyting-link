@@ -105,6 +105,10 @@ char *cozyting_engine_set_volume_checked(
 /* 播放期组控制。 */
 /* Consume one live speaker key. 0 none, 1 pause button, 2 explicit play, 3 previous, 4 next. */
 int32_t cozyting_engine_take_receiver_key(int64_t handle);
+/* 48kHz stereo AUs with one timestamp. IPv4=mask CSV. 1 phone, 2 PC, 3 mix, absent silent. */
+int32_t cozyting_engine_push_split(int64_t handle, const uint8_t *phone, size_t np, const uint8_t *pc, size_t nc, const uint8_t *both, size_t nb, const char *routes);
+/* Upper 32 bits = source IPv4, lower 32 bits = key. */
+uint64_t cozyting_engine_take_addressed_key(int64_t handle);
 char *cozyting_engine_pause(int64_t handle);
 char *cozyting_engine_resume(int64_t handle);
 char *cozyting_engine_switch_source(int64_t handle);

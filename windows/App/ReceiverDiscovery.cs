@@ -179,7 +179,7 @@ internal sealed partial class MainForm
         }
     }
 
-    string[] IntendedRooms()=>Phone.Yes("direct") && CanSyncRooms
+    string[] IntendedRooms()=>Independent?OutputIds(3):Phone.Yes("direct") && CanSyncRooms
         ?ReceiverDiscovery.ActiveIds(Phone!["rooms"] as JsonArray,true):Selected.Select(d=>d.Id).ToArray();
 
     void RouteFailure(string message)

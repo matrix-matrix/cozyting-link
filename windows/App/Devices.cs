@@ -164,6 +164,22 @@ internal sealed class Settings
     static string FileName => Path.Combine(Folder,"options.json");
     public Speaker? Target {get;set;}
     public List<Speaker>? Targets {get;set;}
+    public List<SpeakerSource> Sources {get;set;}=new();
+    public int Assigned(Speaker d) => Targets?.Contains(d)==true ?
+        Sources.FirstOrDefault(x=>x.Device==d)?.Mask??3 : 0;
+    public void Assign(Speaker d,int value){
+        if(value is <0 or >3 || !MiPlay.Local(d.Id) || !d.Castable)throw new ArgumentException(nameof(value));
+        var items=Targets??[];
+        if(value!=0 && !items.Contains(d) && items.Count>=MiPlay.Capacity)
+            throw new InvalidOperationException(Words.Get("Capacity"));
+        Select(value==0?items.Where(s=>s.Id!=d.Id):items.Append(d));
+        Sources.RemoveAll(s=>s.Device.Id==d.Id);
+        if(value is 1 or 2)Sources.Add(new(d,value));
+    }
+    public void MoveSources(Speaker before,Speaker after){
+        var chosen=Sources.FindIndex(s=>s.Device==before);
+        if(chosen>=0)Sources[chosen]=new(after,Sources[chosen].Mask);
+    }
     public string Language {get;set;}="system";
     public bool Protect {get;set;}=true;
     public int Threshold {get;set;}=60;
@@ -189,6 +205,8 @@ internal sealed class Settings
     {
         Targets=speakers.Where(s=>s!=null && s.Castable && MiPlay.Local(s.Id)).DistinctBy(s=>s.Id).Take(MiPlay.Capacity).ToList();
         Target=Targets.FirstOrDefault();
+        Sources=(Sources??[]).Where(s=>s!=null && s.Mask is 1 or 2 && Targets.Contains(s.Device))
+            .DistinctBy(s=>s.Device.Id).ToList();
     }
     public int Delay {get;set;}=400;
     public CapturePreference Capture {get;set;}=CapturePreference.Automatic;

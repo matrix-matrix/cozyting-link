@@ -56,7 +56,7 @@ internal object InlineCast {
     }
 
     fun destination(known: List<CastRouteSelection.Device>, saved: List<String>, controls: RouteControls): Set<String> {
-        if (controls.linked) DeskLink.sharedRooms?.let { requested ->
+        if (controls.linked) DeskLink.phoneRooms?.let { requested ->
             if (requested.isEmpty()) return emptySet()
             return destination(known, saved, requested.toList())
         }

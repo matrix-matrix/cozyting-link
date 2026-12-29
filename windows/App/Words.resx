@@ -85,7 +85,7 @@
   <data name="PcOnly" xml:space="preserve"><value>仅电脑投送</value></data>
   <data name="PhoneOnly" xml:space="preserve"><value>仅手机投送</value></data>
   <data name="Local" xml:space="preserve"><value>各自本地</value></data>
-  <data name="RouteBoth" xml:space="preserve"><value>手机和电脑到音箱</value></data>
+  <data name="RouteBoth" xml:space="preserve"><value>按各自选择投送</value></data>
   <data name="RoutePc" xml:space="preserve"><value>手机本机播放</value></data>
   <data name="RoutePhone" xml:space="preserve"><value>电脑本机播放</value></data>
   <data name="RouteLocal" xml:space="preserve"><value>停止音箱投送</value></data>
@@ -350,9 +350,9 @@
   <data name="SettingsTitle" xml:space="preserve"><value>设置  ·  窝爱听·Link</value></data>
   <data name="Done" xml:space="preserve"><value>完成</value></data>
   <data name="Autosave" xml:space="preserve"><value>更改自动保存</value></data>
-  <data name="LaunchLogin" xml:space="preserve"><value>登录 Windows 时启动</value></data>
+  <data name="LaunchLogin" xml:space="preserve"><value>开机自动运行（登录 Windows 后）</value></data>
   <data name="Startup" xml:space="preserve"><value>启动设置</value></data>
-  <data name="StartTray" xml:space="preserve"><value>自动启动时在系统托盘运行。</value></data>
+  <data name="StartTray" xml:space="preserve"><value>登录后在托盘运行并等待已配对手机，不会自动投送。</value></data>
   <data name="CloseTray" xml:space="preserve"><value>关闭主窗口后继续在托盘运行</value></data>
   <data name="CloseTip" xml:space="preserve"><value>关闭此选项后，点主窗口的关闭按钮将停止电脑投送并退出。</value></data>
   <data name="FollowCable" xml:space="preserve"><value>选中虚拟声卡时自动投送</value></data>
@@ -589,4 +589,14 @@
   <data name="SourceToSpeaker" xml:space="preserve"><value>{0}投送到音箱</value></data>
   <data name="SourceLocal" xml:space="preserve"><value>{0}本地播放</value></data>
   <data name="SourceStop" xml:space="preserve"><value>停止投送，切回{0}本地播放</value></data>
+  <data name="SeparateBt" xml:space="preserve"><value>蓝牙混音需要两端选中相同的设备，请先使用 Wi-Fi。</value></data>
+  <data name="MapPc" xml:space="preserve"><value>仅电脑</value></data>
+  <data name="MapMixed" xml:space="preserve"><value>双端混音</value></data>
+  <data name="MapIdle" xml:space="preserve"><value>待投送</value></data>
+  <data name="MapNone" xml:space="preserve"><value>未分配</value></data>
+  <data name="LastSource" xml:space="preserve"><value>请先为这一路选择另一台设备，或将该音源切回本地。</value></data>
+  <data name="AssignMenu" xml:space="preserve"><value>分配设备 ▾</value></data>
+  <data name="AssignPhone" xml:space="preserve"><value>手机跟随电脑选择</value></data>
+  <data name="AssignPc" xml:space="preserve"><value>电脑跟随手机选择</value></data>
+  <data name="AssignAll" xml:space="preserve"><value>两端选择全部设备</value></data>
 </root>

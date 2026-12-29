@@ -53,9 +53,9 @@ internal sealed partial class MainForm
     internal bool BtLive=>btSession!="";
     internal bool BtSwitching=>btChanging;
     internal bool BtMixHandoff {get; private set;}
-    internal bool BtPreferred=>link.Online && Phone.Yes("btMode") && Phone.Yes("btFeature");
+    internal bool BtPreferred=> !HasSeparate && link.Online && Phone.Yes("btMode") && Phone.Yes("btFeature");
     internal bool BtBound=>Phone.Yes("btBound") && bt.Radio.Length==17 && Phone.Text("btHost")==bt.Radio;
-    bool BtPermitted => link.Online && config.Link.Accept && config.Link.Control && Phone.Yes("control") &&
+    bool BtPermitted => !HasSeparate &&  link.Online && config.Link.Accept && config.Link.Control && Phone.Yes("control") &&
         config.Link.Mode!=2 && !closing && !suspending && !testing;
     internal string BtStatus => !link.Online?Words.Get("BtOffline"):!Phone.Yes("btFeature")?Words.Get("BtUpdate"):
         btChanging?Words.Get("BtChanging"):BtLive?Words.Get("BtLive"):

@@ -110,7 +110,9 @@ internal sealed partial class MainForm
                 owner.Leave(old.Id);
                 joined.Remove(old.Id);reports.Remove(old.Id);applied.Remove(old.Id);health.Remove(old.Id);
                 owner.Join(match.Id);joined.Add(match.Id);
+                config.MoveSources(old,match);
                 config.Select(wanted);config.Save();
+                RouteLanes();
                 destinations.RemoveAll(d=>d.Id==old.Id || d.Id==match.Id);destinations.Add(match);
                 if(relayWindow.Interrupted)relayWindow.Clear();
                 DisplayList();Share();

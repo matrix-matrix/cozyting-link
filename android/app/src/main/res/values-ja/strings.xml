@@ -745,7 +745,20 @@
     <string name="route_pc">PC のみ配信</string>
     <string name="route_phone">スマホのみ配信</string>
     <string name="route_local">個別に再生</string>
-    <string name="route_mix_detail">両方をスピーカーへ</string>
+    <string name="route_mix_detail">指定した機器に配信</string>
+    <string name="source_phone">スマホ</string>
+    <string name="source_pc">PC</string>
+    <string name="map_phone">スマホのみ</string>
+    <string name="map_pc">PC のみ</string>
+    <string name="map_mix">ミックス</string>
+    <string name="map_standby">待機中</string>
+    <string name="map_off">未選択</string>
+    <string name="map_last">先に別の機器を選ぶか、この音源を本体再生に戻してください。</string>
+    <string name="map_bluetooth">個別に選ぶには Wi-Fi に戻してください。Bluetooth では音声が合成されます。</string>
+    <string name="boot_link">起動時に PC に接続</string>
+    <string name="boot_link_hint">ロック解除後にペア設定済みの PC に接続し、通知を表示します。配信やワイヤレス デバッグは開始しません。手動で切断した場合は手動で再接続してください。</string>
+    <string name="split_bt">Bluetooth を使う前に両方で同じスピーカーを選択してください。</string>
+    <string name="map_wait">同期中です。しばらくお待ちください。</string>
     <string name="route_pc_detail">スマホは本体から</string>
     <string name="route_phone_detail">PC は本体から</string>
     <string name="route_local_detail">配信を停止</string>
@@ -852,4 +865,8 @@
     <string name="restore_interrupted_media_info">前回の配信が中断された可能性があります。現在はミュート中です。以前の音量 %1$d/%2$d に戻すとすぐに音が出る場合があります。</string>
     <string name="recovery_leave_muted">ミュートのまま</string>
     <string name="recovery_restore_index">音量を戻す</string>
+    <string name="assign_menu">機器の選択</string>
+    <string name="assign_phone">スマホを PC の選択に合わせる</string>
+    <string name="assign_pc">PC をスマホの選択に合わせる</string>
+    <string name="assign_all">両端で全機器を選択</string>
 </resources>

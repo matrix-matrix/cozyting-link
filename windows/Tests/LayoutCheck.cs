@@ -355,7 +355,7 @@ internal static class LayoutCheck
             throw new InvalidOperationException("Timing bounds");
         Console.WriteLine("PASS main timing follows the active phone, identifies individual rooms and bounds effective delay");
         if(!tiles.Select(t=>t.AccessibleName).SequenceEqual(new[]{
-            "双端投送 · 手机和电脑到音箱","仅电脑投送 · 手机本机播放","仅手机投送 · 电脑本机播放","各自本地 · 停止音箱投送"}))
+            "双端投送 · 按各自选择投送","仅电脑投送 · 手机本机播放","仅手机投送 · 电脑本机播放","各自本地 · 停止音箱投送"}))
             throw new InvalidOperationException("Home route wording changed");
         var tray=Field<ContextMenuStrip>("menu");
         if(Field<NotifyIcon>("tray").Visible)throw new InvalidOperationException("Test tray entry");
