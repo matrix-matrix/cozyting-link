@@ -2342,7 +2342,7 @@ class MainActivity : Activity() {
             )
             // The bottom 8dp of each step target is transparent. Use that space
             // to separate the check mark from the timing control without growing the card.
-            setPadding(dp(14), dp(11), dp(14), dp(if (showVolume) 4 else 11))
+            setPadding(dp(14), dp(if (split==null) 11 else 7), dp(14), dp(if (showVolume) 4 else 11))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -2373,17 +2373,15 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(20)
-            setPadding(0, if (selected && d.castable) dp(8) else dp(1), 0, 0)
+            setPadding(0, if (split!=null) dp(4) else if (selected && d.castable) dp(8) else dp(1), 0, 0)
         }
         val displayName = if (d.kind == Kind.THIS_DEVICE) getString(R.string.main_this_device_name) else speakerLabel(d)
-        val name = TextView(this).apply {
+        val name = com.cozyting.app.ui.SpeakerNameView(this).apply {
             text = displayName
             setTextColor(titleColor)
             setTypeface(null, Typeface.BOLD)
             textSize = 13f
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            setAutoSizeTextTypeUniformWithConfiguration(11, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            contentDescription = displayName
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = dp(6)
             }
@@ -2404,7 +2402,7 @@ class MainActivity : Activity() {
             ellipsize = TextUtils.TruncateAt.END
             setPadding(0, dp(1), 0, 0)
         }
-        if (d.isCastSink && split==null) speakerSubtitles[d.id] = sub
+        if (d.isCastSink) speakerSubtitles[d.id] = sub
         val protoBadge = ImageView(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(15), dp(15)).apply {
                 marginStart = dp(3)
@@ -2412,50 +2410,7 @@ class MainActivity : Activity() {
             }
         }
         ProtocolBadge.bindWithTint(protoBadge, d.protocol, subColor)
-        if (split!=null) {
-            meta.setPadding(0,dp(3),0,0)
-            for(bit in 1..2) {
-                val on=mask and bit!=0
-                val label=getString(if(bit==1)R.string.source_phone else R.string.source_pc)
-                val choose=android.widget.ToggleButton(this).apply {
-                    textOn="✓ $label"
-                    textOff=label
-                    isChecked=on
-                    text=if(on)textOn else textOff
-                    isAllCaps=false
-                    textSize=12f
-                    setSingleLine()
-                    setAutoSizeTextTypeUniformWithConfiguration(10,12,1,android.util.TypedValue.COMPLEX_UNIT_SP)
-                    setPadding(dp(3),0,dp(3),0)
-                    minWidth=0;minHeight=0;minimumWidth=0;minimumHeight=0
-                    contentDescription="$displayName · $label"
-                    val color=if(on)rowPalette.accentBright else rowPalette.textSecondary
-                    setTextColor(color)
-                    background=UiComponents.rippleSurface(if(on)rowPalette.selectedPillBg else rowPalette.rowIdleBg,
-                        dpf(8f),rowPalette.ripple,if(on)color else rowPalette.rowIdleBorder,dp(1))
-                    setOnClickListener {
-                        val reason=when {
-                            DeskLink.btLive -> R.string.map_bluetooth
-                            split.changesLastLive(d.id,bit,!on,liveSources()) -> R.string.map_last
-                            DeskLink.assign(d.id,bit,!on) -> 0
-                            else -> R.string.map_wait
-                        }
-                        if(reason!=0){
-                            isChecked=on
-                            android.widget.Toast.makeText(this@MainActivity,reason,android.widget.Toast.LENGTH_SHORT).show()
-                        }else renderDevices()
-                    }
-                }
-                val pad=LinearLayout(this).apply{
-                    gravity=Gravity.CENTER
-                    addView(choose,LinearLayout.LayoutParams(-1,dp(24)))
-                    setOnClickListener{choose.performClick()}
-                    importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }
-                meta.addView(pad,LinearLayout.LayoutParams(dp(if(resources.displayMetrics.widthPixels/resources.displayMetrics.density<370)54 else 62),dp(43)).apply{marginEnd=dp(5)})
-            }
-            sub.visibility=View.INVISIBLE
-        } else if (d.isCastSink) {
+        if (d.isCastSink) {
             meta.addView(protoBadge)
         } else {
             meta.setPadding(dp(30), dp(3), 0, 0)
@@ -2532,18 +2487,51 @@ class MainActivity : Activity() {
             } else meta.addView(indicator)
         }
 
-        if(split!=null){
-            row.addView(TextView(this).apply{
-                text=getString(when(mask and shownSources){
-                    1 -> R.string.map_phone
-                    2 -> R.string.map_pc
-                    3 -> R.string.map_mix
-                    else -> if(mask==0)R.string.map_off else R.string.map_standby
-                })
-                setTextColor(if(mask and shownSources != 0) rowPalette.accentBright else subColor)
-                textSize=11f
-                maxLines=1
-            })
+        if (split!=null) {
+            // Two 24dp chips replace the old circle. The outer row adds
+            // 4dp of touch padding per side, leaving 8dp to the timing chip.
+            val chipWidth=51
+            for(bit in 1..2) {
+                val on=mask and bit!=0
+                val label=getString(if(bit==1)R.string.source_phone else R.string.source_pc)
+                val choose=android.widget.ToggleButton(this).apply {
+                    textOn=label
+                    textOff=label
+                    isChecked=on
+                    text=if(on)textOn else textOff
+                    isAllCaps=false
+                    textSize=11f
+                    setSingleLine()
+                    setAutoSizeTextTypeUniformWithConfiguration(10,11,1,android.util.TypedValue.COMPLEX_UNIT_SP)
+                    setPadding(dp(3),0,dp(3),0)
+                    minWidth=0;minHeight=0;minimumWidth=0;minimumHeight=0
+                    contentDescription="$displayName · $label"
+                    setTextColor(if(on)Color.WHITE else rowPalette.textSecondary)
+                    background=UiComponents.rippleSurface(
+                        if(on)rowPalette.accent else rowPalette.rowIdleBg,dpf(6f),
+                        if(on)rowPalette.rippleOnSelected else rowPalette.ripple,
+                        if(on)rowPalette.accent else rowPalette.rowIdleBorder,dp(1))
+                    setOnClickListener {
+                        val reason=when {
+                            DeskLink.btLive -> R.string.map_bluetooth
+                            split.changesLastLive(d.id,bit,!on,liveSources()) -> R.string.map_last
+                            DeskLink.assign(d.id,bit,!on) -> 0
+                            else -> R.string.map_wait
+                        }
+                        if(reason!=0){
+                            isChecked=on
+                            android.widget.Toast.makeText(this@MainActivity,reason,android.widget.Toast.LENGTH_SHORT).show()
+                        }else renderDevices()
+                    }
+                }
+                val pad=LinearLayout(this).apply{
+                    gravity=Gravity.CENTER
+                    addView(choose,LinearLayout.LayoutParams(-1,dp(24)))
+                    setOnClickListener{choose.performClick()}
+                    importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
+                row.addView(pad,LinearLayout.LayoutParams(dp(chipWidth),dp(32)).apply{if(bit==2)marginStart=dp(5)})
+            }
         } else if (d.isCastSink) {
             row.addView(UiComponents.checkCircle(this, rowPalette, selected = selected, enabled = d.castable))
         } else if (selected) {
@@ -2710,7 +2698,7 @@ class MainActivity : Activity() {
         }
         panel.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         fun addKey(label: Int, command: String) {
-            val button = UiComponents.tonalButton(this, palette, getString(label), primary = command == "toggle") {
+            val button = UiComponents.tonalButton(this, palette, getString(label), primary = false) {
                 // Permissions may change between rendering the card and the tap.
                 if (!DeskLink.canControl || !DeskLink.send(packet("media", "key" to command))) {
                     updatePcPlayerVisibility()

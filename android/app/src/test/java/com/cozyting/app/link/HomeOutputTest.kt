@@ -67,6 +67,11 @@ class HomeOutputTest {
                 val row = group.getChildAt(i / 2) as LinearLayout
                 val key = row.getChildAt(i % 2) as LinearLayout
                 assertEquals(route == active, key.isSelected)
+                assertEquals(ctx.getString(route.title), (key.getChildAt(0) as TextView).text)
+                if(route == active) {
+                    assertEquals(android.graphics.Color.WHITE,(key.getChildAt(0) as TextView).currentTextColor)
+                    assertEquals(android.graphics.Color.WHITE,(key.getChildAt(1) as TextView).currentTextColor)
+                }
                 assertEquals(active != null, key.isEnabled)
                 assertEquals(ctx.getString(route.detail), (key.getChildAt(1) as TextView).text)
                 assertTrue(key.height >= key.getChildAt(1).bottom)

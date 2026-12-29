@@ -79,11 +79,11 @@ internal fun LinearLayout.addOutputChoices(
                 setPadding(dp(6), vertical, dp(6), vertical)
                 minimumHeight = dp(if (compact) 56 else 70)
                 background = UiComponents.rippleSurface(
-                    fillColor = if (checked) palette.accentSoftBg else palette.controlSurface,
+                    fillColor = if (checked) palette.accent else palette.controlSurface,
                     radiusPx = dp(14).toFloat(),
-                    rippleColor = palette.ripple,
+                    rippleColor = if (checked) palette.rippleOnSelected else palette.ripple,
                     strokeColor = if (checked) palette.accent else palette.panelBorder,
-                    strokeWidthPx = dp(if (checked) 2 else 1),
+                    strokeWidthPx = dp(1),
                 )
                 contentDescription = ctx.getString(key.title) + " · " + ctx.getString(key.detail)
                 isSelected = checked
@@ -98,13 +98,12 @@ internal fun LinearLayout.addOutputChoices(
                 }
                 fun caption(value: Int, heading: Boolean) {
                     addView(TextView(ctx).apply {
-                        text = if (heading && checked) ctx.getString(R.string.route_selected, ctx.getString(value))
-                               else ctx.getString(value)
+                        text = ctx.getString(value)
                         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                         gravity = Gravity.CENTER
                         textSize = if (heading) 14f else 11.5f
                         if (heading) setTypeface(null, Typeface.BOLD) else setPadding(0,dp(3),0,0)
-                        setTextColor(if (checked) palette.accentBright else if (heading) palette.textPrimary else palette.textSecondary)
+                        setTextColor(if (checked) android.graphics.Color.WHITE else if (heading) palette.textPrimary else palette.textSecondary)
                     })
                 }
                 caption(key.title, true)

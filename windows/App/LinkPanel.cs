@@ -370,7 +370,7 @@ internal sealed class LinkPanel: Panel
                 var tile=choices[i];
                 bool active=selected==value;
                 tile.Enabled=owner.AllowOutput(value)||active;
-                tile.Text=(active?"✓ ":"")+routeNames[i];
+                tile.Text=routeNames[i];
                 tile.AccessibleName=(active?Words.Get("SelectedPrefix"):"")+routeNames[i]+" · "+routeDetails[i];
                 tile.Style(active?Blue:White,active?White:Blue,active?Blue:Edge);
                 tile.AccessibleDescription=active?Words.Get("CurrentRoute"):routeDetails[i];

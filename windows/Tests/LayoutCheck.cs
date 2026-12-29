@@ -354,6 +354,7 @@ internal static class LayoutCheck
         if(RoomSync.PhoneDelay(directState,800)!=800 || RoomSync.PhoneTrim(directState,a.Id,50)!=0)
             throw new InvalidOperationException("Timing bounds");
         Console.WriteLine("PASS main timing follows the active phone, identifies individual rooms and bounds effective delay");
+        if(tiles.Any(t=>t.Text.Contains("✓")))throw new InvalidOperationException("Route labels must stay centered");
         if(!tiles.Select(t=>t.AccessibleName).SequenceEqual(new[]{
             "双端投送 · 按各自选择投送","仅电脑投送 · 手机本机播放","仅手机投送 · 电脑本机播放","各自本地 · 停止音箱投送"}))
             throw new InvalidOperationException("Home route wording changed");
