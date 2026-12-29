@@ -95,7 +95,8 @@ internal sealed partial class MainForm
     // A cheap preview for the two settings panels. Resolve again on every key.
     async void TrackPreview() {
         if(CurrentScreenRoute.Length==0 || session==null || testing || closing) {
-            pcTrackKind="none";recentTrackRoute="";recentTrackSide="";trackManager=null;
+            pcTrackKind="none";recentTrackRoute="";recentTrackSide="";
+            if(!RemoteMediaAllowed)trackManager=null;
             return;
         }
         long now=Environment.TickCount64;
@@ -107,7 +108,7 @@ internal sealed partial class MainForm
         finally { openingTracks=false; }
     }
 
-    async Task SkipFromScreen(Streamer owner, string route, int key) {
+    async Task SkipFromScreen(Streamer owner, string route, int key,int bits) {
         changingPlayers=true;
         var outputs=joined.ToArray();
         try {
@@ -118,7 +119,8 @@ internal sealed partial class MainForm
             bool dual=BtLive || feeding;
             if(dual && route=="")return;
             var options=config.Link;
-            var target=SpeakerTracks.Resolve(dual,options.TrackChoice,options.SkipBooks,kind,PhoneKind(route),RecentSide);
+            var target=SpeakerTracks.Resolve(dual,bits==1?"phone":bits==2?"pc":options.TrackChoice,
+                options.SkipBooks,kind,PhoneKind(route),RecentSide);
             bool next=key==4;
             TraceRoute($"screen track key={key} target={(target==""?"none":target)} pc={kind} phone={PhoneKind(route)}");
             if(target=="phone") {

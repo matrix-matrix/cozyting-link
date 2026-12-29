@@ -3,6 +3,8 @@
     <string name="desk_pc_off">PC not connected</string>
     <string name="desk_title">PC link</string>
     <string name="desk_prev">Previous</string>
+    <string name="desk_play">Play</string>
+    <string name="desk_pause">Pause</string>
     <string name="desk_toggle">Play/pause</string>
     <string name="desk_next">Next</string>
     <string name="desk_meter">PC %1$s  ·  Phone %2$s</string>

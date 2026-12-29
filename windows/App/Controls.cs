@@ -44,6 +44,39 @@ internal sealed class ActionButton : Button
     bool hover;
     public Color Background=Theme.White, Border=Theme.Edge;
     public bool GearLink { get; init; }
+    public string MediaAction { get; private set; } = "";
+    bool pressed, flashing;
+    int flashId;
+    public void SetMediaAction(string action, string label) {
+        if (MediaAction == action && AccessibleName == label) return;
+        MediaAction = action;
+        AccessibleName = Text = label;
+        flashing = false;
+        Invalidate();
+    }
+
+    public async void FlashMediaKey() {
+        int id = ++flashId;
+        flashing = true;
+        Invalidate();
+        await Task.Delay(240);
+        if (IsDisposed || id != flashId) return;
+        flashing = false;
+        Invalidate();
+    }
+
+    protected override void OnMouseDown(MouseEventArgs e) {
+        if (MediaAction != "" && e.Button == MouseButtons.Left) { pressed = true; Invalidate(); }
+        base.OnMouseDown(e);
+    }
+    protected override void OnMouseCaptureChanged(EventArgs e) {
+        if (!Capture && pressed) { pressed = false; Invalidate(); }
+        base.OnMouseCaptureChanged(e);
+    }
+    protected override void OnMouseUp(MouseEventArgs e) {
+        pressed = false;
+        base.OnMouseUp(e);
+    }
     public ActionButton()
     {
         SetStyle(ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
@@ -63,10 +96,47 @@ internal sealed class ActionButton : Button
     {
         e.Graphics.Clear(Parent?.BackColor??Theme.Canvas);
         if(GearLink) { PaintGearLink(e.Graphics);return; }
+        if(MediaAction != "") { PaintMediaKey(e.Graphics); return; }
         var fill=!Enabled?Theme.Canvas:hover?(Background==Theme.Blue?Color.FromArgb(30,78,193):Theme.Soft):Background;
         Theme.Box(this,e.Graphics,fill,Focused && ShowFocusCues?Theme.Blue:Border,9);
         TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Enabled?ForeColor:Theme.Muted,
             TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
+    }
+    void PaintMediaKey(Graphics g)
+    {
+        bool down = Enabled && (pressed || flashing);
+        bool primary = Enabled && MediaAction == "pause";
+        bool accent = Enabled && (hover || MediaAction == "play");
+        var fill = primary && (down || hover) ? Color.FromArgb(30,78,193)
+            : primary || down ? Theme.Blue
+            : accent && hover && MediaAction == "play" ? Color.FromArgb(217,232,255)
+            : accent ? Theme.Soft : Theme.Canvas;
+        var ink = !Enabled ? Color.FromArgb(157,169,187) : primary || down ? Theme.White
+            : accent ? Theme.Blue : Theme.Secondary;
+        Theme.Box(this, g, fill, Focused && ShowFocusCues ? Theme.Primary : fill, 9);
+        var state = g.Save();
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        float size = Math.Min(24 * DeviceDpi / 96f, Math.Min(Width, Height) * .8f);
+        g.TranslateTransform((Width-size)/2f,(Height-size)/2f);
+        g.ScaleTransform(size/24f,size/24f);
+        using var brush = new SolidBrush(ink);
+        void Triangle(float x, float end) => g.FillPolygon(brush,
+            new PointF[]{new(x,5.2f),new(end,12),new(x,18.8f)});
+        switch (MediaAction) {
+            case "prev": Triangle(17.5f,9); g.FillRectangle(brush,6,5.5f,2.25f,13); break;
+            case "next": Triangle(6.5f,15); g.FillRectangle(brush,15.75f,5.5f,2.25f,13); break;
+            case "play": Triangle(7.5f,19.2f); break;
+            case "pause":
+                g.FillRectangle(brush,6,5,4,14);
+                g.FillRectangle(brush,14,5,4,14);
+                break;
+            default:
+                Triangle(3,12.5f);
+                g.FillRectangle(brush,14,5.5f,2.5f,13);
+                g.FillRectangle(brush,19,5.5f,2.5f,13);
+                break;
+        }
+        g.Restore(state);
     }
     void PaintGearLink(Graphics g)
     {

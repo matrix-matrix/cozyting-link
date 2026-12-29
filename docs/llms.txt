@@ -1,5 +1,11 @@
 # 窝爱听·Link (CozyTing Link)
 
+[1.1.0 · 独立设备分配](https://matrix-matrix.github.io/cozyting-link/#assignment) · [开机自动连接](https://matrix-matrix.github.io/cozyting-link/#startup)
+
+Wi-Fi 双端投送时，可给每台设备分别选择手机、电脑或两路混音。两端同步分配。蓝牙双端要求设备选择一致。Windows 登录后启动和手机重启首次解锁后重连可以分别开启，启动本身不采音、不投送。
+
+
+
 > 窝爱听·Link 可将 Android 和 Windows 的播放声音单独或混合投送到局域网内多台支持 MiPlay 的小米音箱或小米家庭屏，支持不同型号混合组网同步播放。每台设备可独立调节音量和延迟。
 >
 > CozyTing Link casts Android and Windows playback audio to multiple compatible Xiaomi MiPlay speakers and smart displays over a local network. Use either source or mix both on the PC. Each receiver has its own volume and delay.

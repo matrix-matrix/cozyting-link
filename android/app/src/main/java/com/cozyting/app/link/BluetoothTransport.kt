@@ -98,7 +98,7 @@ internal class BluetoothTransport(private val owner:DeskService) {
         offered=false
     }
     private val userWifi get()=handoff.sameWifiPlayback()
-    fun readyToSwitch()=BtRules.eligibleRoute(DeskLink.relay,CastService.activeReceiverIps(),DeskLink.sharedRooms)
+    fun readyToSwitch()=DeskLink.assignment?.separate!=true && BtRules.eligibleRoute(DeskLink.relay,CastService.activeReceiverIps(),DeskLink.sharedRooms)
     val allowAutomatic get()=auto && !userWifi && canUse && bound
     private var previousActive=false
     private var lastIssue=""
@@ -136,6 +136,7 @@ internal class BluetoothTransport(private val owner:DeskService) {
     }
     fun setup(){ pending=true; owner.shareTransport(); DeskLink.send(packet("btSetup")) }
     fun choose(on:Boolean, now:Boolean=false, app:String="", automatic:Boolean=false):Boolean {
+        if(on && DeskLink.assignment?.separate==true){tell(R.string.split_bt);return false}
         if(on && (!canUse || !bound)) return false
         if(!supported || transitioning)return false
         if(!on)handoff.cancel()
@@ -151,6 +152,7 @@ internal class BluetoothTransport(private val owner:DeskService) {
         return true
     }
     fun request(goal:OutputChoice):Boolean {
+        if(goal==OutputChoice.BOTH && prefer && DeskLink.assignment?.separate==true){tell(R.string.split_bt);return false}
         if(goal==OutputChoice.BOTH && prefer && !bound)return false
         if(!DeskLink.canControl || !prefs.getBoolean("control",false))return false
         val ok=DeskLink.send(packet("btRoute","target" to BtRules.key(goal)))

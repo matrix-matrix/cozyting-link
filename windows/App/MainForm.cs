@@ -116,7 +116,11 @@ internal sealed partial class MainForm : Form
 
         var a=At(desktop,new Card(),22,74,596,410);
         TextAt(a,Words.Get("Outputs"),16,9,99,32,11,true,Primary);
-        deviceText=TextAt(a,Words.Get("Finding"),119,10,345,30,9.2f,false,Muted);
+        deviceText=TextAt(a,Words.Get("Finding"),116,10,254,30,9.2f,false,Muted);
+        deviceText.AutoEllipsis=true;
+        assignMenu=Btn(a,Words.Get("AssignMenu"),373,10,104,31,9);
+        assignMenu.Visible=false;
+        assignMenu.Click+=(_,_)=>ShowAssignments(assignMenu);
         refresh=Btn(a,Words.Get("Refresh"),485,10,92,31,9);
         refresh.Click+=async(_,_)=>await Discover(true);
         list=At(a,new Panel {BackColor=White,AutoScroll=true,AccessibleName=Words.Get("SpeakerList")},17,49,563,291);
@@ -191,8 +195,11 @@ internal sealed partial class MainForm : Form
                 await updatePoller.CheckIfDue(DateTimeOffset.UtcNow);
         };
         Disposed+=(_,_)=>{updateTimer.Dispose();updatePoller.Dispose();};
-        Load+=(_,_)=>FitWorkspace(Screen.FromControl(this).WorkingArea);
-        DpiChanged+=(_,e)=>BeginInvoke((Action)(()=>FitWorkspace(Screen.FromRectangle(e.SuggestedRectangle).WorkingArea)));
+        Load+=(_,_)=>FitWorkspace(StartupArea(Screen.AllScreens.OrderByDescending(s=>s.Primary)
+            .Select(s=>s.WorkingArea).ToArray()));
+        ResizeBegin+=(_,_)=>movingWorkspace=true;
+        ResizeEnd+=(_,_)=>{movingWorkspace=false;RefreshWorkspace();};
+        DpiChanged+=(_,_)=>BeginInvoke((Action)RefreshWorkspace);
         Shown+=async(_,_)=>{
             if(hidden) Hide();
             WindowsUpdates.CleanDownloads();
@@ -220,30 +227,74 @@ internal sealed partial class MainForm : Form
         ResumeLayout(true);
     }
 
-    // Fit both columns at the current DPI. A narrow desktop gets a single scrollable
-    // page with the same controls and live connection, never a second form.
+    bool movingWorkspace, fittingWorkspace;
+    Rectangle fittedWorkspace;
+    int fittedDpi;
+    int SideWidth => (int)Math.Round(LinkPanel.ColumnDip * DeviceDpi / 96d);
+
+    internal Rectangle StartupArea(params Rectangle[] areas)
+    {
+        // Prefer the primary display if it can show both columns. In particular
+        // don't let the pointer over a portrait screen decide the startup layout.
+        foreach (var area in areas)
+            if (!MeasureWorkspace(area).Narrow) return area;
+        return areas.FirstOrDefault(a=>a.Width>=a.Height,areas[0]);
+    }
+
     internal (Size Client, bool Narrow) MeasureWorkspace(Rectangle area)
     {
         var chrome=Size-ClientSize;
         int maxWidth=Math.Max(1,area.Width-chrome.Width);
         int maxHeight=Math.Max(1,area.Height-chrome.Height);
-        int full=desktop.Width+linkView.Width;
+        int full=desktop.Width+SideWidth;
         int bar=SystemInformation.VerticalScrollBarWidth+4;
-        int required=full+(desktop.Height>maxHeight?bar:0);
-        bool narrow=required>maxWidth;
-        int width=narrow?Math.Max(desktop.Width,linkView.Width)+bar:required;
-        int height=narrow?desktop.Height+linkView.Height:desktop.Height;
+        int wideHeight=Math.Max(desktop.Height,linkView.Height);
+        bool narrow=area.Width<area.Height || full+(wideHeight>maxHeight?bar:0)>maxWidth;
+        int height=narrow?desktop.Height+linkView.Height:wideHeight;
+        int width=(narrow?desktop.Width+list.Parent!.Left:full)+(height>maxHeight?bar:0);
         return (new Size(Math.Min(width,maxWidth),Math.Min(height,maxHeight)),narrow);
+    }
+
+    void RefreshWorkspace()
+    {
+        if(movingWorkspace || fittingWorkspace || IsDisposed || Disposing || !Visible ||
+            WindowState!=FormWindowState.Normal)return;
+        ApplyCurrentMonitor();
+    }
+
+    void ApplyCurrentMonitor()
+    {
+        var area=Screen.FromControl(this).WorkingArea;
+        if(area!=fittedWorkspace || DeviceDpi!=fittedDpi)FitWorkspace(area);
     }
 
     void FitWorkspace(Rectangle area)
     {
-        if(IsDisposed || Disposing)return;
-        var (client,narrow)=MeasureWorkspace(area);
-        columns.AutoScrollPosition=Point.Empty;
-        columns.FlowDirection=narrow?FlowDirection.TopDown:FlowDirection.LeftToRight;
-        ClientSize=client;
-        Location=new Point(area.Left+(area.Width-Width)/2,area.Top+(area.Height-Height)/2);
+        if(IsDisposed || Disposing || fittingWorkspace)return;
+        fittingWorkspace=true;
+        try {
+            var (client,narrow)=MeasureWorkspace(area);
+            var reference=list.Parent!;
+            int inset=reference.Left;
+            int panelWidth=narrow?desktop.Width+inset:SideWidth;
+            int cardWidth=narrow?reference.Width:panelWidth-2*inset;
+            bool center=fittedWorkspace.IsEmpty || (columns.FlowDirection==FlowDirection.TopDown)!=narrow;
+            var origin=Location;
+            columns.SuspendLayout();
+            try {
+                columns.AutoScrollPosition=Point.Empty;
+                columns.FlowDirection=narrow?FlowDirection.TopDown:FlowDirection.LeftToRight;
+                linkView.ArrangeCards(panelWidth,inset,cardWidth,DeviceDpi);
+                ClientSize=client;
+            } finally { columns.ResumeLayout(true); }
+            int Position(int value,int start,int space,int extent) => center
+                ? start+Math.Max(0,(space-extent)/2)
+                : Math.Clamp(value,start,Math.Max(start,start+space-extent));
+            fittedWorkspace=area;
+            fittedDpi=DeviceDpi;
+            Location=new Point(Position(origin.X,area.Left,area.Width,Width),
+                Position(origin.Y,area.Top,area.Height,Height));
+        } finally { fittingWorkspace=false; }
     }
 
     void ShowApp()
@@ -342,6 +393,7 @@ internal sealed partial class MainForm : Form
             }
             line.Location=new Point(0,(int)Math.Round(lines.Count*65*scale));
             line.Pick.CheckedChanged+=(_,_)=>ChangeSelection(line);
+            line.SourceEdit+=(bit,value)=>SetSource(d,bit,value);
             line.Gain.Committed+=v=>ChangeVolume(d.Id,v);
             line.Timing.Click+=(_,_)=>AdjustRoom(d);
             tips.SetToolTip(line.Pick,$"{d}\n{d.Id}");
@@ -375,6 +427,7 @@ internal sealed partial class MainForm : Form
                 }
             }
             config.Select(add?Selected.Append(d):Selected.Where(s=>s.Id!=d.Id));
+            RouteLanes();
             config.Save();
             failed=null;
             if(session!=null && joined.Count==0){_=Disconnect();Share();return;}
@@ -481,8 +534,13 @@ internal sealed partial class MainForm : Form
     void RenderLevels()
     {
         ShowCastMute();
+        if(assignMenu!=null){
+            assignMenu.Visible=Independent;
+            assignMenu.Enabled=!OutputBusy && !BtLive;
+        }
         int? threshold=config.Protect?config.Threshold:null;
-        var rooms=Selected;
+        var rooms=session!=null?Selected.Where(d=>joined.Contains(d.Id)).ToList():
+            PhoneOwnsTiming?Selected.Where(HasMobile).ToList():Selected;
         mix.Load(rooms.Select(d=>{
             var r=reports.GetValueOrDefault(d.Id);
             int desired=SafeRestore(d,config.SavedLevel(d)??config.Master??35);
@@ -516,7 +574,8 @@ internal sealed partial class MainForm : Form
                 if(entry.Yes("on"))level=entry.Number("volume");
             }
             if(preview?.FirstOrDefault(g=>g.Ip==d.Id) is Gain proposed)level=proposed.To;
-            row.Gain.Display(level,editable && selected,threshold);
+            RefreshAllocation(row,editable,online||selected);
+            row.Gain.Display(level,editable && rooms.Contains(d),threshold);
             var adjustment=ActiveTrim(d);
             int trim=adjustment??0;
             row.Timing.Text=Words.Get("DelayValue", trim);
@@ -677,7 +736,8 @@ internal sealed partial class MainForm : Form
            (Available.Length!=Selected.Count || !Online || discovery.Pending)){
             if(await PrepareGroup(Selected.Select(d=>d.Id).ToArray(),false,false)==null)return;
         }
-        var chosen=Available;
+        var chosen=Available.Where(d=>tone || pendingJoin || HasDesktop(d)).ToArray();
+        if(chosen.Length==0){failed=Words.Get("SelectOnline");if(warm!=null)await Task.Run(warm.Dispose);UpdateUi();return;}
         if(!Online || session!=null || busy || scanning || checkingGroup || suspending || TransferBusy){
             if(warm!=null)await Task.Run(warm.Dispose);
             return;
@@ -702,6 +762,7 @@ internal sealed partial class MainForm : Form
             if(warm==null)mixer.Clear();
             mixer.Incoming.Tune(config.Delay);
             pending??=new Streamer(tone?null:dest?.Id,config.Delay,mixer:tone?null:mixer,waitForRoute:!tone);
+            if(!tone)pending.Assign(SpeakerAllocation.Encode(chosen,config,pendingJoin || receive!=null ? 3:2));
             if(startMuted && !tone) pending.Silence.Set(pending.Silence.Id,true);
             foreach(var d in chosen) pending.Adjust(d.Id,config.Trim(d));
             var preparing=pending;
@@ -763,7 +824,7 @@ internal sealed partial class MainForm : Form
             StopSystemVolume();
             failed=Nice(ex);
             pending??=session;
-            screenCycle=null;session=null;joined.Clear();applied.Clear();reports.Clear();
+            sourceCycles.Clear();screenCycle=null;session=null;joined.Clear();applied.Clear();reports.Clear();
             if(pending!=null) await Task.Run(pending.Dispose);
             RestoreOutput();
             if(!Visible) tray.ShowBalloonTip(5000,Words.Get("CannotCast"),failed,ToolTipIcon.Warning);
@@ -790,7 +851,7 @@ internal sealed partial class MainForm : Form
         relayWindow.Clear();
         health.Clear();
         feeding=false;phoneStartedHost=false;
-        screenCycle=null;session=null;joined.Clear();applied.Clear();reports.Clear();
+        sourceCycles.Clear();screenCycle=null;session=null;joined.Clear();applied.Clear();reports.Clear();
         try { await Task.Run(old.Dispose); }
         catch(Exception ex) {failed=Nice(ex);}
         finally {
@@ -845,6 +906,7 @@ internal sealed partial class MainForm : Form
                 joined.Remove(r.Ip);
                 applied.Remove(r.Ip);
                 config.Select(Selected.Where(s=>s.Id!=r.Ip));
+                RouteLanes();
                 config.Save();DisplayList();
                 failed=Words.Get("OneTakenOver");
                 continue;
@@ -903,6 +965,9 @@ internal sealed partial class MainForm : Form
     {
         if(stop.WaitOne(0)) { ExitApp();return; }
         if(open.WaitOne(0)) ShowApp();
+        // Also cover keyboard monitor moves, topology changes and restoring
+        // from the tray. Equal-DPI monitors don't raise DpiChanged.
+        if(!closing && linkClock%4==0)RefreshWorkspace();
         LinkTick();
         if(discovery.Pending && !automaticBrowse)_=BrowseIdle();
         if(!closing)ShowRouteStatus(reports.Values.Count(x=>x.Streaming));

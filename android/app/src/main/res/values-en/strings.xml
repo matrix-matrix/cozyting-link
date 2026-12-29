@@ -745,7 +745,20 @@
     <string name="route_pc">PC only</string>
     <string name="route_phone">Phone only</string>
     <string name="route_local">Both local</string>
-    <string name="route_mix_detail">Both to speakers</string>
+    <string name="route_mix_detail">Use assigned speakers</string>
+    <string name="source_phone">Phone</string>
+    <string name="source_pc">PC</string>
+    <string name="map_phone">Phone only</string>
+    <string name="map_pc">PC only</string>
+    <string name="map_mix">Mixed</string>
+    <string name="map_standby">Standby</string>
+    <string name="map_off">Unused</string>
+    <string name="map_last">Choose another speaker first or switch this source to local playback.</string>
+    <string name="map_bluetooth">Switch to Wi-Fi to assign speakers independently. Bluetooth combines both sources.</string>
+    <string name="boot_link">Connect to PC on startup</string>
+    <string name="boot_link_hint">Reconnect to the paired PC after the first unlock. Keep the notification without starting audio or wireless debugging. A manual disconnect requires a manual reconnect.</string>
+    <string name="split_bt">Select the same speakers for both sources before using Bluetooth mixing.</string>
+    <string name="map_wait">Syncing speakers. Please try again.</string>
     <string name="route_pc_detail">Phone stays local</string>
     <string name="route_phone_detail">PC stays local</string>
     <string name="route_local_detail">Stop casting</string>
@@ -852,4 +865,8 @@
     <string name="restore_interrupted_media_info">The previous cast may have been interrupted. Media is muted. Its previous volume was %1$d/%2$d. Restoring it may play sound immediately.</string>
     <string name="recovery_leave_muted">Keep muted</string>
     <string name="recovery_restore_index">Restore volume</string>
+    <string name="assign_menu">Assign speakers</string>
+    <string name="assign_phone">Use PC selection for phone</string>
+    <string name="assign_pc">Use phone selection for PC</string>
+    <string name="assign_all">Select all for both</string>
 </resources>

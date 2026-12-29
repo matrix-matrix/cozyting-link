@@ -1429,8 +1429,14 @@ class CastService : Service() {
         if(notify && DeskLink.online)DeskLink.send(packet("cancelTransfer","ref" to t.ref))
     }
 
+    private fun transferIds(direct:Boolean):Set<String> {
+        val active=activeReceiverIps().toSet()
+        val assignment=DeskLink.assignment
+        return if(direct && assignment!=null) assignment.directTargets(active).orEmpty() else active
+    }
+
     private fun beginTransfer(ref:String,direct:Boolean):TransferState? {
-        val ids=activeReceiverIps().toSet()
+        val ids=transferIds(direct)
         if(transfer!=null || ref.length!=32 || ids.isEmpty() || !running.get() ||
             !DeskLink.stagedTransfer || DeskLink.recovering || DeskLink.awaitingResume ||
             direct!=DeskLink.relay || returningLocal || !linkPrefs().getBoolean("control",false))return null
@@ -1444,7 +1450,7 @@ class CastService : Service() {
     private fun validTransfer(t:TransferState)=transfer===t && running.get() && !returningLocal &&
         t.direct==DeskLink.relay && DeskLink.stagedTransfer && !DeskLink.awaitingResume &&
         linkPrefs().getBoolean("control",false) &&
-        t.accepts(t.ref,handle,activeReceiverIps().toSet(),DeskLink.mixSession,android.os.SystemClock.elapsedRealtime())
+        t.accepts(t.ref,handle,transferIds(t.direct),DeskLink.mixSession,android.os.SystemClock.elapsedRealtime())
 
     private fun receiveTransfer(msg:JSONObject) {
         val ref=msg.optString("ref")
@@ -1454,7 +1460,7 @@ class CastService : Service() {
                 val session=DeskLink.mixSession
                 if(session.isEmpty() || msg.optString("session")!=session ||
                     !DeskLink.state.optBoolean("receiving") ||
-                    DirectSnapshot.read(msg,activeReceiverIps().toSet())==null) {
+                    DirectSnapshot.read(msg,transferIds(true))==null) {
                     DeskLink.send(packet("cancelTransfer","ref" to ref));return
                 }
                 val t=beginTransfer(ref,true)?:run{DeskLink.send(packet("cancelTransfer","ref" to ref));return}
@@ -1625,8 +1631,10 @@ class CastService : Service() {
     private fun resumeDirect(final:DirectSnapshot?=null){
         if(!running.get() || !DeskLink.relay || DeskLink.recovering)return
         val h=handle
-        val ids=activeInitialIps
+        val ids=final?.levels?.keys?.toList() ?: DeskLink.assignment?.assigned(1)?.filter { it in activeInitialIps } ?: activeInitialIps
         if(ids.isEmpty()){stopCast();stopSelf();return}
+        activeInitialIps=ids
+        setActiveReceiverIps(ids)
         val delay=final?.delay ?: DeskLink.state.optInt("delay").takeIf { it in 50..3000 }
             ?: settingsStore.delayMs.takeIf{it>0} ?: autoDelayMs(this)
         settingsStore.delayMs=delay

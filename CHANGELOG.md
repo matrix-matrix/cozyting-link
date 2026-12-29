@@ -2,6 +2,8 @@
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
+**[v1.1.0](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.0)**　Android 和 Windows 支持[按设备分配音源与部分混音](INSTALL.md#独立设备分配与部分混音)。可分别设置开机自动运行，双向遥控键跟随播放器状态，Windows 横竖屏自动重排。
+
 **[v1.0.22](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.22)**　Android 与 Windows 一起更新。手机直投和 Wi-Fi 双端混音可直接切换，缩短停顿并保留每台设备的音量。Windows 唤醒或重新联网后自动搜索音箱。
 
 **[v1.0.21](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.21)**　Android 可停用或恢复整机 ADB 授权超时，改进无线调试配对失效引导及通话后媒体静音恢复。Windows 保持 1.0.17。

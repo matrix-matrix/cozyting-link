@@ -51,6 +51,23 @@ internal static class MixCheck
         catch(OperationCanceledException){Check(cancelled.IsCanceled,"cancel during handoff never resumes phone");}
     }
     public static int Run(){
+        var a1=new Speaker("127.0.0.2","Screen","A");
+        var b1=new Speaker("127.0.0.3","Screen","B");
+        var prefs1=new Settings();
+        prefs1.Select([a1,b1]);
+        Check(prefs1.Assigned(a1)==3 && prefs1.Assigned(b1)==3,"legacy selection starts with both inputs");
+        prefs1.Assign(a1,2);prefs1.Assign(b1,1);
+        Check(SpeakerAllocation.Encode(prefs1.Targets!,prefs1,3)=="127.0.0.2=2,127.0.0.3=1","one distinct stream per room");
+        Check(SpeakerAllocation.Encode(prefs1.Targets!,prefs1,2)=="127.0.0.2=2","PC alone cannot reach phone-only speaker");
+        Check(SpeakerAllocation.Encode(prefs1.Targets!,prefs1,1)=="127.0.0.3=1","phone alone cannot reach PC-only speaker");
+        prefs1.Assign(a1,3);
+        Check(SpeakerAllocation.Encode(prefs1.Targets!,prefs1,3)=="127.0.0.2=3,127.0.0.3=1","partial mix");
+        Check(SpeakerAllocation.Last(3,2,1,false) && !SpeakerAllocation.Last(1,2,1,false),"last live speaker guard");
+        var moved=b1 with{Id="127.0.0.9"};
+        RoomSelection.Match(prefs1,[a1,moved]);
+        Check(prefs1.Assigned(moved)==1 && prefs1.Assigned(b1)==0,"membership follows verified relocation");
+        prefs1.Assign(moved,0);
+        Check(prefs1.Targets!.Count==1 && prefs1.Sources.Count==0,"unassign without stale source");
         Task.Run(ReceiverDiscoveryCheck.Run).GetAwaiter().GetResult();
         var id=Guid.NewGuid().ToString("N");
         var ticket=new TransferTicket(id,2,1,["A","B"],100);
@@ -326,7 +343,10 @@ internal static class MixCheck
         var options=new LinkSettings{Pc=50,Phone=70,Limit=true};
         m.Set(options);
         for(int i=0;i<4;i++)m.Incoming.Push(frame);
-        Array.Fill(f,.2f);m.Process(f);
+        var phoneSamples=new short[Aac.Samples];var pcSamples=new short[Aac.Samples];
+        Array.Fill(f,.2f);m.Process(f,phoneSamples,pcSamples);
+        Check(Math.Abs(phoneSamples[100]-11468)<2 && Math.Abs(pcSamples[100]-3276)<2,
+            "source-only samples isolated before mix on same tick");
         Check(Math.Abs(f[100]-.45f)<.0001f && m.Both==1,"two source gain sum");
         options.Pc=100;options.Phone=100;
         m.Set(options);

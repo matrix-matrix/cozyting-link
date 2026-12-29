@@ -87,6 +87,7 @@ internal sealed partial class MainForm
         Phone=state;
         ObservePhoneGroup(state);
         foreach(var line in lines) RefreshCaption(line);
+        if(wasDirect!=Phone.Yes("direct") || lines.Any(l=>l.Mobile.Visible!=(Independent||HasSeparate)))RenderLevels();
         if(session==null && (wasDirect || Phone.Yes("direct"))){SyncTiming();RenderLevels();}
         if(!CanSyncRooms){shared.Reset();return;}
         if(state.Yes("direct") && session==null && !busy && !testing)
@@ -97,7 +98,14 @@ internal sealed partial class MainForm
         if(state.Yes("direct") && session==null){
             var active=RoomSync.Match(state["rooms"] as JsonArray,destinations,true);
             if(active==null || active.Count==0)return;
-            config.Select(active);
+            if(Independent && HasSeparate){
+                var previously=Selected.ToList();
+                var pc=previously.Where(HasDesktop).ToList();
+                var union=pc.Concat(active).DistinctBy(d=>d.Id).ToList();
+                if(union.Count>MiPlay.Capacity)return;
+                config.Select(union);
+                foreach(var d in union)config.Assign(d,(active.Contains(d)?1:0)|(pc.Contains(d)?2:0));
+            }else config.Select(active);
             config.Save();
             DisplayList();UpdateUi();
         }
@@ -137,7 +145,16 @@ internal sealed partial class MainForm
         if(!CanSyncRooms || !shared.Next(msg.Number("edit")))return;
         if(!busy && !scanning && !checkingGroup && !pendingJoin && !testing && !volumeDialog &&
            msg["on"] is JsonValue v && v.TryGetValue<bool>(out var enabled))
-            SelectRoom(msg.Text("id"),enabled);
+        {
+            if(Independent && msg.Number("preset") is >=1 and <=3) {
+                BulkSources(msg.Number("preset")); Share();return;
+            }
+            string id=msg.Text("id");
+            if(Independent && msg.Number("source") is 1 or 2 && lines.Find(l=>l.Device.Id==id) is {} line) {
+                SetSource(line.Device,msg.Number("source"),enabled);return;
+            }
+            if(!HasSeparate && !msg.ContainsKey("source"))SelectRoom(id,enabled);
+        }
         Share();
     }
 }

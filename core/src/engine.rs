@@ -534,10 +534,18 @@ pub fn connect_with_volume_confirmed(
 }
 
 pub fn push_aac(handle: i64, bytes: Vec<u8>) -> i32 {
+    push_routed(handle, bytes, None)
+}
+
+pub(crate) fn take_key_with_address(handle: i64) -> u64 {
+    session(handle).map_or(0, |s| s.take_key_with_address())
+}
+
+pub(crate) fn push_routed(handle:i64, bytes:Vec<u8>, routes:Option<Box<crate::session::SplitFrames>>) -> i32 {
     let Some(e) = engine(handle) else { return -1 };
     let feed = e.feed.lock().unwrap().clone();
     let Some(feed) = feed else { return -2 };
-    match feed.try_send(CapturedAu { capture_us: now_us(), aac: bytes }) {
+    match feed.try_send(CapturedAu { capture_us: now_us(), aac: bytes, routes }) {
         Ok(()) => 0,
         Err(_) => -4,
     }

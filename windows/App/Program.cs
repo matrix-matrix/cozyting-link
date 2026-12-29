@@ -43,7 +43,7 @@ internal static class Program
         using var single=new Mutex(true,SessionKey,out bool created);
         bool quit=args.Contains("--quit")||args.Contains("--uninstall");
         if(!created){
-            if(!quit) { open.Set(); return 0; }
+            if(!quit) { if(!args.Contains("--tray"))open.Set(); return 0; }
             stop.Set();
             try { if(!single.WaitOne(15000)) return 3; }
             catch(AbandonedMutexException) {}

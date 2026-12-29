@@ -44,6 +44,26 @@ internal class RoomSelection {
         return changed
     }
 
+    fun preset(op:Int):Boolean {
+        if(selected==null || !DeskLink.canControl || op !in 1..3 || pending)return false
+        val serial=request+1
+        if(!DeskLink.send(packet("roomPick","preset" to op,"on" to true,"edit" to serial)))return false
+        request=serial
+        pending=true
+        until=SystemClock.elapsedRealtime()+5000
+        return true
+    }
+
+    fun assign(id:String,bit:Int,checked:Boolean):Boolean {
+        if (selected==null || !DeskLink.canControl || bit !in 1..2)return false
+        val serial=request+1
+        if(!DeskLink.send(packet("roomPick","id" to id,"on" to checked,"source" to bit,"edit" to serial)))return false
+        request=serial
+        pending=true
+        until=SystemClock.elapsedRealtime()+5000
+        return true
+    }
+
     fun pick(id: String, checked: Boolean): Boolean {
         if (selected == null || !DeskLink.canControl) return false
         return edit(id, checked, SystemClock.elapsedRealtime()) { serial ->

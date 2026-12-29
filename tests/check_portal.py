@@ -45,6 +45,25 @@ class Portal(unittest.TestCase):
             self.assertIn(phrase, mobile)
         self.assertNotIn("兼容模式", mobile)
 
+    def test_per_device_routing_and_startup(self):
+        for prefix in ("", "en", "ja"):
+            page = (DOCS / prefix / "index.html").read_text(encoding="utf8")
+            for anchor in ("assignment", "startup"):
+                self.assertEqual(page.count(f'id="{anchor}"'), 1)
+                self.assertIn(f'href="#{anchor}"', page)
+            demo = page.split('id="assignment"', 1)[1].split("</section>", 1)[0]
+            self.assertIn("Wi-Fi", demo)
+            self.assertIn("蓝牙" if not prefix else "Bluetooth", demo)
+            self.assertEqual(len(re.search(r'data-results="([^"]+)"', demo)[1].split("|")), 4)
+            self.assertEqual(re.findall(r'aria-pressed="(true|false)"', demo),
+                             ["true", "true", "true", "false"])
+            self.assertEqual(demo.count('aria-live="polite"'), 2)
+            startup = page.split('id="startup"', 1)[1].split("</section>", 1)[0]
+            for item in ("Windows", "Android", "assets/startup.png"):
+                self.assertIn(item, startup)
+            self.assertIn("site.js?", page)
+        self.assertIn("startup.png", images.FILES)
+
     def test_local_assets_and_anchors(self):
         self.assertEqual(len(set(self.ids)), len(self.ids))
         for tag, attrs in self.page.elements:

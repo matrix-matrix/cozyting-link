@@ -78,6 +78,10 @@ internal sealed partial class MainForm {
     internal async Task ChooseOutput(OutputChoice choice) {
         if(!AllowOutput(choice) || OutputNow is not OutputChoice current)return;
         if(choice==current)return;
+        if(Independent && ((choice is OutputChoice.Phone or OutputChoice.Both) && !Selected.Any(HasMobile) ||
+           (choice is OutputChoice.Computer or OutputChoice.Both) && !Selected.Any(HasDesktop))){
+            ReportRoute(Words.Get("SelectOnline"));return;
+        }
         if(session==null && choice is OutputChoice.Computer or OutputChoice.Both){
             var ids=IntendedRooms();
             bool direct=current==OutputChoice.Phone;

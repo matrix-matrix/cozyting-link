@@ -85,7 +85,7 @@
   <data name="PcOnly" xml:space="preserve"><value>PC only</value></data>
   <data name="PhoneOnly" xml:space="preserve"><value>Phone only</value></data>
   <data name="Local" xml:space="preserve"><value>Local</value></data>
-  <data name="RouteBoth" xml:space="preserve"><value>Mix both sources</value></data>
+  <data name="RouteBoth" xml:space="preserve"><value>Assigned speakers</value></data>
   <data name="RoutePc" xml:space="preserve"><value>Phone plays locally</value></data>
   <data name="RoutePhone" xml:space="preserve"><value>PC plays locally</value></data>
   <data name="RouteLocal" xml:space="preserve"><value>Stop casting</value></data>
@@ -123,6 +123,8 @@
   <data name="PcTip" xml:space="preserve"><value>Drag to adjust the PC input. Right-click to mute or restore.</value></data>
   <data name="RemotePhone" xml:space="preserve"><value>Remote</value></data>
   <data name="Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="PlayerPlay" xml:space="preserve"><value>Play</value></data>
+  <data name="PlayerPause" xml:space="preserve"><value>Pause</value></data>
   <data name="PlayPause" xml:space="preserve"><value>Play / pause</value></data>
   <data name="Next" xml:space="preserve"><value>Next</value></data>
   <data name="PhonePermissions" xml:space="preserve"><value>Phone connection and permissions</value></data>
@@ -589,4 +591,14 @@
   <data name="SourceToSpeaker" xml:space="preserve"><value>Cast {0} audio to speakers</value></data>
   <data name="SourceLocal" xml:space="preserve"><value>Play locally on {0}</value></data>
   <data name="SourceStop" xml:space="preserve"><value>Stop casting and play on {0}</value></data>
+  <data name="SeparateBt" xml:space="preserve"><value>Bluetooth mixes both sources. Use Wi-Fi for separate speaker lists.</value></data>
+  <data name="MapPc" xml:space="preserve"><value>PC only</value></data>
+  <data name="MapMixed" xml:space="preserve"><value>Mixed</value></data>
+  <data name="MapIdle" xml:space="preserve"><value>Standby</value></data>
+  <data name="MapNone" xml:space="preserve"><value>Unused</value></data>
+  <data name="LastSource" xml:space="preserve"><value>Choose another speaker first or switch that source to local playback.</value></data>
+  <data name="AssignMenu" xml:space="preserve"><value>Assign ▾</value></data>
+  <data name="AssignPhone" xml:space="preserve"><value>Use PC selection for phone</value></data>
+  <data name="AssignPc" xml:space="preserve"><value>Use phone selection for PC</value></data>
+  <data name="AssignAll" xml:space="preserve"><value>Select all for both</value></data>
 </root>

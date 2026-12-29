@@ -49,6 +49,7 @@ internal sealed class LinkPanel: Panel
     long nextScan;
     readonly ActionButton pair,drop;
     readonly ActionButton[] choices=new ActionButton[4];
+    readonly Label[] routeCaptions=new Label[4];
     readonly Label routeHint;
     static string[] routeNames=>[Words.Get("Both"),Words.Get("PcOnly"),Words.Get("PhoneOnly"),Words.Get("Local")];
     static string[] routeDetails=>[Words.Get("RouteBoth"),Words.Get("RoutePc"),Words.Get("RoutePhone"),Words.Get("RouteLocal")];
@@ -87,7 +88,7 @@ internal sealed class LinkPanel: Panel
         SuspendLayout();
         owner=main;link=server;settings=options;
         AccessibleName=Words.Get("PhoneLink"); BackColor=Canvas;ForeColor=Primary;Font=Face();
-        Size=new(608,753);
+        Size=new(ColumnDip,753);
         TextAt(this,Words.Get("PhoneLink"),22,4,204,40,true,15);
         summary=TextAt(this,"",233,8,352,32,true,10);
         summary.TextAlign=ContentAlignment.MiddleRight;
@@ -109,10 +110,10 @@ internal sealed class LinkPanel: Panel
         desc=TextAt(a,"",13,112,536,26,false,9);
         control=Check(a,Words.Get("PhoneRemote"),17,148,173,v=>{settings.Control=v;owner.LinkChanged();});
         accept=Check(a,Words.Get("ReceiveAudio"),190,148,168,v=>{settings.Accept=v;owner.LinkChanged();});
-        TextAt(a,Words.Get("IdleStop"),358,148,73,29,false,9);
+        var idleLabel=TextAt(a,Words.Get("IdleStop"),358,148,73,29,false,9);
         var idle=Ms(a,432,148,67,0,60,v=>{settings.IdleMinutes=v;owner.LinkChanged();});
         idle.Increment=1;idle.Value=settings.IdleMinutes;idle.AccessibleName=Words.Get("IdleMinutes");
-        TextAt(a,Words.Get("Minutes"),503,148,43,29,false,9);help.SetToolTip(idle,Words.Get("IdleTip"));
+        var minutes=TextAt(a,Words.Get("Minutes"),503,148,43,29,false,9);help.SetToolTip(idle,Words.Get("IdleTip"));
         help.SetToolTip(control,Words.Get("PhoneControlHelp"));
         var routes=Add(this,new Card(),22,routesTop,564,routesHeight);
         TextAt(routes,Words.Get("PlaybackRoute"),15,2,103,30,true,11);
@@ -127,6 +128,7 @@ internal sealed class LinkPanel: Panel
             choices[i]=tile;
             tile.AccessibleName=routeNames[i]+" · "+routeDetails[i];
             var note=TextAt(routes,routeDetails[i],x,68,129,24,false,8.5f);
+            routeCaptions[i]=note;
             note.TextAlign=ContentAlignment.MiddleCenter;
             note.Cursor=Cursors.Hand;
             note.Click+=(_,_)=>tile.PerformClick();
@@ -176,10 +178,12 @@ internal sealed class LinkPanel: Panel
         phoneInput.Name="PhoneInputState";
         mobile=Add(b,new Fader(Words.Get("PhoneGain"),260),101,96,260,34);
         mobile.Committed+=v=>{settings.Phone=v;owner.LinkChanged();};
-        TextAt(b,Words.Get("Delay"),366,52,42,29);TextAt(b,Words.Get("Delay"),366,97,42,29);
+        var pcLabel=TextAt(b,Words.Get("Delay"),366,52,42,29);
+        var phoneLabel=TextAt(b,Words.Get("Delay"),366,97,42,29);
         pcDelay=Ms(b,413,53,87,0,1000,v=>{settings.PcDelay=v;owner.LinkChanged();});
         mobileDelay=Ms(b,413,98,87,0,1000,v=>{settings.PhoneDelay=v;owner.LinkChanged();});
-        TextAt(b,"ms",505,52,40,29);TextAt(b,"ms",505,97,40,29);
+        var pcMs=TextAt(b,"ms",505,52,40,29);
+        var phoneMs=TextAt(b,"ms",505,97,40,29);
         duck=Check(b,Words.Get("Duck"),17,135,293,v=>{settings.Duck=v;owner.LinkChanged();});
         limit=Check(b,Words.Get("Limiter"),341,135,204,v=>{settings.Limit=v;owner.LinkChanged();});
         var gainMenu=new ContextMenuStrip();
@@ -188,11 +192,11 @@ internal sealed class LinkPanel: Panel
         pc.ContextMenuStrip=gainMenu;
         help.SetToolTip(pc,Words.Get("PcTip"));
         var c=Add(this,new Card(),22,remoteTop,564,remoteHeight);
-        TextAt(c,Words.Get("RemotePhone"),14,7,99,36,true,11);
-        remoteState=TextAt(c,"",15,44,534,27);
-        sourceTitle=TextAt(c,SourcePrompt,194,7,140,34);
+        TextAt(c,Words.Get("RemotePhone"),14,7,99,31,true,11);
+        remoteState=TextAt(c,"",121,7,428,31);
+        sourceTitle=TextAt(c,SourcePrompt,15,40,140,30);
         sourceTitle.TextAlign=ContentAlignment.MiddleRight;
-        sources=Choice(c,344,11,202);
+        sources=Choice(c,160,41,389);
         sources.AccessibleName=SourcePrompt;
         sources.DropDownWidth=260;
         sources.SelectionChangeCommitted+=(_,_)=>{
@@ -200,10 +204,19 @@ internal sealed class LinkPanel: Panel
                 link.Send(new{op="source",id=d.Id});
         };
         transport=[
-            ButtonAt(c,Words.Get("Previous"),15,75,170,()=>SendMedia("prev")),
-            ButtonAt(c,Words.Get("PlayPause"),195,75,170,()=>SendMedia("toggle")),
-            ButtonAt(c,Words.Get("Next"),375,75,170,()=>SendMedia("next"))
+            ButtonAt(c,Words.Get("Previous"),15,75,170,()=>SendMedia(0)),
+            ButtonAt(c,Words.Get("PlayPause"),195,75,170,()=>SendMedia(1)),
+            ButtonAt(c,Words.Get("Next"),375,75,170,()=>SendMedia(2))
         ];
+        // The same panel becomes as wide as the desktop cards when stacked.
+        // Keep edge controls pinned and give the extra width to the inputs.
+        const AnchorStyles right = AnchorStyles.Top | AnchorStyles.Right;
+        foreach (Control part in new Control[] { getAndroid,scan,pair,drop,idleLabel,idle,minutes,
+            skipBooks,transportMode,pcLabel,phoneLabel,pcDelay,mobileDelay,pcMs,phoneMs,limit })
+            part.Anchor = right;
+        foreach (Control part in new Control[] { address,pairText,desc,accept,
+            routeHint,trackChoice,bluetoothAuto,level,pc,mobile,duck,remoteState,sources })
+            part.Anchor = right | AnchorStyles.Left;
         routes.TabIndex=0;b.TabIndex=1;c.TabIndex=2;a.TabIndex=3;
         a.AccessibleName=Words.Get("PhonePermissions");
         routes.AccessibleName=Words.Get("PlaybackRoute");
@@ -219,9 +232,54 @@ internal sealed class LinkPanel: Panel
         Disposed+=(_,_)=>{readTimer.Dispose();help.Dispose();gainMenu.Dispose();};
         ResumeLayout(true);
     }
-    void SendMedia(string key){
-        if(!phone.Yes("control"))MessageBox.Show(this,Words.Get("AllowRemote"));
-        else if(link.Send(new{op="media",key}))owner.TrackRemoteOperation("phone");
+    internal const int ColumnDip = 608;
+    internal void ArrangeCards(int panelWidth, int inset, int cardWidth, int dpi) {
+        int Dip(int n) => (int)Math.Round(n*dpi/96d);
+        int margin = Dip(15);
+        void Row(Control[] row, int gap) {
+            // Compute both edges from the original units; repeated moves must
+            // not accumulate fractional pixel errors at 125% or 150% scaling.
+            int pitch = cardWidth - 2*margin + gap;
+            int Edge(int i) => margin + (int)Math.Round(i*pitch/(double)row.Length);
+            for (int i=0; i<row.Length; i++)
+                row[i].SetBounds(Edge(i),0,Edge(i+1)-gap-Edge(i),0,BoundsSpecified.X|BoundsSpecified.Width);
+        }
+        SuspendLayout();
+        Width = panelWidth;
+        foreach (var card in Controls.OfType<Card>())
+            card.SetBounds(inset,0,cardWidth,0,BoundsSpecified.X|BoundsSpecified.Width);
+        summary.Width = inset + cardWidth - summary.Left;
+        Row(choices,Dip(6));
+        Row(routeCaptions,Dip(6));
+        Row(transport,Dip(10));
+        ResumeLayout(true);
+    }
+    int renderedMediaSerial;
+    void SendMedia(int index) {
+        var button = transport[index];
+        if (!link.Online || !phone.Yes("control") || !button.Enabled) return;
+        if (link.Send(new { op="media", key=button.MediaAction, mediaSerial=renderedMediaSerial })) {
+            button.FlashMediaKey();
+            owner.TrackRemoteOperation("phone");
+        }
+    }
+
+    void ShowMediaControls(JsonObject? peer, bool granted) {
+        var status = granted ? peer.Text("mediaState") : "";
+        renderedMediaSerial = granted ? peer.Number("mediaSerial") : 0;
+        void Set(int index, string key, string caption) {
+            var button = transport[index];
+            button.Enabled = granted && status != "idle";
+            string label = Words.Get(caption);
+            if (button.MediaAction == key && button.AccessibleName == label) return;
+            button.SetMediaAction(key, label);
+            help.SetToolTip(button, label);
+        }
+        Set(0, "prev", "Previous");
+        if (status == "playing") Set(1, "pause", "PlayerPause");
+        else if (status == "paused") Set(1, "play", "PlayerPlay");
+        else Set(1, "toggle", "PlayPause");
+        Set(2, "next", "Next");
     }
     record DeviceOption(string Id,string Name){public override string ToString()=>Name;}
     static List<JsonObject> Items(JsonObject? data,string key)=>data?[key] is JsonArray arr?arr.OfType<JsonObject>().Take(63).ToList():[];
@@ -297,7 +355,14 @@ internal sealed class LinkPanel: Panel
             : NetworkRecovery.Label(state.Text("networkStatus")) ?? CastStatus(state,direct);
         var offer=OfferSources(state,cast);
         sourceTitle.Visible=sources.Visible=sources.Enabled=offer;
-        foreach(var key in transport)key.Enabled=granted;
+        // Keep the summary beside the heading. Only the optional single-app
+        // picker needs a second row; give its space to the keys otherwise.
+        int top = (int)Math.Round((offer ? 76 : 54)*DeviceDpi/96d);
+        int bottom = remoteState.Parent!.ClientSize.Height - (int)Math.Round((offer ? 11 : 15)*DeviceDpi/96d);
+        foreach(var key in transport)
+            if(key.Top!=top || key.Bottom!=bottom)
+                key.SetBounds(0,top,0,Math.Max(1,bottom-top),BoundsSpecified.Y|BoundsSpecified.Height);
+        ShowMediaControls(state, granted);
         var apps=offer?Items(state,"sources"):[];
         UpdateList(sources,apps,ref lastSources,SourcePrompt);
         if(offer && !sources.DroppedDown){
@@ -370,7 +435,7 @@ internal sealed class LinkPanel: Panel
                 var tile=choices[i];
                 bool active=selected==value;
                 tile.Enabled=owner.AllowOutput(value)||active;
-                tile.Text=(active?"✓ ":"")+routeNames[i];
+                tile.Text=routeNames[i];
                 tile.AccessibleName=(active?Words.Get("SelectedPrefix"):"")+routeNames[i]+" · "+routeDetails[i];
                 tile.Style(active?Blue:White,active?White:Blue,active?Blue:Edge);
                 tile.AccessibleDescription=active?Words.Get("CurrentRoute"):routeDetails[i];

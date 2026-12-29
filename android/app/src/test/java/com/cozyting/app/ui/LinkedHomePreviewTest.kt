@@ -37,8 +37,8 @@ class LinkedHomePreviewTest {
         try {
             val devices = listOf(
                 Device("this","本机播放",Kind.THIS_DEVICE,true),
-                Device("192.0.2.10","Xiaomi 智能家庭屏 10",Kind.SPEAKER,true,true,protocol=CastProtocol.MIPLAY,roomName="客厅"),
-                Device("192.0.2.11","小米智能家庭屏 11",Kind.SPEAKER,true,true,protocol=CastProtocol.MIPLAY,roomName="书房")
+                Device("192.0.2.10","家庭屏 10",Kind.SPEAKER,true,true,protocol=CastProtocol.MIPLAY,roomName="客厅"),
+                Device("192.0.2.11","家庭屏 10",Kind.SPEAKER,true,true,protocol=CastProtocol.MIPLAY,roomName="卧室")
             )
             val rooms = devices.drop(1)
             val levels = rooms.mapIndexed { i,d -> d.id to (42 - i*8) }.toMap()
@@ -177,7 +177,44 @@ class LinkedHomePreviewTest {
                     }else dialog.cancel()
                     assertEquals(0,DeskLink.roomTrim(activity,room.id))
                 }
-                DeskLink.service=null
+                // Real assignment controls with synthetic rooms. The living room
+                // gets both inputs, the bedroom only the phone.
+                server.assignment = com.cozyting.app.link.SpeakerAssignment(
+                    mapOf(rooms[0].id to 3, rooms[1].id to 1))
+                DeskLink.state.put("mediaState","playing").put("mediaSerial",7)
+                update.invoke(activity)
+                fun bindFixturePlayer() {
+                    val info = NowPlayingInfo("山间来信 · 第十二章","番茄小说",1260000,396000,true,null,"com.example.read",true,"")
+                    MainActivity::class.java.getDeclaredField("nowPlaying").apply { isAccessible=true }.set(activity,info)
+                    MainActivity::class.java.getDeclaredMethod("bindNowPlaying").apply { isAccessible=true }.invoke(activity)
+                    root.measure(exact(784),exact(1908))
+                    root.layout(0,0,784,1908)
+                }
+                bindFixturePlayer()
+                // A ToggleButton can request a second measure after its text
+                // has been autosized. Let the native renderer settle first.
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                bindFixturePlayer()
+                for ((label, selections) in listOf(R.string.source_phone to listOf(true,true),
+                    R.string.source_pc to listOf(true,false))) {
+                    val found = ArrayList<View>()
+                    root.findViewsWithText(found,activity.getString(label),View.FIND_VIEWS_WITH_TEXT)
+                    val keys = found.filterIsInstance<android.widget.ToggleButton>()
+                    assertEquals(selections,keys.map { it.isChecked })
+                    // Robolectric does not perform the final TextView layout
+                    // pass for auto-sized toggle buttons on an offscreen view.
+                    keys.forEach { key ->
+                        key.setAutoSizeTextTypeWithDefaults(android.widget.TextView.AUTO_SIZE_TEXT_TYPE_NONE)
+                        key.textSize=11f
+                        key.text = activity.getString(label)
+                        key.forceLayout()
+                        key.measure(exact(102),exact(48))
+                        key.layout(key.left,key.top,key.left+102,key.top+48)
+                        assertEquals(1,key.lineCount)
+                    }
+                    assertTrue(keys.all { it.isShown && it.width==102 && it.height==48 })
+                }
+                assertEquals(activity.getString(R.string.desk_pause),row.getChildAt(1).contentDescription)
                 assertTrue(selected(R.string.route_mix))
                 assertFalse(selected(R.string.route_phone))
                 val screen = Bitmap.createBitmap(root.width,root.height,Bitmap.Config.ARGB_8888)
@@ -186,6 +223,8 @@ class LinkedHomePreviewTest {
                 File(dir, if (dark) "home-night.png" else "home-day.png").outputStream().use {
                     screen.compress(Bitmap.CompressFormat.PNG,100,it)
                 }
+                server.assignment=null
+                DeskLink.service=null
                 DeskLink.online = false
                 DeskLink.relay = false
                 controller.pause().resume()
@@ -200,6 +239,7 @@ class LinkedHomePreviewTest {
                 val offline = ArrayList<View>()
                 root.findViewsWithText(offline,activity.getString(R.string.route_mix),View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
                 assertFalse(offline.any { it.isShown })
+                bindFixturePlayer()
                 val alone = Bitmap.createBitmap(root.width,root.height,Bitmap.Config.ARGB_8888)
                 root.draw(Canvas(alone))
                 File(dir, if (dark) "offline-night.png" else "offline-day.png").outputStream().use {

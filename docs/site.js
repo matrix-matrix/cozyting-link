@@ -7,6 +7,7 @@ const routes = {
 };
 function buttons(attribute, update, initial) {
   const controls = [...document.querySelectorAll('button[data-' + attribute + ']')];
+  if (!controls.length) return;
   function select(btn) {
     for (const c of controls) c.setAttribute('aria-pressed', String(c === btn));
     update(btn.dataset[attribute]);
@@ -57,4 +58,30 @@ async function refreshVersions() {
     a.querySelector('small').textContent = release.version + (win ? ' · x64' : ' · ARM64');
   }
 }
-refreshVersions().catch(() => {});
+if (document.querySelector('.demo')) refreshVersions().catch(() => {});
+
+// A silent, in-page routing example. No access to the user's network or devices.
+for (const panel of document.querySelectorAll('.assign-demo')) {
+  const captions = panel.dataset.results.split('|');
+  const update = [];
+  for (const row of panel.querySelectorAll('.assign-row')) {
+    const keys = Array.from(row.querySelectorAll('button'));
+    const output = row.querySelector('output');
+    const initial = keys.map(key => key.getAttribute('aria-pressed'));
+    const paint = () => {
+      const mask = keys.reduce((value, key, i) =>
+        value | (key.getAttribute('aria-pressed') === 'true' ? 1 << i : 0), 0);
+      output.textContent = captions[mask];
+    };
+    keys.forEach(key => key.addEventListener('click', () => {
+      key.setAttribute('aria-pressed', String(key.getAttribute('aria-pressed') !== 'true'));
+      paint();
+    }));
+    update.push(() => {
+      keys.forEach((key, i) => key.setAttribute('aria-pressed', initial[i]));
+      paint();
+    });
+    paint();
+  }
+  panel.querySelector('[data-reset]').addEventListener('click', () => update.forEach(reset => reset()));
+}

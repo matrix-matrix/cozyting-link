@@ -3,6 +3,8 @@
     <string name="desk_pc_off">电脑未连接</string>
     <string name="desk_title">电脑协同</string>
     <string name="desk_prev">上一曲</string>
+    <string name="desk_play">播放</string>
+    <string name="desk_pause">暂停</string>
     <string name="desk_toggle">播放 / 暂停</string>
     <string name="desk_next">下一曲</string>
     <string name="desk_meter">电脑%1$s   ·   手机%2$s</string>

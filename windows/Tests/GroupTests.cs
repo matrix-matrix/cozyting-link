@@ -27,12 +27,73 @@ internal static class GroupTests
         if(args is ["--verify-release"] or ["--verify-release",_,_]) return UpdateCheck.VerifyBuild(args).GetAwaiter().GetResult();
         if(args is ["--vendor-check"]) return DriverCheck.VerifyVendor().GetAwaiter().GetResult();
         if(args.Contains("--layout")) return LayoutCheck.Run();
+        if(args is ["--tray"])return SimulatedLogin();
         if(args.Contains("--peer")) return PeerCheck.Run().GetAwaiter().GetResult();
         if(args.Contains("--mix")) return MixCheck.Run();
         if(args.Contains("--cable")) return CableVisibilityCheck.Run();
         MediaFoundationApi.Startup();
-        try {return Run().GetAwaiter().GetResult();}
+        try {return (args.Contains("--split")?SplitTest():Run()).GetAwaiter().GetResult();}
         finally {MediaFoundationApi.Shutdown();}
+    }
+    // Exercise the actual tray startup path with a private test profile.
+    // No driver, virtual output or playback is requested here.
+    static int SimulatedLogin(){
+        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+        Application.EnableVisualStyles();
+        var prefs=new Settings { AutoWindowsUpdates=false,CloseToTray=false };
+        var a=new Speaker("127.0.0.2","Receiver A","A");
+        var b=new Speaker("127.0.0.3","Receiver B","B");
+        prefs.Assign(a,2);prefs.Assign(b,1);prefs.Save();
+        using var stop=new EventWaitHandle(false,EventResetMode.AutoReset);
+        using var open=new EventWaitHandle(false,EventResetMode.AutoReset);
+        using var form=new MainForm(stop,open,true);
+        using var timer=new System.Windows.Forms.Timer {Interval=160};
+        bool seen=false;
+        int ticks=0;
+        form.Shown+=(_,_)=>{seen=!form.Visible;timer.Start();};
+        timer.Tick+=(_,_)=>{
+            if(++ticks<26)return;
+            timer.Stop();
+            Ensure(seen && !form.Visible,"tray startup leaves the main window hidden");
+            var saved=Settings.Load();
+            Ensure(!form.Mixing && !saved.Routed && saved.BeforeCast==null,"login does not start casting");
+            Ensure(saved.Assigned(a)==2 && saved.Assigned(b)==1,"both selections returned after login");
+            stop.Set();
+        };
+        Application.Run(form);
+        return seen?0:1;
+    }
+    static async Task<int> SplitTest()
+    {
+        using var a=new Receiver("127.0.0.2",50);
+        using var b=new Receiver("127.0.0.3",30);
+        using var core=new MiPlay(400);
+        var connect=Task.Run(()=>core.Connect([a.Ip,b.Ip],400));
+        byte[] silent=[0x21,0x10,4,0x60,0x8c,0x1c];
+        // The engine discards pre-connect input before filling its live runway.
+        for(int i=0;i<480 && !connect.IsCompleted;i++){core.Send(silent,silent.Length);await Task.Delay(21);}
+        var status=await connect.WaitAsync(TimeSpan.FromSeconds(2));
+        Ensure(status.Receivers.Length==2,"two receivers on same timeline");
+        static bool Seen(Receiver r,byte[] marker)=>r.Packets.Any(p=>p.AsSpan().IndexOf(marker)>=0);
+        async Task Probe(int left,int right,int first){
+            byte[] Code(int lane)=>Enumerable.Repeat((byte)(first+lane),28).ToArray();
+            var f=Code(1);var c=Code(2);var m=Code(3);
+            for(int i=0;i<23;i++){core.SendSplit(f,c,m,$"{a.Ip}={left},{b.Ip}={right}");await Task.Delay(21);}
+            await Until(()=>Seen(a,Code(left)) && Seen(b,Code(right)));
+            foreach(int which in new[]{1,2,3}) {
+                Ensure(Seen(a,Code(which))==(left==which),$"A receives assigned layer {left}, check {which}");
+                Ensure(Seen(b,Code(which))==(right==which),$"B receives assigned layer {right}, check {which}");
+            }
+        }
+        await Probe(2,1,22);await Probe(3,1,34);await Probe(3,3,50);await Probe(1,2,72);
+        Ensure(a.Sessions==1 && b.Sessions==1 && a.Volume==50 && b.Volume==30,"route changes preserve connections and levels");
+        using var enc=new SplitEncoder();
+        var pcm=new short[Aac.Samples];
+        int before=a.Packets.Count;
+        for(int i=0;i<30;i++){enc.Encode(pcm,core,$"{a.Ip}=2,{b.Ip}=1",false);await Task.Delay(21);}
+        await Until(()=>a.Packets.Count>before+10);
+        Ensure(core.Dropped==0,"three live encoders produce aligned packets");
+        return 0;
     }
     static async Task<int> Run()
     {

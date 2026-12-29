@@ -3,7 +3,6 @@ package com.cozyting.app.link
 import android.app.*
 import com.cozyting.app.ui.AppLocaleManager
 import android.content.*
-import android.media.session.MediaSessionManager
 import android.os.*
 import android.widget.Toast
 import com.cozyting.app.*
@@ -81,7 +80,7 @@ internal object DeskLink {
     }
     fun forget(c:Context) {
         // Device timing offsets belong to the phone, not the paired computer.
-        c.linkPrefs().edit().remove("secret").remove("fingerprint").remove("enabled")
+        c.linkPrefs().edit().remove("secret").remove("fingerprint").remove("enabled").remove("bootLink")
             .remove("address").remove("control").remove("btApproved").remove("btLevel").remove("btAuto").apply()
         host=null
         pcPeer=null
@@ -104,7 +103,19 @@ internal object DeskLink {
     fun audio(buf:ByteArray,n:Int){
         if(acceptsAudio())service?.audio(buf,n)
     }
-    val sharedRooms get() = if (canControl) service?.selection?.selected else null
+    val assignment get() = if(canControl) service?.assignment else null
+    val phoneRooms get() = if(canControl) service?.selection?.selected else null
+    val sharedRooms get() = if(pcLive && assignment!=null)
+        state.rooms().filter{it.optBoolean("on")}.map{it.optString("id")}.toSet() else phoneRooms
+    fun assign(id:String,bit:Int,on:Boolean):Boolean {
+        val d=service?:return false
+        val current=assignment?:return false
+        if(id !in current.masks || btLive || preparing || state.optBoolean("busy"))return false
+        if(!d.selection.assign(id,bit,on))return false
+        val mask=current.masks.getValue(id)
+        d.assignment=SpeakerAssignment(current.masks+(id to if(on)mask or bit else mask and bit.inv()))
+        return true
+    }
     val desktopOnly: Boolean get() = pcLive && canControl && !CastService.running.get() &&
         !relay && sharedRooms != null
     fun pickRoom(id:String, on:Boolean): Boolean = service?.selection?.pick(id,on) == true
@@ -191,6 +202,7 @@ internal class DeskService:Service(){
     val bluetooth by lazy { BluetoothTransport(this) }
     fun shareTransport(): Boolean = DeskLink.online && send(localState())
     val selection = RoomSelection()
+    var assignment: SpeakerAssignment? = null
     private var lastRoomRevision = -1
     private var appliedDirect: Set<String>? = null
     private var phoneVolumeAck=0
@@ -403,7 +415,7 @@ internal class DeskService:Service(){
         routes.clear()
         DeskLink.edits.reset()
         phoneVolumeAck=0
-        selection.reset()
+        selection.reset();assignment=null
         lastRoomRevision = -1
         appliedDirect = null
         DeskLink.afterRelease=null;DeskLink.invitation=0
@@ -447,7 +459,7 @@ internal class DeskService:Service(){
         return packet("state","trackKind" to kind,"trackSerial" to serial,"trackSession" to route,
             "screenHold" to screenPlayers.heldIn(route),"muteSession" to gate?.id.orEmpty(),"castMuted" to (gate?.muted==true),"volumeAck" to phoneVolumeAck,"captureGap" to (queue?.captureGapMs?:0),"txSkip" to (queue?.skipped?:0),
             "txPeak" to (queue?.txPeak?:0),"copyPeak" to (queue?.copyPeak?:0),"copySkip" to (queue?.copySkip?:0),
-            "transferV" to 1,"roomSync" to 1,"routes" to true,"directRoutes" to true,"direct" to direct,"relay" to DeskLink.relay,"suspended" to DeskLink.suspended,
+            "assignmentV" to 1,"transferV" to 1,"roomSync" to 1,"routes" to true,"directRoutes" to true,"direct" to direct,"relay" to DeskLink.relay,"suspended" to DeskLink.suspended,
             "networkStatus" to CastService.networkStatus,
             "inputState" to (if (control && CastService.running.get()) CastService.audioStatus else ""),
             "paused" to CastService.paused,"control" to control,"rooms" to rooms,"sources" to sources,
@@ -455,7 +467,7 @@ internal class DeskService:Service(){
             "sourceId" to (if(sources.length()>0)CastService.targetPackage else ""),
             "source" to if(!control || !CastService.running.get())"" else if(CastService.activeScopeMode==CaptureScopeMode.SINGLE_APP)CastService.targetLabel.take(64) else AppLocaleManager.localizedContext(this).getString(R.string.cast_notif_global_media),
             "master" to master,"delay" to (if(direct && store.delayMs>0)store.delayMs
-                else stats?.optJSONObject("latency")?.optInt("playback_delay_ms",store.delayMs)?:store.delayMs)).also { bluetooth.fill(it, control) }
+                else stats?.optJSONObject("latency")?.optInt("playback_delay_ms",store.delayMs)?:store.delayMs)).also { bluetooth.fill(it, control); remotePlayer.fill(it, control) }
     }
     private val pulse=object:Runnable{
         override fun run(){
@@ -477,7 +489,7 @@ internal class DeskService:Service(){
         if (CastService.running.get()) return // CastService owns both direct and relay volume while active.
         if (!DeskLink.canControl || !prefs.getBoolean("control",false) || DeskLink.waitingVolume ||
             !s.optBoolean("active") || selection.pending || !s.optBoolean("roomReady")) return
-        val selected = selection.selected ?: return
+        val selected = DeskLink.sharedRooms ?: return
         val levels = HandoffLevels.from(s, selected) ?: return
         val saved = store.loadSpeakerVolumes()
         val old = store.loadMasterVolume(35)
@@ -493,21 +505,24 @@ internal class DeskService:Service(){
 
     private fun syncSelection(msg:JSONObject) {
         if (!prefs.getBoolean("control",false) || !msg.optBoolean("control") || !msg.optBoolean("roomReady")) {
-            selection.reset()
+            selection.reset();assignment=null
             lastRoomRevision = -1
             appliedDirect = null
             return
         }
         val active = CastService.activeReceiverIps()
         val known = deviceStore.loadDevices().filter { it.isCastSink && it.castable }.map { it.id }.toSet() + active
-        val confirmed = RoomSelection.from(msg, known) ?: return
+        val incoming = SpeakerAssignment.read(msg,known)
+        if(msg.optInt("assignmentV")==1 && incoming==null)return
+        val confirmed = incoming?.assigned(1) ?: RoomSelection.from(msg, known) ?: return
         val revision = msg.optInt("roomRevision")
         val seen = lastRoomRevision
         if (revision < seen) return
         val changed = selection.accept(confirmed, msg.optInt("roomAck"), SystemClock.elapsedRealtime())
         if (selection.pending) return
+        assignment = incoming
         lastRoomRevision = revision
-        if (changed && confirmed.isNotEmpty()) deviceStore.saveLastSelectedSpeakerIds(confirmed)
+        if (changed && (confirmed.isNotEmpty() || incoming!=null)) deviceStore.saveLastSelectedSpeakerIds(confirmed)
         if (!CastService.running.get() || DeskLink.relay) {
             appliedDirect = null
             return
@@ -539,6 +554,8 @@ internal class DeskService:Service(){
     }
 
     private val screenPlayers by lazy { ScreenPlayers(this) }
+    private val remotePlayer by lazy { PlayerRemote(this) }
+    private val reportPlayer = Runnable { if (live && DeskLink.online) shareTransport() }
     private fun screenRoute(): String {
         if (!DeskLink.online || !DeskLink.canControl || !prefs.getBoolean("control",false)) return ""
         if (DeskLink.btLive) return DeskLink.state.optString("btSession")
@@ -651,7 +668,12 @@ internal class DeskService:Service(){
                 send(packet("trackResult","session" to route,"ok" to ok))
                 return
             }
-            "media"->{bluetooth.cancelResume();media(msg.optString("key"));return}
+            "media" -> {
+                remotePlayer.perform(msg) { bluetooth.cancelResume() }
+                main.removeCallbacks(reportPlayer)
+                main.postDelayed(reportPlayer, 160)
+                return
+            }
             "suspend"->{if(DeskLink.relay)DeskLink.castAction?.invoke("suspend");return}
         }
         if(!CastService.running.get())return
@@ -725,20 +747,8 @@ internal class DeskService:Service(){
             "pause"->action(if(CastService.paused)CastService.ACTION_RESUME else CastService.ACTION_PAUSE)
         }
     }
-    private fun media(key:String){
-        runCatching{
-            val m=getSystemService(MediaSessionManager::class.java)
-            val sessions=m.getActiveSessions(ComponentName(this,NowPlayingNotificationListener::class.java))
-                .filter{it.packageName!=packageName}
-            val c=sessions.firstOrNull{it.playbackState?.state==android.media.session.PlaybackState.STATE_PLAYING}?:sessions.firstOrNull()?:return
-            when(key) {
-                "next"->c.transportControls.skipToNext()
-                "prev"->c.transportControls.skipToPrevious()
-                "toggle"->if(c.playbackState?.state==android.media.session.PlaybackState.STATE_PLAYING)c.transportControls.pause() else c.transportControls.play()
-            }
-        }
-    }
     override fun onDestroy(){
+        main.removeCallbacks(reportPlayer)
         screenPlayers.reset()
         live=false
         SessionNotice.shared.finish(this)

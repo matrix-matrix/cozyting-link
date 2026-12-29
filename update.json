@@ -1,40 +1,40 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-28T11:26:01Z",
+  "generated_at": "2026-12-29T03:54:14Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.0.22",
-      "version": "1.0.22",
+      "tag": "v1.1.0",
+      "version": "1.1.0",
       "prerelease": false,
-      "published_at": "2026-12-28T11:25:48Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.0.22",
-      "notes": "手机直投与 Wi-Fi 双端混音可以直接切换。电脑准备好再接手，减少停顿，并保留总音量、各设备音量、静音和延迟设置。请同时更新 Windows 至 1.0.22。Update both apps for faster Wi-Fi handoffs that keep each speaker’s volume.",
+      "published_at": "2026-12-29T03:48:53Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.0",
+      "notes": "每台音箱都能单独选择手机、电脑或两路混音。两端均可设置开机自动运行，遥控键随播放器状态切换。请将两端都更新至 1.1.0。Choose phone, PC or both for each speaker. Update both apps to 1.1.0 to use independent routing.",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.0.22-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.22/CozyTing-Link-Android-1.0.22-arm64-v8a.apk",
-            "size_bytes": 3236489,
-            "sha256": "4c3a99eb28054a74931c40b641cac0ab2234d1e6f10f7ec20d6c4d44428a0ea0",
+            "name": "CozyTing-Link-Android-1.1.0-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.0/CozyTing-Link-Android-1.1.0-arm64-v8a.apk",
+            "size_bytes": 3290592,
+            "sha256": "b15f3e2832a458aca3436bb1f40fc36a9e0f67d15ddad7b5552396a53f9b0683",
             "signed": true,
-            "link_signature": "3tS3AzItXr8ps3t+8EvGUnVxL/utacWr9XsccTx4/9wKwnILQsIeM+nHWGcfamRp/uxgOW+oxRVegOd7insxnA=="
+            "link_signature": "4nnSy+5sa2qEgZ0NrDomFejNTiZTYj+wyRcEtieQONi+meaiigDK16vriEQQO1RktUghcWcaRfFTFlDV5nH7Wg=="
           }
         ]
       }
     }
   },
   "windows": {
-    "version": "1.0.22",
-    "tag": "v1.0.22",
+    "version": "1.1.0",
+    "tag": "v1.1.0",
     "arch": "x64",
-    "name": "CozyTing-Windows-1.0.22-x64-Setup.exe",
-    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.0.22/CozyTing-Windows-1.0.22-x64-Setup.exe",
-    "size_bytes": 7176022,
-    "sha256": "e4350c7ef5d4b810bdad71daeb767da485ad9b1089f787241714611b5e2a0fd9",
-    "notes": "电脑唤醒或网络恢复后，自动重新发现音箱。与 Android 1.0.22 一起使用，可缩短手机直投与 Wi-Fi 双端混音之间的切换停顿，保留每台设备的音量。Windows rediscovers speakers after wake or network changes. Update both apps for faster Wi-Fi handoffs with individual speaker levels preserved.",
-    "signature": "XlICmxswyc72h0rqf7uwWv0BosVAlmjeaRPACjyAAra8wHAiQyxNht7FBaO2hs1Ei6hJ4XHYjwVPwyEpeUZhEg=="
+    "name": "CozyTing-Windows-1.1.0-x64-Setup.exe",
+    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.0/CozyTing-Windows-1.1.0-x64-Setup.exe",
+    "size_bytes": 7188677,
+    "sha256": "a6fd90bb11d6827cd323a7938b8c26a4d3539c3687a954fcd5e69ec8f096d22a",
+    "notes": "给每台音箱单独分配手机和电脑，重叠的设备播放两路混音。支持登录后自动运行、动态遥控键和横竖屏自适应。请将手机同时更新至 1.1.0。Assign sources per speaker. Shared speakers mix both inputs. Update both apps to 1.1.0. Launch at sign-in is optional.",
+    "signature": "H9iV5QUmzo8qDgMb/+/nIliSafX8xs3FrMNyx0AC3qwXLQQcSI2Z6ne/XZBvlNd2HDKXoSIK9VRO6E65XVcG1w=="
   }
 }

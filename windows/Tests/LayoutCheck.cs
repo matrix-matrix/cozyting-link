@@ -90,15 +90,20 @@ internal static class LayoutCheck
                client.Height+form.Height-form.ClientSize.Height>area.Height)
                 throw new InvalidOperationException("Requested client exceeds work area");
             Call("FitWorkspace",area);
-            if(form.ClientSize!=client){
-                // WinForms caps a top-level form to the actual CI monitor even when
-                // simulating a large screen. Test its real content at the requested size.
+            form.PerformLayout();
+            // On small hosts WinForms may report the requested ClientSize even
+            // though the native window was capped. Measure the actual docked
+            // panel as well. Only detach for simulations larger than the host.
+            var host=Screen.FromControl(form).Bounds.Size;
+            bool capped=client.Width>Math.Min(host.Width,form.Width) ||
+                        client.Height>Math.Min(host.Height,form.Height);
+            if(form.ClientSize!=client || (capped && columns.Size!=client)){
                 columns.Dock=DockStyle.None;
                 columns.Size=client;
             }
             columns.PerformLayout();
             if(columns.Size!=client || (columns.FlowDirection==FlowDirection.TopDown)!=narrow)
-                throw new InvalidOperationException("Failed to size the simulated viewport");
+                throw new InvalidOperationException($"Viewport {area}: wanted {client} stacked={narrow}, form {form.Size} client {form.ClientSize}, panel {columns.Size} {columns.FlowDirection}");
         }
         FitViewport(new Rectangle(0,0,Dip(1920),Dip(1200)));
         using var image=new Bitmap(form.Width,form.Height);
@@ -267,6 +272,36 @@ internal static class LayoutCheck
             playback.Any(b=>playback.Any(other=>other!=b && other.Bounds.IntersectsWith(b.Bounds))))
             throw new InvalidOperationException("Phone player actions");
         Console.WriteLine("PASS remote phone has three equal media keys and no duplicate cast actions");
+        var testPlayer = new PlayerTarget();
+        if (testPlayer.Select([("first","paused"),("A2DP","playing"),("music","playing")],"first") != 2)
+            throw new InvalidOperationException("Single active PC player");
+        int mediaSerial = testPlayer.Serial;
+        if (testPlayer.Action("pause",mediaSerial)!="pause" || testPlayer.Action("play",mediaSerial)!="" ||
+            testPlayer.Select([("first","paused"),("music","paused")],"first") != 1 ||
+            testPlayer.Action("play",mediaSerial)!="play" || testPlayer.Action("pause",mediaSerial)!="" ||
+            testPlayer.Action("prev",mediaSerial)!="prev" || testPlayer.Action("next",mediaSerial)!="next")
+            throw new InvalidOperationException("Control the same player after pause");
+        testPlayer.Select([("another","playing")],"another");
+        if (testPlayer.Action("next",mediaSerial)!="" || testPlayer.Action("pause",mediaSerial)!="")
+            throw new InvalidOperationException("Stale PC player press");
+        Console.WriteLine("PASS player selection, explicit play/pause, next, previous and stale-command rejection");
+        foreach (var (status,key,label) in new[] {
+            ("playing","pause","暂停"), ("paused","play","播放"), ("","toggle","播放 / 暂停"), ("idle","toggle","播放 / 暂停")
+        }) {
+            var peer = new System.Text.Json.Nodes.JsonObject { ["control"]=true, ["mediaState"]=status,
+                ["paused"]=status=="playing", ["mediaSerial"]=7 };
+            collaboration.RenderRemote(peer, true);
+            if (playback[1].AccessibleName!=label || playback[1].MediaAction!=key ||
+                playback[0].MediaAction!="prev" || playback[2].MediaAction!="next" ||
+                playback.Any(b=>b.Enabled==(status=="idle")))
+                throw new InvalidOperationException("Remote action should follow media state");
+            using var keys=new Bitmap(phone.Width,phone.Height);
+            phone.DrawToBitmap(keys,phone.ClientRectangle);
+            keys.Save(Path.Combine(Settings.Folder,"player-"+key+"-"+status+".png"));
+            collaboration.RenderRemote(peer,false);
+            if (playback.Any(b=>b.Enabled))throw new InvalidOperationException("Keys active offline");
+        }
+        Console.WriteLine("PASS dynamic phone control glyphs, action labels, missing player and disconnect");
         if(phone.Controls.OfType<Fader>().Any() || phone.Controls.OfType<CheckBox>().Any())
             throw new InvalidOperationException("Duplicate remote speaker controls");
         var state=new System.Text.Json.Nodes.JsonObject();
@@ -280,9 +315,15 @@ internal static class LayoutCheck
         Console.WriteLine("PASS sources appear only for active single-app casting with saved sources");
         if(phone.Controls.OfType<NumericUpDown>().Any() || phone.Controls.OfType<ComboBox>().Count()!=1)
             throw new InvalidOperationException("Duplicate remote timing or device fields");
+        // All controls occupy space together only with the single-app picker open.
+        collaboration.RenderRemote(new System.Text.Json.Nodes.JsonObject {
+            ["control"]=true,["direct"]=true,["singleApp"]=true,
+            ["sources"]=new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject {["id"]="item"})
+        },true);
         foreach(Control c in phone.Controls) if(!phone.ClientRectangle.Contains(c.Bounds) ||
             phone.Controls.Cast<Control>().Any(x=>x!=c && x.Bounds.IntersectsWith(c.Bounds)))
             throw new InvalidOperationException($"Phone controls overlap {c.Bounds}");
+        collaboration.RenderRemote(null,false);
         Console.WriteLine("PASS phone remote uses only the player and optional favorite sources");
         var panels=collaboration.Controls.OfType<Card>().OrderBy(c=>c.Top).ToArray();
         if(panels.Length!=4 || panels.Zip(panels.Skip(1),(above,below)=>below.Top-above.Bottom)
@@ -344,6 +385,22 @@ internal static class LayoutCheck
         collaboration.RenderRemote(null,false);
         if(remoteLabel.Text!="请先连接手机" || pick.Enabled)throw new InvalidOperationException("Disconnected");
         Console.WriteLine("PASS global mode, paused, no permission and disconnected states clear stale source text");
+        var heading=phone.Controls.OfType<Label>().Single(l=>l.Text==Words.Get("RemotePhone"));
+        foreach(bool showPicker in new[]{false,true,false}){
+            var display = new System.Text.Json.Nodes.JsonObject {
+                ["control"]=true,["direct"]=true,["singleApp"]=showPicker,
+                ["sources"]=new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject {["id"]="book"}),
+                ["source"]="番茄小说"
+            };
+            collaboration.RenderRemote(display,true);
+            if(heading.Top!=remoteLabel.Top || heading.Height!=remoteLabel.Height ||
+               heading.Right>=remoteLabel.Left || remoteLabel.PreferredWidth>remoteLabel.Width ||
+               playback.Any(button=>button.Top<remoteLabel.Bottom || button.Bottom>phone.Height ||
+                    (showPicker && button.Top<=pick.Bottom) || (!showPicker && button.Height<Dip(44))) ||
+               (!showPicker && remoteLabel.Text!="全局媒体 · 手机直投"))
+               throw new InvalidOperationException("Inline phone transport heading");
+        }
+        Console.WriteLine("PASS inline global and app status, optional source, larger unobstructed media keys");
         var directState=new System.Text.Json.Nodes.JsonObject{["delay"]=250,["rooms"]=new System.Text.Json.Nodes.JsonArray(
             new System.Text.Json.Nodes.JsonObject{["id"]=a.Id,["on"]=true,["trim"]=-25},
             new System.Text.Json.Nodes.JsonObject{["id"]=b.Id,["on"]=true,["trim"]=75})};
@@ -354,8 +411,9 @@ internal static class LayoutCheck
         if(RoomSync.PhoneDelay(directState,800)!=800 || RoomSync.PhoneTrim(directState,a.Id,50)!=0)
             throw new InvalidOperationException("Timing bounds");
         Console.WriteLine("PASS main timing follows the active phone, identifies individual rooms and bounds effective delay");
+        if(tiles.Any(t=>t.Text.Contains("✓")))throw new InvalidOperationException("Route labels must stay centered");
         if(!tiles.Select(t=>t.AccessibleName).SequenceEqual(new[]{
-            "双端投送 · 手机和电脑到音箱","仅电脑投送 · 手机本机播放","仅手机投送 · 电脑本机播放","各自本地 · 停止音箱投送"}))
+            "双端投送 · 按各自选择投送","仅电脑投送 · 手机本机播放","仅手机投送 · 电脑本机播放","各自本地 · 停止音箱投送"}))
             throw new InvalidOperationException("Home route wording changed");
         var tray=Field<ContextMenuStrip>("menu");
         if(Field<NotifyIcon>("tray").Visible)throw new InvalidOperationException("Test tray entry");
@@ -472,6 +530,61 @@ internal static class LayoutCheck
                 (collaboration.Bottom>columns.ClientSize.Height && columns.DisplayRectangle.Height<collaboration.Bottom))
                 throw new InvalidOperationException($"Panel overflow in {area} {form.Bounds} {desktop.Bounds} {collaboration.Bounds} {columns.DisplayRectangle}");
             Console.WriteLine($"PASS screen {area.Size} stacked={collaboration.Top>=desktop.Bottom}");
+        }
+        var primary=new Rectangle(0,0,Dip(1707),Dip(1019));
+        var portrait=new Rectangle(Dip(1707),-Dip(289),Dip(1067),Dip(1659));
+        if(form.StartupArea(portrait,primary)!=primary || form.StartupArea(primary,portrait)!=primary ||
+           form.StartupArea(portrait)!=portrait)throw new InvalidOperationException("Multi-monitor launch");
+        var reference=list.Parent!;
+        Rectangle[]? baseline=null;
+        for(int cycle=0;cycle<4;cycle++){
+            foreach(var viewport in new[]{primary,portrait}){
+                FitViewport(viewport);
+                var stacked=viewport==portrait;
+                var bounds=panels.Select(p=>p.Bounds).Concat(tiles.Select(btn=>btn.Bounds))
+                    .Concat(playback.Select(btn=>btn.Bounds)).ToArray();
+                if(stacked){
+                    if(collaboration.Top<desktop.Bottom || panels.Any(p=>p.Left!=reference.Left || p.Right!=reference.Right))
+                        throw new InvalidOperationException("Unequal stacked cards");
+                    if(baseline!=null && !baseline.SequenceEqual(bounds))throw new InvalidOperationException("Repeated move drift");
+                    baseline=bounds;
+                }else if(collaboration.Top!=desktop.Top || collaboration.Left<desktop.Right)
+                    throw new InvalidOperationException("Did not return to horizontal layout");
+                foreach(var section in panels){
+                    if(section.Controls.Cast<Control>().Any(child=>child.Left<0 || child.Right>section.ClientSize.Width+1 ||
+                        child.Height<=0 || child.Width<=0 || child.Bottom>section.ClientSize.Height+1))
+                        throw new InvalidOperationException("Layout overflow "+section.AccessibleName);
+                }
+                foreach(var row in new[]{tiles,playback})
+                    if(row.Max(r=>r.Width)-row.Min(r=>r.Width)>1 || row.Zip(row.Skip(1),(l,r)=>r.Left-l.Right).Any(v=>v<3))
+                        throw new InvalidOperationException("Uneven keys");
+                if(cycle==0){
+                    using var preview=new Bitmap(collaboration.Width,collaboration.Height);
+                    collaboration.DrawToBitmap(preview,new Rectangle(Point.Empty,preview.Size));
+                    preview.Save(Path.Combine(Settings.Folder,stacked?"upright.png":"landscape.png"));
+                }
+            }
+        }
+        FitViewport(primary);
+        Console.WriteLine("PASS prefer landscape at launch and reflow on equal-DPI monitor moves");
+        Console.WriteLine("PASS 4 portrait/landscape round trips, aligned cards and keys without drift");
+        // Move only this invisible test HWND to exercise the OS monitor lookup.
+        var screens=Screen.AllScreens.Select(s=>s.WorkingArea).ToArray();
+        var wide=screens.FirstOrDefault(s=>!form.MeasureWorkspace(s).Narrow);
+        var tall=screens.FirstOrDefault(s=>s.Height>s.Width && s.Width>=Dip(720));
+        if (!wide.IsEmpty && !tall.IsEmpty) {
+            foreach (var area in new[]{wide,tall,wide}) {
+                form.Location=new Point(area.Left+(area.Width-form.Width)/2,area.Top+(area.Height-form.Height)/2);
+                if (Screen.FromControl(form).WorkingArea!=area) throw new Exception("Monitor selection");
+                Call("ApplyCurrentMonitor");
+                columns.PerformLayout();
+                bool stacked=area==tall;
+                if (!area.Contains(form.Bounds) || stacked!=(columns.FlowDirection==FlowDirection.TopDown) ||
+                    (stacked && panels.Any(c=>c.Right!=reference.Right || c.Left!=reference.Left)) ||
+                    (!stacked && collaboration.Left<desktop.Right))
+                    throw new Exception($"Monitor reflow: {form.Bounds} / {area}, stacked={stacked}");
+            }
+            Console.WriteLine("PASS invisible HWND traverses physical landscape, portrait and landscape monitors");
         }
         lines[1].Pick.Checked=false;
         if(Settings.Load().Targets?.Count!=1) throw new InvalidOperationException("Uncheck");

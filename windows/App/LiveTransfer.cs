@@ -39,7 +39,7 @@ internal sealed partial class MainForm
     async Task PrepareDesktop(JsonObject msg)
     {
         string id=msg.Text("ref");
-        string[] ids=ReceiverDiscovery.ActiveIds(msg["rooms"] as JsonArray,false);
+        string[] ids=JoinIds(ReceiverDiscovery.ActiveIds(msg["rooms"] as JsonArray,false));
         if(!CanStage || !config.Link.Accept || config.Link.Mode==2 || !Phone.Yes("direct") ||
             session!=null || OutputBusy || !Guid.TryParseExact(id,"N",out _) || ids.Length==0 ||
             !IntendedRooms().ToHashSet().SetEquals(ids)){
@@ -80,7 +80,7 @@ internal sealed partial class MainForm
         int master=mix.Master??config.Master??35;
         return new{op,@ref=t.Id,session=active,master,delay=config.Delay,castMuted=session?.Silence.Muted==true,
             baseMaster=mix.Origin?.Master??-1,
-            rooms=Selected.Select(d=>new{id=d.Id,volume=mix.Levels.GetValueOrDefault(d.Id,config.SavedLevel(d)??master),
+            rooms=Selected.Where(d=>!Independent||HasMobile(d)).Select(d=>new{id=d.Id,volume=mix.Levels.GetValueOrDefault(d.Id,config.SavedLevel(d)??master),
                 basis=mix.Origin?.Rooms?.GetValueOrDefault(d.Id)??-1,trim=config.Trim(d)}).ToArray()};
     }
 
