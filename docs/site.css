@@ -162,3 +162,29 @@ h1{font-size:clamp(37px,11vw,62px)}.scene{padding:21px}.demo{width:100%;max-widt
 .control-shots figcaption{margin-top:8px;color:#405372;font-size:14px;text-align:center}
 .reading .control-shots{margin:28px auto 4px;max-width:620px}
 @media(max-width:920px){.control-shots{justify-self:center;width:min(100%,570px);margin-top:20px}}
+
+/* Each row previews a speaker. These controls never connect to Link. */
+.assign-demo{padding:clamp(16px,3vw,28px);border:1px solid var(--edge);border-radius:22px;background:var(--pale);color:var(--ink)}
+.assign-head,.assign-row{display:flex;align-items:center;gap:10px}
+.assign-head{justify-content:space-between;margin-bottom:16px}
+.assign-head strong{font-size:18px}
+.assign-head button{background:transparent;border:0;color:#164ebb;font-weight:600;padding:7px 0}
+.assign-row{border-radius:15px;background:#fff;padding:16px;margin:10px 0;border:1px solid var(--edge)}
+.assign-row div{flex:1}
+.assign-row output{display:block;color:var(--text);font-size:14px}
+.assign-row button{background:#f3f6fa;color:#354b6b;font-weight:600;border:1px solid #d2ddee;border-radius:10px;min-width:72px;min-height:44px;padding:7px 12px}
+.assign-row button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.assign-demo small,.assign-note{display:block;color:var(--text);font-size:14px;line-height:1.75;margin-top:16px}
+.reading .assign-demo{margin-top:20px}
+.assign-tour .more,.startup .more{display:inline-block;color:#164ebb;margin-top:10px;text-decoration:underline;text-underline-offset:4px}
+.startup{border-top:1px solid var(--edge);padding-block:clamp(32px,5vw,60px)}
+.boot-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
+.boot-options>div{background:var(--pale);border-radius:16px;padding:20px}
+.boot-options p{margin-top:8px;color:#354b6b}
+@media(max-width:640px){
+ .boot-options{grid-template-columns:1fr}
+ .assign-row{gap:6px;padding:12px}
+ .assign-row button{min-width:53px;padding:6px 8px}
+ .assign-head strong{font-size:16px}
+ .assign-row output,.assign-head button{font-size:13px}
+}

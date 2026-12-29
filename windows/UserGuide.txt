@@ -6,9 +6,18 @@ Start casting
 3. Select Start casting. If you use loopback instead, you may also hear audio on your PC.
 4. When prompted, allow only the selected speakers to connect on a trusted private network.
 
+Choose sources per speaker
+
+Pair both 1.1.0 apps on the same LAN. Allow both remote controls and phone audio reception. Select Phone, PC or both on each speaker in Outputs. The phone home screen shows the same choices. Choose Both to start casting. For example, select both on the living room speaker and only Phone in the bedroom. You hear the book with music in the living room and just the book in the bedroom. Clear Phone in the living room to play different sources on the two speakers.
+Use Assign to copy one list to the other or select all for both. Select a new destination before removing the last one for an active source. Bluetooth merges the audio at the PC and needs identical selections. Use Wi-Fi for separate or partially mixed outputs.
+
+Optional startup
+
+In Settings → General, enable Launch at sign-in to start in the Windows tray. On Android, enable Connect to PC on startup in Desktop link → Remote control. The phone reconnects after its first unlock. These preferences are independent. Neither starts playback capture, casting or wireless debugging. Reconnect manually after an intentional disconnect.
+
 Control playback from a smart display
 
-Update both clients to 1.0.16, allow remote control on both ends and enable notification access on Android. The player must expose system media controls. Tested on two Xiaomi Smart Display 10 units. Other models may not send every button event.
+Update both clients to 1.1.0, allow remote control on both ends and enable notification access on Android. The player must expose system media controls. Tested on two Xiaomi Smart Display 10 units. Other models may not send every button event.
 
 1. On the MiPlay screen, pause either display to pause active supported players. Play resumes the sessions Link paused for this group. In a single-source cast, only the casting device responds.
 2. In Phone link → Playback → Speaker skips, choose Auto, Phone or PC. The setting syncs with Android. Previous and Next affect one active player without a prompt.
@@ -27,7 +36,7 @@ Select Get Android app in Phone link before connecting, or in Settings → About
 
 Phone link
 Open CozyTing Link on your phone. Click Find phone, select it and click Pair. Enter the six digits on the phone. Pair only with your own devices. Pairing enables remote control and allows the computer to receive phone audio. Change these permissions at any time.
-Choose Both to mix PC and phone audio, PC only or Phone only for one source, or Local to stop casting. When the PC keeps casting, closing the phone app does not unmute the speakers. Reconnect to control the same session.
+Choose Both to send each source to its assigned speakers, PC only or Phone only for one source, or Local to stop casting. When the PC keeps casting, closing the phone app does not unmute the speakers. Reconnect to control the same session.
 
 Settings
 General → Language switches between System default, 简体中文 and English. The system option uses Chinese for Simplified Chinese display languages and English for all others. The system output name follows the app language only for devices named by Link. Uninstall restores CABLE Input if the name is still managed by Link.
@@ -43,7 +52,7 @@ https://github.com/matrix-matrix/cozyting-link/security/advisories/new
 
 Network recovery
 Link waits for the LAN to return before looking for the original speakers. An available speaker keeps playing. If none reconnects within 60 seconds of network recovery, Link requests a pause and restores local output. Players that ignore system pause commands may still be audible.
-The PC can keep casting while the phone is offline. With 1.0.16 on both ends, a locked phone can rejoin the same active mix on the same paired PC with the same speakers and permissions. Stopping or changing the route takes priority.
+The PC can keep casting during a short phone outage. Link can resume the phone stream only with the same paired PC, session, devices and permissions. After 45 seconds without a LAN connection, the phone returns to local playback. Choose a route again after reconnecting.
 
 Windows shows PC and phone audio separately. Android distinguishes waiting for playback, missing audio and restricted capture. On-demand wireless debugging returns to its previous state once the capture helper is ready.
 
