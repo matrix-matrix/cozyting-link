@@ -22,13 +22,13 @@
 
 [![网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml/badge.svg)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) [![Link CI](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml/badge.svg?branch=main)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml)
 
-[**下载安装包**](#下载) · [独立设备分配](#独立设备分配和部分混音) · [开机自动运行](#开机自动运行) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.0) · [家庭屏反向控制](#家庭屏反向控制) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [蓝牙双端投送](#蓝牙双端投送) · [延迟怎么选](#延迟怎么选) · [通知栏](../docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
+[**下载安装包**](#下载) · [独立设备分配](#独立设备分配和部分混音) · [开机自动运行](#开机自动运行) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.1) · [家庭屏反向控制](#家庭屏反向控制) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [蓝牙双端投送](#蓝牙双端投送) · [延迟怎么选](#延迟怎么选) · [通知栏](../docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
 
 ## 下载
 
-**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.1.0/CozyTing-Windows-1.1.0-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.1.0/CozyTing-Link-Android-1.1.0-arm64-v8a.apk) · [1.1.0 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.0)
+**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.1.1/CozyTing-Windows-1.1.1-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.1.1/CozyTing-Link-Android-1.1.1-arm64-v8a.apk) · [1.1.1 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.1)
 
-**1.1.0 · 手机和电脑可以各选各的音箱**　客厅放音乐，卧室读小说。想给客厅加上朗读，只需再点亮它的「手机」。[看三种分配方法](#独立设备分配和部分混音) · [设置开机自动运行](#开机自动运行)
+**1.1.1 · 双端混音更平稳**　手机朗读遇到 Wi-Fi 抖动时，电脑会自动调整缓冲，减少断音和跳字。[查看缓冲设置](#wi-fi-双端混音的自适应缓冲) · [按设备分配音源](#独立设备分配和部分混音) · [开机自动运行](#开机自动运行)
 
 **停用 ADB 授权超时**　新配对向导默认勾选，可取消。它会让这部手机已信任的所有 USB 和无线调试设备不再因闲置自动失效。已有配对升级后保留原设置。[如何选择和恢复](../docs/link/android.md#adb-授权超时)
 
@@ -42,9 +42,9 @@
 
 | 平台 | 安装文件 | 运行条件 |
 | --- | --- | --- |
-| Windows | [下载 1.1.0 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.0/CozyTing-Windows-1.1.0-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| Android | [下载 1.1.0 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.0/CozyTing-Link-Android-1.1.0-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
-| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.0/CozyTing-Windows-1.1.0-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.0/CozyTing-Android-1.1.0-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.1.0) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.0/SHA256SUMS.txt) |
+| Windows | [下载 1.1.1 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/CozyTing-Windows-1.1.1-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| Android | [下载 1.1.1 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/CozyTing-Link-Android-1.1.1-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
+| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/CozyTing-Windows-1.1.1-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/CozyTing-Android-1.1.1-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.1.1) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/SHA256SUMS.txt) |
 
 Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
 
@@ -145,7 +145,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 | 部分混音 | 手机、电脑 | 手机 |
 | 两台一起混音 | 手机、电脑 | 手机、电脑 |
 
-1. 两端更新至 **1.1.0**，连接同一局域网，[完成配对](../docs/link/pairing.md)，允许双向遥控和电脑接收手机声音。使用虚拟声卡时，先在 Windows 系统输出中选「小米妙播」。
+1. 两端更新至 **1.1.1**，连接同一局域网，[完成配对](../docs/link/pairing.md)，允许双向遥控和电脑接收手机声音。使用虚拟声卡时，先在 Windows 系统输出中选「小米妙播」。
 2. 手机首页点设备名右侧的「手机」「电脑」，或在 Windows 左侧勾选对应音源。改动会同步到另一端。**两边看到的是同一张分配表，手机和电脑可以选不同的设备。**
 3. 四键决定哪一路参与投送。「仅手机投送」只用手机选中的设备，电脑的选择会保留。改用「双端投送」后，只有两项都选的设备会混音。要把一路移到别处，先勾选新设备，再取消旧设备。
 4. 手机「输出设备」旁的「⋯」和电脑的「分配设备」都可以复制另一端的选择，或让两端选择全部设备。只想调低卧室音量就用卧室的滑块，想调小背景音乐就调「音源混音」里的电脑音量。
@@ -169,9 +169,26 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 4. 通过电脑投送时，新地址若缺少本程序的专用网络防火墙规则，会提示核对设备。点确认后还需在 Windows 管理员弹窗中同意。已放行的地址无需重复授权。取消时保留原规则，可稍后到高级设置修复。
 5. 设备升级或临时离线时，已选中并不代表正在播放。若还有其他设备正常播放，常规重试耗尽后仅对可恢复的网络故障安排两次延后尝试。设备仍未接通时，待其联网后先刷新再重新勾选。请勿同时启动两个直投客户端抢占同一台设备。
 
+### Wi-Fi 双端混音的自适应缓冲
+
+**手机读小说、电脑放音乐时，建议先选「均衡」400 毫秒。** 将两端都升级至 1.1.1，在同一局域网配对，给同一台音箱选中「手机」和「电脑」，再点「双端投送」。确认两端都显示 Wi-Fi 投送中。自适应缓冲会自动生效，无需另开开关。
+
+400 毫秒是发往音箱的全组缓冲。手机声音在电脑里还有一段单独的等待时间。网络连续抖动时，电脑会多留一些手机音频，减少朗读突然停顿或跳字。网络平稳约 22 秒后，缓冲会分步回落。
+
+| 档位 | 全组缓冲 | 手机输入起步值 | 持续抖动时的输入上限 |
+| --- | ---: | ---: | ---: |
+| 极速 | 150 毫秒 | 约 43 毫秒 | 约 85 毫秒 |
+| 低延迟 | 250 毫秒 | 64 毫秒 | 128 毫秒 |
+| 均衡 | 400 毫秒 | 约 149 毫秒 | 约 299 毫秒 |
+| 标准 | 800 毫秒 | 约 171 毫秒 | 约 341 毫秒 |
+
+这些是缓冲目标。采集、传输、混音和音箱处理都会影响实际出声时间。「均衡」为手机输入多预留了约 64 毫秒，手机声音相对电脑可能稍晚。自适应缓冲不会改动全组档位、单台补偿或音量。仅手机直投、仅电脑投送和蓝牙输入不经过这段 Wi-Fi 混音缓冲。
+
+[在官网对比四个档位](https://matrix-matrix.github.io/cozyting-link/#adaptive-buffer) · [连接与断音排查](../INSTALL.md#双端混音时手机声音断续)
+
 ## 在手机直投和双端混音之间切换
 
-请把两端都更新到 **1.1.0**，连到同一局域网，允许双向遥控和电脑接收手机声音。已配对的设备可以直接用。Windows 先选「小米妙播」作为系统输出，再勾选要播放的音箱。
+请把两端都更新到 **1.1.1**，连到同一局域网，允许双向遥控和电脑接收手机声音。已配对的设备可以直接用。Windows 先选「小米妙播」作为系统输出，再勾选要播放的音箱。
 
 1. 在手机首页选「仅手机投送」。例如手机正在读小说，两台音箱一台大声、一台小声。
 2. 在任一端选「双端投送」。电脑准备好后再接手，只有同时勾选手机和电脑的设备会加入电脑音乐。
@@ -211,7 +228,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 手机在读番茄小说，电脑在放音乐。想换首歌，直接点家庭屏妙播页的「下一首」，小说继续读。想让两边都安静，点「暂停」。走到另一台已投送的家庭屏，点「播放」就能接着听。
 
-**开始前**　双端投送请使用 Android 1.1.0 和 Windows 1.1.0，在 Link 中配对并允许双向遥控。手机需开启 Link 的「通知使用权」，播放器需支持系统媒体控制。投送开始后，打开家庭屏的妙播播放页即可使用，无需另外开启反向控制。
+**开始前**　双端投送请使用 Android 1.1.1 和 Windows 1.1.1，在 Link 中配对并允许双向遥控。手机需开启 Link 的「通知使用权」，播放器需支持系统媒体控制。投送开始后，打开家庭屏的妙播播放页即可使用，无需另外开启反向控制。
 
 | 在家庭屏上操作 | 实际效果 |
 | --- | --- |
@@ -249,7 +266,7 @@ Windows 在「手机协同 → 播放去向 → 音箱切歌」里设置。Andro
 
 ### 第一次使用
 
-1. **先配对 Link。** 安装 Android 1.1.0 和 Windows 1.1.0，在同一局域网打开 Link。电脑选「搜索手机 → 开始配对」，手机输入电脑显示的 6 位码。已有协同连接可跳过。两端允许互相遥控，电脑勾选「允许接收手机声音」，混音策略选「智能协商」。
+1. **先配对 Link。** 安装 Android 1.1.1 和 Windows 1.1.1，在同一局域网打开 Link。电脑选「搜索手机 → 开始配对」，手机输入电脑显示的 6 位码。已有协同连接可跳过。两端允许互相遥控，电脑勾选「允许接收手机声音」，混音策略选「智能协商」。
 2. **再配对系统蓝牙。** 两端打开蓝牙。首次配对 Link 时可勾选「同时设置电脑蓝牙配对」。已经连上 Link 的手机，从「电脑协同 → 音频采集受限时怎么办？」点「配对或检查蓝牙」。按需允许「附近设备」，核对并确认系统配对请求。没有弹窗时，在 Windows「设置 → 蓝牙和设备 → 添加设备」添加手机，然后回 Link 刷新。
 3. **选对输入和音箱。** 在电脑右栏「播放去向 → 蓝牙设置」确认蓝牙音源是这部手机。建议先在 Windows 系统输出里选「小米妙播」，再勾选要播放的妙播设备。两端应选中同一组音箱。电脑要支持系统蓝牙音频接收（A2DP Sink），仅能连接蓝牙耳机不代表支持接收。
 
@@ -307,7 +324,7 @@ Windows 在「手机协同 → 播放去向 → 音箱切歌」里设置。Andro
 
 ### 延迟怎么选
 
-**听书建议从「低延迟」250 毫秒开始。** 如果出现卡顿或无声，先切到「均衡」400 毫秒。Windows 主窗口左侧「电脑输出」下方可选档位，也能输入毫秒数后按回车。
+**双端混音建议从「均衡」400 毫秒开始。** 网络稳定、希望操作更快响应时试「低延迟」250 毫秒。Windows 主窗口左侧「电脑输出」下方可选档位，也能输入毫秒数后按回车。
 
 | 档位 | 全组缓冲 | 适用场景 |
 | --- | ---: | --- |
@@ -323,7 +340,7 @@ Windows 在「手机协同 → 播放去向 → 音箱切歌」里设置。Andro
 
 **遇到卡顿时**　请先把手机和电脑都更新到最新正式版。双端混音优先用手机的无损主路。主路来不及时，电脑可以用已到达的加密 UDP 备用包补帧。备用包采用轻量有损压缩。探测不通时自动使用两条 TCP 连接，不用另开防火墙端口。所有通道都依赖局域网，持续断网仍会有声音缺口。手机直投和电脑单独投送不经过这条备用通道。
 
-Windows 显示的发送端估算是从编码后的音频入队到计划播放的时间。首次连接需要预读，数值可能高于设置值。手机采集、无线传输、混音排队和音箱内部处理还会增加等待时间。混音时，极速、低延迟、均衡档的手机输入缓冲目标分别约为 42、64、85 毫秒。短时缺包不会逐步加大目标。实际排队和出声时间仍会随网络波动。手机采集和网络完全中断时，无法恢复未到达的声音。如果设备之间有回声，给先响的设备增加延迟补偿。[查看实测和估算范围](../docs/link/build.md#版本核对)
+Windows 显示的发送端估算从编码后的音频入队算到计划播放。首次连接需要预读，数值可能高于设置值。手机采集、传输和等待混音的时间没有包含在这个数字里。
 
 ### 用 Windows 音量控制音箱
 

@@ -14,7 +14,7 @@
 
 ## 配对后如何分配音箱
 
-在同一局域网使用两端 1.1.0，允许双向遥控和电脑接收手机声音。点手机首页的刷新按钮，让两端都发现音箱。手机和电脑可以分别指定设备，选择结果会同步显示。要部分混音，请使用 Wi-Fi，给需要混音的设备同时选中「手机」和「电脑」。[查看示例](../../INSTALL.md#独立设备分配与部分混音)
+在同一局域网使用两端 1.1.1，允许双向遥控和电脑接收手机声音。点手机首页的刷新按钮，让两端都发现音箱。手机和电脑可以分别指定设备，选择结果会同步显示。要部分混音，请使用 Wi-Fi，给需要混音的设备同时选中「手机」和「电脑」。[查看示例](../../INSTALL.md#独立设备分配与部分混音)
 
 ## 重启后恢复协同
 
@@ -47,6 +47,10 @@
 | 音频投送 | 手机投送需要另行配置[音频采集方式](android.md)。只用手机遥控电脑，无需启用手机音频采集。 |
 
 Android 的局域网访问要求取决于系统、应用目标版本和厂商设置，详见 [Android 局域网权限说明](https://developer.android.com/privacy-and-security/local-network-permission)。Windows 使用当前网卡对应的[网络配置文件](https://learn.microsoft.com/en-us/powershell/module/netconnection/get-netconnectionprofile)，并限制[入站规则](https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/rules)的适用范围。
+
+## 双端混音的自适应缓冲
+
+Android 和 Windows 同时更新到 1.1.1 后，选择 Wi-Fi 双端投送即可。已有配对继续有效。「均衡」400 毫秒时，电脑会先缓存约 149 毫秒的手机音频。反复迟到时可临时增至约 299 毫秒，稳定约 22 秒后逐级降回。手机单独投送和蓝牙输入不经过这个缓冲。[如何判断断音来自哪一段](../../INSTALL.md#双端混音时手机声音断续)
 
 ## 双端混音的备用音频
 

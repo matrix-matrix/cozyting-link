@@ -85,3 +85,15 @@ for (const panel of document.querySelectorAll('.assign-demo')) {
   }
   panel.querySelector('[data-reset]').addEventListener('click', () => update.forEach(reset => reset()));
 }
+
+// This preset comparison is local to the page. It never sends commands to Link.
+for (const panel of document.querySelectorAll('.buffer-compare')) {
+  const buttons = panel.querySelectorAll('button[data-buffer]');
+  const hint = panel.querySelector('output');
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+      hint.textContent = button.dataset.hint;
+    });
+  }
+}
