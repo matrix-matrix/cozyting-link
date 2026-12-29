@@ -58,7 +58,9 @@ internal static class RepairCheck {
                 var repair=Compare(delay,ms,1);
                 var both=Compare(delay,ms,2);
                 Console.WriteLine($"AB preset={delay} stall={ms} prior={old.under} repaired={repair.under} allBlocked={both.under} repairBlocks={repair.repairs} target={repair.target} start={repair.start}");
-                Check(repair.under==0 && repair.repairs>0 && repair.start==normal.start &&
+                // A primary that arrived inside the input window must win.
+                bool expectedRepair=ms>normal.target;
+                Check(repair.under==0 && (expectedRepair?repair.repairs>0:repair.repairs==0) && repair.start==normal.start &&
                     repair.target==normal.target && repair.count==normal.count,
                     "lossless stream followed by deadline repairs, same playout clock");
                 if(ms>=231)Check(old.under>0 && both.under>0,"physical outage cannot be hidden by changing counters");
@@ -75,7 +77,7 @@ internal static class RepairCheck {
             int n=BinaryPrimitives.ReadInt16LittleEndian(raw)-8000;
             if(n<=last)throw new Exception("Duplicate or out of order");
             input.Push(raw);last=n;count++;
-        });
+        },null,()=>input.DeadlineMs);
         var f=new float[Aac.Samples];
         int Stamp(int n)=>n*1024/48;
         var events=new List<(int time,int seq,int lane)>();

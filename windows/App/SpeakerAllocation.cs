@@ -21,13 +21,17 @@ internal sealed partial class MainForm
     ActionButton? assignMenu;
     void ShowAssignments(Control button){
         if(!Independent || OutputBusy)return;
+        var menu=AssignmentChoices();
+        menu.Show(button,0,button.Height);
+    }
+    internal ContextMenuStrip AssignmentChoices(){
         var menu=new ContextMenuStrip();
         foreach(var (name,operation) in new[]{("AssignPhone",1),("AssignPc",2),("AssignAll",3)}){
             int op=operation;
             menu.Items.Add(Words.Get(name),null,(_,_)=>BulkSources(op));
         }
-        menu.Closed+=(_,_)=>menu.Dispose();
-        menu.Show(button,0,button.Height);
+        DisposeAfterDispatch(menu);
+        return menu;
     }
     void BulkSources(int op){
         if(!Independent || OutputBusy || volumeDialog || verifying || BtLive || op is <1 or >3)return;

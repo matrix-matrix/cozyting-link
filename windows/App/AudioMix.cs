@@ -7,7 +7,7 @@ internal static class PlaybackDelay
     public const int Minimum=50;
     public static int Value(int preset) => preset switch { 0=>800,1=>400,2=>250,3=>150,_=>0 };
     public static int Preset(int ms) => ms switch { 800 or 1000=>0,400=>1,250=>2,150=>3,_=>4 };
-    public static int Blocks(int ms) => ms switch { <200=>2,<350=>3,_=>4 };
+    public static int Blocks(int ms) => ms switch { <200=>2,<350=>3,<700=>7,_=>8 };
     public static string Hint(int ms) => ms switch {
         <150=>Words.Get("Experimental"),
         150=>Words.Get("FastAdvice"),
@@ -18,10 +18,34 @@ internal static class PlaybackDelay
 // All buffers hold interleaved stereo at 48 kHz. The Windows encoder owns the clock.
 internal sealed class NetworkAudio
 {
-    const int Slots=Aac.Frames*16;
+    const int Slots=Aac.Frames*28;
+    readonly PlayoutWindow depth=new();
+    readonly AudioHistory history=new();
+    int overfull;
+    bool rebuffering;
+    long emptyFrames, clippedFrames;
+    internal int DeadlineMs {get{lock(gate)return depth.Deadline;}}
+    internal int WaitCapMs {get{lock(gate)return depth.WaitCap;}}
+    internal string Recent(){
+        lock(gate)return history.Recent(LivePcm.Now)+$" deadline={depth.Deadline} waitCap={depth.WaitCap} emptyMs={emptyFrames/48} trimMs={clippedFrames/48}";
+    }
+    void Missing(int n){
+        emptyFrames+=n;
+        history.Record(LivePcm.Now,lostFrames:n);
+    }
+    void Discard(int skip){
+        if(skip<=0)return;
+        clippedFrames+=skip;
+        history.Record(LivePcm.Now,trimmedFrames:skip);
+        head=(head+skip)%Slots;count-=skip;Trims++;
+    }
+    void Observe(long ms,int gap,bool drained=false){
+        depth.Observe(ms,gap,drained);
+        prime=depth.Blocks*Aac.Frames;
+    }
     readonly short[] ring=new short[Slots*2];
     readonly long[] arrival=new long[Slots];
-    int prime=4*Aac.Frames;
+    int prime=PlaybackDelay.Blocks(400)*Aac.Frames;
     // Telemetry counts only timing and frames. No PCM from a previous session
     // is used to fill gaps in a new session.
     int arrivalGap,readGap;
@@ -38,9 +62,8 @@ internal sealed class NetworkAudio
     public int WaitMs {get; private set;}=-1;
     public void Tune(int ms) {
         lock(gate) {
-            int target=PlaybackDelay.Blocks(ms)*Aac.Frames;
-            if(target==prime)return;
-            prime=target;
+            depth.Configure(ms);
+            prime=depth.Blocks*Aac.Frames;
             // Live retuning should not discard speech already in the ring.
             // Read's small clock correction moves the queue toward the new target.
         }
@@ -76,6 +99,7 @@ internal sealed class NetworkAudio
     public void Clear(){
         lock(gate){primed=briefGap=false;head=count=arrivalGap=readGap=0;lastRead=0;Array.Clear(ring);last=0;WaitMs=-1;
             recentSound=0;lastLeft=lastRight=0;
+            depth.Reset();prime=depth.Floor*Aac.Frames;overfull=0;history.Clear();rebuffering=false;
             if(waiting)Monitor.PulseAll(gate);}
     }
     public void Push(ReadOnlySpan<byte> bytes)
@@ -87,14 +111,19 @@ internal sealed class NetworkAudio
             if(last!=0){
                 int gap=(int)Math.Min(9999,System.Diagnostics.Stopwatch.GetElapsedTime(last,now).TotalMilliseconds);
                 arrivalGap=Math.Max(arrivalGap,gap);
-                if(gap>450){primed=briefGap=false;count=head=0;WaitMs=-1;}
+                long tick=LivePcm.Now;
+                history.Record(tick,arrival:gap);
+                Observe(tick,gap);
+                if(gap>450){
+                    if(count>0)Discard(count);
+                    primed=briefGap=false;rebuffering=true;head=0;WaitMs=-1;
+                }
             }
             last=now;
             int frames=values.Length/2;
-            if(count+frames>Slots){
-                int skip=count-prime;
-                head=(head+skip)%Slots;count-=skip;Trims++;
-            }
+            // Accommodate a catch-up burst, but never queue unbounded stale audio.
+            int capacity=Math.Min(Slots,Math.Max(16*Aac.Frames,prime+10*Aac.Frames));
+            if(count+frames>capacity)Discard(count-prime);
             int at=(head+count)%Slots,first=Math.Min(Slots-at,frames);
             Array.Fill(arrival,now,at,first);
             Array.Fill(arrival,now,0,frames-first);
@@ -135,15 +164,20 @@ internal sealed class NetworkAudio
         lock(gate){
             dest.Clear();
             long now=System.Diagnostics.Stopwatch.GetTimestamp();
-            if(lastRead!=0)readGap=Math.Max(readGap,(int)Math.Min(9999,System.Diagnostics.Stopwatch.GetElapsedTime(lastRead,now).TotalMilliseconds));
+            if(lastRead!=0){
+                int gap=(int)Math.Min(9999,System.Diagnostics.Stopwatch.GetElapsedTime(lastRead,now).TotalMilliseconds);
+                readGap=Math.Max(readGap,gap);
+                history.Record(LivePcm.Now,mix:gap);
+            }
             lastRead=now;
             if(!primed){
                 // A single late burst can resume on the next deadline. If it
-                // does not arrive, re-prime normally instead of replaying audio.
-                int need=briefGap ? Math.Min(2*Aac.Frames,prime) : prime;
+                // does not arrive, resume on a small prefix, then top up gradually.
+                int need=briefGap ? Math.Min(2*Aac.Frames,prime) :
+                    rebuffering ? Math.Min(3*Aac.Frames,prime) : prime;
                 briefGap=false;
-                if(count<need)return;
-                primed=true;
+                if(count<need){if(rebuffering)Missing(Aac.Frames);return;}
+                primed=true;rebuffering=false;
             }
             // Correct small packet/clock jitter within the existing budget.
             // For a genuine loss play the valid tail once and fade toward zero;
@@ -151,6 +185,9 @@ internal sealed class NetworkAudio
             if(count<Aac.Frames-96){
                 int fade=Math.Min(144,count);
                 if(recentSound>0)ActiveUnderruns++;
+                Missing(Aac.Frames-count);
+                rebuffering=true;
+                Observe(LivePcm.Now,0,true);
                 if(count>0)for(int i=0;i<count;i++){
                     float gain=Math.Min(1f,(count-1-i)/(float)fade)/32768f;
                     int index=((head+i)%Slots)*2;
@@ -169,7 +206,10 @@ internal sealed class NetworkAudio
             if(count<Aac.Frames)ShortBlocks++;
             WaitMs=(int)Math.Clamp(System.Diagnostics.Stopwatch.GetElapsedTime(arrival[head]).TotalMilliseconds,0,10000);
             // Smooth small clock differences without inserting/dropping whole packets.
-            int take=Aac.Frames+Math.Clamp((count-prime-Aac.Frames/2)/260,-8,8);
+            // Move gently towards the learned depth. Never insert silence just
+            // because the new target increased. Stay below 1% rate correction.
+            int error=count-prime-Aac.Frames/2;
+            int take=Aac.Frames+Math.Clamp(error/(Math.Abs(error)>Aac.Frames?165:260),-10,10);
             take=Math.Min(count,take);
             for(int i=0;i<Aac.Frames;i++){
                 float point=(float)i*take/Aac.Frames;
@@ -183,7 +223,10 @@ internal sealed class NetworkAudio
             lastLeft=dest[Aac.Samples-2];lastRight=dest[Aac.Samples-1];
             if(recentSound>0)recentSound--;
             foreach(var value in dest)if(Math.Abs(value)>50f/32768){recentSound=3;break;}
-            if(count>prime+6*Aac.Frames){head=(head+count-prime)%Slots;count=prime;Trims++;}
+            // Catch-up callbacks often burst together. Give the absolute render
+            // clock time to drain these before trimming persistent excess.
+            overfull=count>prime+6*Aac.Frames?overfull+1:0;
+            if(overfull>=48){Discard(count-prime-2*Aac.Frames);overfull=0;}
         }
     }
 }

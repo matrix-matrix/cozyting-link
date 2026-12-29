@@ -81,6 +81,8 @@ import java.util.concurrent.atomic.AtomicReference
  */
 class CastService : Service() {
     companion object {
+        @Volatile private var castWifiLock: WifiManager.WifiLock? = null
+        internal fun relayWifiHeld()=castWifiLock?.isHeld==true
         // Read-only display state for Settings. The service remains the owner of restoration.
         @Volatile private var visibleKeySession: java.lang.ref.WeakReference<VolumeKeyCastSession>? = null
         internal val keysTemporarilyEnabled get() = visibleKeySession?.get()?.isTemporary() == true || DeskLink.bt?.keys?.temporary==true
@@ -2592,8 +2594,13 @@ class CastService : Service() {
     private fun acquireLocks() {
         val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         @Suppress("DEPRECATION")
-        wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "miplay")
-            .apply { setReferenceCounted(false); acquire() }
+        val wifiMode=if(android.os.Build.VERSION.SDK_INT>=34)
+            WifiManager.WIFI_MODE_FULL_LOW_LATENCY else WifiManager.WIFI_MODE_FULL_HIGH_PERF
+        // Lock ownership doesn't imply low latency while the screen is off.
+        wifiLock = runCatching {
+            wm.createWifiLock(wifiMode,"miplay").apply { setReferenceCounted(false); acquire() }
+        }.onFailure { AppLog.w(TAG, "Wi-Fi lock unavailable: "+it.javaClass.simpleName) }.getOrNull()
+        castWifiLock=wifiLock
         wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "miplay:cast")
             .apply { setReferenceCounted(false); acquire(6 * 60 * 60 * 1000L) }
@@ -2609,6 +2616,7 @@ class CastService : Service() {
     private fun releaseLocks() {
         runCatching { if (wifiLock?.isHeld == true) wifiLock?.release() }
         runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }
+        if(castWifiLock===wifiLock)castWifiLock=null
         wifiLock = null
         wakeLock = null
         AppLog.i(TAG, "locks released")

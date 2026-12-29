@@ -95,6 +95,7 @@ internal sealed class LinkServer : IDisposable
     }
     volatile Client? active;
     internal Func<bool>? RepairEnabled,MixerWaiting;
+    internal Func<int>? AudioDeadline;
     internal void PullRepair()=>active?.Audio?.Pull(LivePcm.Now);
     internal void ClearRepairs()=>active?.Audio?.ClearRepairs();
     internal string SampleAudio() {
@@ -103,7 +104,7 @@ internal sealed class LinkServer : IDisposable
         var s=stream.Sample();
         var r=stream.RepairStats();
         bool ready=client.Repairs?.Ready==true;
-        return $"lanes={(ready || client.CopyReady?2:1)} mainGap={s.MainGap} copyGap={s.CopyGap} mainFirst={s.Primary} copyFirst={s.Alternate} mainLate={s.Saved} seqLost={s.Missing} expired={s.Old} udp={(ready?1:0)} repairRx={r.Total} repaired={r.Used} repairOld={r.Late} udpGap={r.Gap} lagMax={r.Age}";
+        return $"lanes={(ready || client.CopyReady?2:1)} mainGap={s.MainGap} copyGap={s.CopyGap} mainFirst={s.Primary} copyFirst={s.Alternate} mainLate={s.Saved} seqLost={s.Missing} expired={s.Old} udp={(ready?1:0)} repairRx={r.Total} repaired={r.Used} repairOld={r.Late} udpGap={r.Gap} lagMax={r.Age} expiredMs={r.ExpiredMs} repairedMs={r.RepairMs} lateBy={r.MissedBy} jointGap30={stream.JointGap(LivePcm.Now)}";
     }
     internal event Action<string>? Diagnostic;
     static readonly byte[] Heartbeat=JsonSerializer.SerializeToUtf8Bytes(new{op="ping"});
@@ -329,7 +330,7 @@ internal sealed class LinkServer : IDisposable
             var ticket=login.Number("audio")==2 ? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) : null;
             if(ticket!=null)client.Audio=new LivePcm(data=>{
                 if(active==client && !life.IsCancellationRequested)Pcm?.Invoke(data);
-            },()=>MixerWaiting?.Invoke()==true);
+            },()=>MixerWaiting?.Invoke()==true,()=>AudioDeadline?.Invoke()??95);
             await using var repairs=client.Audio==null?null:RepairLane.Open(tcp,login.Number("repairPort"),client.Audio,
                 ()=>active==client && !life.IsCancellationRequested && RepairEnabled?.Invoke()==true);
             client.Repairs=repairs;

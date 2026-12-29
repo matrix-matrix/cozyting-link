@@ -45,6 +45,22 @@ class Portal(unittest.TestCase):
             self.assertIn(phrase, mobile)
         self.assertNotIn("兼容模式", mobile)
 
+    def test_adaptive_wifi_presets(self):
+        for lang in ("", "en", "ja"):
+            html = (DOCS / lang / "index.html").read_text(encoding="utf8")
+            self.assertIn('href="#adaptive-buffer"', html)
+            self.assertEqual(html.count('id="adaptive-buffer"'), 1)
+            panel = html.split('id="adaptive-buffer"', 1)[1].split("</section>", 1)[0]
+            self.assertIn('aria-live="polite"', panel)
+            self.assertEqual(panel.count("data-buffer="), 4)
+            self.assertEqual(panel.count('aria-pressed="true"'), 1)
+            for ms, first, last in ((150, 43, 85), (250, 64, 128),
+                                    (400, 149, 299), (800, 171, 341)):
+                row = panel.split(f'data-buffer="{ms}"', 1)[1].split("</button>", 1)[0]
+                self.assertIn(f"{first}–{last} ms", row)
+                self.assertIn('aria-pressed="' + str(ms == 400).lower() + '"', row)
+                self.assertIn('data-hint="', row)
+
     def test_per_device_routing_and_startup(self):
         for prefix in ("", "en", "ja"):
             page = (DOCS / prefix / "index.html").read_text(encoding="utf8")

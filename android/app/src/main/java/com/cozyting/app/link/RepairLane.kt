@@ -55,7 +55,8 @@ internal class RepairCipher(material:ByteArray) {
  * succeed before it replaces the TCP spare. Both the queue and keys are ephemeral. */
 internal class RepairLane private constructor(private val socket:DatagramSocket):Closeable {
     val port:Int get()=socket.localPort
-    private val frames=ArrayBlockingQueue<TransmitQueue.Packet>(2)
+    private val frames=ArrayBlockingQueue<TransmitQueue.Packet>(12)
+    @Volatile private var timing:RelayTiming?=null
     @Volatile private var confirmedUntil=0L
     private lateinit var cipher:RepairCipher
     private var worker:Thread?=null
@@ -64,6 +65,9 @@ internal class RepairLane private constructor(private val socket:DatagramSocket)
     fun offer(frame:TransmitQueue.Packet):Boolean {
         if(!active() || frame.bytes.size<24)return false
         if((ByteBuffer.wrap(frame.bytes).getShort(20).toInt() and 65535)>4096)return false
+        if(frames.offer(frame))return true
+        // A full repair queue must never stall the capture or the lossless writer.
+        if(frames.poll()!=null)timing?.miss(System.nanoTime())
         return frames.offer(frame)
     }
 
@@ -79,6 +83,7 @@ internal class RepairLane private constructor(private val socket:DatagramSocket)
             val key=Base64.getDecoder().decode(material)
             require(key.size==64)
             try { cipher=RepairCipher(key) } finally { key.fill(0) }
+            timing=tx.clockStats
             socket.connect(InetSocketAddress(peer.inetAddress,destination))
             socket.soTimeout=1300
             receiver=thread(name="cozy-repair-probe") {
@@ -103,14 +108,18 @@ internal class RepairLane private constructor(private val socket:DatagramSocket)
                 while(!socket.isClosed){
                     try {
                         val frame=frames.poll(500,TimeUnit.MILLISECONDS)?:continue
-                        if(!allowed() || !active() || !tx.current(frame))continue
+                        if(!allowed() || !active())continue
+                        if(!tx.current(frame)){tx.clockStats.miss(System.nanoTime());continue}
                         val raw=RepairAudio.encode(frame.bytes)
                         // Only stagger the spare. The primary never waits here.
                         val slack=frame.time+4_000_000L-System.nanoTime()
                         if(slack>0)LockSupport.parkNanos(slack)
-                        if(allowed() && active() && tx.current(frame))send(raw)
+                        if(allowed() && active() && tx.current(frame)){
+                            send(raw)
+                            tx.repairSent(frame)
+                        }
                     } catch (_:InterruptedException) {break}
-                    catch (_:Exception) {confirmedUntil=0}
+                    catch (_:Exception) {confirmedUntil=0;tx.clockStats.miss(System.nanoTime())}
                 }
             }
             tx.repair=this
