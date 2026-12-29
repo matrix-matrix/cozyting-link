@@ -90,15 +90,20 @@ internal static class LayoutCheck
                client.Height+form.Height-form.ClientSize.Height>area.Height)
                 throw new InvalidOperationException("Requested client exceeds work area");
             Call("FitWorkspace",area);
-            if(form.ClientSize!=client){
-                // WinForms caps a top-level form to the actual CI monitor even when
-                // simulating a large screen. Test its real content at the requested size.
+            form.PerformLayout();
+            // On small hosts WinForms may report the requested ClientSize even
+            // though the native window was capped. Measure the actual docked
+            // panel as well. Only detach for simulations larger than the host.
+            var host=Screen.FromControl(form).Bounds.Size;
+            bool capped=client.Width>Math.Min(host.Width,form.Width) ||
+                        client.Height>Math.Min(host.Height,form.Height);
+            if(form.ClientSize!=client || (capped && columns.Size!=client)){
                 columns.Dock=DockStyle.None;
                 columns.Size=client;
             }
             columns.PerformLayout();
             if(columns.Size!=client || (columns.FlowDirection==FlowDirection.TopDown)!=narrow)
-                throw new InvalidOperationException("Failed to size the simulated viewport");
+                throw new InvalidOperationException($"Viewport {area}: wanted {client} stacked={narrow}, form {form.Size} client {form.ClientSize}, panel {columns.Size} {columns.FlowDirection}");
         }
         FitViewport(new Rectangle(0,0,Dip(1920),Dip(1200)));
         using var image=new Bitmap(form.Width,form.Height);
