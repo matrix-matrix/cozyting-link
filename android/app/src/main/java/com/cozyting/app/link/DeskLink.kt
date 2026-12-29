@@ -427,6 +427,16 @@ internal class DeskService:Service(){
     }
 
     private fun localState():JSONObject{
+        val tx=queue
+        val timing=tx?.clockStats?.recent()?:IntArray(4)
+        val display=if(DeskLink.relay && !DeskLink.btLive) {
+            val pm=getSystemService(android.os.PowerManager::class.java)
+            if(!pm.isInteractive) 0 else {
+                val process=ActivityManager.RunningAppProcessInfo()
+                ActivityManager.getMyMemoryState(process)
+                if(process.importance==ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) 2 else 1
+            }
+        } else -1
         val direct=CastService.running.get() && !DeskLink.relay
         val stats=runCatching{JSONObject(CastService.lastStats)}.getOrNull()
         val reported=stats?.optJSONArray("receivers")
@@ -458,6 +468,8 @@ internal class DeskService:Service(){
         val (kind, serial) = screenPlayers.trackState(route, DeskLink.btLive)
         return packet("state","trackKind" to kind,"trackSerial" to serial,"trackSession" to route,
             "screenHold" to screenPlayers.heldIn(route),"muteSession" to gate?.id.orEmpty(),"castMuted" to (gate?.muted==true),"volumeAck" to phoneVolumeAck,"captureGap" to (queue?.captureGapMs?:0),"txSkip" to (queue?.skipped?:0),
+            "cap30" to timing[0],"send30" to timing[1],"spare30" to timing[2],"spareDrop30" to timing[3],
+            "screenMode" to display,"wifiHeld" to CastService.relayWifiHeld(),"sendLimit" to (tx?.limit?.ms?:0),
             "txPeak" to (queue?.txPeak?:0),"copyPeak" to (queue?.copyPeak?:0),"copySkip" to (queue?.copySkip?:0),
             "assignmentV" to 1,"transferV" to 1,"roomSync" to 1,"routes" to true,"directRoutes" to true,"direct" to direct,"relay" to DeskLink.relay,"suspended" to DeskLink.suspended,
             "networkStatus" to CastService.networkStatus,
@@ -581,6 +593,7 @@ internal class DeskService:Service(){
                 return
             }
             "state"->{
+                queue?.setDeadline(msg.optInt("audioDeadline",0))
                 val arrived=msg.optBoolean("btLive") && !DeskLink.btLive
                 DeskLink.state=msg
                 bluetooth.onTransportUpdate()

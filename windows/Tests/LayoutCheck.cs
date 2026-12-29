@@ -165,6 +165,21 @@ internal static class LayoutCheck
                 pcMenu.Items["SourceLocal"] is not ToolStripMenuItem { Checked:true,Enabled:false })
                 throw new InvalidOperationException("Independent badge menus with the phone offline");
         }
+        using(var choices=form.AssignmentChoices()){
+            bool invoked=false;
+            var option=choices.Items[0];
+            option.Click+=(_,_)=>invoked=true;
+            // Simulate WinForms closing the menu before dispatching the pending click.
+            typeof(ToolStripDropDown).GetMethod("OnClosed",hidden,null,
+                [typeof(ToolStripDropDownClosedEventArgs)],null)!.Invoke(choices,
+                [new ToolStripDropDownClosedEventArgs(ToolStripDropDownCloseReason.ItemClicked)]);
+            if(choices.IsDisposed)throw new InvalidOperationException("Speaker menu disposed before click");
+            option.PerformClick();
+            if(!invoked)throw new InvalidOperationException("Speaker assignment click was lost");
+            Application.DoEvents();
+            if(!choices.IsDisposed)throw new InvalidOperationException("Menu remained allocated after dispatch");
+            Console.WriteLine("PASS speaker assignment click before deferred disposal");
+        }
         var brand=desktop.Controls.OfType<PictureBox>().Single();
         var autoBt=collaboration.Controls.Find("BluetoothAuto",true).Single();
         var tracks=(ComboBox)collaboration.Controls.Find("TrackChoice",true).Single();

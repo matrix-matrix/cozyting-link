@@ -47,8 +47,8 @@ internal static class LivePcmCheck
             Console.WriteLine($"delay={ms} single-under={original.under} dual-under={dual.under} common-under={common.under} common-expired={common.old} rescued={dual.saved} playout={dual.prime}");
             Check(original.under>0 && dual.under==0 && dual.delivered==190 && dual.saved>=30,
                 $"710 ms primary TCP stall, one copy per frame, no starvation at {ms} ms");
-            Check(dual.prime==original.prime && dual.prime==(ms==150?42:85) && dual.start==original.start,
-                "no added input buffering or startup delay");
+            Check(dual.prime==original.prime && dual.prime==(ms==150?42:149) && dual.start==original.start,
+                "both lanes use the selected preset and start at the same frame");
             Check(common.under>0 && common.old>=20 && common.recovered && common.prime==dual.prime,
                 "shared outage is reported, stale audio dropped and live audio resumes");
         }
@@ -97,7 +97,7 @@ internal static class LivePcmCheck
             if(sequence.Count>0 && sequence[^1]>=seq)throw new Exception("non-monotonic delivery");
             sequence.Add(seq);
             input.Push(p);
-        });
+        },null,()=>input.DeadlineMs);
         var f=new float[Aac.Samples];
         var events=new List<(int time,int n,int lane)>();
         int Stamp(int n)=>n*1024/48;
@@ -116,6 +116,12 @@ internal static class LivePcmCheck
             else input.Push(new byte[4096].Select(_=>(byte)60).ToArray());
         }
         var s=m.Sample();
-        return (input.Underruns,input.TargetMs,sequence.Count,s.Saved,s.Old,start,f[^1]>.1f && input.Buffered<120);
+        bool resumed=f[^1]>.1f && input.Buffered<=input.DeadlineMs;
+        var ongoing=Enumerable.Repeat((byte)56,4096).ToArray();
+        for(int n=191;n<=800;n++){
+            input.Push(ongoing);
+            input.Read(f);
+        }
+        return (input.Underruns,input.TargetMs,sequence.Count,s.Saved,s.Old,start,resumed && f[^1]>.1f && input.Buffered<input.TargetMs+24);
     }
 }

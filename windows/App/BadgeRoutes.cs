@@ -44,11 +44,15 @@ internal sealed partial class MainForm
 
     void ShowSourceMenu(RouteBadge badge,bool phone) {
         var popup=SourceMenu(phone);
+        DisposeAfterDispatch(popup);
+        popup.Show(badge,new Point(0,badge.Height+2));
+    }
+
+    void DisposeAfterDispatch(ContextMenuStrip popup) {
         popup.Closed+=(_,_)=>{
             // WinForms closes the popup before it delivers the item click.
             if(!IsDisposed && IsHandleCreated)BeginInvoke((Action)popup.Dispose);
             else popup.Dispose();
         };
-        popup.Show(badge,new Point(0,badge.Height+2));
     }
 }

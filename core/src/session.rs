@@ -697,7 +697,10 @@ impl MediaClock {
     // scheduler wake-up and encoding. No new time is added to TIME_OFFSET.
     fn mix_budget(&mut self, ahead_us: i64, requested_ms: i32, now: Instant) -> i32 {
         if self.sent < 48 || requested_ms <= 0 { return 0; }
-        let budget = (ahead_us.saturating_sub(140_000) / 1000).clamp(0, 76) as i32;
+        // Never spend the last 140 ms of the earliest receiver, including
+        // negative room trim. The desktop reserves another 14 ms before
+        // its 120 ms clock reset and stops borrowing when loopback is full.
+        let budget = (ahead_us.saturating_sub(140_000) / 1000).clamp(0, 106) as i32;
         let grant = requested_ms.min(budget);
         if grant > 0 {
             let max_late = (grant as i64 + 20) * 1000;
@@ -2526,6 +2529,23 @@ mod tests {
     }
 
     #[test]
+    fn extended_mix_credit_preserves_frame_clock_and_expires() {
+        let base = Instant::now();
+        let mut c = MediaClock::new(base);
+        let (start, t) = warm_audio_clock(&mut c, base);
+        assert_eq!(c.mix_budget(246_000, 106, start), 106);
+        let d = start + Duration::from_millis(106);
+        for n in 60..65 {
+            let stamp = c.stamp_and_pace(t + 106_000, d);
+            assert_eq!(stamp.pts_us, crate::timeline::encoder_pts_us(n));
+            assert_eq!(stamp.correction_delta_us, 0);
+        }
+        let late = c.stamp_and_pace(t + 710_000, start + Duration::from_millis(710));
+        assert!(late.correction_delta_us > 500_000);
+        assert!(c.mix_window.is_none());
+    }
+
+    #[test]
     fn mix_wait_borrows_lead_without_delaying_the_timeline() {
         let base = Instant::now();
         let mut c = MediaClock::new(base);
@@ -2533,7 +2553,9 @@ mod tests {
         let (start, start_us) = warm_audio_clock(&mut c, base);
         assert_eq!(c.mix_budget(120_000, 80, start), 0);
         assert_eq!(c.mix_budget(153_000, 80, start), 13);
-        assert_eq!(c.mix_budget(285_000, 150, start), 76);
+        assert_eq!(c.mix_budget(285_000, 150, start), 106);
+        assert_eq!(c.mix_budget(224_999, 106, start), 84);
+        assert_eq!(c.mix_budget(285_000, 76, start), 76);
         let first_due = c.due_at(61);
         let late = start + Duration::from_millis(62);
         for n in 60..63 {

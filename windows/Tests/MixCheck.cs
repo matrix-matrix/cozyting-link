@@ -156,6 +156,7 @@ internal static class MixCheck
         longGap.Lost(morning,["a","b"]);longGap.Clear();
         Check(!longGap.Resume(mixId,morning+1000,true,true,["a","b"],["a","b"]),"manual choice wins");
         LivePcmCheck.Run();
+        AdaptiveCheck.Run();
         var once = new Remote("test","streaming",null,["123ms seize=2"],40,40,140,20,10,1,0,0);
         var guard = new StreamHealth();
         Check(guard.Observe(once,100)==Ownership.Checking,"one seize is not a disconnect");
@@ -323,7 +324,7 @@ internal static class MixCheck
             for(int k=0;k<7;k++)fast.Push(frame);
             for(int k=0;k<14;k++)fast.Read(f);
         }
-        Check(fast.TargetMs==64,"jitter never increases the 250 ms preset queue");
+        Check(fast.TargetMs==64,"one short burst has hysteresis at 250 ms");
         fast.Clear();Check(fast.Buffered==0 && fast.WaitMs<0 && fast.TargetMs==64,"new session resets adaptive buffer");
         fast.Tune(150);
         fast.Push(frame);fast.Push(frame);fast.Read(f);fast.Read(f);
@@ -342,7 +343,7 @@ internal static class MixCheck
         var m=new AudioMix{Enabled=true};
         var options=new LinkSettings{Pc=50,Phone=70,Limit=true};
         m.Set(options);
-        for(int i=0;i<4;i++)m.Incoming.Push(frame);
+        for(int i=0;i<PlaybackDelay.Blocks(400);i++)m.Incoming.Push(frame);
         var phoneSamples=new short[Aac.Samples];var pcSamples=new short[Aac.Samples];
         Array.Fill(f,.2f);m.Process(f,phoneSamples,pcSamples);
         Check(Math.Abs(phoneSamples[100]-11468)<2 && Math.Abs(pcSamples[100]-3276)<2,
@@ -363,7 +364,7 @@ internal static class MixCheck
         Array.Clear(f);f[0]=.25f;m.Process(f);
         Check(f[0]==0 && f[1440]==.25f,"15ms PC offset");
         m.Clear();options.PcDelay=0;options.PhoneDelay=10;m.Set(options);
-        for(int i=0;i<4;i++)m.Incoming.Push(frame);
+        for(int i=0;i<PlaybackDelay.Blocks(400);i++)m.Incoming.Push(frame);
         Array.Clear(f);f[0]=.2f;m.Process(f);
         Check(f[0]==.2f && f[959]==0 && f[960]==.5f,"10ms independent phone offset");
         string challenge=new('A',24);

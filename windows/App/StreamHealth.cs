@@ -108,6 +108,7 @@ internal sealed partial class MainForm
             int captureGap=Phone.Number("captureGap"),txSkip=Phone.Number("txSkip");
             var timing=link.SampleAudio()+$" waits={q.Waits} filled={q.Recovered} maxWait={q.LongestWaitMs}";
             timing+=$" appliedMs={report.DelayUs/1000} corrections={report.Corrections} speakerGap={live.Max(s=>s.MaxGap)} writeMax={live.Max(s=>s.MaxWrite)}";
+            timing+=" "+q.Recent()+$" cap30={Phone.Number("cap30")} send30={Phone.Number("send30")} spare30={Phone.Number("spare30")} spareDrop30={Phone.Number("spareDrop30")} wifiHeld={(Phone.Yes("wifiHeld")?1:0)} screenMode={Phone.Number("screenMode",-1)} sendLimit={Phone.Number("sendLimit")}";
             int txPeak=Phone.Number("txPeak"),copyPeak=Phone.Number("copyPeak"),copySkip=Phone.Number("copySkip");
             long activeUnder=q.ActiveUnderruns;
             if(activeUnder>notedUnder) {

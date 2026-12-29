@@ -37,6 +37,9 @@ internal sealed class Loop : IDisposable
         if(buffer.BufferedDuration.TotalMilliseconds>220) buffer.ClearBuffer();
         buffer.AddSamples(audio.Buffer,0,audio.BytesRecorded);
     }
+    // The WASAPI callback flushes above 220 ms. Reserve room for its
+    // next callback and recheck the queue before borrowing speaker time.
+    public int MixHeadroom => Math.Max(0,175-(int)Math.Ceiling(buffer.BufferedDuration.TotalMilliseconds));
     public void Read(float[] pcm)
     {
         if(fault!=null) throw fault;
@@ -209,7 +212,9 @@ internal sealed class Streamer : IDisposable
                 // block. "next" remains on the original absolute clock.
                 if(mixer is { Enabled:true } && !silentTest) {
                     var late=(int)Math.Max(0,timer.Elapsed.TotalMilliseconds-next);
-                    if(late<76)mixer.Incoming.TryFill(76-late,reserve,end.Token);
+                    int request=mixer.Incoming.WaitCapMs-late;
+                    if(input!=null)request=Math.Min(request,input.MixHeadroom);
+                    if(request>0)mixer.Incoming.TryFill(request,reserve,end.Token);
                 }
                 if(input!=null) input.Read(pcm);
                 else {

@@ -42,6 +42,7 @@ internal sealed partial class MainForm
         mixer.Set(config.Link);
         link.RepairEnabled=()=>feeding;
         link.MixerWaiting=()=>mixer.Incoming.Waiting;
+        link.AudioDeadline=()=>mixer.Incoming.DeadlineMs;
         mixer.Incoming.PullRepair=link.PullRepair;
         link.Diagnostic+=reason=>OnUi(()=>TraceRoute("link "+reason));
         link.Pcm+=data=>{if(feeding || incomingSession!="")mixer.Incoming.Push(data);};
@@ -193,7 +194,7 @@ internal sealed partial class MainForm
             trackChoice=set.TrackChoice,skipBooks=set.SkipBooks,trackResolved=ResolvedTrack,
             btFeature=true,btHost=BtAddress,btLive=BtLive,btSession,btIssue,btChanging,
             networkStatus=recovery.Status,busy=busy||btChanging||TransferBusy,receiving=feeding,mixSession=relayWindow.Session,standard=config.Delay is 800 or 1000,pc=set.Pc,mobile=set.Phone,dpc=set.PcDelay,dmobile=set.PhoneDelay,idle=set.IdleMinutes,
-            duck=set.Duck,limit=set.Limit,mode=set.Mode,master=mix.Master??config.Master??35,delay=config.Delay,
+            audioDeadline=mixer.Incoming.DeadlineMs,duck=set.Duck,limit=set.Limit,mode=set.Mode,master=mix.Master??config.Master??35,delay=config.Delay,
             pcInput=set.Control?PcInput:"",outputHealthy=OutputHealthy,
             hasPc=mixer.PcPeak>.0003f,hasPhone=mixer.PhonePeak>.0003f,rooms=set.Control?rooms:[]});
     }

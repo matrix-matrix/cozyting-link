@@ -106,6 +106,12 @@ internal object LinkWire {
 internal class TransmitQueue(private val numbered: Boolean = false) {
     data class Packet(val bytes:ByteArray,val pcm:Boolean=false,val time:Long=System.nanoTime(),val generation:Long=0)
     private val guard = ReentrantLock()
+    val clockStats=RelayTiming()
+    @Volatile internal var limit=SendLimit.LEGACY
+        private set
+    fun setDeadline(ms:Int) {
+        if(numbered)limit=SendLimit.fromDeadline(ms)
+    }
     private val available = guard.newCondition()
     private val controls = ArrayDeque<Packet>()
     private val frames = ArrayDeque<Packet>()
@@ -143,9 +149,11 @@ internal class TransmitQueue(private val numbered: Boolean = false) {
             val p=Packet(bytes,true,now,generation)
             if (lastNanos!=0L) captureGapMs=maxOf(captureGapMs,((p.time-lastNanos)/1_000_000L).coerceAtMost(9999).toInt())
             lastNanos=p.time
-            if(frames.size>=7){frames.removeFirst();skipped++}
+            clockStats.record(RelayTiming.Lane.CAPTURE,now)
+            while(frames.size>=limit.slots){frames.removeFirst();skipped++}
             frames.addLast(p)
-            if(repair?.offer(p)!=true && copyActive) {
+            val repairOffered = repair?.offer(p)==true
+            if(!repairOffered && copyActive) {
                 if(copies.size>=4){copies.removeFirst();copySkip++}
                 copies.addLast(p)
             }
@@ -155,6 +163,7 @@ internal class TransmitQueue(private val numbered: Boolean = false) {
     fun clearAudio()=guard.withLock {
         frames.clear()
         copies.clear()
+        clockStats.reset()
         generation++
         lastNanos=0L
         captureGapMs=0
@@ -168,9 +177,16 @@ internal class TransmitQueue(private val numbered: Boolean = false) {
         copyActive=active && numbered
         available.signalAll()
     }
-    fun current(p:Packet) = p.generation==generation && System.nanoTime()-p.time<100_000_000L
+    fun current(p:Packet,now:Long=System.nanoTime()) =
+        p.generation==generation && now-p.time in 0L until limit.ms*1_000_000L
+    fun repairSent(p:Packet) {
+        if(p.generation==generation)clockStats.record(RelayTiming.Lane.REPAIR,System.nanoTime())
+    }
     fun sent(p:Packet, copy:Boolean){
-        val ms=((System.nanoTime()-p.time)/1_000_000L).coerceIn(0,9999).toInt()
+        if(p.generation!=generation)return
+        val now=System.nanoTime()
+        clockStats.record(if(copy) RelayTiming.Lane.REPAIR else RelayTiming.Lane.PRIMARY,now)
+        val ms=((now-p.time)/1_000_000L).coerceIn(0,9999).toInt()
         if(copy)copyPeak=maxOf(copyPeak,ms) else txPeak=maxOf(txPeak,ms)
     }
     fun nextCopy():Packet? = guard.withLock {
