@@ -546,7 +546,10 @@ internal static class LayoutCheck
             var handle=popup.Handle;
             popup.SetLayout();popup.PerformLayout();
             var bounds=popup.Command.Bounds;
-            if(bounds.Height<50 || bounds.Width<153 ||
+            // The Chinese menu is 152 DIP wide, not a fixed minimum in pixels.
+            var expected=new Size(popup.LogicalToDeviceUnits(Words.English?213:152),
+                popup.LogicalToDeviceUnits(58));
+            if(bounds.Size!=expected || popup.ClientSize!=expected+new Size(0,4) ||
                 !popup.ClientRectangle.Contains(bounds) || popup.Region==null ||
                 popup.ShowImageMargin || popup.Items.Count!=1)
                 throw new Exception($"Reconnect layout {popup.ClientSize}, item {bounds}");

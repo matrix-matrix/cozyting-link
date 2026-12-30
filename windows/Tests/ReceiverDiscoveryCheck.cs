@@ -121,7 +121,7 @@ internal static class ReceiverDiscoveryCheck
         Check(keyed.WithMetadata("stranger","",replacement.DeviceKey,true)==keyed &&
             keyed.WithMetadata("","",keyed.DeviceKey,true)==keyed,
             "ignore partial and conflicting live replies");
-        var moved=renamed with {Name="North",Id="192.168.100.211"};
+        var moved=renamed with {Name="North",Id="192.168.56.211"};
         RoomSelection.Match(pref,[moved,marked]);
         Check(pref.Assigned(moved)==1 && pref.SavedLevel(moved)==35 && pref.Trim(moved)==60,
               "verified DHCP move plus simultaneous rename preserves settings");
