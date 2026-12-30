@@ -69,6 +69,11 @@ class LinkedHomePreviewTest {
             val colors = UiPalette.forMode(dark)
             assertEquals(if (next) colors.forSpeakerRows().selectedPillText else colors.textSecondary,
                 duck.currentTextColor)
+            val dot = duck.compoundDrawablesRelative[0] as android.graphics.drawable.GradientDrawable
+            assertEquals(14, dot.bounds.width())
+            assertEquals(14, dot.bounds.height())
+            assertEquals(if (next) colors.statusSuccess else android.graphics.Color.TRANSPARENT,
+                dot.color?.defaultColor)
         }
         report(true, bluetooth = true)
         assertEquals(View.GONE, duck.visibility)
@@ -113,7 +118,7 @@ class LinkedHomePreviewTest {
                     assertEquals(full, button.contentDescription)
                     assertTrue(button.isChecked && title.right < button.left)
                     assertEquals(locale.toString() + " w=" + width, 0, title.layout.getEllipsisCount(0))
-                    assertTrue(button.paint.measureText(expected) <= button.width - button.paddingLeft - button.paddingRight)
+                    assertTrue(button.paint.measureText(expected) <= button.width - button.compoundPaddingLeft - button.compoundPaddingRight)
                 }
             }
         } finally {
@@ -302,12 +307,16 @@ class LinkedHomePreviewTest {
                 root.findViewsWithText(buttons,activity.getString(R.string.assign_menu),View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
                 val assign = buttons.single() as TextView
                 val header = assign.parent as LinearLayout
-                val heading = header.getChildAt(0)
-                val count = header.getChildAt(1) as TextView
+                val count = header.getChildAt(0) as TextView
                 val refreshButton = refresh.single()
                 assertEquals(activity.getString(R.string.assign_menu), assign.text.toString())
-                assertEquals(activity.getString(R.string.main_found_castable_count, 2), count.text.toString())
-                assertTrue(count.left > heading.right && count.left - heading.right <= 16)
+                val caption = activity.getString(R.string.main_output_devices) + " · " +
+                    activity.getString(R.string.main_found_castable_count, 2)
+                assertEquals(caption, count.text.toString())
+                assertEquals(1, count.lineCount)
+                assertEquals(0, count.layout.getEllipsisCount(0))
+                assertEquals(header.paddingLeft, count.left)
+                assertTrue(kotlin.math.abs(count.top + count.bottom - assign.top - assign.bottom) <= 1)
                 assertTrue(count.right <= assign.left && assign.right <= refreshButton.left)
                 assertTrue(kotlin.math.abs(assign.top+assign.bottom-refreshButton.top-refreshButton.bottom)<=1)
                 assertTrue(assign.performClick())

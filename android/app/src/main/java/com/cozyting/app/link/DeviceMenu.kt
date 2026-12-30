@@ -2,7 +2,13 @@ package com.cozyting.app.link
 
 import android.content.Context
 import android.graphics.Typeface
+import android.text.Layout
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -12,26 +18,44 @@ import com.cozyting.app.R
 import com.cozyting.app.ui.UiComponents
 import com.cozyting.app.ui.UiPalette
 
-/** Use the full count beside the heading whenever there is room. */
-internal class DeviceCount(context: Context) : TextView(context) {
-    private var full = ""
-    private var compact = ""
+/** A single layout gives the heading and its smaller count the same text baseline. */
+internal class DeviceCount(context: Context, private val colors: UiPalette) : TextView(context) {
+    private val heading = context.getString(R.string.main_output_devices)
+    private var full: CharSequence = ""
+    private var compact: CharSequence = ""
+    private var lastCount = -1
     init {
-        textSize = 11f
+        textSize = 12f
+        setTextColor(colors.textSecondary)
         gravity = Gravity.START or Gravity.CENTER_VERTICAL
         setSingleLine()
         ellipsize = TextUtils.TruncateAt.END
+        display(0)
     }
+
+    private fun caption(detail: String): SpannableString {
+        val label = SpannableString(heading + " · " + detail)
+        val plain = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        label.setSpan(StyleSpan(Typeface.BOLD), 0, heading.length, plain)
+        label.setSpan(ForegroundColorSpan(colors.textTertiary), heading.length, label.length, plain)
+        label.setSpan(RelativeSizeSpan(11f / 12f), heading.length, label.length, plain)
+        return label
+    }
+
     fun display(n: Int) {
-        full = if (n > 0) context.getString(R.string.main_found_castable_count, n)
-            else context.getString(R.string.main_multiroom_support)
-        compact = context.getString(R.string.devices_compact, n)
-        contentDescription = full
-        requestLayout()
+        if (lastCount == n) return
+        lastCount = n
+        full = caption(if (n > 0) context.getString(R.string.main_found_castable_count, n)
+            else context.getString(R.string.main_multiroom_support))
+        compact = caption(context.getString(R.string.devices_compact, n))
+        contentDescription = full.toString()
+        text = full
     }
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val label = if (paint.measureText(full) <= MeasureSpec.getSize(widthMeasureSpec)) full else compact
-        if (text.toString() != label) text = label
+        val wide = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED ||
+            Layout.getDesiredWidth(full, paint) <= MeasureSpec.getSize(widthMeasureSpec) - compoundPaddingLeft - compoundPaddingRight
+        val label = if (wide) full else compact
+        if (!TextUtils.equals(text, label)) text = label
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }

@@ -1357,17 +1357,7 @@ class MainActivity : Activity() {
             isBaselineAligned = false
             setPadding(dp(2), 0, dp(2), dp(8))
         }
-        devHeader.addView(TextView(this).apply {
-            setText(R.string.main_output_devices)
-            textSize = 12f
-            setSingleLine()
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(palette.textSecondary)
-        }, LinearLayout.LayoutParams(-2, -2))
-        deviceCountView = DeviceCount(this).apply {
-            setTextColor(palette.textTertiary)
-            display(0)
-        }
+        deviceCountView = DeviceCount(this, palette)
         restoreLastBtn = TextView(this).apply {
             text = getString(R.string.main_restore_last_speakers)
             textSize = 11f
@@ -1416,7 +1406,6 @@ class MainActivity : Activity() {
             )
         }
         devHeader.addView(deviceCountView, LinearLayout.LayoutParams(0, -2, 1f).apply {
-            marginStart = dp(7)
             marginEnd = dp(4)
         })
         allocationMenu = TextView(this).apply {

@@ -62,7 +62,8 @@ internal class PcPlayerHeader(context: Context, private val palette: UiPalette) 
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val available = MeasureSpec.getSize(widthMeasureSpec) - dp(8) - duck.paddingLeft - duck.paddingRight
+        val available = MeasureSpec.getSize(widthMeasureSpec) - dp(8) -
+            duck.compoundPaddingStart - duck.compoundPaddingEnd
         val fits = title.paint.measureText(title.text.toString()) + duck.paint.measureText(full) <= available
         val label = if (fits || MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) full else short
         if (duck.text != label) {
@@ -80,7 +81,13 @@ internal class PcPlayerHeader(context: Context, private val palette: UiPalette) 
             palette.ripple, if (on) Color.TRANSPARENT else palette.rowIdleBorder, dp(1)
         )
         duck.background = InsetDrawable(fill, 0, touchInset, 0, touchInset)
-        duck.setPadding(dp(10), 0, dp(10), 0)
+        duck.setPadding(dp(9), 0, dp(9), 0)
+        // Reserve the same space when off so a remote update never shifts the label.
+        val diameter = dp(7)
+        val dot = UiComponents.roundedDrawable(if (on) palette.statusSuccess else Color.TRANSPARENT,
+            diameter / 2f).apply { setBounds(0, 0, diameter, diameter) }
+        duck.compoundDrawablePadding = dp(5)
+        duck.setCompoundDrawablesRelative(dot, null, null, null)
     }
 
     private fun requestChange() {
