@@ -63,15 +63,31 @@ internal static class ReceiverDiscovery
 
     // The paired peer may narrow the expected identity but cannot replace a
     // saved identity. Only an independent local discovery can add a new target.
-    public static bool Consistent(Speaker d,JsonObject? phone)
+    internal enum Agreement { NoReport, Key, Legacy, StaleCaption, KeyConflict, CaptionConflict }
+
+    public static Agreement Compare(Speaker d,JsonObject? phone,IReadOnlyList<Speaker>? selected=null)
     {
         var item=RoomSync.PhoneRoom(phone,d.Id);
+        if(item==null)return Agreement.NoReport;
         var key=item.Text("deviceKey");
-        if(d.Keyed && Speaker.ValidKey(key))return d.DeviceKey==key;
+        if(d.Keyed && key.Length>0)
+            return d.DeviceKey==key?Agreement.Key:Agreement.KeyConflict;
         string name=item.Text("deviceName").Trim(), room=item.Text("roomName").Trim();
-        return (name=="" || name==d.Id || name==d.Name?.Trim()) &&
-               (room=="" || room==d.Room?.Trim());
+        if((name=="" || name==d.Id || name==d.Name?.Trim()) && (room=="" || room==d.Room?.Trim()))
+            return Agreement.Legacy;
+
+        // A phone may still have a pre-upgrade caption even though both its
+        // view and the PC show the latest report. A caption is not an identity.
+        // Only an already-selected, locally pinned key independently verified
+        // again at this address can resolve that disagreement.
+        if(d.Keyed && key.Length==0 && selected?.Count(s=>s.Keyed && s.DeviceKey==d.DeviceKey)==1 &&
+           selected.Any(s=>s.Id==d.Id && s.DeviceKey==d.DeviceKey))
+            return Agreement.StaleCaption;
+        return Agreement.CaptionConflict;
     }
+
+    public static bool Consistent(Speaker d,JsonObject? phone,IReadOnlyList<Speaker>? selected=null)=>
+        Compare(d,phone,selected) is not (Agreement.KeyConflict or Agreement.CaptionConflict);
 
     public static async Task<List<Speaker>> Resolve(
         IReadOnlyList<Speaker> known, string[] requested,
@@ -265,7 +281,11 @@ internal sealed partial class MainForm
                     .WaitAsync(TimeSpan.FromSeconds(5));
             if(!Valid())return null;
             var group=ids.Select(id=>verified.Find(d=>id==d.Id)).OfType<Speaker>().ToList();
-            if(group.Count!=ids.Length || phone && group.Any(d=>!ReceiverDiscovery.Consistent(d,Phone))){
+            if(phone){
+                var checks=group.Select(d=>ReceiverDiscovery.Compare(d,Phone,original)).ToArray();
+                TraceRoute($"discovery peer={string.Join(",",checks)}");
+            }
+            if(group.Count!=ids.Length || phone && group.Any(d=>!ReceiverDiscovery.Consistent(d,Phone,original))){
                 TraceRoute($"discovery reject required={ids.Length} verified={group.Count}");
                 RouteFailure(Words.Get("GroupNotReady"));return null;
             }

@@ -113,12 +113,17 @@ internal sealed partial class MainForm
             if(generation!=routeGeneration || closing || session!=owner || busy || !MiPlay.HasLan ||
                 !Selected.SequenceEqual(before))return;
             var permits=new List<string>();
+            var refreshed=new List<Speaker>();
             foreach(var old in before){
                 if(!joined.Contains(old.Id) || !reports.TryGetValue(old.Id,out var previous) ||
                    previous.Streaming || previous.RestartSuggested || previous.Error=="taken_over")continue;
                 var match=NetworkRecovery.Match(old,before,found);
                 if(match==null)continue;
-                if(match.Id==old.Id) { permits.Add(old.Id); continue; }
+                if(match.Id==old.Id) {
+                    permits.Add(old.Id);
+                    if(old.Keyed && old.DeviceKey==match.DeviceKey && old!=match)refreshed.Add(match);
+                    continue;
+                }
                 // The old address is never reused for a different room. Use
                 // the normal per-address firewall check before any new join.
                 if(SpeakerFirewall.Check([match]).Length>0){
@@ -136,6 +141,9 @@ internal sealed partial class MainForm
                 if(relayWindow.Interrupted)relayWindow.Clear();
                 DisplayList();Share();
             }
+            // Metadata and audio recovery are independent. A speaker may
+            // already report a new name while its media callback is pending.
+            if(refreshed.Count>0)UpdateReceiverLabels(refreshed);
             if(permits.Count>0) owner.Verify(permits);
         } catch(Exception ex){TraceRoute($"recover-check {ex.GetType().Name}");}
         finally {if(generation==routeGeneration)verifying=false;}

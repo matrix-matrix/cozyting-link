@@ -95,6 +95,22 @@ internal static class ReceiverDiscoveryCheck
             pref.SavedLevel(renamed)==35 && pref.SavedLevel(marked)==55 && pref.Targets!.Contains(renamed),
             "rename and duplicate labels preserve real device, mix, levels and trim");
         var replacement=renamed with { DeviceKey=new string('c',64) };
+        var legacy=phone.DeepClone().AsObject();
+        var peerRow=legacy["rooms"]![1]!.AsObject();
+        peerRow["deviceName"]="prior name";
+        Check(ReceiverDiscovery.Compare(renamed,legacy,[marked,keyed])==ReceiverDiscovery.Agreement.StaleCaption &&
+              ReceiverDiscovery.Consistent(renamed,legacy,[marked,keyed]),
+              "fresh local key and pinned selection survive stale mobile label at cold join");
+        Check(!ReceiverDiscovery.Consistent(renamed,legacy,[marked]) &&
+              !ReceiverDiscovery.Consistent(renamed,legacy,[marked,b]) &&
+              !ReceiverDiscovery.Consistent(renamed,legacy,[marked,keyed with {Id=marked.Id}]),
+              "old captions alone cannot add or move a destination");
+        peerRow["deviceKey"]=replacement.DeviceKey;
+        Check(!ReceiverDiscovery.Consistent(renamed,legacy,[marked,keyed]),
+              "peer's conflicting stable key always blocks direct join");
+        peerRow["deviceKey"]=keyed.DeviceKey;
+        Check(ReceiverDiscovery.Compare(renamed,legacy,[marked,keyed])==ReceiverDiscovery.Agreement.Key,
+              "fresh phone token takes precedence over both prior names");
         Check(!ReceiverDiscovery.Same(renamed,replacement) && pref.SavedLevel(replacement)==null &&
             pref.Trim(replacement)==0 && pref.Assigned(replacement)==0 &&
             NetworkRecovery.Match(renamed,[renamed],[replacement])==null,
