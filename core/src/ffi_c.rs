@@ -270,6 +270,11 @@ pub extern "C" fn cozyting_engine_take_addressed_key(h:i64) -> u64 {
 }
 
 #[no_mangle]
+pub unsafe extern "C" fn cozyting_engine_retry_receiver(handle: i64, ip: *const c_char) -> bool {
+    engine::retry_receiver(handle, cstr_to_str(ip))
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn cozyting_engine_verify_routes(handle: i64, ips: *const c_char) {
     engine::verify_routes(handle, cstr_to_str(ips))
 }

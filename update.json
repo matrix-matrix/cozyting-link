@@ -1,40 +1,40 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-29T11:37:56Z",
+  "generated_at": "2026-12-30T02:42:14Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.1.1",
-      "version": "1.1.1",
+      "tag": "v1.1.2",
+      "version": "1.1.2",
       "prerelease": false,
-      "published_at": "2026-12-29T11:37:56Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.1",
-      "notes": "Wi-Fi 双端混音会随网络波动调整手机音频缓冲，减少朗读断续和跳字。推荐先试「均衡」400 毫秒，两端都更新到 1.1.1，无需重新配对。Update both apps to 1.1.1 for adaptive Wi-Fi buffering. Try 400 ms to start.",
+      "published_at": "2026-12-30T02:42:03Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.2",
+      "notes": "一台设备没声音时，在「输出设备」里单独重连，其他设备继续播放。连续三次音频回连超时会提示重启该设备。首页可直接分配设备、开关手机出声时压低电脑声音。建议两端一起更新。Reconnect one speaker without stopping the others. Android adds a clearer assignment menu and a shortcut for lowering PC audio.",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.1.1-arm64-v8a.apk",
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/CozyTing-Link-Android-1.1.1-arm64-v8a.apk",
-            "size_bytes": 3290592,
-            "sha256": "e2689091af0683679ef28d4a1b2cb73542f3a738b13b322e97391e9650612bff",
+            "name": "CozyTing-Link-Android-1.1.2-arm64-v8a.apk",
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.2/CozyTing-Link-Android-1.1.2-arm64-v8a.apk",
+            "size_bytes": 3306976,
+            "sha256": "55b3e2264610166d2c50c5d16096b4ec038be78735722983acd4ba502b532129",
             "signed": true,
-            "link_signature": "9NBClFBfl8zhh/qocSgj87qaAcuzy4ofH5L729pArM1dQnvIQ0W65ny1KVSD2Tp5V42bu4Mkby68hckrMbPCiQ=="
+            "link_signature": "QLTjfF0xD1TruXRMlhJyWvANIoOyhleorZZ0J3DhFPA+hcvtAUExVxUL+OpSaepkw1Hj233bW8bSfSLkQryVsA=="
           }
         ]
       }
     }
   },
   "windows": {
-    "version": "1.1.1",
-    "tag": "v1.1.1",
+    "version": "1.1.2",
+    "tag": "v1.1.2",
     "arch": "x64",
-    "name": "CozyTing-Windows-1.1.1-x64-Setup.exe",
-    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/CozyTing-Windows-1.1.1-x64-Setup.exe",
-    "size_bytes": 7194114,
-    "sha256": "236c2e72d6c926512ce627b92fb94991709eacb41cf641202e4e3fca148d0681",
-    "notes": "Wi-Fi 双端混音时，电脑会自动调整手机输入缓冲，优先使用无损音频，必要时用备用数据补帧。修复「分配设备」菜单偶发报错。请同时更新 Android 至 1.1.1。Adaptive phone buffering and more reliable speaker assignment. Update both apps to 1.1.1.",
-    "signature": "L+5MDehpvLtgNfOfdLwsCwRPf1J2kJuS+Q299UWwYEk1NcE3t9bYdZrvkk0QSbC5K/i9JUbhukq4F7OF2SjQiw=="
+    "name": "CozyTing-Windows-1.1.2-x64-Setup.exe",
+    "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.2/CozyTing-Windows-1.1.2-x64-Setup.exe",
+    "size_bytes": 7192373,
+    "sha256": "a8296d198d6f59c07de2a629b8a90120bc95275485892f9d406d6486f4afd1bd",
+    "notes": "投送时，可在延迟下方单独重连一台设备。控制连接正常但音频回连连续三次超时后，Link 会暂停该设备的自动重试，并提示重启该设备。建议手机和电脑都升到 1.1.2。Reconnect an individual speaker while the others keep playing. After three audio callback timeouts, Link pauses retries for that device and suggests a restart.",
+    "signature": "hu75ZN5W3LNNR43zVunRR/ivny1byV8a0aTRe+3DfuqjBGEkCKvUvLcfo8jb1vvS/bGztZUlhX42CFc6BY5KJg=="
   }
 }

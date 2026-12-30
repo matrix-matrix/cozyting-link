@@ -13,6 +13,7 @@
     <string name="desk_pc">PC</string>
     <string name="desk_phone">スマホ</string>
     <string name="desk_duck">スマホの再生中は PC の音量を下げる</string>
+    <string name="desk_duck_short">音量を抑える</string>
     <string name="desk_limit">音割れを抑える</string>
     <string name="desk_pc_delay">PC の音声遅延</string>
     <string name="desk_phone_delay">スマホの音声遅延</string>

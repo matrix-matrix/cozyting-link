@@ -13,6 +13,7 @@
     <string name="desk_pc">电脑</string>
     <string name="desk_phone">手机</string>
     <string name="desk_duck">手机出声时压低电脑声音</string>
+    <string name="desk_duck_short">自动压低电脑音量</string>
     <string name="desk_limit">混音限幅</string>
     <string name="desk_pc_delay">电脑音源延迟</string>
     <string name="desk_phone_delay">手机音源延迟</string>

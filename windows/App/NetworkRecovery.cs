@@ -19,6 +19,7 @@ internal sealed class NetworkRecovery
         if(!since.HasValue){since=now;attempts=0;next=0;}
         return Status=now-since.Value>=60_000?"local":"retry";
     }
+    public void ProbeSoon() => next=0;
     public bool Probe(long now)
     {
         if(Status is not ("retry" or "partial") || now<next)return false;
@@ -46,6 +47,26 @@ internal sealed partial class MainForm
     readonly NetworkRecovery recovery=new();
     int routeGeneration;
     bool verifying;
+    bool RetryMember(Speaker d, string? expected=null) {
+        if (closing || testing || busy || OutputBusy || !Chosen(d)) return false;
+        if (session==null) {
+            // Only a local click may go to the phone. Never echo a remote request.
+            return expected==null && PhoneOwnsTiming && Phone.Number("retryReceiverV")==1 &&
+                RoomSync.PhoneRoom(Phone,d.Id)!=null && Phone.Text("muteSession").Length>0 &&
+                link.Send(new {op="retryReceiver",id=d.Id,sessionId=Phone.Text("muteSession")});
+        }
+        if ((expected!=null && session.Silence.Id!=expected) || !joined.Contains(d.Id) ||
+            !MiPlay.HasLan || !session.Retry(d.Id)) return false;
+        health.Remove(d.Id);
+        TraceRoute($"retry-one slot={Selected.IndexOf(d)} live={joined.Count}");
+        _=ProbeAfterDetach(session,routeGeneration,d.Id);
+        return true;
+    }
+    async Task ProbeAfterDetach(Streamer owner,int generation,string id) {
+        await Task.Delay(1250);
+        if(!closing && session==owner && generation==routeGeneration && joined.Contains(id))recovery.ProbeSoon();
+    }
+
     void ResetRecovery(){
         ++routeGeneration;
         recovery.Reset();
@@ -94,7 +115,7 @@ internal sealed partial class MainForm
             var permits=new List<string>();
             foreach(var old in before){
                 if(!joined.Contains(old.Id) || !reports.TryGetValue(old.Id,out var previous) ||
-                   previous.Streaming || previous.Error=="taken_over")continue;
+                   previous.Streaming || previous.RestartSuggested || previous.Error=="taken_over")continue;
                 var match=NetworkRecovery.Match(old,before,found);
                 if(match==null)continue;
                 if(match.Id==old.Id) { permits.Add(old.Id); continue; }

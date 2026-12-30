@@ -171,6 +171,8 @@ internal object DeskLink {
         if(online && s.optBoolean("active")) s.rooms().filter{it.optBoolean("on")}.forEach{
             a.put(JSONObject().put("ip",it.optString("id")).put("volume_now",it.optInt("volume"))
                 .put("phase",it.optString("phase")).put("ui_state",it.optString("phase"))
+                .put("restart_suggested",it.optBoolean("restartSuggested"))
+                .put("reverse_timeouts",it.optInt("reverseTimeouts"))
                 .put("display_latency_ms",it.optInt("estimate",s.optInt("delay")+it.optInt("trim"))))
         }
         return JSONObject().put("receivers",a).put("latency",JSONObject().put("playback_delay_ms",s.optInt("delay",400))).toString()
@@ -452,6 +454,8 @@ internal class DeskService:Service(){
             rooms.put(JSONObject().put("id",d.id).put("name",label.take(72)).put("on",active.contains(d.id))
                 .put("roomName",d.roomName.take(128)).put("deviceName",d.name.take(256))
                 .put("phase",if(direct)states[d.id]?.optString("ui_state").orEmpty() else "")
+                .put("restartSuggested",direct && states[d.id]?.optBoolean("restart_suggested")==true)
+                .put("reverseTimeouts",if(direct)states[d.id]?.optInt("reverse_timeouts")?:0 else 0)
                 .put("trim",DeskLink.roomTrim(this,d.id)).put("volume",
                     if(SystemClock.elapsedRealtime()<reportDesiredUntil || CastService.localVolumePending()) volumes[d.id]?:master
                     else states[d.id]?.optInt("volume_now",volumes[d.id]?:master)?:volumes[d.id]?:master))
@@ -471,7 +475,7 @@ internal class DeskService:Service(){
             "cap30" to timing[0],"send30" to timing[1],"spare30" to timing[2],"spareDrop30" to timing[3],
             "screenMode" to display,"wifiHeld" to CastService.relayWifiHeld(),"sendLimit" to (tx?.limit?.ms?:0),
             "txPeak" to (queue?.txPeak?:0),"copyPeak" to (queue?.copyPeak?:0),"copySkip" to (queue?.copySkip?:0),
-            "assignmentV" to 1,"transferV" to 1,"roomSync" to 1,"routes" to true,"directRoutes" to true,"direct" to direct,"relay" to DeskLink.relay,"suspended" to DeskLink.suspended,
+            "retryReceiverV" to 1,"assignmentV" to 1,"transferV" to 1,"roomSync" to 1,"routes" to true,"directRoutes" to true,"direct" to direct,"relay" to DeskLink.relay,"suspended" to DeskLink.suspended,
             "networkStatus" to CastService.networkStatus,
             "inputState" to (if (control && CastService.running.get()) CastService.audioStatus else ""),
             "paused" to CastService.paused,"control" to control,"rooms" to rooms,"sources" to sources,
@@ -704,6 +708,11 @@ internal class DeskService:Service(){
         if(command=="stopPhone"){bluetooth.holdBeforeRelease();action(CastService.ACTION_STOP);return}
         if(DeskLink.relay)return
         when(command){
+            "retryReceiver" -> {
+                if (DeskLink.canControl && id in active)
+                    CastService.retryDirect?.invoke(id, msg.optString("sessionId"))
+                return
+            }
             "castMute" -> {
                 val on=msg.opt("on") as? Boolean ?: return
                 if (CastService.speakerGate.set(msg.optString("muteSession"),on)) {

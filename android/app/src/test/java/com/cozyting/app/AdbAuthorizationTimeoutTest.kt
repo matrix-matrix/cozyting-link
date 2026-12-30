@@ -199,6 +199,18 @@ class AdbAuthorizationTimeoutTest {
         try {
             c.windowFocusChanged(true)
             fun row() = c.get().window.decorView.findViewWithTag<View>(R.string.adb_timeout_title)
+            fun checkSummary(on: Boolean) {
+                val a = c.get()
+                assertEquals("ADB 授权永不超时", a.getString(R.string.adb_timeout_title))
+                val summary = a.getString(if (on) R.string.adb_timeout_on else R.string.adb_timeout_off,
+                    a.getString(R.string.adb_timeout_days, 7))
+                assertTrue(summary.startsWith(if (on) "已开启" else "已关闭"))
+                val found = ArrayList<View>()
+                a.window.decorView.findViewsWithText(found, summary, View.FIND_VIEWS_WITH_TEXT)
+                assertEquals(1, found.size)
+                assertEquals(on, row().createAccessibilityNodeInfo().isChecked)
+            }
+            checkSummary(false)
             assertTrue(row().isEnabled)
             assertEquals(604800000L,Settings.Global.getLong(resolver,key))
             assertTrue(row().performClick())
@@ -206,9 +218,10 @@ class AdbAuthorizationTimeoutTest {
             assertEquals("value from settings reader",0L,AdbAuthorizationTimeout(c.get()).current)
             assertTrue(c.get().hasWindowFocus())
             assertTrue(row().isEnabled)
-            assertTrue(row().createAccessibilityNodeInfo().isChecked)
+            checkSummary(true)
             assertTrue(row().performClick())
             assertEquals(604800000L,Settings.Global.getLong(resolver,key))
+            checkSummary(false)
             assertEquals(0,Settings.Global.getInt(resolver,"adb_wifi_enabled"))
             assertEquals(WirelessDebugMode.KEEP_ON,prefs.wirelessDebugMode)
         } finally { store.clearPairing(); c.pause().stop().destroy() }

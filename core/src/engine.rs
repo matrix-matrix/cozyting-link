@@ -843,6 +843,13 @@ pub fn set_volume(handle: i64, ip_raw: &str, volume: i32) -> String {
         .unwrap_or_else(|| "no session".into())
 }
 
+pub fn retry_receiver(handle: i64, ip_raw: &str) -> bool {
+    let Ok(ip) = ip_raw.trim().parse::<Ipv4Addr>() else { return false };
+    let Some(e) = engine(handle) else { return false };
+    if e.stopped.load(Ordering::SeqCst) || !e.coord.lock().unwrap().desired.contains(&ip) { return false; }
+    session(handle).is_some_and(|s| s.retry_receiver(ip))
+}
+
 pub fn verify_routes(handle: i64, csv: &str) {
     if let Some(s) = session(handle) {
         let ips: Vec<Ipv4Addr> = csv.split(',').filter_map(|ip| ip.trim().parse().ok()).collect();

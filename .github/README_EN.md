@@ -6,13 +6,13 @@ This is the main CozyTing Link repository. Upgrade in place to 0.7.15 or later. 
 
 [Project site](https://matrix-matrix.github.io/cozyting-link/en/) · [Privacy policy](https://matrix-matrix.github.io/cozyting-link/en/privacy.html) · [Device support](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [Report an issue](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [Discussions](https://github.com/matrix-matrix/cozyting-link/discussions) · [Private security report](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.1) · [Build instructions](../docs/link/build.md)
+[简体中文](README.md) · [日本語](README_JA.md) · [Downloads](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.2) · [Build instructions](../docs/link/build.md)
 
 Play an audiobook on your phone and music on your PC. Mix both on Windows and play them in sync across multiple compatible Xiaomi speakers and smart displays, even of different models. Set the volume separately for each device.
 
-[Windows 1.1.1 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/CozyTing-Windows-1.1.1-x64-Setup.exe) · [Android 1.1.1 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/CozyTing-Link-Android-1.1.1-arm64-v8a.apk) · [CNB · 1.1.1](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.1) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/SHA256SUMS.txt)
+[Windows 1.1.2 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.2/CozyTing-Windows-1.1.2-x64-Setup.exe) · [Android 1.1.2 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.2/CozyTing-Link-Android-1.1.2-arm64-v8a.apk) · [CNB · 1.1.2](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.2) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.2/SHA256SUMS.txt)
 
-**New in 1.1.1**　[Adaptive buffering for Wi-Fi mixing](#adaptive-buffering-for-wi-fi-mixing) helps keep narration playing when packets arrive late. [Choose a source per speaker](#choose-a-source-for-each-speaker) or [set up automatic startup](#optional-startup).
+**New in 1.1.2**　[Reconnect one speaker](#reconnect-one-speaker) while the others keep playing. Android brings speaker assignment and the PC audio switch to the home screen. [Adaptive buffering](#adaptive-buffering-for-wi-fi-mixing) · [Optional startup](#optional-startup)
 
 **[Smart display controls](#control-playback-from-a-smart-display)**. Pause and resume both players from either display. Change one song at a time and keep your place in an audiobook.
 
@@ -84,9 +84,9 @@ Android normally expires each ADB authorization after seven days of inactivity, 
 > [!WARNING]
 > Disabling the timeout affects every trusted USB and wireless debugging device on this phone, including previously authorized computers. Their access will no longer expire from inactivity. Keep the timeout if you share a computer and revoke any access you no longer trust in Developer options.
 
-The new pairing guide preselects “Disable ADB authorization timeout after pairing”. Clear it before finishing if you want to keep the system timeout. Link applies it when you finish pairing with Advanced automation access. You can still pair without granting access.
+The new pairing guide preselects “Keep ADB authorization from expiring after pairing”. Clear it before finishing if you want to keep the system timeout. Link applies it when you finish pairing with Advanced automation access. You can still pair without granting access.
 
-Updating Link or verifying a saved pairing leaves the current setting alone. Go to Settings → Casting & Permissions → Wireless debugging → Disable ADB authorization timeout. Turn the switch on to disable expiry or off to restore the previous interval.
+Updating Link or verifying a saved pairing leaves the current setting alone. Go to Settings → Casting & Permissions → Wireless debugging → ADB authorization never expires. Turn the switch on to disable expiry or off to restore the previous interval.
 
 Restore the timeout before revoking automation access or uninstalling Link. If it was already disabled and no previous interval was saved, Link restores seven days. If Android blocks the change, check Developer options.
 
@@ -110,7 +110,7 @@ The mix was first heard on one Xiaomi Smart Home Screen 10 and later tested on [
 
 ## Choose a source for each speaker
 
-Update both apps to 1.1.1 and allow mutual remote control and phone audio reception. Use Wi-Fi. In Windows, choose **Mi Play** as the system output first if you use the virtual cable. Edit **Phone** and **PC** in either output list. Changes sync in both directions.
+Update both apps to 1.1.2 and allow mutual remote control and phone audio reception. Use Wi-Fi. In Windows, choose **Mi Play** as the system output first if you use the virtual cable. Edit **Phone** and **PC** in either output list. Changes sync in both directions.
 
 | With **Both** selected | Living room | Bedroom |
 | --- | --- | --- |
@@ -118,7 +118,15 @@ Update both apps to 1.1.1 and allow mutual remote control and phone audio recept
 | Partial mix | Phone + PC | Phone audiobook |
 | Same mix everywhere | Phone + PC | Phone + PC |
 
-Use **Assign** on Windows or **⋯** by the Android output list to copy either selection or select every speaker for both. Choose a new speaker before removing the last active destination for a source. **Phone only** and **PC only** preserve the other selection. Bluetooth combines both inputs at the PC and requires matching speaker lists. [Try the routing demo](https://matrix-matrix.github.io/cozyting-link/en/#assignment).
+Use **Assign** on Windows or **Assign speakers** by the Android output list to copy either selection or select every speaker for both. Choose a new speaker before removing the last active destination for a source. **Phone only** and **PC only** preserve the other selection. Bluetooth combines both inputs at the PC and requires matching speaker lists. [Try the routing demo](https://matrix-matrix.github.io/cozyting-link/en/#assignment).
+
+## Reconnect one speaker
+
+If one speaker goes quiet, check its assigned source and volume first. While casting, tap **Retry** under its name on Android or **Reconnect** below its delay on Windows. Only that speaker reconnects. Other speakers keep playing. Update both apps to 1.1.2 to send the request from either side.
+
+An online speaker can still fail to connect back for audio. After three consecutive audio callback timeouts, Link pauses automatic retries for that speaker. Restart just that device, wait for it to rejoin the same network and retry.
+
+On Android, the top left shows the active route. **Assign speakers** copies a selection between devices. Next to the PC player, the green dot means **Lower PC volume during phone audio** is enabled. During Wi-Fi mixing, PC audio softens while the phone plays and returns when the phone goes quiet. This setting syncs with Windows.
 
 ## Optional startup
 
@@ -129,7 +137,7 @@ Neither option starts capture, casting or wireless debugging. The two switches a
 
 ## Adaptive buffering for Wi-Fi mixing
 
-Update both apps to 1.1.1. Select **Phone** and **PC** on the same speaker, then choose **Both** over Wi-Fi. The PC automatically holds a little more phone audio when packets repeatedly arrive late. After about 22 seconds of stable input it gradually returns to the starting depth. There is no extra switch.
+Update both apps to 1.1.2. Select **Phone** and **PC** on the same speaker, then choose **Both** over Wi-Fi. The PC automatically holds a little more phone audio when packets repeatedly arrive late. After about 22 seconds of stable input it gradually returns to the starting depth. There is no extra switch.
 
 At the 400 ms group setting, the phone input starts near 149 ms and can grow to about 299 ms. This adds about 64 ms of initial headroom compared with the previous release. Phone audio can play a little later relative to PC audio. The speaker setting, individual offsets and volumes stay unchanged. This applies only to the phone input in a Wi-Fi mix.
 
@@ -137,7 +145,7 @@ The PC prefers lossless audio. An encrypted, compressed backup can fill gaps if 
 
 ## Switch between phone casting and a Wi-Fi mix
 
-Update both apps to **1.1.1**. Keep the paired devices on the same LAN, allow remote control in both directions and let the PC receive phone audio. On Windows, choose **Mi Play** as the system output and select the speakers.
+Update both apps to **1.1.2**. Keep the paired devices on the same LAN, allow remote control in both directions and let the PC receive phone audio. On Windows, choose **Mi Play** as the system output and select the speakers.
 
 1. Choose **Phone only** to play an audiobook from your phone.
 2. Choose **Both** to add music on the speakers assigned to both sources. Your phone keeps casting while the PC prepares.
@@ -149,7 +157,7 @@ Link transfers the master and individual levels, mute state, buffer setting and 
 
 With Fanqie reading on your phone and music playing on your PC, tap **Next** on the MiPlay screen to change the song without losing your place. Tap **Pause** to stop both players, then **Play** on either display to resume only the sessions Link paused. In a single-source cast, the display controls only the casting device.
 
-Use Android 1.1.1 and Windows 1.1.1, pair them in Link and allow remote control in both directions. Grant notification access on Android. Players must support system media controls. Display volume keys change that device alone. Its slider follows the reported level.
+Use Android 1.1.2 and Windows 1.1.2, pair them in Link and allow remote control in both directions. Grant notification access on Android. Players must support system media controls. Display volume keys change that device alone. Its slider follows the reported level.
 
 On Windows, open **Phone link → Playback → Speaker skips**. On Android, open **PC link → Speaker track controls during a mix**. The settings sync in both directions.
 
@@ -168,7 +176,7 @@ Both the mainland and Google Play editions of Fanqie are recognized. Other playe
 
 When an app restricts Wi-Fi playback capture, Android can send media to a paired Windows PC over Bluetooth. Windows mixes it with PC audio and sends it over your home network to MiPlay speakers. **Automatic switching can include PC sounds even from phone-only mode, including while Link is in the background.** Keep the switch off if you need single-app isolation or want PC audio to stay private.
 
-1. Use Android 1.1.1 and Windows 1.1.1, pair them in Link on the same network, enable both remote controls and PC reception of phone audio, and allow mixing.
+1. Use Android 1.1.2 and Windows 1.1.2, pair them in Link on the same network, enable both remote controls and PC reception of phone audio, and allow mixing.
 2. Pair the phone and PC separately in system Bluetooth settings. Allow Nearby devices when requested. The PC must support Bluetooth audio reception (A2DP Sink). Check the phone selected in Bluetooth settings on the PC.
 3. Choose Mi Play as the Windows output, then select your speakers. Enable automatic switching on either client, or start dual casting and manually select Bluetooth. For Spotify, keep playback on **This phone**. The same PC name in Spotify Connect starts a different route.
 4. Lower the speaker volume before testing. On Android 13 and later, Link temporarily maximizes the verified, unmuted PC Bluetooth route and restores it on exit unless you changed it. The system mix includes other phone media sent over Bluetooth. Use Wi-Fi for separate source controls.
@@ -189,7 +197,7 @@ Turning off background control also turns off the on-demand option. Any accessib
 **On the phone (Android 11+)** · [WRITE_SECURE_SETTINGS](https://developer.android.com/reference/android/Manifest.permission#WRITE_SECURE_SETTINGS) can change multiple protected system settings. Link uses it to manage its own volume key helper, wireless debugging and the device-wide ADB timeout. Grant it only to a build you trust.
 
 1. Enable Developer options and Wireless debugging on trusted Wi-Fi. Pair Link with this phone once. PC pairing is a separate step.
-2. In **Settings → Casting & Permissions**, choose **Smart**, **Keep on** or **Disable ADB authorization timeout** under Wireless debugging, or enable the volume key helper while casting. If needed, Link explains how to grant **Advanced automation access**. You can cancel and manage the switches yourself.
+2. In **Settings → Casting & Permissions**, choose **Smart**, **Keep on** or **ADB authorization never expires** under Wireless debugging, or enable the volume key helper while casting. If needed, Link explains how to grant **Advanced automation access**. You can cancel and manage the switches yourself.
 3. Review the request and tap **Grant access**. Once verified, Link applies the selected mode or turns on the volume key helper and background control. Cancelling or failing verification leaves your preferences unchanged. Granting access separately does not select a mode.
 4. To restore the ADB timeout, turn the switch off before you revoke access. To revoke, first end casting and volume-key remote control. Manually enable wireless debugging if needed. Choose **Revoke access → Revoke**, reopen Link if prompted, then check the status. The app retains your preferences. Check active services separately.
 

@@ -13,6 +13,7 @@
     <string name="desk_pc">PC</string>
     <string name="desk_phone">Phone</string>
     <string name="desk_duck">Lower PC volume during phone audio</string>
+    <string name="desk_duck_short">Lower PC audio</string>
     <string name="desk_limit">Limit peaks</string>
     <string name="desk_pc_delay">PC audio delay</string>
     <string name="desk_phone_delay">Phone audio delay</string>

@@ -718,7 +718,7 @@
     <string name="access_ready">Paired on this phone. Grant without a PC, then choose each switch separately.</string>
     <string name="access_paired">Paired. Connect to trusted Wi-Fi and turn on wireless debugging before granting or revoking.</string>
     <string name="access_need_pair">Pair wireless debugging on this phone first. This permission is optional.</string>
-    <string name="access_active">Configure each option separately. To restore the ADB timeout, do so before revoking access.</string>
+    <string name="access_active">Configure each option separately. To restore the timeout, turn off “ADB authorization never expires” before revoking access.</string>
     <string name="access_get">Grant without a PC</string>
     <string name="access_drop">Revoke access</string>
     <string name="access_check">Check status</string>
@@ -726,9 +726,9 @@
     <string name="access_open">Open debugging settings</string>
     <string name="access_turn_on">Turn on wireless debugging in Developer options, keep Wi-Fi connected, then return and try again.</string>
     <string name="access_confirm">Grant Link advanced automation access?</string>
-    <string name="access_consent">WRITE_SECURE_SETTINGS allows changes to protected system settings. Link uses it for wireless debugging, the device-wide ADB authorization timeout and its own volume key helper. Disabling the timeout keeps every trusted USB and wireless debugging device authorized after inactivity.\n\nAccess is granted only to Link on this phone. It does not authorize new devices or networks.</string>
+    <string name="access_consent">WRITE_SECURE_SETTINGS allows changes to protected system settings. Link uses it for wireless debugging, the device-wide ADB authorization timeout and its own volume key helper. Enabling “ADB authorization never expires” keeps every trusted USB and wireless debugging device authorized after inactivity.\n\nAccess is granted only to Link on this phone. It does not authorize new devices or networks.</string>
     <string name="access_revoke_title">Revoke advanced automation access?</string>
-    <string name="access_revoke_details">Link will lose control of debugging, the ADB timeout and volume key assistance. Their current settings will remain. To restore the timeout, turn off Disable ADB authorization timeout first. Android may restart Link.</string>
+    <string name="access_revoke_details">Link will lose control of debugging, the ADB timeout and volume key assistance. Their current settings will remain. To restore the timeout, turn off “ADB authorization never expires” first. Android may restart Link.</string>
     <string name="access_grant_now">Grant access</string>
     <string name="access_revoke_now">Revoke</string>
     <string name="access_skip">Not now</string>

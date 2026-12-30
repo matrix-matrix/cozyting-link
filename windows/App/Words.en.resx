@@ -601,4 +601,12 @@
   <data name="AssignPhone" xml:space="preserve"><value>Use PC selection for phone</value></data>
   <data name="AssignPc" xml:space="preserve"><value>Use phone selection for PC</value></data>
   <data name="AssignAll" xml:space="preserve"><value>Select all for both</value></data>
+  <data name="RetryOne" xml:space="preserve"><value>Reconnect</value></data>
+  <data name="RetryName" xml:space="preserve"><value>Reconnect {0}</value></data>
+  <data name="RetryOnlyHint" xml:space="preserve"><value>Reconnect only this device. Other devices keep playing.</value></data>
+  <data name="RetryRestartHint" xml:space="preserve"><value>This device is online but did not connect back for audio. Restart it and select Reconnect.</value></data>
+  <data name="RetryRestartDevice" xml:space="preserve"><value>{0} is online but cannot receive audio. Restart this device, then reconnect it.</value></data>
+  <data name="RetryTimeoutLabel" xml:space="preserve"><value>Timed out</value></data>
+  <data name="RetryRecovering" xml:space="preserve"><value>Retrying</value></data>
+  <data name="RetryBusy" xml:space="preserve"><value>Already connecting or the session changed. Try again shortly.</value></data>
 </root>

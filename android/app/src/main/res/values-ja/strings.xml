@@ -718,7 +718,7 @@
     <string name="access_ready">ペア設定済みです。PC なしで許可して各スイッチを選べます。</string>
     <string name="access_paired">信頼できる Wi-Fi に接続してワイヤレス デバッグをオンにしてください。</string>
     <string name="access_need_pair">まずこの端末のワイヤレス デバッグをペア設定してください。この権限は任意です。</string>
-    <string name="access_active">各項目は個別に設定できます。ADB 認証の期限を戻す場合は権限を取り消す前に行ってください。</string>
+    <string name="access_active">各項目は個別に設定できます。期限を戻す場合は、権限を取り消す前に「ADB 認証を無期限にする」をオフにしてください。</string>
     <string name="access_get">PC なしで許可</string>
     <string name="access_drop">権限を取り消す</string>
     <string name="access_check">状態を確認</string>
@@ -726,9 +726,9 @@
     <string name="access_open">デバッグ設定を開く</string>
     <string name="access_turn_on">開発者向けオプションでワイヤレス デバッグをオンにしてから再度お試しください。</string>
     <string name="access_confirm">Link に高度な自動化の権限を許可しますか？</string>
-    <string name="access_consent">WRITE_SECURE_SETTINGS はシステムの保護された設定を変更できる権限です。Link はワイヤレス デバッグ、端末全体の ADB 認証期限、音量キー補助に使用します。期限を無効にすると、承認済みのすべての USB とワイヤレス デバッグ機器は未使用でも失効しません。\n\n付与対象はこのスマホの Link だけです。新しい機器やネットワークを自動で承認しません。</string>
+    <string name="access_consent">WRITE_SECURE_SETTINGS はシステムの保護された設定を変更できる権限です。Link はワイヤレス デバッグ、端末全体の ADB 認証期限、音量キー補助に使用します。「ADB 認証を無期限にする」をオンにすると、承認済みのすべての USB とワイヤレス デバッグ機器は未使用でも失効しません。\n\n付与対象はこのスマホの Link だけです。新しい機器やネットワークを自動で承認しません。</string>
     <string name="access_revoke_title">高度な自動化の権限を取り消しますか？</string>
-    <string name="access_revoke_details">権限を取り消してもデバッグ、ADB 認証期限、音量キー補助の設定は変わりません。期限を戻す場合は先に「ADB 認証のタイムアウトを無効にする」をオフにしてください。Android がアプリを再起動する場合があります。</string>
+    <string name="access_revoke_details">権限を取り消してもデバッグ、ADB 認証期限、音量キー補助の設定は変わりません。期限を戻す場合は先に「ADB 認証を無期限にする」をオフにしてください。Android がアプリを再起動する場合があります。</string>
     <string name="access_grant_now">許可</string>
     <string name="access_revoke_now">取り消す</string>
     <string name="access_skip">後で</string>

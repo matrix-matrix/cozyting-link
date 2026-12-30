@@ -2,6 +2,8 @@
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
+**[v1.1.2](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.2)**　Android 和 Windows 支持[单台设备重连](INSTALL.md#单台设备重连)。音频回连连续三次超时会提示重启该设备。手机首页可直接分配设备、设置朗读时压低电脑声音。
+
 **[v1.1.1](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.1)**　Android 和 Windows 的 [Wi-Fi 双端混音](INSTALL.md#双端混音时手机声音断续)支持自适应缓冲。手机音频反复迟到时多留一些余量，网络稳定后逐步回落。Windows 修复「分配设备」菜单偶发报错。
 
 **[v1.1.0](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.0)**　Android 和 Windows 支持[按设备分配音源与部分混音](INSTALL.md#独立设备分配与部分混音)。可分别设置开机自动运行，双向遥控键跟随播放器状态，Windows 横竖屏自动重排。

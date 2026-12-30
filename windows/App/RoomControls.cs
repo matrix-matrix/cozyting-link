@@ -103,6 +103,17 @@ internal sealed class SpeakerLine:Panel
         }finally{binding=false;}
     }
     public readonly ActionButton Timing;
+    public readonly ActionButton Reconnect;
+    public void ShowReconnect(bool show, bool enabled, bool stalled) {
+        Reconnect.Visible=show;
+        Reconnect.Enabled=enabled;
+        Timing.SetBounds(Timing.Left, LogicalToDeviceUnits(show?3:12), Timing.Width, LogicalToDeviceUnits(show?27:36));
+        if (!show) return;
+        Reconnect.SetBounds(Timing.Left, LogicalToDeviceUnits(33), Timing.Width, LogicalToDeviceUnits(27));
+        Reconnect.Text=Words.Get("RetryOne");
+        Reconnect.AccessibleName=Words.Get("RetryName",Pick.Text);
+        Reconnect.Style(stalled?Soft:White,stalled?Danger:Blue,Edge);
+    }
     public readonly Label State;
     public readonly Fader Gain;
     public void SetCaption(string caption)
@@ -125,6 +136,8 @@ internal sealed class SpeakerLine:Panel
         Gain=new Fader(Words.Get("DeviceVolume", d),207){Location=new Point(218,14)};
         Timing=new ActionButton {Font=Face(9,true),AccessibleName=Words.Get("DeviceOffset", d)};
         Timing.SetBounds(435,12,109,36);
+        Reconnect=new ActionButton {Font=Face(8.7f,true),Visible=false,AccessibleName=Words.Get("RetryName",d)};
+        Reconnect.SetBounds(435,33,109,27);
         Title=new Label{Font=Pick.Font,Text=d.ToString(),AutoEllipsis=true,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false,Visible=false};
         Title.SetBounds(3,4,212,26);
         CheckBox Source(int x,int bit,string word,int width){
@@ -135,7 +148,7 @@ internal sealed class SpeakerLine:Panel
         }
         Mobile=Source(3,1,"Phone",67);
         Computer=Source(71,2,"Pc",54);
-        Controls.AddRange([Pick,State,Gain,Timing,Title,Mobile,Computer]);
+        Controls.AddRange([Pick,State,Gain,Timing,Title,Mobile,Computer,Reconnect]);
         DoubleBuffered=true;
     }
     protected override void OnPaint(PaintEventArgs e)

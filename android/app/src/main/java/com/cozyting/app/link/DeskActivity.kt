@@ -67,7 +67,7 @@ class DeskActivity:Activity() {
                 DeskLink.suspended,DeskLink.recovering,CastService.running.get(),DeskLink.paired(this@DeskActivity),
                 DeskLink.pcPeer?.version,DeskLink.pcPeer?.missing,state.optBoolean("accept"),
                 state.optString("trackChoice"),state.optString("trackResolved"),state.optBoolean("skipBooks",true),
-                prefs.getBoolean("control",false),state.optBoolean("control"),state.optBoolean("active"),state.optBoolean("duck"),state.optBoolean("limit"),
+                prefs.getBoolean("control",false),state.optBoolean("control"),state.optBoolean("active"),state.optBoolean("limit"),
                 state.optBoolean("hasPc"),state.optBoolean("hasPhone"),state.optInt("mode"),state.optInt("pc"),
                 state.optBoolean("busy"),state.optBoolean("receiving"),state.optBoolean("ready"),state.optInt("mobile"),state.optInt("dpc"),state.optInt("dmobile"),state.optInt("idle"),DeskLink.service!=null).joinToString("/")
             if((sig!=signature || showingTransition && DeskLink.bt?.transitioning!=true) && !editing && SystemClock.elapsedRealtime()-lastEdit>200){
@@ -391,7 +391,6 @@ class DeskActivity:Activity() {
                 else label(mix,getString(R.string.desk_meter,signal("hasPc"),signal("hasPhone")),13f)
                 slider(mix,getString(R.string.desk_pc),s.optInt("pc",100)){command("mix","k" to "pc","v" to it)}
                 if(!DeskLink.btLive) slider(mix,getString(R.string.desk_phone),s.optInt("mobile",85)){command("mix","k" to "mobile","v" to it)}
-                if(!DeskLink.btLive) toggle(mix,getString(R.string.desk_duck),s.optBoolean("duck")){command("mix","k" to "duck","v" to if(it)1 else 0)}
                 toggle(mix,getString(R.string.desk_limit),s.optBoolean("limit")){command("mix","k" to "limit","v" to if(it)1 else 0)}
                 for((key,title) in listOf("dpc" to getString(R.string.desk_pc_delay),"dmobile" to getString(R.string.desk_phone_delay)))
                     if(!DeskLink.btLive || key!="dmobile")slider(mix,title,s.optInt(key),0,1000," ms"){command("mix","k" to key,"v" to it)}
