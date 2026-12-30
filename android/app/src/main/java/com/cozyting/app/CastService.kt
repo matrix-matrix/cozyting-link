@@ -172,6 +172,7 @@ class CastService : Service() {
         @Volatile var targetLabel: String = ""
         @Volatile var targetAutoDetected: Boolean = false
         @Volatile var targetChangeListener: (() -> Unit)? = null
+        internal var retryDirect: ((String, String) -> Boolean)? = null
         @Volatile var remoteVolumeRevision = 0L
             private set
         internal fun levelsChanged() { remoteVolumeRevision++ }
@@ -465,6 +466,7 @@ class CastService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        retryDirect = ::retrySpeaker
         AppLog.init(applicationContext)
         settingsStore = PrefsCastSettingsStore(applicationContext)
         targetStore = PrefsTargetAppStore(applicationContext)
@@ -1107,6 +1109,20 @@ class CastService : Service() {
     private val restoredGeneration = mutableMapOf<String,Int>()
     private val lan by lazy { CastLan(this,main) { onLanChanged() } }
 
+    private fun retrySpeaker(ip: String, expected: String): Boolean {
+        val h = handle
+        if (!running.get() || h == 0L || paused || returningLocal || DeskLink.relay ||
+            expected.isBlank() || speakerGate.id != expected || ip !in activeInitialIps ||
+            lan.address == null || !NativeBridge.retryReceiver(h, ip)) return false
+        // The supervisor closes the old socket asynchronously. Give discovery a
+        // fresh chance once it has done so, retaining the normal identity checks.
+        main.postDelayed({
+            if (handle == h && speakerGate.id == expected && ip in activeInitialIps) recovery.probeSoon()
+        }, 1250)
+        AppLog.i(TAG, "ROUTE requested individual retry slot=" + activeInitialIps.indexOf(ip))
+        return true
+    }
+
     private fun resetChecks() {
         scanGeneration++
         scanRunning=false
@@ -1306,7 +1322,8 @@ class CastService : Service() {
         if (live.isNotEmpty() && !wakeInput())return
         showRecovery(when { lost.isEmpty()->""; live.isNotEmpty()->"partial";else->"retry" })
         if (lost.isEmpty() || scanRunning || !recovery.due(now,live.isNotEmpty())) return
-        val missing=lost-claimed
+        val blocked=rows.filter { it.optBoolean("restart_suggested") }.map { it.optString("ip") }.toSet()
+        val missing=lost-claimed-blocked
         if(missing.isEmpty())return
         val address=lan.address?:return
         val revision=scanGeneration
@@ -2577,6 +2594,7 @@ class CastService : Service() {
     }
 
     override fun onDestroy() {
+        retryDirect = null
         val wasRunning = running.get()
         if (wasRunning) {
             event(CastStopDiagnostics.onDestroyActiveEvent())

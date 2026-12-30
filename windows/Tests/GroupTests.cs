@@ -26,6 +26,7 @@ internal static class GroupTests
         if(args is ["--update"]) return UpdateCheck.Run().GetAwaiter().GetResult();
         if(args is ["--verify-release"] or ["--verify-release",_,_]) return UpdateCheck.VerifyBuild(args).GetAwaiter().GetResult();
         if(args is ["--vendor-check"]) return DriverCheck.VerifyVendor().GetAwaiter().GetResult();
+        if(args is ["--retry-one"]) return RetryOne().GetAwaiter().GetResult();
         if(args.Contains("--layout")) return LayoutCheck.Run();
         if(args is ["--tray"])return SimulatedLogin();
         if(args.Contains("--peer")) return PeerCheck.Run().GetAwaiter().GetResult();
@@ -95,6 +96,70 @@ internal static class GroupTests
         Ensure(core.Dropped==0,"three live encoders produce aligned packets");
         return 0;
     }
+    static async Task<int> RetryOne()
+    {
+        using var a=new Receiver("127.0.0.2",55);
+        using var b=new Receiver("127.0.0.3",35);
+        using var core=new MiPlay(250);
+        byte[] silent=[0x21,0x10,4,0x60,0x8c,0x1c];
+        using var done=new CancellationTokenSource();
+        var audio=Task.Run(async ()=>{
+            while(!done.IsCancellationRequested){
+                core.Send(silent,silent.Length);
+                await Task.Delay(20);
+            }
+        });
+        try {
+            core.Connect([a.Ip,b.Ip],250);
+            await Until(()=>a.Packets.Count>5 && b.Packets.Count>5);
+            core.Verify([]);
+            Remote Stat(Receiver room)=>core.Stats().Receivers.Single(r=>r.Ip==room.Ip);
+            var original=Stat(a);
+            Ensure(!core.Retry("127.0.0.4"),"cannot introduce a new receiver through retry");
+            b.IgnoreOpen=true;
+            Ensure(core.Retry(b.Ip),"manual retry accepted");
+            var elapsed=Stopwatch.StartNew();
+            long lastWritten=original.Written;
+            long lastProgress=0,longest=0;
+            while(!Stat(b).RestartSuggested && elapsed.ElapsedMilliseconds<55000){
+                var r=Stat(a);
+                if(!r.Streaming || r.Reconnects!=original.Reconnects || a.Sessions!=1 || r.Written<lastWritten)
+                    throw new Exception("unaffected receiver lost continuity");
+                if(r.Written>lastWritten){
+                    longest=Math.Max(longest,elapsed.ElapsedMilliseconds-lastProgress);
+                    lastProgress=elapsed.ElapsedMilliseconds;
+                    lastWritten=r.Written;
+                }
+                core.Verify([b.Ip]);
+                await Task.Delay(80);
+            }
+            var failed=Stat(b);
+            Ensure(failed.RestartSuggested && failed.ReverseTimeouts==3 && failed.Phase=="failed",
+                "exactly three consecutive RTSP timeouts expose the restart hint");
+            Ensure(b.Opens==4 && b.Closes==4 && a.Closes==0,
+                "old session and each failed OPEN released only on target");
+            for(int i=0;i<17;i++){core.Verify([b.Ip]);await Task.Delay(200);}
+            Ensure(b.Opens==4 && Stat(b).RestartSuggested,"discovery cannot reset the circuit breaker");
+            b.IgnoreOpen=false;
+            Ensure(core.Retry(b.Ip),"explicit retry re-arms stalled member");
+            await Until(()=>!Stat(b).RestartSuggested);
+            await Task.Delay(2000);
+            Ensure(b.Opens==4,"manual request waits for fresh route verification");
+            core.Verify([b.Ip]);
+            await Until(()=>b.Sessions==2 && Stat(b).Streaming && Stat(b).Written>5,8500);
+            var healthy=Stat(a);
+            Ensure(!Stat(b).RestartSuggested && Stat(b).ReverseTimeouts==0 && b.Volume==35 && a.Volume==55,
+                "target rejoins, independent levels and normal state restored");
+            Ensure(healthy.Written>original.Written+1000 && healthy.Offset==original.Offset &&
+                healthy.Reconnects==0 && a.Sessions==1 && a.Closes==0 && longest<650,
+                $"healthy peer kept original session and offset, frames={healthy.Written}, gap={healthy.MaxGap}ms");
+            return 0;
+        } finally {
+            done.Cancel();
+            await audio;
+        }
+    }
+
     static async Task<int> Run()
     {
         using var a=new Receiver("127.0.0.2",40);

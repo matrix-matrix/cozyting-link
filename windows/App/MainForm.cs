@@ -396,6 +396,9 @@ internal sealed partial class MainForm : Form
             line.SourceEdit+=(bit,value)=>SetSource(d,bit,value);
             line.Gain.Committed+=v=>ChangeVolume(d.Id,v);
             line.Timing.Click+=(_,_)=>AdjustRoom(d);
+            line.Reconnect.Click+=(_,_)=>{
+                if(!RetryMember(d))info.Text=Words.Get("RetryBusy");
+            };
             tips.SetToolTip(line.Pick,$"{d}\n{d.Id}");
             RefreshCaption(line);
             tips.SetToolTip(line.Timing,Words.Get("TrimHint"));
@@ -566,8 +569,19 @@ internal sealed partial class MainForm : Form
                     "reconnecting"=>Words.Get("PhoneRetry"),_=>Words.Get("PhoneConnecting")
                 };
             }
+            var remoteRoom=phoneOnly?RoomSync.PhoneRoom(Phone,d.Id):null;
+            bool stalled=r?.RestartSuggested==true || remoteRoom.Yes("restartSuggested");
+            bool retrying=r?.ReverseTimeouts>0 || remoteRoom.Number("reverseTimeouts")>0;
+            bool canRetry=selected && (session!=null ? joined.Contains(d.Id) :
+                remoteRoom!=null && Phone.Number("retryReceiverV")==1 && Phone.Text("muteSession").Length>0);
+            row.ShowReconnect(canRetry,editable && !OutputBusy,stalled);
+            if(stalled || retrying)mode=Words.Get(stalled?"RetryTimeoutLabel":"RetryRecovering");
             row.State.Text=$"{mode}  ·  {d.Id}";
-            row.State.ForeColor=r?.Streaming==true || mode==Words.Get("PhoneDirect")?Green:r?.Phase=="failed" || mode==Words.Get("PhoneFailed")?Danger:Muted;
+            var hint=Words.Get(stalled?"RetryRestartHint":"RetryOnlyHint");
+            if(tips.GetToolTip(row.Reconnect)!=hint)tips.SetToolTip(row.Reconnect,hint);
+            var stateTip=stalled?hint:row.State.Text;
+            if(tips.GetToolTip(row.State)!=stateTip)tips.SetToolTip(row.State,stateTip);
+            row.State.ForeColor=stalled?Danger:r?.Streaming==true || mode==Words.Get("PhoneDirect")?Green:r?.Phase=="failed" || mode==Words.Get("PhoneFailed")?Danger:Muted;
             int? level=mix.Levels.TryGetValue(d.Id,out int v)?v:config.SavedLevel(d);
             if(phoneOnly && Phone?["rooms"] is System.Text.Json.Nodes.JsonArray mobile){
                 var entry=mobile.OfType<System.Text.Json.Nodes.JsonObject>().FirstOrDefault(x=>x.Text("id")==d.Id);
@@ -575,6 +589,13 @@ internal sealed partial class MainForm : Form
             }
             if(preview?.FirstOrDefault(g=>g.Ip==d.Id) is Gain proposed)level=proposed.To;
             RefreshAllocation(row,editable,online||selected);
+            if (stalled || retrying) {
+                row.State.Text=mode;
+                row.State.ForeColor=stalled?Danger:Muted;
+            } else if (canRetry && remoteRoom!=null && remoteRoom.Text("phase")!="streaming") {
+                row.State.Text=mode;
+                row.State.ForeColor=Muted;
+            }
             row.Gain.Display(level,editable && rooms.Contains(d),threshold);
             var adjustment=ActiveTrim(d);
             int trim=adjustment??0;
@@ -954,7 +975,8 @@ internal sealed partial class MainForm : Form
         ObservePlayback(playing,report);
         levelText.Text=Words.Get("StreamInfo", (session.Level>.0003?Words.Get("Signal"):Words.Get("Quiet")));
         if(!testing && failed==null) {
-            info.Text=playing.Length<joined.Count
+            var blocked=Selected.FirstOrDefault(d=>reports.GetValueOrDefault(d.Id)?.RestartSuggested==true);
+            info.Text=blocked!=null ? Words.Get("RetryRestartDevice",DisplaySpeaker(blocked)) : playing.Length<joined.Count
                 ? Words.Get("SomeMissing", playing.Length, joined.Count)
                 : Words.Get("Counters", playing.Select(x=>x.Written).DefaultIfEmpty().Max(), playing.Sum(x=>x.Timers), playing.Sum(x=>x.Reconnects));
         }

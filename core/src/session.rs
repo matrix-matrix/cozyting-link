@@ -16,7 +16,7 @@ use crate::media::{Packetizer, PacketizerState};
 use crate::rtsp::{read_message, SourceRtsp};
 use crate::timeline::{OutputTimestamp, SharedTimeline};
 use crate::{Error, Result};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{BufReader, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering};
@@ -335,6 +335,9 @@ pub struct ReceiverStats {
     pub resumes_acked: u64,
     pub volume_after_play_ack: Option<u8>,
     pub reconnects: u64,
+    // Only count an OPEN that was sent to a responding receiver and timed
+    // out waiting for its reverse RTSP connection. Never infer this from silence.
+    pub reverse_timeouts: u32,
     pub joined_late: bool,
     pub aus_blackholed: u64,
     /// GetChannel(0x18) 的 ACK 载荷（十六进制）；None = 未查询或未应答。
@@ -369,6 +372,21 @@ fn opt<T: std::fmt::Display>(v: &Option<T>) -> String {
 }
 
 impl ReceiverStats {
+    fn record_failure(&mut self, error: &Error) {
+        self.error = Some(error.to_string());
+        self.reverse_timeouts = if matches!(error, Error::Timeout(stage) if stage == "reverse RTSP connection") {
+            self.reverse_timeouts.saturating_add(1)
+        } else { 0 };
+    }
+
+    fn needs_restart(&self) -> bool {
+        self.reverse_timeouts >= MAX_RECONNECT_ATTEMPTS
+    }
+
+    fn can_retry(&self) -> bool {
+        !self.needs_restart() && self.error.as_deref() != Some("taken_over")
+    }
+
     pub fn to_json(&self) -> String {
         let n: Vec<String> = self.notifies.iter().rev().take(20).rev().map(|s| json_str(s)).collect();
         let (ui_state, display_latency_ms) = latency::resolve_receiver_ui_state(
@@ -377,12 +395,12 @@ impl ReceiverStats {
             self.error.as_deref(),
         );
         format!(
-            "{{\"ip\":{},\"auth\":{:?},\"device_channel\":{},\"phase\":{},\"ui_state\":{},\"display_latency_ms\":{},\"volume_original\":{},\"volume_premute_ack\":{},\"volume_now\":{},\"mirror_mode\":{},\"state\":{},\"setup_transport\":{},\"time_offset_us\":{},\"timer_requests\":{},\"video_latency_msgs\":{},\"rtsp_runtime_requests\":{},\"heartbeat_acks\":{},\"aus_written\":{},\"max_send_gap_ms\":{},\"max_write_ms\":{},\"bytes_written\":{},\"runtime_time_offsets_sent\":{},\"runtime_time_offsets_acked\":{},\"pauses_acked\":{},\"resumes_acked\":{},\"volume_after_play_ack\":{},\"reconnects\":{},\"joined_late\":{},\"aus_blackholed\":{},\"channel_ack\":{},\"latency_e2e_est_ms\":{},\"latency_schedule_ahead_ms\":{},\"notifies\":[{}],\"error\":{}}}",
+            "{{\"ip\":{},\"auth\":{:?},\"device_channel\":{},\"phase\":{},\"ui_state\":{},\"display_latency_ms\":{},\"volume_original\":{},\"volume_premute_ack\":{},\"volume_now\":{},\"mirror_mode\":{},\"state\":{},\"setup_transport\":{},\"time_offset_us\":{},\"timer_requests\":{},\"video_latency_msgs\":{},\"rtsp_runtime_requests\":{},\"heartbeat_acks\":{},\"aus_written\":{},\"max_send_gap_ms\":{},\"max_write_ms\":{},\"bytes_written\":{},\"runtime_time_offsets_sent\":{},\"runtime_time_offsets_acked\":{},\"pauses_acked\":{},\"resumes_acked\":{},\"volume_after_play_ack\":{},\"reconnects\":{},\"reverse_timeouts\":{},\"restart_suggested\":{},\"joined_late\":{},\"aus_blackholed\":{},\"channel_ack\":{},\"latency_e2e_est_ms\":{},\"latency_schedule_ahead_ms\":{},\"notifies\":[{}],\"error\":{}}}",
             json_str(&self.ip), self.auth, self.device_channel.as_ref().map(|c| json_str(c)).unwrap_or("null".into()), json_str(&self.phase), json_str(ui_state.as_str()), opt(&display_latency_ms), opt(&self.volume_original), opt(&self.volume_premute_ack), opt(&self.volume_now),
             opt(&self.mirror_mode), opt(&self.state), json_str(&self.setup_transport), opt(&self.time_offset_us), self.timer_requests,
             self.video_latency_msgs, self.rtsp_runtime_requests, self.heartbeat_acks, self.aus_written, self.max_send_gap_ms, self.max_write_ms, self.bytes_written,
             self.runtime_time_offsets_sent, self.runtime_time_offsets_acked, self.pauses_acked, self.resumes_acked,
-            opt(&self.volume_after_play_ack), self.reconnects, self.joined_late, self.aus_blackholed,
+            opt(&self.volume_after_play_ack), self.reconnects, self.reverse_timeouts, self.needs_restart(), self.joined_late, self.aus_blackholed,
             self.channel_ack.as_deref().map(json_str).unwrap_or_else(|| "null".into()),
             opt(&self.latency_e2e_est_ms), opt(&self.latency_schedule_ahead_ms),
             n.join(","), self.error.as_deref().map(json_str).unwrap_or_else(|| "null".into())
@@ -787,6 +805,8 @@ struct Inner {
     // Link clients grant a single retry after re-discovering an intended peer.
     // Other callers retain the original bounded supervisor.
     verified_routes: Mutex<Option<HashMap<Ipv4Addr, Instant>>>,
+    // Only the supervisor may detach a member for a retry. Repeated taps coalesce.
+    restart_requests: Mutex<HashSet<Ipv4Addr>>,
     pending: Mutex<Vec<(Ipv4Addr, ReceiverStats)>>,
     /// 起播前冲刷掉的连接期积压 AU 数。
     feed_flushed_at_start: AtomicU64,
@@ -836,7 +856,7 @@ pub fn close_after_open_failure(ctl: &ControlSession, ip: Ipv4Addr) {
 
 /// 握手半途失败时的统一清理：发 CLOSE → 短暂等待落盘 → 强制 shutdown 8899 与已接受的反向 TCP → 停计时器。
 fn cleanup_open_failure(
-    ctl: ControlSession,
+    mut ctl: ControlSession,
     ip: Ipv4Addr,
     sockets: &[&TcpStream],
     timer_stop: &AtomicBool,
@@ -846,6 +866,9 @@ fn cleanup_open_failure(
         a.store(false, Ordering::Relaxed);
     }
     close_after_open_failure(&ctl, ip);
+    // Drain replies only after this OPEN failed. Leaving unread ACKs on
+    // close can reset the control socket before the speaker handles CLOSE.
+    let _ = ctl.poll_incoming(Duration::from_millis(100));
     std::thread::sleep(Duration::from_millis(50));
     ctl.tcp_shutdown_only();
     for s in sockets {
@@ -1391,12 +1414,17 @@ impl Inner {
             return Err(Error::Protocol("receiver removed during connect".into()));
         }
         let h = conn_res?;
-        self.pending.lock().unwrap().retain(|(i, _)| *i != ip);
-        let mut rs = self.receivers.lock().unwrap();
         let latest = self.offset_for(ip);
         if stats.lock().unwrap().time_offset_us != Some(latest) { let _ = h.send_time_offset(latest); }
+        let mut rs = self.receivers.lock().unwrap();
+        if self.removed.lock().unwrap().contains(&ip) || self.stop.load(Ordering::SeqCst) {
+            drop(rs);
+            h.shutdown(true);
+            return Err(Error::Protocol("receiver removed during connect".into()));
+        }
         rs.retain(|r| r.ip != ip);
         rs.push(h);
+        self.pending.lock().unwrap().retain(|(i, _)| *i != ip);
         let s = stats.lock().unwrap().clone();
         Ok(s)
     }
@@ -1433,7 +1461,7 @@ impl CastSession {
                 let r = connect_receiver(ip, &cfg2, stats.clone(), provider, socket);
                 if let Err(e) = &r {
                     log::error!("[{ip}] failed: {e}");
-                    stats.lock().unwrap().error = Some(e.to_string());
+                    stats.lock().unwrap().record_failure(e);
                     if !arrived.load(Ordering::SeqCst) { barrier2.abandon(&media2, cfg2.playback_delay_us) }
                 }
                 r
@@ -1480,6 +1508,7 @@ impl CastSession {
             control_lock: Mutex::new(()),
             connecting: Mutex::new(vec![]),
             verified_routes: Mutex::new(None),
+            restart_requests: Mutex::new(HashSet::new()),
             pending: Mutex::new(initial_pending),
             feed_flushed_at_start: AtomicU64::new(flushed_at_start),
         });
@@ -1572,8 +1601,21 @@ impl CastSession {
             return false;
         }
         let pending=self.inner.pending.lock().unwrap().iter().any(|(addr,r)|
-            *addr==ip && r.error.as_deref()!=Some("taken_over"));
+            *addr==ip && r.can_retry());
         pending && !self.inner.connecting.lock().unwrap().iter().any(|(addr,_,_)| *addr==ip)
+    }
+
+    /// Retry a current member only. This never edits the selected outputs,
+    /// restarts the encoder or creates a session for an arbitrary address.
+    pub fn retry_receiver(&self, ip: Ipv4Addr) -> bool {
+        let i = &self.inner;
+        if !i.cfg.auto_reconnect || i.stop.load(Ordering::SeqCst) || i.paused.load(Ordering::SeqCst)
+            || i.removed.lock().unwrap().contains(&ip)
+            || i.connecting.lock().unwrap().iter().any(|(a,_,_)| *a == ip) { return false; }
+        let live = i.receivers.lock().unwrap().iter().any(|r| r.ip == ip);
+        if !live && !i.pending.lock().unwrap().iter().any(|(a,r)|
+            *a == ip && r.error.as_deref() != Some("taken_over")) { return false; }
+        i.restart_requests.lock().unwrap().insert(ip)
     }
 
     pub fn verify_routes(&self, ips: &[Ipv4Addr]) {
@@ -1582,7 +1624,7 @@ impl CastSession {
         let allowed = routes.get_or_insert_with(HashMap::new);
         allowed.clear();
         for ip in ips {
-            if pending.iter().any(|(addr, r)| addr == ip && r.error.as_deref() != Some("taken_over")) {
+            if pending.iter().any(|(addr, r)| addr == ip && r.can_retry()) {
                 allowed.insert(*ip, Instant::now());
             }
         }
@@ -1600,13 +1642,13 @@ impl CastSession {
                     && !self.inner.paused.load(Ordering::SeqCst)
                     && !self.inner.removed.lock().unwrap().contains(&ip)
                 {
-                    let st = ReceiverStats {
+                    let mut st = ReceiverStats {
                         ip: ip.to_string(),
                         phase: "reconnecting".into(),
                         joined_late: true,
-                        error: Some(e.to_string()),
                         ..Default::default()
                     };
+                    st.record_failure(&e);
                     pending_insert(&self.inner, ip, st);
                 }
                 Err(e)
@@ -1615,6 +1657,7 @@ impl CastSession {
     }
 
     pub fn remove_receiver(&self, ip: Ipv4Addr) {
+        self.inner.restart_requests.lock().unwrap().remove(&ip);
         {
             let mut rem = self.inner.removed.lock().unwrap();
             if !rem.contains(&ip) {
@@ -1833,7 +1876,11 @@ impl CastSession {
     pub fn stats(&self) -> Vec<ReceiverStats> {
         let off = self.inner.offset.load(Ordering::SeqCst);
         let now = now_us();
-        let active: Vec<ReceiverStats> = self.inner.receivers.lock().unwrap().iter().map(|r| {
+        // Capture active and pending membership together. Otherwise a UI poll can
+        // lose a member in the instant it moves from one list to the other.
+        let members = self.inner.receivers.lock().unwrap();
+        let pending = self.inner.pending.lock().unwrap().clone();
+        let active: Vec<ReceiverStats> = members.iter().map(|r| {
             let mut s = r.stats.lock().unwrap().clone();
             if !r.alive.load(Ordering::Relaxed) && s.error.is_none() { s.error = Some("not alive".into()) }
             let pts = s.last_pts_us.unwrap_or(0);
@@ -1847,6 +1894,7 @@ impl CastSession {
             };
             s
         }).collect();
+        drop(members);
         let connecting: Vec<ReceiverStats> = self
             .inner
             .connecting
@@ -1856,7 +1904,6 @@ impl CastSession {
             .filter(|(_, _, cancel)| !cancel.load(Ordering::SeqCst))
             .map(|(_, st, _)| st.lock().unwrap().clone())
             .collect();
-        let pending = self.inner.pending.lock().unwrap().clone();
         let with_connecting = merge_active_and_connecting_stats(active, &connecting);
         merge_active_and_pending_stats(with_connecting, &pending)
     }
@@ -1956,38 +2003,55 @@ fn supervise(inner: Arc<Inner>) {
     let mut backoff: std::collections::HashMap<Ipv4Addr, (Instant, u32)> = Default::default();
     while !inner.stop.load(Ordering::Relaxed) {
         for _ in 0..10 { if inner.stop.load(Ordering::Relaxed) { return } std::thread::sleep(Duration::from_millis(100)); }
-        let mut dead: Vec<(Ipv4Addr, ReceiverStats)> = vec![];
+        let mut requested = std::mem::take(&mut *inner.restart_requests.lock().unwrap());
+        if inner.paused.load(Ordering::SeqCst) { requested.clear(); }
+        // Keep the media-clock lock free during all socket I/O, including
+        // the small CLOSE grace period. Only the target leaves the fan-out.
+        let mut detached = Vec::new();
         {
             let mut rs = inner.receivers.lock().unwrap();
             let mut i = 0;
             while i < rs.len() {
-                if !rs[i].is_healthy(inner.cfg.heartbeat_timeout) {
-                    let r = rs.remove(i);
-                    let st = r.stats.lock().unwrap().clone();
-                    log::warn!("[{}] unhealthy (error={:?}); disconnecting", r.ip, st.error);
-                    r.shutdown(true);
-                    dead.push((r.ip, st));
-                } else { i += 1 }
+                if !requested.contains(&rs[i].ip) && rs[i].is_healthy(inner.cfg.heartbeat_timeout) {
+                    i += 1;
+                    continue;
+                }
+                let r = rs.remove(i);
+                let ip = r.ip;
+                let mut st = r.stats.lock().unwrap().clone();
+                let taken = inner.verified_routes.lock().unwrap().is_some() && recent_takeover(&st, now_us() / 1000);
+                if taken {
+                    requested.remove(&ip);
+                    st.phase = "failed".into();
+                    st.error = Some("taken_over".into());
+                    backoff.remove(&ip);
+                } else {
+                    st.phase = "reconnecting".into();
+                    backoff.insert(ip, (Instant::now() + Duration::from_secs(2), 0));
+                }
+                pending_insert(&inner, ip, st);
+                detached.push((r, taken));
             }
         }
-        for (ip, st) in dead {
-            if inner.verified_routes.lock().unwrap().is_some() && recent_takeover(&st, now_us() / 1000) {
-                let mut released = st;
-                released.phase = "failed".into();
-                released.error = Some("taken_over".into());
-                pending_insert(&inner, ip, released);
-                backoff.remove(&ip);
-                continue;
-            }
-            backoff.entry(ip).or_insert((Instant::now() + Duration::from_secs(2), 0));
-            pending_insert(&inner, ip, st);
+        for (r, taken) in detached { r.shutdown(!taken); }
+        for ip in requested {
+            if inner.removed.lock().unwrap().contains(&ip) { continue; }
+            let mut pending = inner.pending.lock().unwrap();
+            let Some((_, st)) = pending.iter_mut().find(|(a,_)| *a == ip) else { continue };
+            if st.error.as_deref() == Some("taken_over") { continue; }
+            st.reverse_timeouts = 0;
+            st.phase = "reconnecting".into();
+            st.error = None;
+            if let Some(set) = inner.verified_routes.lock().unwrap().as_mut() { set.remove(&ip); }
+            backoff.insert(ip, (Instant::now() + LATE_JOIN_RETRY_COOLDOWN, 0));
         }
         {
             let p = inner.pending.lock().unwrap();
+            let routes = inner.verified_routes.lock().unwrap();
             for (ip, st) in p.iter() {
-                if !st.phase.eq_ignore_ascii_case("failed") ||
-                    (st.error.as_deref() != Some("taken_over") &&
-                     inner.verified_routes.lock().unwrap().as_ref().is_some_and(|set| set.contains_key(ip))) {
+                if !st.can_retry() {
+                    backoff.remove(ip);
+                } else if st.phase != "failed" || routes.as_ref().is_some_and(|set| set.contains_key(ip)) {
                     backoff.entry(*ip).or_insert((Instant::now() + Duration::from_secs(2), 0));
                 }
             }
@@ -2018,8 +2082,12 @@ fn supervise(inner: Arc<Inner>) {
                     let next_attempts = n + 1;
                     let mut next_pending = prior.unwrap_or_else(|| ReceiverStats { ip: ip.to_string(), ..Default::default() });
                     next_pending.reconnects += 1;
-                    next_pending.error = Some(e.to_string());
-                    let retry = if should_attempt_reconnect(next_attempts, MAX_RECONNECT_ATTEMPTS) {
+                    next_pending.record_failure(&e);
+                    let retry = if next_pending.needs_restart() {
+                        // The receiver answered control requests three times but
+                        // never came back for audio. A scan alone cannot reset it.
+                        None
+                    } else if should_attempt_reconnect(next_attempts, MAX_RECONNECT_ATTEMPTS) {
                         Some(Duration::from_secs((2u64 << n.min(4)).min(30)))
                     } else {
                         let has_other = inner.receivers.lock().unwrap().iter()
@@ -2045,6 +2113,7 @@ fn supervise(inner: Arc<Inner>) {
 
 fn pending_insert(inner: &Inner, ip: Ipv4Addr, st: ReceiverStats) {
     let mut p = inner.pending.lock().unwrap();
+    if inner.removed.lock().unwrap().contains(&ip) || inner.stop.load(Ordering::SeqCst) { return; }
     p.retain(|(i, _)| *i != ip);
     p.push((ip, st));
 }
@@ -2105,6 +2174,24 @@ impl Drop for CastSession {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_consecutive_reverse_rtsp_timeouts_trip_per_receiver_hint() {
+        let mut room = ReceiverStats::default();
+        let missing = Error::Timeout("reverse RTSP connection".into());
+        room.record_failure(&missing);
+        room.record_failure(&missing);
+        assert!(room.can_retry());
+        room.record_failure(&Error::Timeout("reverse audio connection".into()));
+        assert_eq!(room.reverse_timeouts, 0);
+        for _ in 0..3 { room.record_failure(&missing); }
+        assert!(!room.can_retry());
+        assert!(room.to_json().contains(r#""restart_suggested":true"#));
+        let mut other = ReceiverStats::default();
+        assert!(other.can_retry());
+        other.error = Some("taken_over".into());
+        assert!(!other.can_retry());
+    }
+
     #[test]
     fn network_only_recovery_is_bounded_to_live_group() {
         use super::{recovery_delay, Duration, Error, MAX_RECONNECT_ATTEMPTS};

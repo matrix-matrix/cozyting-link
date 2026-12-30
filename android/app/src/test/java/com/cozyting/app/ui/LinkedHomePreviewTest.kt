@@ -145,12 +145,12 @@ class LinkedHomePreviewTest {
             DeskService::class.java.getDeclaredField("queue").apply{isAccessible=true}.set(server,queue)
             val discovering=MainActivity::class.java.getDeclaredField("discovering").apply{isAccessible=true}
             val outputs=JSONArray()
-            rooms.forEach{d->outputs.put(JSONObject().put("id",d.id).put("on",true).put("volume",levels[d.id]))}
+            rooms.forEach{d->outputs.put(JSONObject().put("id",d.id).put("on",true).put("phase","streaming").put("estimate",510).put("volume",levels[d.id]))}
             for (dark in listOf(false, true)) {
                 DeskLink.online = true
                 DeskLink.relay = true
                 DeskLink.state = JSONObject().put("control",true).put("accept",true).put("active",true).put("receiving",true)
-                    .put("master",42).put("rooms",outputs).put("delay",250)
+                    .put("master",42).put("rooms",outputs).put("delay",250).put("retryReceiverV",1)
                     .put("muteSession","test-cast").put("castMuted",false)
                 activity.applyUiPreviewStateForTest(dark,
                     NowPlayingInfo("山间来信 · 第十二章","番茄小说",1260000,396000,true,null,"com.example.read",true,""),
@@ -252,7 +252,7 @@ class LinkedHomePreviewTest {
                     assertTrue(trimPos[1] - checkPos[1] - check.height >= 8 * density - 1)
                     assertEquals(24 * density, key.height.toFloat(), 1f)
                     val card = titleRow.parent as android.widget.LinearLayout
-                    val gain = card.getChildAt(2) as android.widget.LinearLayout
+                    val gain = card.getChildAt(card.childCount - 1) as android.widget.LinearLayout
                     val step = gain.getChildAt(0)
                     assertEquals(40 * density, step.height.toFloat(), 1f)
                     val bg = step.background as android.graphics.drawable.InsetDrawable
@@ -298,6 +298,43 @@ class LinkedHomePreviewTest {
                     root.layout(0,0,784,1908)
                 }
                 bindFixturePlayer()
+                val buttons = ArrayList<View>()
+                root.findViewsWithText(buttons,activity.getString(R.string.assign_menu),View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+                val assign = buttons.single() as TextView
+                val header = assign.parent as LinearLayout
+                val heading = header.getChildAt(0)
+                val count = header.getChildAt(1) as TextView
+                val refreshButton = refresh.single()
+                assertEquals(activity.getString(R.string.assign_menu), assign.text.toString())
+                assertEquals(activity.getString(R.string.main_found_castable_count, 2), count.text.toString())
+                assertTrue(count.left > heading.right && count.left - heading.right <= 16)
+                assertTrue(count.right <= assign.left && assign.right <= refreshButton.left)
+                assertTrue(kotlin.math.abs(assign.top+assign.bottom-refreshButton.top-refreshButton.bottom)<=1)
+                assertTrue(assign.performClick())
+                val menu = MainActivity::class.java.getDeclaredField("deviceMenu").apply { isAccessible=true }
+                    .get(activity) as android.widget.PopupWindow
+                assertTrue(menu.isShowing)
+                assertEquals(3,(menu.contentView as LinearLayout).childCount)
+                menu.dismiss()
+                val retries = ArrayList<View>()
+                val bedroom = rooms.last()
+                root.findViewsWithText(retries, activity.getString(R.string.retry_device,
+                    bedroom.roomName + "·" + bedroom.name), View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+                assertTrue(retries.single().isShown && retries.single().performClick())
+                val retry = JSONObject(String(queue.next()!!.bytes))
+                assertEquals("retryReceiver",retry.getString("op"))
+                assertEquals("test-cast",retry.getString("sessionId"))
+                assertEquals(bedroom.id,retry.getString("id"))
+                val refreshIndicators=MainActivity::class.java.getDeclaredMethod("updateLatencyAndSubtitleIndicators",
+                    JSONObject::class.java).apply { isAccessible=true }
+                outputs.getJSONObject(1).put("restartSuggested",true).put("phase","error").put("reverseTimeouts",3)
+                refreshIndicators.invoke(activity,stats)
+                val hints=ArrayList<View>()
+                root.findViewsWithText(hints,activity.getString(R.string.retry_device_restart),View.FIND_VIEWS_WITH_TEXT)
+                assertEquals(1,hints.count { it.isShown })
+                outputs.getJSONObject(1).put("restartSuggested",false).put("phase","streaming").put("reverseTimeouts",0)
+                refreshIndicators.invoke(activity,stats)
+                assertTrue(hints.none { it.isShown })
                 // A ToggleButton can request a second measure after its text
                 // has been autosized. Let the native renderer settle first.
                 org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()

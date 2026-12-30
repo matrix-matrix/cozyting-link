@@ -185,9 +185,12 @@ internal sealed partial class MainForm
             volume=mix.Levels.TryGetValue(d.Id,out int actual)?actual:config.SavedLevel(d)??config.Master??35,
             basis=mix.Origin?.Rooms?.GetValueOrDefault(d.Id)??0,
             estimate=reports.GetValueOrDefault(d.Id)?.Estimate,
-            phase=reports.GetValueOrDefault(d.Id)?.Phase=="streaming"?"streaming":joined.Contains(d.Id)?"connecting":"idle"
+            restartSuggested=reports.GetValueOrDefault(d.Id)?.RestartSuggested==true,
+            reverseTimeouts=reports.GetValueOrDefault(d.Id)?.ReverseTimeouts??0,
+            phase=!joined.Contains(d.Id)?"idle":reports.GetValueOrDefault(d.Id)?.Phase switch {
+                "streaming"=>"streaming","reconnecting"=>"reconnecting","failed"=>"error",_=>"connecting"}
         }).ToArray();
-        link.Send(new{op="state",assignmentV=Independent?1:0,transferV=1,priming=incomingSession,castMuted=set.Control && session?.Silence.Muted==true,
+        link.Send(new{op="state",retryReceiverV=1,assignmentV=Independent?1:0,transferV=1,priming=incomingSession,castMuted=set.Control && session?.Silence.Muted==true,
             muteSession=set.Control && !testing?session?.Silence.Id??"":"",
             volumeAck=lastVolumeEdit,baseMaster=mix.Origin?.Master??-1,roomReady=CanSyncRooms && shared.Ready,roomAck=shared.Ack,roomRevision=shared.Revision,routes=true,directRoutes=true,canRediscover=Selected.Count>0,ready=Online,control=set.Control,accept=set.Accept,active=session!=null && !testing,virt=config.Virtual,
             mediaState=set.Control?pcPlayer.State:"",mediaSerial=set.Control?pcPlayer.Serial:0,
@@ -350,6 +353,8 @@ internal sealed partial class MainForm
                     if(session!=null && (id=="" || (row!=null && Chosen(row.Device))))ChangeVolume(id==""?null:id,v);
                     if(snapshot==volumeSnapshot) Share();
                     return;
+                case "retryReceiver" when session!=null && row!=null && Phone.Yes("control"):
+                    RetryMember(row.Device,msg.Text("sessionId"));break;
                 case "trim" when session!=null && row!=null && Chosen(row.Device) && v is >=-2950 and <=4950:
                     int ms=Math.Clamp(v,50-config.Delay,5000-config.Delay);
                     if(joined.Contains(id))session?.Adjust(id,ms);

@@ -104,6 +104,12 @@ internal sealed partial class MainForm
             lastEpoch=config.Delay;
             lastSample=now;
             var q=mixer.Incoming;
+            // Per-output progress contains no device identifiers. A group
+            // counter alone cannot prove that the other stream stayed live.
+            foreach (var member in report.Receivers.Where(x=>joined.Contains(x.Ip))) {
+                int slot=Selected.FindIndex(d=>d.Id==member.Ip);
+                TraceRoute($"receiver slot={slot} live={member.Streaming} frames={member.Written} acks={member.Acks} gapMs={member.MaxGap} reconnect={member.Reconnects} reverse={member.ReverseTimeouts} stalled={member.RestartSuggested}");
+            }
             var peaks=q.SamplePeaks();
             int captureGap=Phone.Number("captureGap"),txSkip=Phone.Number("txSkip");
             var timing=link.SampleAudio()+$" waits={q.Waits} filled={q.Recovered} maxWait={q.LongestWaitMs}";

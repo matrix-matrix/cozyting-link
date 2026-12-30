@@ -18,6 +18,8 @@ internal class RouteRecovery {
         }
         return Step.CHECK
     }
+    // A user retry can accelerate discovery but cannot reset the offline deadline.
+    fun probeSoon() { nextProbe = 0L }
     fun due(now: Long, partial: Boolean): Boolean {
         if (now < nextProbe) return false
         nextProbe = now + when (++attempts) {

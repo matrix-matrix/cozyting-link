@@ -195,6 +195,13 @@ mod android {
     }
 
     #[no_mangle]
+    pub extern "system" fn Java_com_cozyting_app_NativeBridge_retryReceiver(
+        mut env: JNIEnv, _c: JClass, h: jlong, ip: JString,
+    ) -> jboolean {
+        engine::retry_receiver(h, &jstr(&mut env, &ip)) as jboolean
+    }
+
+    #[no_mangle]
     pub extern "system" fn Java_com_cozyting_app_NativeBridge_verifyRoutes(
         mut env: JNIEnv, _c: JClass, h: jlong, ips: JString,
     ) {

@@ -16,6 +16,8 @@ internal sealed class Receiver : IDisposable
     public readonly ConcurrentQueue<int> Changes=new();
     public volatile int Volume;
     public volatile int Sessions, Pauses, Resumes;
+    public volatile bool IgnoreOpen;
+    public volatile int Opens, Closes;
     public volatile bool Multi;
     public volatile string? Problem;
     TcpClient? control;
@@ -89,6 +91,8 @@ internal sealed class Receiver : IDisposable
                         Changes.Enqueue(Volume);
                         Reply(s,cmd+1,seq,body);break;
                     case 0x00:{
+                        Opens++;
+                        if(IgnoreOpen) break; // Control remains healthy, no reverse RTSP connection.
                         var endpoint=new Uri(Encoding.ASCII.GetString(body).TrimEnd('\0'));
                         if(!IPAddress.IsLoopback(IPAddress.Parse(endpoint.Host))) throw new InvalidDataException();
                         for(int i=0;i<3;i++){
@@ -101,7 +105,7 @@ internal sealed class Receiver : IDisposable
                         _=Monitor(()=>Audio(handles[3].GetStream()));
                         break;
                     }
-                    case 2:return;
+                    case 2:Closes++;return;
                     default: throw new InvalidDataException($"Unexpected command {cmd}");
                 }
             }

@@ -65,6 +65,8 @@ import com.cozyting.app.cast.SessionNotice
 import com.cozyting.app.cast.NowPlayingInfo
 import com.cozyting.app.link.DeskLink
 import com.cozyting.app.link.PcPlayerHeader
+import com.cozyting.app.link.DeviceCount
+import com.cozyting.app.link.showDeviceMenu
 import com.cozyting.app.link.PlayerKeys
 import com.cozyting.app.link.PhoneDiscovery
 import com.cozyting.app.link.rooms
@@ -182,7 +184,7 @@ class MainActivity : Activity() {
     private lateinit var quickSwitchRow: LinearLayout
     private var quickChipDragController: LinearDragReorderController? = null
     private val quickChipSelectedFlags = mutableMapOf<View, Boolean>()
-    private lateinit var deviceCountView: TextView
+    private lateinit var deviceCountView: DeviceCount
     private var restoreLastBtn: TextView? = null
     private lateinit var deviceList: LinearLayout
     private lateinit var statusBanner: LinearLayout
@@ -225,6 +227,8 @@ class MainActivity : Activity() {
     private var lastSelectedSpeakerIds: List<String> = emptyList()
     private val latencyIndicators = linkedMapOf<String, LatencyIndicatorViews>()
     private val speakerSubtitles = linkedMapOf<String, TextView>()
+    private data class RetryViews(val action: TextView, val badge: View, val advice: TextView)
+    private val speakerRetries = linkedMapOf<String, RetryViews>()
     private val speakerVolumeViews = linkedMapOf<String, Pair<UiComponents.VolumeGuardSeekBar, TextView>>()
     private var castRequested: Boolean = false
     private var stopRequested: Boolean = false
@@ -369,6 +373,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        deviceMenu?.dismiss()
         AppUpdateManager.removeListener(updateCheckListener)
         main.removeCallbacks(autoUpdateCheckRunnable)
         main.removeCallbacks(hideTransientStatusRunnable)
@@ -1349,21 +1354,19 @@ class MainActivity : Activity() {
         val devHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
             setPadding(dp(2), 0, dp(2), dp(8))
         }
-        devHeader.addView(
-            TextView(this).apply {
-                text = getString(R.string.main_output_devices)
-                textSize = 12f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(palette.textSecondary)
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            },
-        )
-        deviceCountView = TextView(this).apply {
-            text = getString(R.string.main_multiroom_support)
-            textSize = 11f
+        devHeader.addView(TextView(this).apply {
+            setText(R.string.main_output_devices)
+            textSize = 12f
+            setSingleLine()
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(palette.textSecondary)
+        }, LinearLayout.LayoutParams(-2, -2))
+        deviceCountView = DeviceCount(this).apply {
             setTextColor(palette.textTertiary)
+            display(0)
         }
         restoreLastBtn = TextView(this).apply {
             text = getString(R.string.main_restore_last_speakers)
@@ -1412,32 +1415,45 @@ class MainActivity : Activity() {
                 },
             )
         }
-        devHeader.addView(deviceCountView)
-        allocationMenu=TextView(this).apply {
-            text="⋯"
-            textSize=21f
-            contentDescription=getString(R.string.assign_menu)
-            gravity=Gravity.CENTER
-            setTextColor(palette.accentBright)
-            visibility=View.GONE
+        devHeader.addView(deviceCountView, LinearLayout.LayoutParams(0, -2, 1f).apply {
+            marginStart = dp(7)
+            marginEnd = dp(4)
+        })
+        allocationMenu = TextView(this).apply {
+            setText(R.string.assign_menu)
+            textSize = 11.5f
+            setTypeface(null, Typeface.BOLD)
+            setSingleLine()
+            contentDescription = getString(R.string.assign_menu)
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            val ink = palette.forSpeakerRows().selectedPillText
+            setTextColor(ink)
+            val down = getDrawable(R.drawable.ic_ui_chevron_down)?.mutate()?.apply {
+                setTint(ink)
+                setBounds(0, 0, dp(12), dp(12))
+            }
+            setCompoundDrawablesRelative(null, null, down, null)
+            compoundDrawablePadding = dp(3)
+            background = android.graphics.drawable.InsetDrawable(
+                UiComponents.rippleSurface(palette.accentSoftBg, dpf(14f), palette.ripple),
+                0, dp(5), 0, dp(5))
+            setPadding(dp(10), 0, dp(8), 0)
+            isFocusable = true
+            visibility = View.GONE
             setOnClickListener { anchor ->
-                if(DeskLink.btLive){
+                if (DeskLink.btLive) {
                     android.widget.Toast.makeText(this@MainActivity,R.string.map_bluetooth,android.widget.Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                android.widget.PopupMenu(this@MainActivity,anchor).apply{
-                    menu.add(0,1,1,R.string.assign_phone)
-                    menu.add(0,2,2,R.string.assign_pc)
-                    menu.add(0,3,3,R.string.assign_all)
-                    setOnMenuItemClickListener { item ->
-                        if(DeskLink.service?.selection?.preset(item.itemId)!=true)
-                            android.widget.Toast.makeText(this@MainActivity,R.string.map_wait,android.widget.Toast.LENGTH_SHORT).show()
-                        true
-                    }
-                }.show()
+                deviceMenu?.dismiss()
+                deviceMenu = showDeviceMenu(anchor, palette) { choice ->
+                    if (DeskLink.btLive || DeskLink.service?.selection?.preset(choice) != true)
+                        android.widget.Toast.makeText(this@MainActivity,R.string.map_wait,android.widget.Toast.LENGTH_SHORT).show()
+                }.also { it.setOnDismissListener { deviceMenu = null } }
             }
         }
-        devHeader.addView(allocationMenu,LinearLayout.LayoutParams(dp(40),dp(38)))
+        devHeader.addView(allocationMenu,LinearLayout.LayoutParams(-2,dp(38)))
         devHeader.addView(restoreLastBtn)
         devHeader.addView(refreshBtn)
         mainCard.addView(devHeader)
@@ -2185,6 +2201,7 @@ class MainActivity : Activity() {
     private var displayedRoomIds: Set<String>? = null
     private var shownAssignment:com.cozyting.app.link.SpeakerAssignment?=null
     private var allocationMenu:TextView?=null
+    private var deviceMenu: android.widget.PopupWindow? = null
     private var shownSources=0
     private fun liveSources():Int =
         (if (DeskLink.btLive || DeskLink.relay || CastService.running.get()) 1 else 0) or
@@ -2208,10 +2225,12 @@ class MainActivity : Activity() {
         latencyIndicators.clear()
         trimLabels.clear()
         speakerSubtitles.clear()
+        speakerRetries.clear()
         speakerVolumeViews.clear()
         suppressRoute = true
         displayedRoomIds = DeskLink.sharedRooms
         shownAssignment = DeskLink.assignment
+        if (shownAssignment == null) deviceMenu?.dismiss()
         allocationMenu?.visibility=if(shownAssignment!=null)View.VISIBLE else View.GONE
         shownSources = liveSources()
         displayedLabels = currentSpeakerLabels()
@@ -2221,11 +2240,7 @@ class MainActivity : Activity() {
             settingsStore.showAllDiscovered,
         )
         val castableSinks = visible.count { it.isCastSink && it.castable }
-        deviceCountView.text = if (castableSinks > 0) {
-            getString(R.string.main_found_castable_count, castableSinks)
-        } else {
-            getString(R.string.main_multiroom_support)
-        }
+        deviceCountView.display(castableSinks)
         val sinks = visible.filterNot { it.kind == Kind.THIS_DEVICE }
         sinks.forEachIndexed { idx, d ->
             deviceList.addView(deviceRow(d, isLast = idx == sinks.lastIndex))
@@ -2396,6 +2411,31 @@ class MainActivity : Activity() {
         ProtocolBadge.bindWithTint(protoBadge, d.protocol, subColor)
         if (d.isCastSink) {
             meta.addView(protoBadge)
+            val action = TextView(this).apply {
+                setText(R.string.retry_speaker)
+                contentDescription = getString(R.string.retry_device, displayName)
+                tooltipText = getString(R.string.retry_device_hint)
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(rowPalette.selectedPillText)
+                setSingleLine()
+                background = UiComponents.rippleSurface(rowPalette.selectedPillBg, dpf(7f), rowPalette.ripple)
+                setPadding(dp(8), 0, dp(8), 0)
+                minimumWidth = dp(44)
+                isFocusable = true
+                visibility = View.GONE
+                setOnClickListener { retrySpeaker(d.id, displayName) }
+            }
+            val advice = TextView(this).apply {
+                setText(R.string.retry_device_restart)
+                textSize = 12f
+                setTextColor(if (palette.isDark) palette.statusWarning else 0xFF914500.toInt())
+                setPadding(0, dp(5), 0, dp(3))
+                visibility = View.GONE
+            }
+            meta.addView(action, LinearLayout.LayoutParams(-2, dp(26)).apply { marginEnd = dp(6) })
+            speakerRetries[d.id] = RetryViews(action, protoBadge, advice)
         } else {
             meta.setPadding(dp(30), dp(3), 0, 0)
         }
@@ -2529,6 +2569,7 @@ class MainActivity : Activity() {
         }
         box.addView(row)
         box.addView(meta)
+        speakerRetries[d.id]?.let { box.addView(it.advice) }
 
         if (showVolume) {
             val initialVol = speakerVolume[d.id] ?: masterVolume
@@ -3609,11 +3650,7 @@ class MainActivity : Activity() {
                 )
                 val castableSinks = nextVisible.count { it.isCastSink && it.castable }
                 if (::deviceCountView.isInitialized) {
-                    deviceCountView.text = if (castableSinks > 0) {
-                        getString(R.string.main_found_castable_count, castableSinks)
-                    } else {
-                        getString(R.string.main_multiroom_support)
-                    }
+                    deviceCountView.display(castableSinks)
                 }
                 val listChanged = hadPendingIps ||
                     prevVisible != nextVisible ||
@@ -3994,9 +4031,26 @@ class MainActivity : Activity() {
 
     internal fun currentSpeakerVolumeForTest(deviceId: String): Int? = speakerVolume[deviceId]
 
-    private fun updateLatencyAndSubtitleIndicators(stats: JSONObject?) {
-        val failed = CastService.lastFailMessage.isNotBlank()
-        val isCasting = (CastService.running.get() && !stopRequested) || castRequested
+    private fun retrySpeaker(ip: String, name: String) {
+        val peer = DeskLink.state
+        val sent = if (DeskLink.relay || DeskLink.desktopOnly) {
+            val id = peer.optString("muteSession")
+            DeskLink.canControl && DeskLink.pcLive && !peer.optBoolean("busy") &&
+                peer.optInt("retryReceiverV") == 1 && id.isNotEmpty() &&
+                DeskLink.send(packet("retryReceiver", "id" to ip, "sessionId" to id))
+        } else {
+            CastService.retryDirect?.invoke(ip, CastService.speakerGate.id) == true
+        }
+        val message = if (sent) getString(R.string.retry_device_started, name)
+            else getString(R.string.retry_device_busy)
+        android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    private fun updateLatencyAndSubtitleIndicators(localStats: JSONObject?) {
+        val remote = DeskLink.pcLive && (DeskLink.relay || DeskLink.desktopOnly)
+        val stats = if (remote) JSONObject(DeskLink.desktopStats()) else localStats
+        val failed = !remote && CastService.lastFailMessage.isNotBlank()
+        val isCasting = remote || (CastService.running.get() && !stopRequested) || castRequested
         val receivers = stats?.optJSONArray("receivers")
         latencyIndicators.forEach { (deviceId, views) ->
             val device = routeState.devices.firstOrNull { it.id == deviceId }
@@ -4009,10 +4063,22 @@ class MainActivity : Activity() {
                 null
             }
             val uiState = receiverObj?.optString("ui_state", "").orEmpty().lowercase()
+            val active = isCasting && receiverObj != null
+            val stalled = active && receiverObj?.optBoolean("restart_suggested") == true
+            val retrying = active && (receiverObj?.optInt("reverse_timeouts") ?: 0) > 0
+            val canRetry = active && if (remote) DeskLink.canControl && DeskLink.state.optInt("retryReceiverV") == 1
+                else !DeskLink.relay && CastService.running.get() && deviceId in CastService.activeReceiverIps()
+            speakerRetries[deviceId]?.let { views ->
+                views.action.visibility = if (canRetry) View.VISIBLE else View.GONE
+                views.badge.visibility = if (canRetry) View.GONE else View.VISIBLE
+                views.advice.visibility = if (stalled) View.VISIBLE else View.GONE
+            }
             speakerSubtitles[deviceId]?.let { sub ->
                 if (device != null && device.castable) {
                     sub.text = when {
-                        !selected || !isCasting -> device.id
+                        stalled -> getString(R.string.retry_device_timeout)
+                        retrying -> getString(R.string.retry_device_auto)
+                        !isCasting || (!selected && !active) -> device.id
                         uiState == "reconnecting" -> getString(R.string.main_device_reconnecting, device.id)
                         uiState == "error" -> getString(R.string.main_device_error, device.id)
                         uiState == "streaming" -> getString(R.string.main_device_streaming, device.id)

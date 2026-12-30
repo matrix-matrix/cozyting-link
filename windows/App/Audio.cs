@@ -186,6 +186,7 @@ internal sealed class Streamer : IDisposable
         return player.Stats();
     }
     public int Volume(string ip,int v,bool confirmed)=>player.Volume(ip,v,confirmed);
+    public bool Retry(string ip)=>player.Retry(ip);
     public void Join(string ip)=>player.Join(ip);
     public void Verify(IEnumerable<string> ids)=>player.Verify(ids);
     public void Leave(string ip)=>player.Leave(ip);
