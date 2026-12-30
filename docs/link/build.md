@@ -103,6 +103,14 @@ GitHub 为正式发布源。CNB 的 `codex/cnb-sync` 分支运行 `.cnb.yml` 和
 
 GitHub Actions 运行 Android 测试时，优先从 [Google Cloud 的 Maven Central 镜像](https://docs.cloud.google.com/docs/buildpacks/java)解析中央仓库依赖和 Robolectric 运行环境。本地构建与客户端更新源不变。
 
+## 投音期间的发布附件上传
+
+发布附件时使用 `scripts/stage_link_release.py`，逐个发送，默认限速 256 KiB/s，避免多个附件争用电脑的上行带宽。限速只作用于此脚本，客户端投音和系统网络设置保持原样。
+
+1. 把当前正式版的六个文件放在独立目录，运行 `python scripts/stage_link_release.py vX.Y.Z <目录>`。默认只检查本地附件和摘要，不联网。
+2. 需要发布时，先在正式仓库创建空的版本草稿，目标为已合并的完整提交号。为上述命令追加 `--upload-to-draft <草稿编号> --commit <40位提交号>` 才会向该草稿上传。带宽有限时可用 `--kib 128`。
+3. 每个文件先核对现有附件，上传后再核对大小和摘要。遇到超时先检查草稿，重新运行只补齐缺少的文件。发现同名内容不同、已公开的版本或目标提交变化会停止。脚本不会修改、删除或发布历史版本。核对草稿后单独执行正式发布。
+
 ## 版本核对
 
 ### 验证单台设备重连
