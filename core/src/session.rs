@@ -20,7 +20,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{BufReader, Write};
 use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering};
-use std::sync::mpsc::{sync_channel, Receiver as ChanRx, SyncSender, TrySendError};
+use std::sync::mpsc::{sync_channel, Receiver as ChanRx, SyncSender};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
@@ -338,6 +338,9 @@ pub struct ReceiverStats {
     // Only count an OPEN that was sent to a responding receiver and timed
     // out waiting for its reverse RTSP connection. Never infer this from silence.
     pub reverse_timeouts: u32,
+    pub queue_depth: usize,
+    pub queue_peak: usize,
+    pub queue_skips: u64,
     pub joined_late: bool,
     pub aus_blackholed: u64,
     /// GetChannel(0x18) 的 ACK 载荷（十六进制）；None = 未查询或未应答。
@@ -395,12 +398,12 @@ impl ReceiverStats {
             self.error.as_deref(),
         );
         format!(
-            "{{\"ip\":{},\"auth\":{:?},\"device_channel\":{},\"phase\":{},\"ui_state\":{},\"display_latency_ms\":{},\"volume_original\":{},\"volume_premute_ack\":{},\"volume_now\":{},\"mirror_mode\":{},\"state\":{},\"setup_transport\":{},\"time_offset_us\":{},\"timer_requests\":{},\"video_latency_msgs\":{},\"rtsp_runtime_requests\":{},\"heartbeat_acks\":{},\"aus_written\":{},\"max_send_gap_ms\":{},\"max_write_ms\":{},\"bytes_written\":{},\"runtime_time_offsets_sent\":{},\"runtime_time_offsets_acked\":{},\"pauses_acked\":{},\"resumes_acked\":{},\"volume_after_play_ack\":{},\"reconnects\":{},\"reverse_timeouts\":{},\"restart_suggested\":{},\"joined_late\":{},\"aus_blackholed\":{},\"channel_ack\":{},\"latency_e2e_est_ms\":{},\"latency_schedule_ahead_ms\":{},\"notifies\":[{}],\"error\":{}}}",
+            "{{\"ip\":{},\"auth\":{:?},\"device_channel\":{},\"phase\":{},\"ui_state\":{},\"display_latency_ms\":{},\"volume_original\":{},\"volume_premute_ack\":{},\"volume_now\":{},\"mirror_mode\":{},\"state\":{},\"setup_transport\":{},\"time_offset_us\":{},\"timer_requests\":{},\"video_latency_msgs\":{},\"rtsp_runtime_requests\":{},\"heartbeat_acks\":{},\"aus_written\":{},\"max_send_gap_ms\":{},\"max_write_ms\":{},\"bytes_written\":{},\"runtime_time_offsets_sent\":{},\"runtime_time_offsets_acked\":{},\"pauses_acked\":{},\"resumes_acked\":{},\"volume_after_play_ack\":{},\"reconnects\":{},\"reverse_timeouts\":{},\"queue_depth\":{},\"queue_peak\":{},\"queue_skips\":{},\"restart_suggested\":{},\"joined_late\":{},\"aus_blackholed\":{},\"channel_ack\":{},\"latency_e2e_est_ms\":{},\"latency_schedule_ahead_ms\":{},\"notifies\":[{}],\"error\":{}}}",
             json_str(&self.ip), self.auth, self.device_channel.as_ref().map(|c| json_str(c)).unwrap_or("null".into()), json_str(&self.phase), json_str(ui_state.as_str()), opt(&display_latency_ms), opt(&self.volume_original), opt(&self.volume_premute_ack), opt(&self.volume_now),
             opt(&self.mirror_mode), opt(&self.state), json_str(&self.setup_transport), opt(&self.time_offset_us), self.timer_requests,
             self.video_latency_msgs, self.rtsp_runtime_requests, self.heartbeat_acks, self.aus_written, self.max_send_gap_ms, self.max_write_ms, self.bytes_written,
             self.runtime_time_offsets_sent, self.runtime_time_offsets_acked, self.pauses_acked, self.resumes_acked,
-            opt(&self.volume_after_play_ack), self.reconnects, self.reverse_timeouts, self.needs_restart(), self.joined_late, self.aus_blackholed,
+            opt(&self.volume_after_play_ack), self.reconnects, self.reverse_timeouts, self.queue_depth, self.queue_peak, self.queue_skips, self.needs_restart(), self.joined_late, self.aus_blackholed,
             self.channel_ack.as_deref().map(json_str).unwrap_or_else(|| "null".into()),
             opt(&self.latency_e2e_est_ms), opt(&self.latency_schedule_ahead_ms),
             n.join(","), self.error.as_deref().map(json_str).unwrap_or_else(|| "null".into())
@@ -423,7 +426,7 @@ struct ReceiverHandle {
     stats: Arc<Mutex<ReceiverStats>>,
     runtime: RuntimeWriter,
     pending_ack: Arc<Mutex<Option<(u16, SyncSender<Frame>)>>>,
-    media_tx: SyncSender<Arc<SharedAu>>,
+    media_tx: crate::output_queue::Writer<Arc<SharedAu>>,
     sockets: Vec<TcpStream>,
     timer_stop: Arc<AtomicBool>,
     alive: Arc<AtomicBool>,
@@ -1249,15 +1252,27 @@ fn connect_receiver(
     })?;
 
     // 媒体写线程
-    let (media_tx, media_rx) = sync_channel::<Arc<SharedAu>>(256);
+    let (media_tx, media_rx) = crate::output_queue::channel::<Arc<SharedAu>>();
     let mut audio_w = audio.try_clone()?;
+    // A partly written TCP frame must either finish or end the session.
+    // Bound a permanent stall even when the control socket still answers.
+    audio_w.set_write_timeout(Some(Duration::from_secs(12)))?;
     let st4 = stats.clone();
     let al = alive.clone();
     let bh4 = blackhole_until.clone();
     std::thread::Builder::new().name(format!("media-{ip}")).spawn(move || {
         let mut pk = Packetizer::new(PacketizerState::default());
         let mut previous = None;
-        while let Ok(au) = media_rx.recv() {
+        while let Some((queued, au)) = media_rx.next() {
+            if !al.load(Ordering::Relaxed) { break; }
+            let age = queued.elapsed();
+            if age >= Duration::from_millis(40) &&
+                crate::output_queue::stale(age, au.pts_us, st4.lock().unwrap().time_offset_us, now_us()) {
+                // Skip only complete, unsent AAC units. The packetizer alone
+                // advances transport sequence numbers. Keep the original PTS.
+                media_rx.skip();
+                continue;
+            }
             let payload = au.routes.as_ref().map_or(au.aac.as_slice(), |f|f.frame(ip, &au.aac));
             let frames = pk.packetize(payload, &au.ts);
             if now_us() < bh4.load(Ordering::Relaxed) { st4.lock().unwrap().aus_blackholed += 1; continue }
@@ -1560,14 +1575,8 @@ impl CastSession {
                     });
                     for r in i2.receivers.lock().unwrap().iter() {
                         if !r.alive.load(Ordering::Relaxed) { continue }
-                        match r.media_tx.try_send(shared.clone()) {
-                            Ok(()) => {}
-                            Err(TrySendError::Full(_)) => {
-                                log::warn!("[{}] media queue full, dropping receiver", r.ip);
-                                r.stats.lock().unwrap().error.get_or_insert_with(|| "media queue full".into());
-                                r.alive.store(false, Ordering::Relaxed);
-                            }
-                            Err(TrySendError::Disconnected(_)) => r.alive.store(false, Ordering::Relaxed),
+                        if !r.media_tx.push(shared.clone(), instant) {
+                            r.alive.store(false, Ordering::Relaxed);
                         }
                     }
                     i2.aus_sent.store(stamped.sent, Ordering::Relaxed);
@@ -1882,6 +1891,7 @@ impl CastSession {
         let pending = self.inner.pending.lock().unwrap().clone();
         let active: Vec<ReceiverStats> = members.iter().map(|r| {
             let mut s = r.stats.lock().unwrap().clone();
+            (s.queue_depth, s.queue_peak, s.queue_skips) = r.media_tx.stats();
             if !r.alive.load(Ordering::Relaxed) && s.error.is_none() { s.error = Some("not alive".into()) }
             let pts = s.last_pts_us.unwrap_or(0);
             let cap = s.last_capture_us.unwrap_or(0);

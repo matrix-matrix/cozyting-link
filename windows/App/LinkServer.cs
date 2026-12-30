@@ -23,10 +23,10 @@ internal static class Wire
         j?[key] is JsonValue n && n.TryGetValue<bool>(out var v) && v;
     public static JsonObject Parse(byte[] data) =>
         JsonNode.Parse(data,null,new JsonDocumentOptions{MaxDepth=10}) as JsonObject ?? throw new InvalidDataException();
-    public static async Task<(bool audio,byte[] data)> Read(Stream io,CancellationToken token,bool numbered=false)
+    public static async Task<(bool audio,byte[] data)> Read(Stream io,CancellationToken token,bool numbered=false,bool established=false)
     {
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(6500);
+        deadline.CancelAfter(established?PathDeadline.Maximum:6500);
         byte[] h=new byte[4];
         await io.ReadExactlyAsync(h,deadline.Token);
         int n=BinaryPrimitives.ReadInt32BigEndian(h);
@@ -35,10 +35,10 @@ internal static class Wire
         await io.ReadExactlyAsync(bytes,deadline.Token);
         return(n<0,bytes);
     }
-    public static async Task Write(Stream io,byte[] data,CancellationToken token)
+    public static async Task Write(Stream io,byte[] data,CancellationToken token,bool established=false)
     {
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(3000);
+        deadline.CancelAfter(established?PathDeadline.Maximum:3000);
         if(data.Length is <1 or >65536) throw new InvalidDataException();
         byte[] packet=new byte[data.Length+4];
         BinaryPrimitives.WriteInt32BigEndian(packet,data.Length);
@@ -90,10 +90,46 @@ internal sealed class LinkServer : IDisposable
         public PeerCompatibility? Details;
         public RepairLane? Repairs;
         public volatile bool CopyReady;
+        public volatile bool PingReady;
+        public long LastRead,LastWrite,LastControl,WriteStart;
+        public volatile PathState Stage;
+        public long ReadAge(long now)=>Math.Max(0,now-Volatile.Read(ref LastRead));
+        public long WriteAge(long now) {
+            long start=Volatile.Read(ref WriteStart);
+            return start==0 ? 0 : Math.Max(0,now-start);
+        }
+        public long MediaAge=>Audio?.MediaIdle??-1;
+        public string Ages(long now)=>$"stage={Stage} rxIdle={ReadAge(now)} ctrlIdle={Math.Max(0,now-Volatile.Read(ref LastControl))} writeWait={WriteAge(now)} txIdle={Math.Max(0,now-Volatile.Read(ref LastWrite))} mediaIdle={MediaAge} {Audio?.Ages}";
         public Client(TcpClient tcp){Tcp=tcp;}
         public void Dispose(){Tx.Writer.TryComplete();Tcp.Dispose();}
     }
     volatile Client? active;
+    internal long ReadIdle=>active?.ReadAge(Environment.TickCount64)??long.MaxValue;
+    internal long MediaIdle=>active?.MediaAge??-1;
+    internal string Ages=>active?.Ages(Environment.TickCount64)??"stage=offline";
+    internal bool Slow=>active is {Stage:>=PathState.Observe};
+    internal bool MayRefresh=>active is { } c && !c.Tx.Reader.TryPeek(out _);
+    async Task MonitorPeer(Client client,CancellationTokenSource life){
+        var token=life.Token;
+        using var timer=new PeriodicTimer(TimeSpan.FromMilliseconds(400));
+        try{
+            while(await timer.WaitForNextTickAsync(token)){
+                long now=Environment.TickCount64;
+                long rx=client.ReadAge(now), write=client.WriteAge(now);
+                var stage=PathDeadline.State(Math.Max(rx,write),client.MediaAge is >=0 and <1500 || (write>0 && rx<1500));
+                if(stage==client.Stage)continue;
+                client.Stage=stage;
+                Diagnostic?.Invoke("transport "+client.Ages(now));
+                if(stage==PathState.Expired){
+                    life.Cancel();
+                    client.Dispose();
+                    return;
+                }
+                if(stage==PathState.Recovering && client.PingReady && write==0 && !client.Tx.Reader.TryPeek(out _))
+                    client.Tx.Writer.TryWrite(Heartbeat);
+            }
+        }catch(OperationCanceledException) when(token.IsCancellationRequested){}
+    }
     internal Func<bool>? RepairEnabled,MixerWaiting;
     internal Func<int>? AudioDeadline;
     internal void PullRepair()=>active?.Audio?.Pull(LivePcm.Now);
@@ -280,7 +316,7 @@ internal sealed class LinkServer : IDisposable
                 long start=Environment.TickCount64;
                 int count=0,bytes=0;
                 while(active==owner && !ct.IsCancellationRequested) {
-                    var frame=await Wire.Read(io,ct,true);
+                    var frame=await Wire.Read(io,ct,true,established:true);
                     long now=Environment.TickCount64;
                     if(now-start>=1000){start=now;count=bytes=0;}
                     bytes+=frame.data.Length;
@@ -338,6 +374,7 @@ internal sealed class LinkServer : IDisposable
                 appVersion=PeerCompatibility.LocalVersion,features=PeerCompatibility.Advertised,
                 repairPort=repairs?.Port,repairKeys=repairs?.Keys}),life.Token);
             life.CancelAfter(Timeout.Infinite);
+            client.LastRead=client.LastWrite=client.LastControl=Environment.TickCount64;
             lock(gate){if(ct.IsCancellationRequested)return; active=client;}
             repairs?.Start();
             error="";
@@ -346,17 +383,28 @@ internal sealed class LinkServer : IDisposable
             bool supportsPing=false;
             Task heartbeat=Task.CompletedTask;
             var copy=ticket==null?Task.CompletedTask:ServeCopies(listener,client,((IPEndPoint)tcp.Client.RemoteEndPoint!).Address,ticket,life.Token);
+            var monitor=MonitorPeer(client,life);
             var writer=Task.Run(async()=>{
-                try{await foreach(var data in client.Tx.Reader.ReadAllAsync(life.Token))await Wire.Write(io,data,life.Token);}
+                try{
+                    await foreach(var data in client.Tx.Reader.ReadAllAsync(life.Token)){
+                        Volatile.Write(ref client.WriteStart,Environment.TickCount64);
+                        await Wire.Write(io,data,life.Token,established:true);
+                        Volatile.Write(ref client.LastWrite,Environment.TickCount64);
+                        Volatile.Write(ref client.WriteStart,0);
+                    }
+                }
                 catch(Exception ex){
-                    if(!life.IsCancellationRequested)Diagnostic?.Invoke("tx="+ex.GetType().Name);
+                    if(!life.IsCancellationRequested)Diagnostic?.Invoke("tx="+ex.GetType().Name+" "+client.Ages(Environment.TickCount64));
                     client.Dispose();
                 }
             });
             try{
                 var clock=Environment.TickCount64;int count=0,bytes=0;
                 while(!ct.IsCancellationRequested){
-                    var frame=await Wire.Read(io,life.Token,client.Audio!=null);
+                    var frame=await Wire.Read(io,life.Token,client.Audio!=null,established:true);
+                    var received=Environment.TickCount64;
+                    Volatile.Write(ref client.LastRead,received);
+                    if(!frame.audio)Volatile.Write(ref client.LastControl,received);
                     if(Environment.TickCount64-clock>1000){clock=Environment.TickCount64;count=bytes=0;}
                     bytes+=frame.data.Length;
                     if(++count>300 || bytes>900000){Diagnostic?.Invoke("frame-limit");break;}
@@ -369,15 +417,15 @@ internal sealed class LinkServer : IDisposable
                         if(message.Text("op")=="pong")continue;
                         client.Details.Observe(message);
                         if(!supportsPing && message.Text("op")=="state" && message.Number("roomSync")==1){
-                            supportsPing=true;
+                            supportsPing=client.PingReady=true;
                             heartbeat=KeepAlive(client,life.Token);
                         }
                         Message?.Invoke(message);
                     }
                 }
-            }finally{life.Cancel();client.Dispose();await Task.WhenAll(writer,heartbeat,copy);}
+            }finally{life.Cancel();client.Dispose();await Task.WhenAll(writer,heartbeat,copy,monitor);}
         }catch(Exception ex){
-            if(!ct.IsCancellationRequested && active==client)Diagnostic?.Invoke("rx="+ex.GetType().Name);
+            if(!ct.IsCancellationRequested && active==client)Diagnostic?.Invoke("rx="+ex.GetType().Name+" "+client.Ages(Environment.TickCount64));
             if(!ct.IsCancellationRequested && !Paired && attempts>0 && attempts<5)error=Words.Get("WrongCode");}
         finally{
             if(Interlocked.CompareExchange(ref active,null,client)==client)Connection?.Invoke(false);

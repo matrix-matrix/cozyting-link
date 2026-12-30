@@ -31,7 +31,10 @@ internal record Remote(string Ip, string Phase, string? Error, string[]? Notifie
     [property: JsonPropertyName("max_send_gap_ms")] long MaxGap=0,
     [property: JsonPropertyName("max_write_ms")] long MaxWrite=0,
     [property: JsonPropertyName("reverse_timeouts")] int ReverseTimeouts=0,
-    [property: JsonPropertyName("restart_suggested")] bool RestartSuggested=false)
+    [property: JsonPropertyName("restart_suggested")] bool RestartSuggested=false,
+    [property: JsonPropertyName("queue_depth")] int QueueDepth=0,
+    [property: JsonPropertyName("queue_peak")] int QueuePeak=0,
+    [property: JsonPropertyName("queue_skips")] long QueueSkips=0)
 {
     public bool Streaming => Phase=="streaming";
 }

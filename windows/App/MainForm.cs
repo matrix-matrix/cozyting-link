@@ -991,6 +991,7 @@ internal sealed partial class MainForm : Form
         // from the tray. Equal-DPI monitors don't raise DpiChanged.
         if(!closing && linkClock%4==0)RefreshWorkspace();
         LinkTick();
+        SampleIncident(Environment.TickCount64);
         if(discovery.Pending && !automaticBrowse)_=BrowseIdle();
         if(!closing)ShowRouteStatus(reports.Values.Count(x=>x.Streaming));
         if(busy || closing || !started || volumeDialog) return;

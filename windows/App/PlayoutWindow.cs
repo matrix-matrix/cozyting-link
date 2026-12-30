@@ -25,7 +25,7 @@ internal sealed class PlayoutWindow {
     internal void Reset(){
         Blocks=Floor;lastStress=nextStep=lastGap=0;recent=0;
     }
-    internal void Observe(long now,int gapMs,bool drained=false){
+    internal void Observe(long now,int gapMs,bool drained=false,bool vulnerable=false){
         if (gapMs>=1000) { Reset(); return; }
         // Keep some reserve for the next frame even when the current
         // burst is barely shorter than an already expanded window.
@@ -36,8 +36,12 @@ internal sealed class PlayoutWindow {
             if(lastStress==0 || now-lastStress>16000) recent=0;
             lastStress=lastGap=now;
             recent=Math.Min(4,recent+1);
-            if(recent>=2 && now>=nextStep){
-                int delta=preset>=350 && gapMs>=300 ? 3 :
+            // A dark display or a scan alone does not cost a single block.
+            // When that condition coincides with measured jitter we can use
+            // one step earlier, within exactly the old floor/ceiling.
+            bool firstBurst=vulnerable && Blocks==Floor && (drained || gapMs>=Math.Max(80,TargetMs));
+            if((recent>=2 || firstBurst) && now>=nextStep){
+                int delta=recent==1 ? 1 : preset>=350 && gapMs>=300 ? 3 :
                     (drained || gapMs>=175) && preset>=350 ? 2 : 1;
                 Blocks=Math.Min(Ceiling,Blocks+delta);
                 nextStep=now+1200;

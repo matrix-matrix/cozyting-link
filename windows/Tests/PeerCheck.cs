@@ -11,7 +11,7 @@ internal static class PeerCheck
     static void Assert(bool test,string msg){if(!test)throw new Exception(msg);Console.WriteLine("PASS "+msg);}
     public static async Task<int> Run()
     {
-        using var limit=new CancellationTokenSource(25000);
+        using var limit=new CancellationTokenSource(50000);
         var ct=limit.Token;
         static System.Text.Json.Nodes.JsonObject Json(object o)=>Wire.Parse(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(o));
         var rich=new PeerCompatibility(Json(new {appVersion="1.3.0",features=new[]{"repairAudio","syncTargets","castMute","other"}}));
@@ -109,6 +109,32 @@ internal static class PeerCheck
             }
             Assert(host.Send(new{op="done"}) && Wire.Parse((await Wire.Read(io,ct)).data).Text("op")=="done",
                 "same transport survives a handoff longer than the old read deadline");
+            Assert(host.MediaIdle==-1 && host.ReadIdle<2500, "legacy control connection does not invent PCM timing");
+            var incident=new System.Collections.Concurrent.ConcurrentQueue<string>();
+            host.Diagnostic+=incident.Enqueue;
+            var arrived=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            host.Message+=j=>{if(j.Text("op")=="afterPause")arrived.TrySetResult(true);};
+            byte[] body=JsonSerializer.SerializeToUtf8Bytes(new {op="afterPause"});
+            var header=new byte[4];
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(header,body.Length);
+            await io.WriteAsync(header,ct);
+            await io.WriteAsync(body.AsMemory(0,2),ct);
+            await Task.Delay(7300,ct);
+            Assert(host.Online && incident.Any(e=>e.Contains("stage=Observe")) &&
+                   incident.Any(e=>e.Contains("stage=Recovering")),"7.3s mid-frame silence kept the paired session alive");
+            await io.WriteAsync(body.AsMemory(2),ct);
+            await arrived.Task.WaitAsync(ct);
+            await Task.Delay(600,ct);
+            Assert(host.Online && incident.Any(e=>e.Contains("stage=Ready")),"TLS frame completed with original header after congestion");
+            // A genuinely dead peer cannot keep a session forever. No audio,
+            // pongs or secondary progress after this point.
+            var timeout=System.Diagnostics.Stopwatch.StartNew();
+            while(host.Online && timeout.ElapsedMilliseconds<16200)await Task.Delay(50,ct);
+            Assert(!host.Online && incident.Any(e=>e.Contains("stage=Expired")) &&
+                   timeout.ElapsedMilliseconds is >=10500 and <=15800,
+                   $"silent peer retired at bounded deadline {timeout.ElapsedMilliseconds+600}ms");
+
+
         }
         while(host.Online)await Task.Delay(40,ct);
         host.Dispose();

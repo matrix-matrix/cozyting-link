@@ -39,8 +39,18 @@ internal sealed class NetworkAudio
         history.Record(LivePcm.Now,trimmedFrames:skip);
         head=(head+skip)%Slots;count-=skip;Trims++;
     }
+    long sensitiveUntil;
+    int? lastScan;
+    // This is only a hint. Real packet timing remains authoritative.
+    internal void RadioHint(int screen,bool idle,int scans,bool hasLowLatency) {
+        bool changed=lastScan.HasValue && scans>lastScan.Value;
+        lastScan=scans;
+        var now=LivePcm.Now;
+        if(screen==0 || idle || changed || (screen==1 && !hasLowLatency))
+            Volatile.Write(ref sensitiveUntil,now+(changed?6000:2500));
+    }
     void Observe(long ms,int gap,bool drained=false){
-        depth.Observe(ms,gap,drained);
+        depth.Observe(ms,gap,drained,ms<Volatile.Read(ref sensitiveUntil));
         prime=depth.Blocks*Aac.Frames;
     }
     readonly short[] ring=new short[Slots*2];

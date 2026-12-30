@@ -609,4 +609,6 @@
   <data name="RetryTimeoutLabel" xml:space="preserve"><value>Timed out</value></data>
   <data name="RetryRecovering" xml:space="preserve"><value>Retrying</value></data>
   <data name="RetryBusy" xml:space="preserve"><value>Already connecting or the session changed. Try again shortly.</value></data>
+  <data name="PeerBuffering" xml:space="preserve"><value>Link interrupted, recovering</value></data>
+  <data name="PhoneStall" xml:space="preserve"><value>Waiting for phone audio</value></data>
 </root>

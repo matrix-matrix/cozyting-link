@@ -69,7 +69,7 @@ internal sealed partial class MainForm
             health.TryGetValue(id,out var monitor) && monitor.Output.Current(Environment.TickCount64,session.DisplayPaused));
     internal string PcInput => InputStatus.Pc(session!=null && !testing,
         OutputHealthy && recovery.Status=="",session?.Silence.Muted==true || config.Link.Pc==0,mixer.PcPeak>.0003f);
-    internal string PhoneInput => InputStatus.Phone(link.Online,Phone.Yes("control"),
+    internal string PhoneInput => PhoneInterrupted ? "stalled" : InputStatus.Phone(link.Online,Phone.Yes("control"),
         Phone.Yes("direct") || Phone.Yes("relay"),
         Phone.Text("networkStatus")!="" || (feeding && !OutputHealthy),
         Phone.Yes("paused") || Phone.Yes("suspended"),

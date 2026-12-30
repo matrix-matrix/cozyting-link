@@ -108,7 +108,7 @@ internal sealed partial class MainForm
             // counter alone cannot prove that the other stream stayed live.
             foreach (var member in report.Receivers.Where(x=>joined.Contains(x.Ip))) {
                 int slot=Selected.FindIndex(d=>d.Id==member.Ip);
-                TraceRoute($"receiver slot={slot} live={member.Streaming} frames={member.Written} acks={member.Acks} gapMs={member.MaxGap} reconnect={member.Reconnects} reverse={member.ReverseTimeouts} stalled={member.RestartSuggested}");
+                TraceRoute($"receiver slot={slot} live={member.Streaming} frames={member.Written} acks={member.Acks} gapMs={member.MaxGap} reconnect={member.Reconnects} reverse={member.ReverseTimeouts} stalled={member.RestartSuggested} depth={member.QueueDepth} peak={member.QueuePeak} skipped={member.QueueSkips}");
             }
             var peaks=q.SamplePeaks();
             int captureGap=Phone.Number("captureGap"),txSkip=Phone.Number("txSkip");

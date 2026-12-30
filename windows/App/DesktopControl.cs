@@ -24,7 +24,7 @@ internal sealed partial class MainForm
     long idleSince;
     bool suspending;
     int linkClock;
-    internal string SignalSummary=>feeding?Words.Get("PhoneBuffer", mixer.Incoming.Buffered, (mixer.PhonePeak>.0005f?Words.Get("Signal"):Words.Get("Quiet"))):link.Online?Words.Get("WaitMix"):Words.Get("NoPhone");
+    internal string SignalSummary=>feeding && link.Slow ? Words.Get("PeerBuffering") : PhoneInterrupted ? Words.Get("PhoneStall") : feeding?Words.Get("PhoneBuffer", mixer.Incoming.Buffered, (mixer.PhonePeak>.0005f?Words.Get("Signal"):Words.Get("Quiet"))):link.Online?Words.Get("WaitMix"):Words.Get("NoPhone");
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr wnd,int msg,IntPtr wp,IntPtr lp,uint flags,uint timeout,out IntPtr result);
     [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
     static void MediaKey(string action){
@@ -44,7 +44,11 @@ internal sealed partial class MainForm
         link.MixerWaiting=()=>mixer.Incoming.Waiting;
         link.AudioDeadline=()=>mixer.Incoming.DeadlineMs;
         mixer.Incoming.PullRepair=link.PullRepair;
-        link.Diagnostic+=reason=>OnUi(()=>TraceRoute("link "+reason));
+        link.Diagnostic+=reason=>OnUi(()=>{
+            TraceRoute("link "+reason);
+            if((feeding || pendingJoin) && (reason.StartsWith("rx=") || reason.StartsWith("tx=") || reason.StartsWith("transport ")))
+                MarkIncident(reason);
+        });
         link.Pcm+=data=>{if(feeding || incomingSession!="")mixer.Incoming.Push(data);};
         link.Message+=msg=>{
             var received=Environment.TickCount64;
@@ -161,7 +165,7 @@ internal sealed partial class MainForm
                 feeding=false;idleSince=0;_=Disconnect();
             }
         }else idleSince=0;
-        if(++linkClock%5==0 && link.Online) Share();
+        if(++linkClock%5==0 && link.MayRefresh) Share();
     }
     int lastVolumeEdit,phoneVolumeEdit,volumeSnapshot;
     long lastPhoneEdit;
@@ -241,6 +245,8 @@ internal sealed partial class MainForm
             string op=msg.Text("op");
             if(op=="state"){
                 lastPhoneReport=Environment.TickCount64;
+                if(feeding && !BtLive)
+                    mixer.Incoming.RadioHint(msg.Number("screenMode",-1),msg.Yes("idlePower"),msg.Number("wifiScans"),msg.Yes("lowEligible"));
                 ScreenPhoneState(msg);
                 ReceivePhoneState(msg);
                 if(msg.Yes("btWants") && !btAllowAddress && msg.Yes("control") && config.Link.Control){

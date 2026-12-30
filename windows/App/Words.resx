@@ -609,4 +609,6 @@
   <data name="RetryTimeoutLabel" xml:space="preserve"><value>回连超时</value></data>
   <data name="RetryRecovering" xml:space="preserve"><value>正在重试</value></data>
   <data name="RetryBusy" xml:space="preserve"><value>正在连接或投送状态已改变，请稍后再试。</value></data>
+  <data name="PeerBuffering" xml:space="preserve"><value>协同网络波动，正在恢复</value></data>
+  <data name="PhoneStall" xml:space="preserve"><value>手机音频暂缺，电脑继续播放</value></data>
 </root>

@@ -17,13 +17,21 @@ internal sealed class LivePcm
     long expiredFrames,repairFrames;
     int missedBy;
     long lastAny;
+    static long Age(long tick,long now)=>tick==0?-1:Math.Max(0,now-tick);
+    internal long MediaIdle=>Age(Volatile.Read(ref lastAny),Now);
+    internal string Ages {
+        get {
+            long now=Now;
+            lock(gate)return $"mainIdle={Age(previous[0],now)} copyIdle={Age(previous[1],now)} udpIdle={Age(repairLast,now)} repairRx={repairCount} repaired={repairUsed} seqLost={skipped} expired={expired}";
+        }
+    }
     readonly long[] tick=new long[30];
     readonly int[] bothGap=new int[30];
     void Arrived(long now) {
         int i=(int)((now/1000)%30);
         if(tick[i]!=now/1000){tick[i]=now/1000;bothGap[i]=0;}
         if(lastAny>0)bothGap[i]=Math.Max(bothGap[i],(int)Math.Clamp(now-lastAny,0,9999));
-        lastAny=Math.Max(lastAny,now);
+        Volatile.Write(ref lastAny,Math.Max(lastAny,now));
     }
     internal int JointGap(long now){
         lock(gate){

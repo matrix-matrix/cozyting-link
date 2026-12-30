@@ -64,6 +64,9 @@ internal object LinkWire {
             s.enabledProtocols=s.supportedProtocols.filter {it=="TLSv1.3"||it=="TLSv1.2"}.toTypedArray()
             s.bind(InetSocketAddress(InetAddress.getByName(local),0))
             s.tcpNoDelay=true
+            // Bound the kernel backlog too, before any media is sent.
+            // A write blocked here lets the application discard outdated PCM.
+            runCatching { s.sendBufferSize = 64 * 1024 }
             s.soTimeout=6500
             s.connect(InetSocketAddress(ip,PORT),3000)
             s.startHandshake()
@@ -104,7 +107,7 @@ internal object LinkWire {
 }
 
 internal class TransmitQueue(private val numbered: Boolean = false) {
-    data class Packet(val bytes:ByteArray,val pcm:Boolean=false,val time:Long=System.nanoTime(),val generation:Long=0)
+    data class Packet(val bytes:ByteArray,val pcm:Boolean=false,val time:Long=System.nanoTime(),val generation:Long=0,val snapshot:Boolean=false)
     private val guard = ReentrantLock()
     val clockStats=RelayTiming()
     @Volatile internal var limit=SendLimit.LEGACY
@@ -131,10 +134,30 @@ internal class TransmitQueue(private val numbered: Boolean = false) {
     @Volatile var captureGapMs = 0
         private set
     private var lastNanos = 0L
+    @Volatile var writingAt = 0L
+    @Volatile var lastWriteMs = 0L
+        private set
+    @Volatile var stalls = 0
+        private set
+    fun wrote(now: Long) {
+        val start = writingAt
+        writingAt = 0L
+        if (start <= 0) return
+        lastWriteMs = (now-start).coerceAtLeast(0)
+        if (lastWriteMs < 350L || !numbered) return
+        guard.withLock {
+            stalls++
+            val keep = RelayHealth.retainAfterWrite(lastWriteMs,frames.size)
+            while (frames.size > keep) { frames.removeFirst(); skipped++ }
+        }
+    }
 
     fun control(j:JSONObject): Boolean {
-        val packet = Packet(j.toString().toByteArray())
+        val packet = Packet(j.toString().toByteArray(), snapshot = j.optString("op")=="state")
         return guard.withLock {
+            // Only adjacent periodic snapshots supersede one another. Never
+            // let an acknowledgement jump across a user command.
+            if(packet.snapshot && controls.lastOrNull()?.snapshot==true) controls.removeLast()
             if (controls.size >= 32) return false
             controls.addLast(packet)
             available.signalAll()

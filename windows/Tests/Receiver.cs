@@ -17,6 +17,7 @@ internal sealed class Receiver : IDisposable
     public volatile int Volume;
     public volatile int Sessions, Pauses, Resumes;
     public volatile bool IgnoreOpen;
+    public volatile bool HoldAudio,LimitAudio;
     public volatile int Opens, Closes;
     public volatile bool Multi;
     public volatile string? Problem;
@@ -97,6 +98,7 @@ internal sealed class Receiver : IDisposable
                         if(!IPAddress.IsLoopback(IPAddress.Parse(endpoint.Host))) throw new InvalidDataException();
                         for(int i=0;i<3;i++){
                             var client=new TcpClient(new IPEndPoint(IPAddress.Parse(Ip),0)){NoDelay=true};
+                            if(i==2 && LimitAudio)client.ReceiveBufferSize=4096;
                             handles.Add(client);
                             await client.ConnectAsync(IPAddress.Parse(endpoint.Host),endpoint.Port,stop.Token);
                         }
@@ -114,6 +116,7 @@ internal sealed class Receiver : IDisposable
     async Task Audio(NetworkStream s)
     {
         while(!stop.IsCancellationRequested){
+            while(HoldAudio)await Task.Delay(10,stop.Token);
             var head=new byte[4]; await s.ReadExactlyAsync(head,stop.Token);
             int n=(head[1]<<16)+(head[2]<<8)+head[3];
             if(head[0]!=36 || n<12 || n>65535) throw new InvalidDataException();
