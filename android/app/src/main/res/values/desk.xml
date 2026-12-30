@@ -51,4 +51,18 @@
     <string name="desk_mute_fail">请检查连接，并确认两端已更新且允许遥控。</string>
     <string name="desk_muted">音箱已静音</string>
     <string name="desk_slider_caption">%1$s    %2$d%3$s</string>
+    <string name="duck_retain">手机出声时，电脑音量保留</string>
+    <string name="duck_to">至 %1$d%%</string>
+    <string name="duck_mute">静音</string>
+    <string name="duck_unchanged">不压低</string>
+    <string name="duck_original">保留原音量</string>
+    <string name="duck_books">听书</string>
+    <string name="duck_normal">标准</string>
+    <string name="duck_light">轻压</string>
+    <string name="duck_example">电脑音源 %1$d%% → %2$s%%</string>
+    <string name="duck_disabled">已关闭 · 电脑音量保持不变</string>
+    <string name="duck_desc">自动压低比例，保留 %1$d%%</string>
+    <string name="duck_preset">%1$s %2$d%%</string>
+    <string name="duck_tiny">自动压低</string>
+    <string name="duck_pct">%1$d%%</string>
 </resources>

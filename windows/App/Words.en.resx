@@ -116,6 +116,16 @@
   <data name="Phone" xml:space="preserve"><value>Phone</value></data>
   <data name="PhoneGain" xml:space="preserve"><value>Phone input level</value></data>
   <data name="Delay" xml:space="preserve"><value>Delay</value></data>
+  <data name="DuckShort" xml:space="preserve"><value>Lower PC audio</value></data>
+  <data name="DuckRetain" xml:space="preserve"><value>PC volume during phone audio</value></data>
+  <data name="DuckZero" xml:space="preserve"><value>Mute</value></data>
+  <data name="DuckFull" xml:space="preserve"><value>Original volume</value></data>
+  <data name="DuckBooks" xml:space="preserve"><value>Books</value></data>
+  <data name="DuckStandard" xml:space="preserve"><value>Default</value></data>
+  <data name="DuckLight" xml:space="preserve"><value>Light</value></data>
+  <data name="DuckExample" xml:space="preserve"><value>PC audio {0}% → {1}%</value></data>
+  <data name="DuckOff" xml:space="preserve"><value>Off · PC volume is unchanged</value></data>
+  <data name="DuckValue" xml:space="preserve"><value>To {0}%</value></data>
   <data name="Duck" xml:space="preserve"><value>Lower PC volume during phone audio</value></data>
   <data name="Limiter" xml:space="preserve"><value>Limit peaks</value></data>
   <data name="PcMute" xml:space="preserve"><value>Mute PC input</value></data>
@@ -605,6 +615,7 @@
   <data name="DeviceMenu" xml:space="preserve"><value>Actions for {0}</value></data>
   <data name="RetryOne" xml:space="preserve"><value>Retry</value></data>
   <data name="RetryName" xml:space="preserve"><value>Reconnect {0}</value></data>
+  <data name="RetryContinues" xml:space="preserve"><value>Other devices keep playing</value></data>
   <data name="RetryOnlyHint" xml:space="preserve"><value>Reconnect only this device. Other devices keep playing.</value></data>
   <data name="RetryRestartHint" xml:space="preserve"><value>This device is online but did not connect back for audio. Restart it and select Reconnect.</value></data>
   <data name="RetryRestartDevice" xml:space="preserve"><value>{0} is online but cannot receive audio. Restart this device, then reconnect it.</value></data>

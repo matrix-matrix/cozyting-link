@@ -21,18 +21,20 @@ internal sealed class LinkSettings
     public int PcDelay {get;set;}
     public int PhoneDelay {get;set;}
     public bool Duck {get;set;}
+    public int DuckPercent {get;set;}=32;
     public bool Limit {get;set;}=true;
     public int IdleMinutes {get;set;}
     public void Normalize(){
         if(TrackChoice is not ("auto" or "phone" or "pc"))TrackChoice="auto";
         BtDevice??="";
         Pc=Math.Clamp(Pc,0,100);Phone=Math.Clamp(Phone,0,100);
+        DuckPercent=Math.Clamp(DuckPercent,0,100);
         Mode=Math.Clamp(Mode,0,3);PcDelay=Math.Clamp(PcDelay,0,1000);PhoneDelay=Math.Clamp(PhoneDelay,0,1000);
         IdleMinutes=Math.Clamp(IdleMinutes,0,60);
     }
 }
 
-internal sealed class LinkPanel: Panel
+internal sealed partial class LinkPanel: Panel
 {
     readonly MainForm owner;
     readonly LinkServer link;
@@ -208,8 +210,14 @@ internal sealed class LinkPanel: Panel
         TextAt(c,Words.Get("RemotePhone"),14,7,83,31,true,11);
         remoteState=TextAt(c,"",104,7,227,31,false,9.2f);
         remoteState.Name="RemotePhoneState";
-        duck=Check(c,Words.Get("Duck"),341,8,208,v=>{settings.Duck=v;owner.LinkChanged();});
+        duck=Check(c,Words.Get("Duck"),285,8,184,v=>{settings.Duck=v;owner.LinkChanged();RefreshDucking();});
         duck.Name="PhoneDucking";
+        duckLevel=Add(c,new ActionButton{Font=Face(9f,true),Name="DuckPercent"},475,8,74,29);
+        duckLevel.Click+=(_,_)=>ShowDuckMenu();
+        duckToggle.Bind(duckLevel);
+        Disposed+=(_,_)=>duckMenu?.Dispose();
+        help.SetToolTip(duck,Words.Get("Duck"));
+        help.SetToolTip(duckLevel,Words.Get("DuckRetain"));
         c.SizeChanged+=(_,_)=>ArrangeRemoteHeader();
         sourceTitle=TextAt(c,SourcePrompt,15,40,140,30);
         sourceTitle.TextAlign=ContentAlignment.MiddleRight;
@@ -229,7 +237,7 @@ internal sealed class LinkPanel: Panel
         // Keep edge controls pinned and give the extra width to the inputs.
         const AnchorStyles right = AnchorStyles.Top | AnchorStyles.Right;
         foreach (Control part in new Control[] { getAndroid,pair,drop,idleLabel,idle,minutes,
-            skipBooks,transportMode,pcLabel,phoneLabel,pcDelay,mobileDelay,pcMs,phoneMs,duck })
+            skipBooks,transportMode,pcLabel,phoneLabel,pcDelay,mobileDelay,pcMs,phoneMs,duck,duckLevel })
             part.Anchor = right;
         foreach (Control part in new Control[] { address,pairText,desc,accept,
             routeHint,trackChoice,bluetoothAuto,level,pc,mobile,remoteState,sources })
@@ -360,12 +368,22 @@ internal sealed class LinkPanel: Panel
 
     // Keep the device and status on one line. Only the middle caption
     // stretches when moving between the stacked and side-by-side layouts.
-    void ArrangeRemoteHeader(){
+    void ArrangeRemoteHeader(bool reserveApp=false){
         if(duck.Parent is not Control card || card.IsDisposed)return;
         int Dip(int value)=>LogicalToDeviceUnits(value);
-        int width=TextRenderer.MeasureText(duck.Text,duck.Font,Size.Empty,
+        int Measure(string value)=>TextRenderer.MeasureText(value,duck.Font,Size.Empty,
             TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix).Width+Dip(23);
-        int left=card.ClientSize.Width-Dip(15)-width;
+        int amountWidth=Dip(74);
+        int amountLeft=card.ClientSize.Width-Dip(15)-amountWidth;
+        int edge=amountLeft-Dip(5);
+        var label=Words.Get("Duck");
+        if(edge-Measure(label)-remoteState.Left<Dip(reserveApp?225:183))label=Words.Get("DuckShort");
+        if(duck.Text!=label)duck.Text=label;
+        duck.AccessibleName=Words.Get("Duck");
+        int width=Measure(label);
+        int left=edge-width;
+        if(duckLevel.Left!=amountLeft || duckLevel.Width!=amountWidth || duckLevel.Top!=remoteState.Top+(remoteState.Height-duckLevel.Height)/2)
+            duckLevel.SetBounds(amountLeft,remoteState.Top+(remoteState.Height-duckLevel.Height)/2,amountWidth,duckLevel.Height);
         if(left<=remoteState.Left+Dip(12))return;
         int top=remoteState.Top+(remoteState.Height-duck.Height)/2;
         if(duck.Left!=left || duck.Width!=width || duck.Top!=top)
@@ -406,7 +424,7 @@ internal sealed class LinkPanel: Panel
     }
 
     internal void RenderRemote(JsonObject? state,bool online){
-        ArrangeRemoteHeader();
+        ArrangeRemoteHeader(online && state.Yes("singleApp") && (state.Yes("direct") || state.Yes("relay")));
         bool granted=online && state.Yes("control");
         bool direct=granted && state.Yes("direct");
         bool cast=direct || (granted && state.Yes("relay"));
@@ -462,7 +480,7 @@ internal sealed class LinkPanel: Panel
             }
             desc.ForeColor=hintKey!=null && link.Error=="" ? Blue : Secondary;
             control.Checked=settings.Control;accept.Checked=settings.Accept;
-            duck.Checked=settings.Duck;limit.Checked=settings.Limit;
+            RefreshDucking();limit.Checked=settings.Limit;
             if(!mode.DroppedDown && mode.SelectedIndex!=settings.Mode)mode.SelectedIndex=settings.Mode;
             pc.Display(settings.Pc,true,null);mobile.Display(settings.Phone,true,null);
             if(!pcDelay.Focused)pcDelay.Value=settings.PcDelay;
@@ -482,7 +500,7 @@ internal sealed class LinkPanel: Panel
                 settings.Control && settings.Accept && settings.Mode!=2 && !owner.OutputBusy;
             transportMode.Enabled=!owner.OutputBusy;
             var combined=owner.BtLive;
-            mobile.Enabled=mobileDelay.Enabled=duck.Enabled=!combined;
+            mobile.Enabled=mobileDelay.Enabled=!combined;
             help.SetToolTip(mobile,combined?Words.Get("BtShared"):"");
             if(combined) {
                 phoneInput.Text=Words.Get(owner.Phone.Text("btPath")=="active"?"BtIn":"InChecking");
@@ -509,6 +527,7 @@ internal sealed class LinkPanel: Panel
     }
     internal void LanguageChanged(Func<string,string> translate)
     {
+        duckMenu?.Close();
         binding=true;
         try {
             Words.Refresh(this,translate,help);

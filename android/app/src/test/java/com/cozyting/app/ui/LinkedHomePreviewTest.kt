@@ -98,6 +98,69 @@ class LinkedHomePreviewTest {
         }
         // A state change from the PC must not send a command back to it.
         report(!dark)
+        // Only a capable PC advertises the editable half. The left action
+        // stays independent and changing the amount does not switch it on.
+        val amount=header.getChildAt(3) as TextView
+        assertEquals(View.GONE,amount.visibility)
+        DeskLink.state.put("duckPercent",32).put("pc",80)
+        report(true)
+        val seam=header.getChildAt(2)
+        assertTrue(seam.background is android.graphics.drawable.InsetDrawable)
+        val surface = PcPlayerHeader::class.java.getDeclaredField("pill").apply { isAccessible = true }
+        fun fill() = (surface.get(header) as android.graphics.drawable.GradientDrawable).color?.defaultColor
+        val palette = UiPalette.forMode(dark)
+        assertEquals(palette.forSpeakerRows().selectedPillBg, fill())
+        report(false)
+        assertEquals(palette.rowIdleBg, fill())
+        assertEquals(duck.compoundPaddingStart, duck.compoundPaddingEnd)
+        report(true)
+        val w=header.width
+        header.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),0)
+        header.layout(0,0,w,header.measuredHeight)
+        assertTrue(amount.isShown && amount.isClickable)
+        assertEquals("至 32%",amount.text.toString())
+        assertTrue(duck.right<=amount.left && amount.right<=header.width)
+        assertEquals(duck.height,amount.height)
+        assertEquals(duck.height-2*(header as PcPlayerHeader).touchInset,seam.height)
+        assertEquals(duck.right,seam.left)
+        assertEquals(amount.left,seam.right)
+        assertEquals(0,title.layout.getEllipsisCount(0))
+        assertTrue(amount.performClick())
+        val field=com.cozyting.app.link.PcPlayerHeader::class.java.getDeclaredField("panel").apply{isAccessible=true}
+        val panel=field.get(header) as com.cozyting.app.link.DuckLevelPanel
+        assertTrue(panel.window.isShowing)
+        assertEquals(32,panel.slider.progress)
+        assertTrue(panel.presets[0].performClick())
+        val edit=JSONObject(String(queue.next()!!.bytes))
+        assertEquals("mix",edit.getString("op"))
+        assertEquals("duckPercent",edit.getString("k"))
+        assertEquals(15,edit.getInt("v"))
+        assertEquals(15,panel.slider.progress)
+        report(true)
+        assertEquals(15,panel.slider.progress)
+        DeskLink.state.put("duckAck",edit.getInt("edit")).put("duckPercent",15)
+        report(true)
+        for (v in listOf(60,0,100,37,32)) {
+            DeskLink.state.put("duckPercent",v)
+            report(v!=37)
+            assertEquals(v,panel.slider.progress)
+            assertEquals(v!=37,duck.isChecked)
+        }
+        report(true,bluetooth=true)
+        assertFalse(panel.window.isShowing)
+        assertEquals(View.GONE,amount.visibility)
+        DeskLink.state.remove("duckPercent")
+        DeskLink.state.remove("duckAck")
+        report(!dark)
+    }
+
+    @Test fun duckPanelFitsAboveBottomAnchorAndClampsToSafeFrame() {
+        val geometry=com.cozyting.app.link.DuckLevelPanel
+        val top=geometry.popupTop(162,2590,2235,2391,702,7)
+        assertEquals(1526,top)
+        assertTrue(top+702<2235)
+        assertEquals(386,geometry.popupTop(165,2600,224,379,700,7))
+        assertEquals(30,geometry.popupTop(30,530,250,310,500,6))
     }
 
     @Test fun pcHeaderAdaptsToWidthWithoutLosingTheFullAction() {

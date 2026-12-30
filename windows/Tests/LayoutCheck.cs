@@ -84,6 +84,19 @@ internal static class LayoutCheck
             if(!testRow.More.Visible || testRow.Title.Right>=testRow.More.Left || sent!=0 ||
                testRow.More.Right>testRow.Gain.Left || testRow.Timing.Height!=fullHeight)
                 throw new Exception("Hover must reveal only the scoped menu");
+            // Moving over a different control or dismissing with the pointer
+            // outside must not pin the button because of keyboard focus.
+            var pointer=typeof(SpeakerLine).GetMethod("UpdatePointer",hidden)!;
+            pointer.Invoke(testRow,[new Point(testRow.Width+5,12)]);
+            if(testRow.More.Visible || testRow.Title.Right<=testRow.More.Left)throw new Exception("Stale ellipsis");
+            pointer.Invoke(testRow,[new Point(testRow.More.Left+3,12)]);
+            if(!testRow.More.Visible)throw new Exception("Pointer over the menu anchor");
+            var toggle=(PopupAnchor)typeof(SpeakerLine).GetField("menuToggle",hidden)!.GetValue(testRow)!;
+            toggle.Closing(ToolStripDropDownCloseReason.AppClicked,true);
+            testRow.More.PerformClick();
+            if(actions.Visible || sent!=0 || toggle.Consume())throw new Exception("Menu must close on second press");
+            pointer.Invoke(testRow,[new Point(testRow.Gain.Left+3,10)]);
+            if(testRow.More.Visible)throw new Exception("Focus must not keep the menu visible");
             actions.Items[0].PerformClick();
             if(sent!=1)throw new Exception("One retry per selection");
             testRow.ShowReconnect(true,true,true);
@@ -333,7 +346,8 @@ internal static class LayoutCheck
         CheckRouteHeader();
         Console.WriteLine("PASS inline status labels and Bluetooth row below the four routes");
         var phone=collaboration.Controls.OfType<Card>().Single(c=>c.AccessibleName=="遥控手机");
-        var playback=phone.Controls.OfType<ActionButton>().OrderBy(b=>b.Left).ToArray();
+        var duckAmount=phone.Controls.OfType<ActionButton>().Single(b=>b.Name=="DuckPercent");
+        var playback=phone.Controls.OfType<ActionButton>().Where(b=>b!=duckAmount).OrderBy(b=>b.Left).ToArray();
         if(!playback.Select(b=>b.Text).SequenceEqual(["上一曲","播放 / 暂停","下一曲"]) ||
             playback.Max(b=>b.Width)-playback.Min(b=>b.Width)>1 || playback.Last().Right>phone.ClientSize.Width ||
             playback.Any(b=>playback.Any(other=>other!=b && other.Bounds.IntersectsWith(b.Bounds))))
@@ -427,7 +441,7 @@ internal static class LayoutCheck
         example["source"]="Poweramp";example["sourceId"]="music";
         collaboration.RenderRemote(example,true);
         if(remoteLabel.Text!="单APP模式 · Poweramp · 手机直投" || pick.SelectedIndex!=0)
-            throw new InvalidOperationException("Changed source or direct route");
+            throw new InvalidOperationException($"Changed source or direct route {remoteLabel.Text} / {remoteLabel.Width}");
         example["source"]="";
         collaboration.RenderRemote(example,true);
         if(remoteLabel.Text!="单APP模式 · Poweramp · 手机直投")throw new InvalidOperationException("Source lookup");
@@ -455,14 +469,67 @@ internal static class LayoutCheck
         if(remoteLabel.Text!="请先连接手机" || pick.Enabled)throw new InvalidOperationException("Disconnected");
         Console.WriteLine("PASS global mode, paused, no permission and disconnected states clear stale source text");
         var heading=phone.Controls.OfType<Label>().Single(l=>l.Text==Words.Get("RemotePhone"));
+        void CheckRetryMenu(){
+            using var popup=new ReconnectMenu();
+            var handle=popup.Handle;
+            popup.SetLayout();popup.PerformLayout();
+            var bounds=popup.Command.Bounds;
+            if(bounds.Height<50 || bounds.Width<153 ||
+                !popup.ClientRectangle.Contains(bounds) || popup.Region==null ||
+                popup.ShowImageMargin || popup.Items.Count!=1)
+                throw new Exception($"Reconnect layout {popup.ClientSize}, item {bounds}");
+            using var preview=new Bitmap(popup.Width,popup.Height);
+            popup.DrawToBitmap(preview,popup.ClientRectangle);
+            preview.Save(Path.Combine(Settings.Folder,Words.English?"retry-menu-en.png":"retry-menu.png"));
+            popup.Command.Select();
+            popup.DrawToBitmap(preview,popup.ClientRectangle);
+            preview.Save(Path.Combine(Settings.Folder,Words.English?"retry-hot-en.png":"retry-hot.png"));
+            if(Math.Abs(bounds.Left-(popup.Width-bounds.Right))>2 || Math.Abs(bounds.Top-(popup.Height-bounds.Bottom))>2)
+                throw new Exception("Reconnect command off center");
+            Console.WriteLine($"PASS rounded reconnect menu, icon and hint {popup.ClientSize} / {bounds}");
+        }
+        CheckRetryMenu();
+        var presses=new PopupAnchor();
+        presses.Closing(ToolStripDropDownCloseReason.AppClicked,true);
+        if(!presses.Consume() || presses.Consume())throw new Exception("Repeated click must close once and re-arm");
+        presses.Closing(ToolStripDropDownCloseReason.AppClicked,false);
+        if(presses.Consume())throw new Exception("Outside click must not block re-open");
+        presses.Closing(ToolStripDropDownCloseReason.Keyboard,true);
+        if(presses.Consume())throw new Exception("Esc must not block re-open");
+        Console.WriteLine("PASS duck menu closes on second click, third click can open it again");
+        void CheckDuckEditor(){
+            var opts=new LinkSettings{Duck=true,Pc=80};
+            using var editor=new DuckLevelPanel((v,commit)=>opts.DuckPercent=v);
+            editor.Scale(new SizeF(form.DeviceDpi/96f,form.DeviceDpi/96f));
+            editor.Display(opts);
+            if(editor.Gain.Value!=32 || editor.Presets.Length!=3)throw new Exception("Duck default");
+            for(int i=0;i<3;i++){
+                editor.Presets[i].PerformClick();editor.Display(opts);
+                if(opts.DuckPercent!=new[]{15,32,60}[i])throw new Exception("Ducking preset");
+            }
+            foreach(int n in new[]{0,100,41,32}){
+                opts.DuckPercent=n;editor.Display(opts);
+                if(editor.Gain.Value!=n || opts.Pc!=80)throw new Exception("Remote live duck settings");
+            }
+            foreach(Control element in editor.Controls)
+                if(element.Right>editor.Width+1 || element.Bottom>editor.Height+1 ||
+                    element is Label l && l.PreferredWidth>l.Width+1)throw new Exception("Duck panel fit: "+element.Text);
+            using var sample=new Bitmap(editor.Width,editor.Height);
+            editor.DrawToBitmap(sample,editor.ClientRectangle);
+            sample.Save(Path.Combine(Settings.Folder,Words.English?"duck-editor-en.png":"duck-editor.png"));
+        }
+        CheckDuckEditor();
+        Console.WriteLine("PASS local ducking presets, live edits, defaults and independent source level");
         void VerifyDuckHeader(){
             CheckPairLine();
             VerifyTrackLine();
             var desired=TextRenderer.MeasureText(duckKey.Text,duckKey.Font,Size.Empty,
                 TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix).Width+Dip(17);
-            if(duckKey.Text!=Words.Get("Duck") || duckKey.Width<desired ||
+            if(duckKey.AccessibleName!=Words.Get("Duck") || duckKey.Width<desired ||
+               Math.Abs((duckAmount.Top+duckAmount.Bottom)-(heading.Top+heading.Bottom))>1 ||
+               duckKey.Right>=duckAmount.Left || !duckAmount.Text.Contains("%") ||
                Math.Abs((duckKey.Top+duckKey.Bottom)-(heading.Top+heading.Bottom))>1 ||
-               remoteLabel.Right+Dip(8)>duckKey.Left || Math.Abs(phone.ClientSize.Width-duckKey.Right-Dip(15))>2 ||
+               remoteLabel.Right+Dip(8)>duckKey.Left || Math.Abs(phone.ClientSize.Width-duckAmount.Right-Dip(15))>2 ||
                heading.Right>=remoteLabel.Left || remoteLabel.Width<Dip(155))
                 throw new InvalidOperationException($"Phone header title={heading.Bounds} state={remoteLabel.Bounds} duck={duckKey.Bounds} need={desired}");
         }
@@ -566,6 +633,8 @@ internal static class LayoutCheck
                 throw new Exception("Live English translation / device name");
             VerifyDuckHeader();
             CheckUpdateHints();
+            CheckDuckEditor();
+            CheckRetryMenu();
             CheckRouteHeader();
             PreviewDownloads("en");
             CheckGearHover();

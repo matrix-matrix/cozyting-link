@@ -30,6 +30,31 @@ internal static class Theme
         g.FillPath(brush,path); g.DrawPath(pen,path);
     }
 }
+// AutoClose processes mouse-down before the launcher's Click. Only consume
+// that press, so a subsequent click, keyboard opening or outside click works.
+internal sealed class PopupAnchor
+{
+    bool dismissed;
+    internal void Bind(Control button){
+        button.MouseLeave+=(_,_)=>{if(!Over(button))dismissed=false;};
+        button.MouseUp+=(_,_)=>dismissed=false;
+        button.KeyDown+=(_,_)=>dismissed=false;
+    }
+    static bool Over(Control button)=>!button.IsDisposed && button.IsHandleCreated &&
+        button.ClientRectangle.Contains(button.PointToClient(Cursor.Position));
+    internal void Track(ToolStripDropDown menu,Control button){
+        menu.Closing+=(_,e)=>Closing(e.CloseReason,Over(button) && (Control.MouseButtons&MouseButtons.Left)!=0);
+    }
+    internal void Closing(ToolStripDropDownCloseReason reason,bool onAnchor){
+        dismissed=onAnchor && reason is ToolStripDropDownCloseReason.AppClicked or ToolStripDropDownCloseReason.AppFocusChange;
+    }
+    internal bool Consume(){
+        bool prior=dismissed;
+        dismissed=false;
+        return prior;
+    }
+}
+
 internal sealed class Card : Panel
 {
     public Card() { DoubleBuffered=true; BackColor=Color.White; }
