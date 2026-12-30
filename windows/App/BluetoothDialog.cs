@@ -17,10 +17,10 @@ internal sealed partial class MainForm
                 UseMnemonic=false,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true};
             v.SetBounds(23,y,500,height);view.Controls.Add(v);return v;
         }
-        void Btn(string text,int x,int top,int width,Action onClick) {
+        ActionButton Btn(string text,int x,int top,int width,Action onClick) {
             var v=new ActionButton{Text=text,Font=Face(9.4f,true)};
             v.SetBounds(x,top,width,37);v.Style(Soft,Blue,Soft);
-            v.Click+=(_,_)=>onClick();view.Controls.Add(v);
+            v.Click+=(_,_)=>onClick();view.Controls.Add(v);return v;
         }
         var status=Caption(BtStatus,11,36,true);
         Caption(Words.Get("BtExplain"),46,82);
@@ -59,7 +59,8 @@ internal sealed partial class MainForm
         else Caption(Words.Get("BtReadyInfo"),132,40,true);
         Caption(Words.Get("BtSources"),177,33,true);
         Caption(Words.Get("BtChooseHelp"),207,42);
-        Btn(Words.Get("BtRefresh"),388,252,135,RefreshSources);
+        var refresh=Btn(Words.Get("BtRefresh"),388,252,135,RefreshSources);
+        CenterRow(refresh,device);
         Caption(Words.Get("BtHow"),296,144);
         Btn(Words.Get("BtSettings"),23,461,250,()=>{
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:bluetooth"){UseShellExecute=true}); }

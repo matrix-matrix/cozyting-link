@@ -39,6 +39,18 @@ internal sealed class DuckLevelPanel : Panel
         summary.Name="DuckingResult";
         ResumeLayout(true);
     }
+    internal ToolStripDropDown MakeMenu(int radius){
+        var host=new ToolStripControlHost(this){
+            Margin=Padding.Empty,Padding=Padding.Empty,AutoSize=false,Size=this.Size};
+        var popup=new ToolStripDropDown{
+            AutoSize=false,Padding=new Padding(1),BackColor=White,Renderer=new PopupBorder(),
+            AccessibleName=Words.Get("DuckRetain")};
+        popup.Items.Add(host);
+        popup.Size=new Size(Width+2,Height+2);
+        PopupBorder.Round(popup,radius);
+        PopupBorder.Round(this,radius-1);
+        return popup;
+    }
     internal void Display(LinkSettings mix){
         int v=mix.DuckPercent;
         Gain.Display(v,true,null);
@@ -64,12 +76,7 @@ internal sealed partial class LinkPanel
         duckEditor=panel;
         panel.Scale(new SizeF(DeviceDpi/96f,DeviceDpi/96f));
         panel.Display(settings);
-        var host=new ToolStripControlHost(panel){
-            Margin=Padding.Empty,Padding=Padding.Empty,AutoSize=false,Size=panel.Size};
-        var popup=new ToolStripDropDown{
-            AutoSize=false,Padding=new Padding(1),BackColor=Edge,AccessibleName=Words.Get("DuckRetain")};
-        popup.Items.Add(host);
-        popup.Size=new Size(panel.Width+2,panel.Height+2);
+        var popup=panel.MakeMenu(LogicalToDeviceUnits(11));
         duckMenu=popup;
         duckToggle.Track(popup,duckLevel);
         popup.Closed+=(_,_)=>{

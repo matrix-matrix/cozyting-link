@@ -87,7 +87,7 @@ internal sealed class ReconnectMenu : ContextMenuStrip
         ShowImageMargin=ShowCheckMargin=ShowItemToolTips=false;
         AutoSize=false;
         BackColor=White;
-        Renderer=new Outline();
+        Renderer=new PopupBorder();
         Items.Add(Command);
         Command.AutoSize=false;
         Command.Margin=Padding.Empty;
@@ -103,18 +103,7 @@ internal sealed class ReconnectMenu : ContextMenuStrip
         Padding=Padding.Empty;
         Command.Size=new Size(Dip(Words.English?213:152),Dip(58));
         Size=Command.Size+new Size(0,4);
-        using var outline=Shape(ClientRectangle,Dip(11));
-        Region=new Region(outline);
-    }
-    sealed class Outline : ToolStripSystemRenderer {
-        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e){
-            var strip=e.ToolStrip;
-            var g=e.Graphics;
-            g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            using var path=Shape(new Rectangle(0,0,strip.Width-1,strip.Height-1),strip.LogicalToDeviceUnits(11));
-            using var pen=new Pen(Edge);
-            g.DrawPath(pen,path);
-        }
+        PopupBorder.Round(this,Dip(11));
     }
     sealed class ReconnectCommand : ToolStripMenuItem {
         protected override void OnPaint(PaintEventArgs e){
@@ -343,6 +332,7 @@ internal sealed class TimingDialog:Form
         input.SetBounds(107,94,116,33);Controls.Add(input);
         var plus=ButtonAt("＋ 10",232,91,75);
         var clear=ButtonAt(Words.Get("Reset"),316,91,82);
+        CenterRow(minus,input,plus,clear);
         var total=LabelAt("",137,10,true);
         var bounds=LabelAt(Words.Get("OffsetRange", 50-group, 5000-group),171,9.1f);
         var tone=ButtonAt(Words.Get("TestAudio"),23,222,150);

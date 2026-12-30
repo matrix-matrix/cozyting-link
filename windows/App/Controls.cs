@@ -10,6 +10,43 @@ internal static class Theme
         Edge=Color.FromArgb(221,228,237), Green=Color.FromArgb(8,122,85),
         Danger=Color.FromArgb(185,57,39), White=Color.White;
     public static Font Face(float pt=10,bool bold=false)=> new("Microsoft YaHei UI",pt,bold?FontStyle.Bold:FontStyle.Regular);
+    // WinForms edits and drop-downs recalculate their native height on handle,
+    // font and monitor changes. Anchor rows to the measured vertical centre.
+    public static void CenterRow(Control anchor,params Control[] peers){
+        void Align(){
+            if(anchor.IsDisposed)return;
+            int middle=anchor.Top+anchor.Bottom;
+            foreach(var part in peers){
+                if(part.IsDisposed)continue;
+                int top=(middle-part.Height+1)/2;
+                if(part.Top!=top)part.Top=top;
+            }
+        }
+        anchor.Parent!.Layout+=(_,_)=>Align();
+        foreach(var peer in peers)peer.HandleCreated+=(_,_)=>Align();
+        Align();
+    }
+    public static void ChoiceRow(Label caption,ComboBox box,int inset,Control? next=null){
+        var parent=caption.Parent!;
+        caption.TextAlign=ContentAlignment.MiddleLeft;
+        // Align the label's text with the native field's inset text.
+        caption.Padding=new Padding(0,0,0,2);
+        CenterRow(caption,box);
+        void Fit(){
+            if(parent.IsDisposed || box.IsDisposed || caption.IsDisposed)return;
+            int width=caption.PreferredWidth;
+            int left=caption.Left+width+parent.LogicalToDeviceUnits(12);
+            int right=(next?.Left??parent.ClientSize.Width)-parent.LogicalToDeviceUnits(inset);
+            if(right-left<parent.LogicalToDeviceUnits(90))return;
+            if(caption.Width!=width)caption.Width=width;
+            if(box.Left!=left || box.Right!=right)
+                box.SetBounds(left,box.Top,right-left,box.Height);
+        }
+        parent.Layout+=(_,_)=>Fit();
+        caption.TextChanged+=(_,_)=>Fit();
+        box.HandleCreated+=(_,_)=>Fit();
+        Fit();
+    }
     public static GraphicsPath Shape(Rectangle bounds,int r)
     {
         var g=new GraphicsPath();
@@ -30,6 +67,22 @@ internal static class Theme
         g.FillPath(brush,path); g.DrawPath(pen,path);
     }
 }
+internal sealed class PopupBorder : ToolStripSystemRenderer
+{
+    public static void Round(Control view,int radius){
+        using var shape=Theme.Shape(view.ClientRectangle,radius);
+        view.Region=new Region(shape);
+    }
+    protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e){
+        var strip=e.ToolStrip;
+        var g=e.Graphics;
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        using var path=Theme.Shape(new Rectangle(0,0,strip.Width-1,strip.Height-1),strip.LogicalToDeviceUnits(11));
+        using var pen=new Pen(Theme.Edge);
+        g.DrawPath(pen,path);
+    }
+}
+
 // AutoClose processes mouse-down before the launcher's Click. Only consume
 // that press, so a subsequent click, keyboard opening or outside click works.
 internal sealed class PopupAnchor
@@ -69,6 +122,7 @@ internal sealed class ActionButton : Button
     bool hover;
     public Color Background=Theme.White, Border=Theme.Edge;
     public bool GearLink { get; init; }
+    public int CornerRadius { get; init; } = 9;
     public string MediaAction { get; private set; } = "";
     bool pressed, flashing;
     int flashId;
@@ -123,7 +177,7 @@ internal sealed class ActionButton : Button
         if(GearLink) { PaintGearLink(e.Graphics);return; }
         if(MediaAction != "") { PaintMediaKey(e.Graphics); return; }
         var fill=!Enabled?Theme.Canvas:hover?(Background==Theme.Blue?Color.FromArgb(30,78,193):Theme.Soft):Background;
-        Theme.Box(this,e.Graphics,fill,Focused && ShowFocusCues?Theme.Blue:Border,9);
+        Theme.Box(this,e.Graphics,fill,Focused && ShowFocusCues?Theme.Blue:Border,CornerRadius);
         TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Enabled?ForeColor:Theme.Muted,
             TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
     }

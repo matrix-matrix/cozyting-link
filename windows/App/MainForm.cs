@@ -139,13 +139,13 @@ internal sealed partial class MainForm : Form
         route=TextAt(b,"",111,10,387,36,9.3f);
         Btn(b,Words.Get("Change"),504,11,73,34,9.2f).Click+=(_,_)=>OpenPreferences(1);
         var c=At(desktop,new Card(),22,564,596,83);
-        TextAt(c,Words.Get("Delay"),16,10,48,29,10,true,Primary);
+        var delayTitle=TextAt(c,Words.Get("Delay"),16,10,48,29,10,true,Primary);
         preset=At(c,new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList,Font=Face(9.3f),
             AccessibleName=Words.Get("DelayPreset"),IntegralHeight=true},65,12,109,30);
         preset.Items.AddRange([Words.Get("Standard"),Words.Get("Balanced"),Words.Get("LowDelay"),Words.Get("Fastest"),Words.Get("Custom")]);
         delay=At(c,new NumericUpDown {Minimum=PlaybackDelay.Minimum,Maximum=3000,Increment=10,Value=config.Delay,
             AccessibleName=Words.Get("BufferMs"),Font=Face(10),TextAlign=HorizontalAlignment.Center},183,12,84,30);
-        TextAt(c,"ms",273,11,42,28);
+        var delayUnit=TextAt(c,"ms",273,11,42,28);
         latencyDetail=TextAt(c,"",16,43,310,28,9,false,Muted);
         tips.SetToolTip(preset,Words.Get("DelayGuide"));
         tips.SetToolTip(delay,Words.Get("DelayWarning"));
@@ -172,6 +172,7 @@ internal sealed partial class MainForm : Form
         };
         meter=At(c,new LevelBar(),337,50,238,10);
         levelText=TextAt(c,Words.Get("Waiting"),333,10,246,29,9.3f,false,Muted);
+        CenterRow(delayTitle,preset,delay,delayUnit,levelText);
         test=Btn(desktop,Words.Get("Test"),22,661,152,45,11);
         test.Click+=async(_,_)=>await Chimes();
         cast=Btn(desktop,Words.Get("Start"),186,661,432,45,11);

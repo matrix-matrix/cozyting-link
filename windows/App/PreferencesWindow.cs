@@ -58,9 +58,10 @@ internal sealed partial class MainForm
             CancelButton=close;
             TextAt(content,Words.Get("Autosave"),23,377,148,28,9,false,Muted);
             var general=pages[0];
-            TextAt(general,Words.Get("Language"),25,68,160,34,10.3f,true,Primary);
+            var languageTitle=TextAt(general,Words.Get("Language"),25,68,160,34,10.3f,true,Primary);
             var language=At(general,new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList,Font=Face(10),
                 AccessibleName=Words.Get("Language"),Name="InterfaceLanguage"},208,69,275,32);
+            ChoiceRow(languageTitle,language,31);
             string[] ids=["system","zh-CN","en"];
             language.Items.AddRange([Words.Get("System"),"简体中文","English"]);
             language.SelectedIndex=Math.Max(0,Array.IndexOf(ids,prefs.Language));
@@ -110,13 +111,16 @@ internal sealed partial class MainForm
             CaptureOption(CapturePreference.Loopback,238,Words.Get("LoopMode"),Words.Get("LoopTip"));
             Rule(audio,329);
             audioStatus=TextAt(audio,"",25,344,295,76,9.4f,false,Secondary);
-            Btn(audio,Words.Get("SoundSettings"),324,359,163,39).Click+=(_,_)=>OpenFile("ms-settings:sound");
+            var sound=Btn(audio,Words.Get("SoundSettings"),324,359,163,39);
+            CenterRow(audioStatus,sound);
+            sound.Click+=(_,_)=>OpenFile("ms-settings:sound");
 
             var volume=pages[2];
             var level=At(volume,new NumericUpDown{Minimum=30,Maximum=90,Value=prefs.Threshold,
                 Increment=5,Font=Face(11),AccessibleName=Words.Get("LimitPercent"),
                 Enabled=prefs.Protect,TextAlign=HorizontalAlignment.Center},25,241,109,34);
-            TextAt(volume,"%",144,238,53,32,11,true,Primary);
+            var percent=TextAt(volume,"%",144,238,53,32,11,true,Primary);
+            CenterRow(percent,level);
             level.ValueChanged+=(_,_)=>{prefs.Threshold=(int)level.Value;app.SaveGuard();};
             Option(volume,77,Words.Get("EnableGuard"),prefs.Protect,on=>{
                 prefs.Protect=on;level.Enabled=on;app.SaveGuard();
@@ -132,6 +136,7 @@ internal sealed partial class MainForm
             Heading(advanced,66,Words.Get("SpeakerConnection"));
             networkStatus=TextAt(advanced,"",25,101,270,69,9.3f,false,Secondary);
             firewall=Btn(advanced,Words.Get("RepairConnection"),304,113,180,39);
+            CenterRow(networkStatus,firewall);
             firewall.Click+=async(_,_)=>{Close();await app.Network();};
             Rule(advanced,190);
             Heading(advanced,206,Words.Get("VirtualDevice"));

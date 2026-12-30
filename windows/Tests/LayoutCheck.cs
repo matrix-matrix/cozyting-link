@@ -187,6 +187,42 @@ internal static class LayoutCheck
         }
         image.Save(Path.Combine(Settings.Folder,"layout.png"));
         var collaboration=Field<LinkPanel>("linkView");
+        static void SameCenter(string name,params Control[] parts){
+            var centers=parts.Select(c=>c.Top+c.Bottom).ToArray();
+            if(centers.Max()-centers.Min()>1)
+                throw new Exception($"Misaligned {name}: "+string.Join(" / ",parts.Select(c=>$"{c.Name} {c.Bounds}")));
+        }
+        static void FollowsCaption(ComboBox box){
+            var title=box.Parent!.Controls.OfType<Label>().Where(l=>l.Left<box.Left && l.Bottom>box.Top && l.Top<box.Bottom)
+                .MaxBy(l=>l.Left)??throw new Exception($"No title on {box.AccessibleName}");
+            SameCenter("label and field",title,box);
+            if(title.TextAlign!=ContentAlignment.MiddleLeft || Math.Abs(title.PreferredWidth-title.Width)>1 ||
+                Math.Abs(box.Left-title.Right-box.LogicalToDeviceUnits(12))>1)
+                throw new Exception($"Caption spacing {title.Text} {title.Bounds} / {box.Bounds}");
+        }
+        void CheckFormRows(){
+            T Remote<T>(string key)=>(T)typeof(LinkPanel).GetField(key,hidden)!.GetValue(collaboration)!;
+            var policy=Remote<ComboBox>("mode");
+            FollowsCaption(policy);
+            SameCenter("mixer",policy,Remote<Label>("level"));
+            SameCenter("latency",preset,delay,Field<Label>("levelText"));
+            foreach(var name in new[]{"pcDelay","mobileDelay"}){
+                var numeric=Remote<NumericUpDown>(name);
+                var units=numeric.Parent!.Controls.OfType<Label>().Where(l=>l.Left>numeric.Right && l.Top<numeric.Bottom && l.Bottom>numeric.Top).Single();
+                var label=numeric.Parent.Controls.OfType<Label>().Single(l=>l.Text==Words.Get("Delay") && l.Bottom>numeric.Top && l.Top<numeric.Bottom);
+                SameCenter(name,numeric,label,units);
+            }
+            var idle=Remote<CheckBox>("control");
+            SameCenter("idle",idle,Remote<CheckBox>("accept"),idle.Parent!.Controls.OfType<NumericUpDown>().Single());
+        }
+        CheckFormRows();
+        using(var adjust=new TimingDialog(a,250,0,_=>{},null)){
+            Realize(adjust);
+            var numeric=adjust.Controls.OfType<NumericUpDown>().Single();
+            SameCenter("offset",adjust.Controls.OfType<ActionButton>().Where(c=>c.Bottom>numeric.Top && c.Top<numeric.Bottom)
+                .Cast<Control>().Append(numeric).ToArray());
+        }
+        Console.WriteLine("PASS centered native editors for delay, mix policy, PC and phone offsets, idle and device adjustment");
         void CheckPairLine(){
             var find=collaboration.Controls.Find("SearchPhone",true).Single();
             var input=collaboration.Controls.Find("PhoneAddress",true).Single();
@@ -417,11 +453,17 @@ internal static class LayoutCheck
         var remoteLabel=(Label)typeof(LinkPanel).GetField("remoteState",hidden)!.GetValue(collaboration)!;
         var sourceTitle=(Label)typeof(LinkPanel).GetField("sourceTitle",hidden)!.GetValue(collaboration)!;
         var pick=phone.Controls.OfType<ComboBox>().Single();
+        void CheckSourceRow(){
+            FollowsCaption(pick);
+            if(Math.Abs(sourceTitle.Left-playback.First().Left)>1 || Math.Abs(pick.Right-playback.Last().Right)>1)
+                throw new Exception($"App field alignment {sourceTitle.Bounds} / {pick.Bounds} vs {playback.First().Left},{playback.Last().Right}");
+        }
         var example=System.Text.Json.Nodes.JsonNode.Parse("""
             {"control":true,"singleApp":true,"relay":true,"sourceId":"book","source":"番茄小说",
              "sources":[{"id":"music","name":"Poweramp"},{"id":"book","name":"番茄小说"}]}
             """)!.AsObject();
         collaboration.RenderRemote(example,true);
+        CheckSourceRow();
         if(remoteLabel.Text!="单APP模式 · 番茄小说 · 混音中" || pick.SelectedIndex!=1 ||
             !pick.Enabled || sourceTitle.Text!="选择投送音源App" || pick.AccessibleName!=sourceTitle.Text ||
             sourceTitle.PreferredWidth>sourceTitle.Width || sourceTitle.Right>=pick.Left)
@@ -517,10 +559,17 @@ internal static class LayoutCheck
             using var sample=new Bitmap(editor.Width,editor.Height);
             editor.DrawToBitmap(sample,editor.ClientRectangle);
             sample.Save(Path.Combine(Settings.Folder,Words.English?"duck-editor-en.png":"duck-editor.png"));
+            using var menu=editor.MakeMenu(Dip(11));
+            if(duckAmount.CornerRadius<13 || menu.Region==null || editor.Region==null ||
+                menu.Region.IsVisible(0,0) || menu.Region.IsVisible(menu.Width-1,0) ||
+                !menu.Region.IsVisible(menu.Width/2,menu.Height/2))
+                throw new Exception("Ducking button and menu rounding");
         }
         CheckDuckEditor();
         Console.WriteLine("PASS local ducking presets, live edits, defaults and independent source level");
         void VerifyDuckHeader(){
+            CheckFormRows();
+            CheckSourceRow();
             CheckPairLine();
             VerifyTrackLine();
             var desired=TextRenderer.MeasureText(duckKey.Text,duckKey.Font,Size.Empty,
@@ -587,6 +636,9 @@ internal static class LayoutCheck
                 if(page.AccessibleName!=tabs[i] || page.Bottom>content.Height || page.Right>content.Width ||
                     page.Controls.OfType<Control>().Any(c=>c.Bottom>page.Height || c.Right>page.Width))
                     throw new InvalidOperationException("Settings layout "+tabs[i]);
+                if(i==0)FollowsCaption(page.Controls.OfType<ComboBox>().Single());
+                if(i==2)SameCenter("warning level",page.Controls.OfType<NumericUpDown>().Single(),
+                    page.Controls.OfType<Label>().Single(l=>l.Text=="%"));
                 if(i==4 && (page.Controls.Find("AndroidPrivacy",true).Length!=1 || page.Controls.Find("AndroidDownload",true).Length!=1))
                     throw new Exception("About download and privacy shortcuts");
                 using var preview=new Bitmap(prefsWindow.Width,prefsWindow.Height);

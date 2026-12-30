@@ -109,9 +109,6 @@ internal sealed partial class LinkPanel: Panel
         scan.Name="SearchPhone";
         address=Add(a,new ComboBox{Text=link.Address,AccessibleName=Words.Get("PhoneAddress"),Font=Face(9.6f),DropDownStyle=ComboBoxStyle.DropDown,DropDownWidth=340},117,49,234,30);
         address.Name="PhoneAddress";
-        address.SizeChanged+=(_,_)=>AlignPhoneAddress();
-        address.HandleCreated+=(_,_)=>AlignPhoneAddress();
-        a.Layout+=(_,_)=>AlignPhoneAddress();
         pair=ButtonAt(a,Words.Get("Pair"),358,45,94,async()=>await Pair());
         drop=ButtonAt(a,Words.Get("Unpair"),459,45,90,async()=>await Forget());
         pairText=TextAt(a,"",13,81,537,29,true,10);
@@ -177,7 +174,7 @@ internal sealed partial class LinkPanel: Panel
         transportMode.Style(White,Blue,White);
         transportMode.Click+=(_,_)=>owner.ShowBluetooth();
         var b=Add(this,new Card(),22,mixerTop,564,mixerHeight);
-        TextAt(b,Words.Get("Mixer"),14,8,103,37,true,11);
+        var mixerTitle=TextAt(b,Words.Get("Mixer"),14,8,103,37,true,11);
         mode=Choice(b,121,13,161);
         mode.AccessibleName=Words.Get("Conflict");
         help.SetToolTip(mode,Words.Get("PolicyHelp"));
@@ -212,15 +209,14 @@ internal sealed partial class LinkPanel: Panel
         remoteState.Name="RemotePhoneState";
         duck=Check(c,Words.Get("Duck"),285,8,184,v=>{settings.Duck=v;owner.LinkChanged();RefreshDucking();});
         duck.Name="PhoneDucking";
-        duckLevel=Add(c,new ActionButton{Font=Face(9f,true),Name="DuckPercent"},475,8,74,29);
+        duckLevel=Add(c,new ActionButton{Font=Face(9f,true),Name="DuckPercent",CornerRadius=14},475,8,74,29);
         duckLevel.Click+=(_,_)=>ShowDuckMenu();
         duckToggle.Bind(duckLevel);
         Disposed+=(_,_)=>duckMenu?.Dispose();
         help.SetToolTip(duck,Words.Get("Duck"));
         help.SetToolTip(duckLevel,Words.Get("DuckRetain"));
         c.SizeChanged+=(_,_)=>ArrangeRemoteHeader();
-        sourceTitle=TextAt(c,SourcePrompt,15,40,140,30);
-        sourceTitle.TextAlign=ContentAlignment.MiddleRight;
+        sourceTitle=TextAt(c,SourcePrompt,15,42,140,30);
         sources=Choice(c,160,41,389);
         sources.AccessibleName=SourcePrompt;
         sources.DropDownWidth=260;
@@ -242,6 +238,14 @@ internal sealed partial class LinkPanel: Panel
         foreach (Control part in new Control[] { address,pairText,desc,accept,
             routeHint,trackChoice,bluetoothAuto,level,pc,mobile,remoteState,sources })
             part.Anchor = right | AnchorStyles.Left;
+        ChoiceRow(sourceTitle,sources,15);
+        ChoiceRow(mixerTitle,mode,8,level);
+        CenterRow(mixerTitle,level);
+        CenterRow(pcLabel,pcDelay,pcMs);
+        CenterRow(phoneLabel,mobileDelay,phoneMs);
+        CenterRow(scan,address,pair,drop);
+        CenterRow(control,accept,idleLabel,idle,minutes);
+        CenterRow(transportMode,bluetoothAuto);
         routes.TabIndex=0;b.TabIndex=1;c.TabIndex=2;a.TabIndex=3;
         a.AccessibleName=Words.Get("PhonePermissions");
         routes.AccessibleName=Words.Get("PlaybackRoute");
@@ -256,10 +260,6 @@ internal sealed partial class LinkPanel: Panel
         };
         Disposed+=(_,_)=>{readTimer.Dispose();help.Dispose();gainMenu.Dispose();};
         ResumeLayout(true);
-    }
-    void AlignPhoneAddress(){
-        int top=scan.Top+(scan.Height-address.Height+1)/2;
-        if(address.Top!=top)address.Top=top;
     }
     // A native drop-down picks its own height from its font at each DPI.
     // Center all three using their measured height in the same free band.
@@ -304,7 +304,6 @@ internal sealed partial class LinkPanel: Panel
         Row(routeCaptions,Dip(6));
         Row(transport,Dip(10));
         AlignTrackRow();
-        AlignPhoneAddress();
         ResumeLayout(true);
     }
     int renderedMediaSerial;
@@ -532,6 +531,7 @@ internal sealed partial class LinkPanel: Panel
         try {
             Words.Refresh(this,translate,help);
             Words.RefreshChoices(mode,translate);
+            sources.AccessibleName=SourcePrompt;
             Words.RefreshChoices(trackChoice,translate);
             AlignTrackRow();
             trackChoice.AccessibleName=Words.Get("SpeakerTracks");
