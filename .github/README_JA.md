@@ -6,13 +6,13 @@
 
 [紹介サイト](https://matrix-matrix.github.io/cozyting-link/ja/) · [プライバシーポリシー](https://matrix-matrix.github.io/cozyting-link/ja/privacy.html) · [対応機器](https://github.com/matrix-matrix/cozyting-link/blob/main/COMPATIBILITY.md) · [不具合の報告](https://github.com/matrix-matrix/cozyting-link/issues/new/choose) · [質問](https://github.com/matrix-matrix/cozyting-link/discussions) · [セキュリティ報告](https://github.com/matrix-matrix/cozyting-link/security/advisories/new)
 
-[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.2) · [ビルド手順](../docs/link/build.md)
+[简体中文](README.md) · [English](README_EN.md) · [ダウンロード](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.3) · [ビルド手順](../docs/link/build.md)
 
 スマートフォンで朗読を、PC で音楽を再生。二つの音声をミックスし、複数の Xiaomi スピーカーやスマートディスプレイで同時に再生できます。MiPlay 対応なら異なる機種も組み合わせられ、音量は機器ごとに調整できます。
 
-[Windows 1.1.2 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.2/CozyTing-Windows-1.1.2-x64-Setup.exe) · [Android 1.1.2 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.2/CozyTing-Link-Android-1.1.2-arm64-v8a.apk) · [CNB · 1.1.2](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.2) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.2/SHA256SUMS.txt)
+[Windows 1.1.3 x64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.3/CozyTing-Windows-1.1.3-x64-Setup.exe) · [Android 1.1.3 arm64](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.3/CozyTing-Link-Android-1.1.3-arm64-v8a.apk) · [CNB · 1.1.3](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.3) · [SHA-256](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.3/SHA256SUMS.txt)
 
-**1.1.2 の新機能**　[1 台だけ再接続](#1-台だけ再接続)できます。ほかの機器は再生を続けます。スマホのホーム画面から音源の割り当てや PC の音量調整もできます。[自動バッファー調整](#wi-fi-ミックスの自動バッファー調整) · [起動時の自動接続](#起動時の自動接続)
+**1.1.3 の新機能**　スマホの再生中に PC の音量を元の何％にするか、0～100% で調整できます。初期値は 32% です。[1 台だけ再接続](#1-台だけ再接続) · [自動バッファー調整](#wi-fi-ミックスの自動バッファー調整) · [起動時の自動接続](#起動時の自動接続)
 
 **[スマートディスプレイから再生を操作](#家庭用スマートディスプレイから再生を操作する)**。両端を一緒に一時停止し、朗読の章を変えずに曲を送れます。
 
@@ -114,7 +114,7 @@ PC 単独またはスマートフォンとの同時配信中に、Windows の既
 
 ## スピーカーごとに音源を選択
 
-両方を 1.1.2 に更新し、同じ LAN でペア設定を行います。相互操作とスマホ音声の受信を許可してください。仮想ケーブルを使う場合は Windows の出力先に「Mi Play」を選びます。各機器でスマホと PC のどちらを鳴らすかを選ぶと、もう一方にも設定が反映されます。
+両方を 1.1.3 に更新し、同じ LAN でペア設定を行います。相互操作とスマホ音声の受信を許可してください。仮想ケーブルを使う場合は Windows の出力先に「Mi Play」を選びます。各機器でスマホと PC のどちらを鳴らすかを選ぶと、もう一方にも設定が反映されます。
 
 | 「Both」を選んだ場合 | リビング | 寝室 |
 | --- | --- | --- |
@@ -126,11 +126,11 @@ PC の「Assign」またはスマホの「機器の選択」で、片方の選�
 
 ## 1 台だけ再接続
 
-1 台だけ音が出ないときは、その機器の音源と音量を確認します。配信中に Android では機器名の下の「再接続」、Windows では遅延の下の「Reconnect」を押します。ほかの機器はそのまま再生を続けます。両方を 1.1.2 に更新すると、どちらからでも操作できます。
+1 台だけ音が出ない場合は、音源と音量を確認し、スマホでは機器のアイコンまたは名前をタップします。Windows では機器名を右クリックするか、名前にマウスを合わせて「⋯」を開き、「Reconnect this device」を選びます。ほかの機器は再生を続けます。Xiaomi Home で変更した名前は機器から通知されると反映され、音量、遅延補正、音源の割り当ては維持されます。
 
 オンラインでも、機器からの音声接続が間に合わないことがあります。3 回連続でタイムアウトすると、その機器の自動再試行を休止します。該当の機器だけを再起動し、同じネットワークに戻ったら「再接続」を押してください。
 
-スマホのホーム画面左上に配信方法が表示されます。「機器の選択」で相手の選択をコピーできます。PC プレーヤー横の緑の点は「スマホの再生中は PC の音量を下げる」がオンの印です。Wi-Fi ミックス中に朗読が始まると PC の音が小さくなり、朗読が止まると元に戻ります。設定は Windows と同期します。
+スマホの PC プレーヤー横または Windows のスマホ操作欄で自動音量調整をオンにし、割合を選びます。15%、32%（初期値）、60% のほか、0～100% の任意の値を両端で共有できます。PC 音源が 80% の場合、初期値ではスマホ再生中に 25.6% になり、音が止まると 80% に戻ります。Wi-Fi 経由で両方の音源を受け取る機器だけが対象です。Bluetooth では 2 つの音がすでに合成されているため、個別に調整できません。
 
 ## 起動時の自動接続
 
@@ -141,7 +141,7 @@ PC の「Assign」またはスマホの「機器の選択」で、片方の選�
 
 ## Wi-Fi ミックスの自動バッファー調整
 
-両方を 1.1.2 に更新し、同じスピーカーにスマホと PC の両方を割り当て、Wi-Fi で同時配信を始めます。スマホの音声データが繰り返し遅れると、PC が入力バッファーを自動で増やします。約 22 秒間安定すると、少しずつ元の値に戻ります。追加の設定は不要です。
+両方を 1.1.3 に更新し、同じスピーカーにスマホと PC の両方を割り当て、Wi-Fi で同時配信を始めます。スマホの音声データが繰り返し遅れると、PC が入力バッファーを自動で増やします。約 22 秒間安定すると、少しずつ元の値に戻ります。追加の設定は不要です。
 
 グループ遅延が 400 ミリ秒の場合、スマホ入力は約 149 ミリ秒から始まり、最大約 299 ミリ秒まで調整されます。開始時の余裕が従来より約 64 ミリ秒増えるため、スマホの音声が PC より少し遅く聞こえることがあります。音量、グループ遅延、機器ごとの補正値は変わりません。
 
@@ -149,7 +149,7 @@ PC の「Assign」またはスマホの「機器の選択」で、片方の選�
 
 ## スマホ単独と同時配信を切り替える
 
-両方を **1.1.2** に更新します。ペア設定済みのスマホと PC を同じ LAN に接続し、相互操作と PC でのスマホ音声の受信を許可します。Windows の出力を「Mi Play」に設定してから、使うスピーカーを選びます。
+両方を **1.1.3** に更新します。ペア設定済みのスマホと PC を同じ LAN に接続し、相互操作と PC でのスマホ音声の受信を許可します。Windows の出力を「Mi Play」に設定してから、使うスピーカーを選びます。
 
 1. スマホのみの配信で朗読を再生します。
 2. PC で「Both」を選ぶと、両方の音源を割り当てた機器だけに音楽が加わります。PC の準備中もスマホからの配信は続きます。
@@ -161,7 +161,7 @@ PC の「Assign」またはスマホの「機器の選択」で、片方の選�
 
 スマホで番茄小説を朗読しながら PC で音楽を流すとき、妙播の再生画面で「次へ」を押すと、朗読を続けたまま曲を変えられます。「一時停止」で両方を止め、どちらの画面でも「再生」を押すと、今回 Link が止めたプレーヤーだけが再開します。片方だけの配信では配信元だけを操作します。
 
-Android 1.1.2 と Windows 1.1.2 を使用し、Link でペアリングして相互操作を許可します。Android では通知へのアクセスが必要です。プレーヤーは OS のメディア操作に対応している必要があります。本体の音量キーはその機器だけに作用し、音量の通知を受けるとスライダーも更新されます。
+Android 1.1.3 と Windows 1.1.3 を使用し、Link でペアリングして相互操作を許可します。Android では通知へのアクセスが必要です。プレーヤーは OS のメディア操作に対応している必要があります。本体の音量キーはその機器だけに作用し、音量の通知を受けるとスライダーも更新されます。
 
 Android の「PC 連携 → 同時再生中のスピーカーの曲送り」または Windows の「Phone link → Playback → Speaker skips」で設定します。変更は両端に反映されます。
 
@@ -180,7 +180,7 @@ Android の「PC 連携 → 同時再生中のスピーカーの曲送り」ま�
 
 一部のアプリで Wi-Fi 経由の音声取得が制限される場合、スマホから Windows に Bluetooth で音声を送り、PC の音と合わせて家庭内ネットワーク経由で MiPlay 対応機器に配信できます。**自動切り替えを有効にすると、スマホ単独で配信中でも、バックグラウンドで PC の音が一緒に流れる場合があります。** アプリ単位で音声を分けたい場合は自動切り替えをオフにしてください。
 
-1. Android 1.1.2 と Windows 1.1.2 を使用し、同じ LAN で Link のペアリングを完了します。相互操作、PC でのスマホ音声の受信、ミックスを許可します。
+1. Android 1.1.3 と Windows 1.1.3 を使用し、同じ LAN で Link のペアリングを完了します。相互操作、PC でのスマホ音声の受信、ミックスを許可します。
 2. OS の Bluetooth 設定でもスマホと PC をペアリングします。「付近のデバイス」の許可を求められたら確認します。PC には Bluetooth 音声受信機能（A2DP Sink）が必要です。
 3. Windows の出力で Mi Play を選び、配信先のスピーカーを選択します。自動切り替えを有効にするか、両端配信中に手動で Bluetooth に切り替えます。Spotify の再生先は「このスマートフォン」のままにします。
 4. 最初はスピーカーの音量を下げてください。Android 13 以降で接続先を確認できる場合、ミュート中を除き、その PC への Bluetooth 音量を一時的に最大にします。終了時には手動変更を優先します。スマホの他のメディア音も含まれるため、音源別の調整には Wi-Fi を使ってください。
