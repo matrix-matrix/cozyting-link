@@ -320,8 +320,33 @@ class LinkedHomePreviewTest {
                     val info = NowPlayingInfo("山间来信 · 第十二章","番茄小说",1260000,396000,true,null,"com.example.read",true,"")
                     MainActivity::class.java.getDeclaredField("nowPlaying").apply { isAccessible=true }.set(activity,info)
                     MainActivity::class.java.getDeclaredMethod("bindNowPlaying").apply { isAccessible=true }.invoke(activity)
+                    // Robolectric's fallback CJK font adds extra top/bottom padding
+                    // to both labels. Use the font metrics without this surplus in
+                    // the off-screen fixture, retaining the production key sizes.
+                    val playKeys = ArrayList<View>()
+                    root.findViewsWithText(playKeys, activity.getString(R.string.main_play_pause_desc),
+                        View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+                    val key = playKeys.single()
+                    val strip = key.parent as LinearLayout
+                    val meta = strip.parent as LinearLayout
+                    for (i in 0 until meta.childCount) {
+                        (meta.getChildAt(i) as? TextView)?.includeFontPadding = false
+                    }
                     root.measure(exact(784),exact(1908))
                     root.layout(0,0,784,1908)
+                    // Fit the 42 dp control inside the row even when the JVM
+                    // renders the two labels taller than Android does.
+                    val missing = key.measuredHeight - strip.measuredHeight
+                    if (missing > 0) {
+                        val margins = strip.layoutParams as LinearLayout.LayoutParams
+                        margins.topMargin = (margins.topMargin - missing - 2).coerceAtLeast(0)
+                        strip.layoutParams = margins
+                        root.measure(exact(784),exact(1908))
+                        root.layout(0,0,784,1908)
+                    }
+                    assertTrue("Player clipped: key=${key.top}..${key.bottom} strip=${strip.height} " +
+                        "metadata=${strip.top}..${strip.bottom}/${meta.height}",
+                        key.top >= 0 && key.bottom <= strip.height && strip.bottom <= meta.height)
                 }
                 bindFixturePlayer()
                 val buttons = ArrayList<View>()
@@ -345,6 +370,33 @@ class LinkedHomePreviewTest {
                     .get(activity) as android.widget.PopupWindow
                 assertTrue(menu.isShowing)
                 assertEquals(3,(menu.contentView as LinearLayout).childCount)
+                // Render only the synthetic controls for the public usage guide.
+                fun guideShot(name: String, origin: View, height: Int, overlay: Boolean = false) {
+                    if (dark) return
+                    val pos = IntArray(2)
+                    origin.getLocationInWindow(pos)
+                    val offset = IntArray(2)
+                    root.getLocationInWindow(offset)
+                    val area = Bitmap.createBitmap(root.width - 80, height, Bitmap.Config.ARGB_8888)
+                    val canvas = Canvas(area)
+                    canvas.translate(-40f, 16f - pos[1] + offset[1])
+                    root.draw(canvas)
+                    if (overlay) {
+                        val items = menu.contentView
+                        items.measure(exact(menu.width), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                        items.layout(0, 0, menu.width, items.measuredHeight)
+                        canvas.translate((pos[0] - offset[0] + assign.width - menu.width).toFloat(),
+                            (pos[1] - offset[1] + assign.height + 8).toFloat())
+                        menu.background.setBounds(0, 0, menu.width, items.height)
+                        menu.background.draw(canvas)
+                        items.draw(canvas)
+                    }
+                    val dest = File("build/ui-previews").apply { mkdirs() }
+                    File(dest, name + ".png").outputStream().use { area.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                bindFixturePlayer()
+                guideShot("device-menu", assign, 492, true)
                 menu.dismiss()
                 val retries = ArrayList<View>()
                 val bedroom = rooms.last()
@@ -362,6 +414,11 @@ class LinkedHomePreviewTest {
                 val hints=ArrayList<View>()
                 root.findViewsWithText(hints,activity.getString(R.string.retry_device_restart),View.FIND_VIEWS_WITH_TEXT)
                 assertEquals(1,hints.count { it.isShown })
+                root.measure(exact(784),exact(1908))
+                root.layout(0,0,784,1908)
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                bindFixturePlayer()
+                guideShot("speaker-retry", (retries.single().parent as View).parent as View, 340)
                 outputs.getJSONObject(1).put("restartSuggested",false).put("phase","streaming").put("reverseTimeouts",0)
                 refreshIndicators.invoke(activity,stats)
                 assertTrue(hints.none { it.isShown })

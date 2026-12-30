@@ -22,15 +22,15 @@
 
 [![网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml/badge.svg)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) [![Link CI](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml/badge.svg?branch=main)](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml)
 
-[**下载安装包**](#下载) · [独立设备分配](#独立设备分配和部分混音) · [开机自动运行](#开机自动运行) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.1) · [家庭屏反向控制](#家庭屏反向控制) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [蓝牙双端投送](#蓝牙双端投送) · [延迟怎么选](#延迟怎么选) · [通知栏](../docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
+[**下载安装包**](#下载) · [独立设备分配](#独立设备分配和部分混音) · [开机自动运行](#开机自动运行) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.2) · [家庭屏反向控制](#家庭屏反向控制) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [蓝牙双端投送](#蓝牙双端投送) · [延迟怎么选](#延迟怎么选) · [通知栏](../docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
 
 ## 下载
 
-**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.1.1/CozyTing-Windows-1.1.1-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.1.1/CozyTing-Link-Android-1.1.1-arm64-v8a.apk) · [1.1.1 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.1)
+**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.1.2/CozyTing-Windows-1.1.2-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.1.2/CozyTing-Link-Android-1.1.2-arm64-v8a.apk) · [1.1.2 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.2)
 
-**1.1.1 · 双端混音更平稳**　手机朗读遇到 Wi-Fi 抖动时，电脑会自动调整缓冲，减少断音和跳字。[查看缓冲设置](#wi-fi-双端混音的自适应缓冲) · [按设备分配音源](#独立设备分配和部分混音) · [开机自动运行](#开机自动运行)
+**1.1.2 · 单台设备重连**　如果只有卧室没声音，在卧室那一行点「重连」，客厅可以继续播放。[查看回连超时提示](#单台设备重连) · [手机首页](#android-手机首页) · [自适应缓冲](#wi-fi-双端混音的自适应缓冲)
 
-**停用 ADB 授权超时**　新配对向导默认勾选，可取消。它会让这部手机已信任的所有 USB 和无线调试设备不再因闲置自动失效。已有配对升级后保留原设置。[如何选择和恢复](../docs/link/android.md#adb-授权超时)
+**ADB 授权永不超时**　新配对向导默认勾选，可取消。它会让这部手机已信任的所有 USB 和无线调试设备不再因闲置自动失效。已有配对升级后保留原设置。[如何选择和恢复](../docs/link/android.md#adb-授权超时)
 
 **[家庭屏反向控制](#家庭屏反向控制)**　点家庭屏暂停两端，在另一台继续。上一首、下一首每次只切一路，默认保护听书进度。
 
@@ -42,9 +42,9 @@
 
 | 平台 | 安装文件 | 运行条件 |
 | --- | --- | --- |
-| Windows | [下载 1.1.1 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/CozyTing-Windows-1.1.1-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| Android | [下载 1.1.1 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/CozyTing-Link-Android-1.1.1-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
-| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/CozyTing-Windows-1.1.1-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/CozyTing-Android-1.1.1-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.1.1) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.1/SHA256SUMS.txt) |
+| Windows | [下载 1.1.2 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.2/CozyTing-Windows-1.1.2-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| Android | [下载 1.1.2 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.2/CozyTing-Link-Android-1.1.2-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
+| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.2/CozyTing-Windows-1.1.2-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.2/CozyTing-Android-1.1.2-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.1.2) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.2/SHA256SUMS.txt) |
 
 Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
 
@@ -78,6 +78,10 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 **一键静音和恢复**　点总音量旁的喇叭，让所有投送设备一起静音。播放进度继续，各设备的分音量保持原值。只要电脑仍在投送，手机退出不会解除静音。重连后可以从任一端恢复。停止整次投送会清除这次静音。
 
 ## Android 手机首页
+
+左上角显示投送方式和设备数量，右侧可调延迟、打开设置。「输出设备」旁直接显示发现的设备数。电脑连接后，点「分配设备」可以把一端的选择复制给另一端，也能让两端选中全部设备。
+
+在「电脑播放器」右侧点 **手机出声时压低电脑声音**。绿点表示开关已开启。Wi-Fi 双端混音时，手机开始朗读，电脑背景音乐会自动变轻，朗读停下后再恢复。开关与 Windows「音源混音」同步。
 
 首页上方并排显示两个等宽按钮。左边的 **电脑协同** 可用于配对、设置蓝牙或调节混音。右边显示当前采集范围。在支持单 App 隔离的无感模式下，点击右侧标签即可切换。电脑离线时，「输出设备」下显示「手机投送」和「本机播放」。连接到允许遥控的电脑后，这里会显示四种播放去向。
 
@@ -145,12 +149,30 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 | 部分混音 | 手机、电脑 | 手机 |
 | 两台一起混音 | 手机、电脑 | 手机、电脑 |
 
-1. 两端更新至 **1.1.1**，连接同一局域网，[完成配对](../docs/link/pairing.md)，允许双向遥控和电脑接收手机声音。使用虚拟声卡时，先在 Windows 系统输出中选「小米妙播」。
+1. 两端更新至 **1.1.2**，连接同一局域网，[完成配对](../docs/link/pairing.md)，允许双向遥控和电脑接收手机声音。使用虚拟声卡时，先在 Windows 系统输出中选「小米妙播」。
 2. 手机首页点设备名右侧的「手机」「电脑」，或在 Windows 左侧勾选对应音源。改动会同步到另一端。**两边看到的是同一张分配表，手机和电脑可以选不同的设备。**
 3. 四键决定哪一路参与投送。「仅手机投送」只用手机选中的设备，电脑的选择会保留。改用「双端投送」后，只有两项都选的设备会混音。要把一路移到别处，先勾选新设备，再取消旧设备。
-4. 手机「输出设备」旁的「⋯」和电脑的「分配设备」都可以复制另一端的选择，或让两端选择全部设备。只想调低卧室音量就用卧室的滑块，想调小背景音乐就调「音源混音」里的电脑音量。
+4. 手机和电脑「输出设备」旁的「分配设备」都可以复制另一端的选择，或让两端选择全部设备。只想调低卧室音量就用卧室的滑块，想调小背景音乐就调「音源混音」里的电脑音量。
+
+<p>
+  <a href="https://matrix-matrix.github.io/cozyting-link/assets/device-menu.png"><img src="https://matrix-matrix.github.io/cozyting-link/assets/device-menu.png" alt="手机端分配设备菜单，可复制另一端的选择或让两端选择全部设备" width="352"></a>
+</p>
 
 **分开播放和部分混音需要 Wi-Fi。** 蓝牙接入时电脑收到的是合并后的声音，两端选择相同才能使用蓝牙双端投送。[在网页上试试分配](https://matrix-matrix.github.io/cozyting-link/#assignment)
+
+## 单台设备重连
+
+客厅还在播放，卧室却没声音时，先检查卧室是否已选中正在播放的音源，分音量是否过低。确认后，只需重连卧室这一台。
+
+1. 在 Android 的「输出设备」里，点设备名下方的 **重连**。Windows 的同一按钮在该设备的延迟框下方。
+2. Link 只重建这台设备的音频连接。保留它的音源分配、音量和延迟补偿，其他设备继续播放。两端都更新到 1.1.2 后，也能从另一端发起重连。
+3. **在线 · 回连超时** 表示 Link 仍能联系到设备，但设备没有及时连回来接收音频。连续三次超时后，Link 会暂停这台设备的自动重试。按提示只重启这台音箱或家庭屏，等它重新连上同一局域网，再点「重连」。
+
+<p>
+  <a href="https://matrix-matrix.github.io/cozyting-link/assets/speaker-retry.png"><img src="https://matrix-matrix.github.io/cozyting-link/assets/speaker-retry.png" alt="示例：卧室屏音频回连连续超时，设备名下方显示重连按钮和重启提示" width="352"></a>
+</p>
+
+两台小米智能家庭屏 10 实测中，手机直投时单独重连卧室，Wi-Fi 双端混音时单独重连客厅，两次另一台都持续播放。[查看排查步骤](../INSTALL.md#单台设备重连)
 
 ## 开机自动运行
 
@@ -171,7 +193,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 ### Wi-Fi 双端混音的自适应缓冲
 
-**手机读小说、电脑放音乐时，建议先选「均衡」400 毫秒。** 将两端都升级至 1.1.1，在同一局域网配对，给同一台音箱选中「手机」和「电脑」，再点「双端投送」。确认两端都显示 Wi-Fi 投送中。自适应缓冲会自动生效，无需另开开关。
+**手机读小说、电脑放音乐时，建议先选「均衡」400 毫秒。** 将两端都升级至 1.1.2，在同一局域网配对，给同一台音箱选中「手机」和「电脑」，再点「双端投送」。确认两端都显示 Wi-Fi 投送中。自适应缓冲会自动生效，无需另开开关。
 
 400 毫秒是发往音箱的全组缓冲。手机声音在电脑里还有一段单独的等待时间。网络连续抖动时，电脑会多留一些手机音频，减少朗读突然停顿或跳字。网络平稳约 22 秒后，缓冲会分步回落。
 
@@ -188,7 +210,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 ## 在手机直投和双端混音之间切换
 
-请把两端都更新到 **1.1.1**，连到同一局域网，允许双向遥控和电脑接收手机声音。已配对的设备可以直接用。Windows 先选「小米妙播」作为系统输出，再勾选要播放的音箱。
+请把两端都更新到 **1.1.2**，连到同一局域网，允许双向遥控和电脑接收手机声音。已配对的设备可以直接用。Windows 先选「小米妙播」作为系统输出，再勾选要播放的音箱。
 
 1. 在手机首页选「仅手机投送」。例如手机正在读小说，两台音箱一台大声、一台小声。
 2. 在任一端选「双端投送」。电脑准备好后再接手，只有同时勾选手机和电脑的设备会加入电脑音乐。
@@ -228,7 +250,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 手机在读番茄小说，电脑在放音乐。想换首歌，直接点家庭屏妙播页的「下一首」，小说继续读。想让两边都安静，点「暂停」。走到另一台已投送的家庭屏，点「播放」就能接着听。
 
-**开始前**　双端投送请使用 Android 1.1.1 和 Windows 1.1.1，在 Link 中配对并允许双向遥控。手机需开启 Link 的「通知使用权」，播放器需支持系统媒体控制。投送开始后，打开家庭屏的妙播播放页即可使用，无需另外开启反向控制。
+**开始前**　双端投送请使用 Android 1.1.2 和 Windows 1.1.2，在 Link 中配对并允许双向遥控。手机需开启 Link 的「通知使用权」，播放器需支持系统媒体控制。投送开始后，打开家庭屏的妙播播放页即可使用，无需另外开启反向控制。
 
 | 在家庭屏上操作 | 实际效果 |
 | --- | --- |
@@ -266,7 +288,7 @@ Windows 在「手机协同 → 播放去向 → 音箱切歌」里设置。Andro
 
 ### 第一次使用
 
-1. **先配对 Link。** 安装 Android 1.1.1 和 Windows 1.1.1，在同一局域网打开 Link。电脑选「搜索手机 → 开始配对」，手机输入电脑显示的 6 位码。已有协同连接可跳过。两端允许互相遥控，电脑勾选「允许接收手机声音」，混音策略选「智能协商」。
+1. **先配对 Link。** 安装 Android 1.1.2 和 Windows 1.1.2，在同一局域网打开 Link。电脑选「搜索手机 → 开始配对」，手机输入电脑显示的 6 位码。已有协同连接可跳过。两端允许互相遥控，电脑勾选「允许接收手机声音」，混音策略选「智能协商」。
 2. **再配对系统蓝牙。** 两端打开蓝牙。首次配对 Link 时可勾选「同时设置电脑蓝牙配对」。已经连上 Link 的手机，从「电脑协同 → 音频采集受限时怎么办？」点「配对或检查蓝牙」。按需允许「附近设备」，核对并确认系统配对请求。没有弹窗时，在 Windows「设置 → 蓝牙和设备 → 添加设备」添加手机，然后回 Link 刷新。
 3. **选对输入和音箱。** 在电脑右栏「播放去向 → 蓝牙设置」确认蓝牙音源是这部手机。建议先在 Windows 系统输出里选「小米妙播」，再勾选要播放的妙播设备。两端应选中同一组音箱。电脑要支持系统蓝牙音频接收（A2DP Sink），仅能连接蓝牙耳机不代表支持接收。
 
@@ -431,11 +453,11 @@ Windows 显示的发送端估算从编码后的音频入队算到计划播放。
 **免电脑授权（Android 11 及以上）**
 
 1. 在可信 Wi-Fi 下，打开开发者选项和「无线调试」。在 Link 里按无感模式引导完成**这部手机的无线调试配对**。已配对的手机可以直接继续。电脑协同的配对码只用于连接 Windows。
-2. 在「设置 → 投送与系统权限」中，选择无线调试的「智能管理」「保持开启」，或点「停用 ADB 授权超时」「投送时按需开启音量键辅助」。缺少权限时，可阅读说明后点「前往授权」，也可取消。
+2. 在「设置 → 投送与系统权限」中，选择无线调试的「智能管理」「保持开启」，或点「ADB 授权永不超时」「投送时按需开启音量键辅助」。缺少权限时，可阅读说明后点「前往授权」，也可取消。
 3. 点「确认授权」并等待核验。验证通过后，Link 会应用刚选的设置。开启按需音量键辅助会同时启用后台音量键控制。新配对向导有单独的授权超时选项，点完成前请确认是否保留勾选。
 4. 若平时不需要这两个系统开关，在未投送时将它们关闭。智能管理会在采集稳定后尝试关闭临时无线调试。保持开启和按需音量键辅助会在手机停投后恢复各自的原状态。
 
-**在手机撤销**　若希望恢复 ADB 授权超时，请先关掉「停用 ADB 授权超时」。正常停止投送和音量键遥控，等临时开关恢复。手动开启无线调试，进入「设置 → 投送与系统权限 → 高级自动化权限」，点「撤销授权 → 确认撤销」。若 Android 重启应用，重新打开并点「检测状态」。无线调试策略和音量键辅助偏好会保留，撤权期间不生效。最后在系统里关闭不再需要的服务和调试开关。
+**在手机撤销**　若希望恢复 ADB 授权超时，请先关掉「ADB 授权永不超时」。正常停止投送和音量键遥控，等临时开关恢复。手动开启无线调试，进入「设置 → 投送与系统权限 → 高级自动化权限」，点「撤销授权 → 确认撤销」。若 Android 重启应用，重新打开并点「检测状态」。无线调试策略和音量键辅助偏好会保留，撤权期间不生效。最后在系统里关闭不再需要的服务和调试开关。
 
 [手机免电脑授权步骤](../docs/link/android.md#在手机上授权) · [用 USB 授权和验证](../docs/link/android.md#通过电脑授权) · [撤销权限](../docs/link/android.md#撤销权限) · [常见报错](../docs/link/android.md#常见报错)
 
@@ -446,11 +468,11 @@ Android 的默认授权期限为 7 天，从系统为每个调试设备记录的
 > [!WARNING]
 > 停用超时会影响整部手机，包括你曾授权过的电脑和本机调试工具。所有已信任的 USB 和无线调试设备都不会再因闲置自动失效。如果用过公用或借来的电脑，建议保留系统超时，并在开发者选项中撤销不再信任的授权。
 
-- 新配对时，向导默认勾选「配对完成后停用 ADB 授权超时」。可在点「完成」前取消。只有完成本机配对并授予「高级自动化权限」后，Link 才会应用这个选择。跳过授权仍可完成配对。
-- 已有配对升级或重新验证时，系统设置保持不变。要手动切换，打开「设置 → 投送与系统权限 → 无线调试 → 停用 ADB 授权超时」。打开开关会停用超时，关闭开关则恢复原来的时长。
-- 要恢复期限，请在撤销高级自动化权限或卸载 Link 前关闭这个开关。如果手机原来就停用了超时且没有保存过旧值，恢复时采用 Android 默认的 7 天。厂商限制修改时，可在系统开发者选项中查找同名设置。
+- 新配对时，向导默认勾选“配对完成后开启「ADB 授权永不超时」”。可在点「完成」前取消。只有完成本机配对并授予「高级自动化权限」后，Link 才会应用这个选择。跳过授权仍可完成配对。
+- 已有配对升级或重新验证时，系统设置保持不变。要手动切换，打开「设置 → 投送与系统权限 → 无线调试 → ADB 授权永不超时」。开启后显示「已开启」，关闭后恢复原来的超时时长。
+- 要恢复期限，请在撤销高级自动化权限或卸载 Link 前关闭这个开关。如果手机原来就停用了超时且没有保存过旧值，恢复时采用 Android 默认的 7 天。厂商限制修改时，可在系统开发者选项中查找「停用 ADB 授权超时」。
 
-「保持开启」控制投送期间的无线调试开关。「停用 ADB 授权超时」只改变授权的闲置期限，不会开启调试、信任新设备或恢复失效的配对。若系统拒绝原配对，请先点「重新验证原配对」，仍失败时再重新配对。 [ADB 授权超时说明](../docs/link/android.md#adb-授权超时)
+「保持开启」控制投送期间的无线调试开关。「ADB 授权永不超时」只改变授权的闲置期限，不会开启调试、信任新设备或恢复失效的配对。若系统拒绝原配对，请先点「重新验证原配对」，仍失败时再重新配对。 [ADB 授权超时说明](../docs/link/android.md#adb-授权超时)
 
 ## 常见问题
 

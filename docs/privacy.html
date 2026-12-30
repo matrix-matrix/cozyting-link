@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./assets/link.ico">
 <link rel="stylesheet" href="./site.css?v=9">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"隐私政策 · 窝爱听·Link","url":"https://matrix-matrix.github.io/cozyting-link/privacy.html","inLanguage":"zh-CN","description":"了解窝爱听·Link 在 Android 和 Windows 如何通过局域网投送音频、使用权限和检查更新，以及如何解除配对、清除记录和核验安装包。","dateModified":"2026-12-29"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"隐私政策 · 窝爱听·Link","url":"https://matrix-matrix.github.io/cozyting-link/privacy.html","inLanguage":"zh-CN","description":"了解窝爱听·Link 在 Android 和 Windows 如何通过局域网投送音频、使用权限和检查更新，以及如何解除配对、清除记录和核验安装包。","dateModified":"2026-12-30"}</script>
 </head>
 <body>
 <a class="skip" href="#start">跳到正文</a>
@@ -29,7 +29,7 @@
 <div class="lang-links"><span aria-current="page">简体中文</span><a lang="en" hreflang="en" href="./en/privacy.html">English</a><a lang="ja" hreflang="ja" href="./ja/privacy.html">日本語</a></div>
 </div></header>
 <main class="wrap reading" id="start">
-<div class="kicker">Android 1.1.1 · Windows 1.1.1</div>
+<div class="kicker">Android 1.1.2 · Windows 1.1.2</div>
 <h1>隐私政策</h1>
 <p class="reading-lead">窝爱听·Link 在你的局域网内把 Android 或 Windows 正在播放的音频送到选中的 MiPlay 设备。双端投送时，手机先把音频发给配对的电脑，电脑混音后再发往音箱。投送无需登录，Link 不将音频上传到云端，也不保存录音。</p>
 <div class="reading-links"><a href="#network">哪些设备能收到数据？</a><a href="#permissions">权限用在哪里，怎样撤销？</a><a href="#storage">数据保留多久？</a><a href="#downloads">什么时候会访问互联网？</a><a href="#verify">如何核对安装包？</a><a href="#contact">联系维护者</a></div>
@@ -51,7 +51,7 @@
 <p>播放持续无声时，Android 的采集助手可在本机检查系统音频策略。不会保存策略原文或录音。开启遥控的已配对电脑仅接收这次检查的状态码，检查不会附带曲名或应用标识。</p>
 <p><strong>高级自动化权限。</strong> 无线调试、ADB 授权超时和音量键辅助共用可选的 <code>WRITE_SECURE_SETTINGS</code>，该权限允许修改多项系统安全设置。Link 用它管理无线调试、整机 ADB 授权超时和自身音量键辅助。「保持开启」在手机投送期间保留无线调试，请仅在可信 Wi-Fi 下使用。「智能管理」在采集稳定后尝试关闭临时调试。「手动管理」由你控制开关。启用自动功能前，可先查看用途，再选择「前往授权」。免电脑授权需要完成本机配对并打开无线调试。验证通过后才会更新偏好。取消或验证失败时保留原设置。不授权也可以在系统中手动操作。</p>
 <p id="adb-timeout"><strong>ADB 授权超时</strong>　停用超时会影响整部手机，包括你曾授权过的电脑和本机调试工具。所有已信任的 USB 和无线调试设备都不会再因闲置自动失效。如果用过公用或借来的电脑，建议保留系统超时，并在开发者选项中撤销不再信任的授权。</p>
-<p>新配对时，向导默认勾选「配对完成后停用 ADB 授权超时」。可在点「完成」前取消。只有完成本机配对并授予「高级自动化权限」后，Link 才会应用这个选择。跳过授权仍可完成配对。 要恢复期限，请在撤销高级自动化权限或卸载 Link 前关闭这个开关。如果手机原来就停用了超时且没有保存过旧值，恢复时采用 Android 默认的 7 天。厂商限制修改时，可在系统开发者选项中查找同名设置。</p>
+<p>新配对时，向导默认勾选“配对完成后开启「ADB 授权永不超时」”。可在点「完成」前取消。只有完成本机配对并授予「高级自动化权限」后，Link 才会应用这个选择。跳过授权仍可完成配对。 要恢复期限，请在撤销高级自动化权限或卸载 Link 前关闭这个开关。如果手机原来就停用了超时且没有保存过旧值，恢复时采用 Android 默认的 7 天。厂商限制修改时，可在系统开发者选项中查找「停用 ADB 授权超时」。</p>
 <p><strong>音量键控制。</strong> 开启按需辅助会同时开启后台音量键控制。下一次手机参与投送时，Link 才会尝试临时启用辅助。在 Link 内手动开启平时辅助成功后，也会开启后台控制。只关闭按需辅助会保留后台控制。关闭后台控制会取消按需辅助，但不会停用你手动开启的无障碍服务。可在系统「无障碍」中停用该服务。</p>
 <p><strong>撤销授权。</strong> 先停止投送和遥控，再手动开启无线调试，到「设置 → 投送与系统权限 → 高级自动化权限」撤销授权，最后关闭不需要的服务和调试。<a href="https://github.com/matrix-matrix/cozyting-link/blob/main/docs/link/android.md">查看授权和撤销步骤</a>。</p>
 <p><strong>电脑网络。</strong> 允许 Windows 防火墙回连后，指定的手机或音箱地址可在专用网络内连接 Link。解除手机配对或卸载后可检查系统防火墙规则。可选的 VB-CABLE 驱动由 VB-Audio 提供，卸载 Link 时可选择一并移除。</p>

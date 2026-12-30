@@ -219,3 +219,14 @@ h1{font-size:clamp(37px,11vw,62px)}.scene{padding:21px}.demo{width:100%;max-widt
  .buffer-nums{grid-column:2;grid-row:1}
  .buffer-compare{padding:14px}
 }
+
+/* Per-speaker recovery and Android controls */
+.retry-guide{scroll-margin-top:80px}
+.retry-guide .retry-intro{color:#354b6b;line-height:1.75;margin-top:12px}
+.retry-guide .boot-options>div{display:flex;flex-direction:column;min-width:0;padding:clamp(18px,2.2vw,30px)}
+.retry-guide h3{font-size:1.1rem;line-height:1.5;margin:0}
+.retry-guide .boot-options p{line-height:1.75;margin:8px 0 18px}
+.retry-guide .retry-view{display:block;margin-top:auto;color:#164ebb;font-size:.9rem;line-height:1.55;text-decoration:none}
+.retry-guide .retry-view img{width:100%;max-width:420px;height:auto;display:block;border:1px solid var(--edge);border-radius:14px;margin:0 auto 10px;background:white;box-sizing:border-box}
+.retry-view span{display:block;text-align:center;text-decoration:underline;text-underline-offset:4px}
+.retry-guide .retry-view:focus-visible{outline:3px solid #164ebb;outline-offset:4px;border-radius:12px}

@@ -45,6 +45,21 @@ class Portal(unittest.TestCase):
             self.assertIn(phrase, mobile)
         self.assertNotIn("兼容模式", mobile)
 
+    def test_reconnect_guide_and_android_controls(self):
+        for lang in ("", "en", "ja"):
+            html = (DOCS / lang / "index.html").read_text(encoding="utf8")
+            self.assertIn('href="#reconnect"', html)
+            self.assertEqual(html.count('id="reconnect"'), 1)
+            guide = html.split('id="reconnect"', 1)[1].split("</section>", 1)[0]
+            for name in ("speaker-retry.png", "device-menu.png"):
+                self.assertIn(name, images.FILES)
+                path = ("../" if lang else "") + "assets/" + name
+                for attr in ("href", "src"):
+                    self.assertIn(f'{attr}="{path}"', guide)
+        zh = (DOCS / "index.html").read_text(encoding="utf8")
+        self.assertIn("连续三次回连超时", zh)
+        self.assertIn("手机出声时压低电脑声音", zh)
+
     def test_adaptive_wifi_presets(self):
         for lang in ("", "en", "ja"):
             html = (DOCS / lang / "index.html").read_text(encoding="utf8")
