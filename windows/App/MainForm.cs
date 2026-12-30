@@ -127,7 +127,8 @@ internal sealed partial class MainForm : Form
         At(a,new Panel {BackColor=Edge},18,341,558,1);
         speakerToggle=At(a,new SpeakerToggle(),14,355,36,36);
         speakerToggle.Click+=(_,_)=>ChangeCastMute();
-        TextAt(a,Words.Get("Master"),53,353,68,41,10f,true,Primary);
+        // The old 68-DIP title extended past x=119 and covered the minus key.
+        TextAt(a,Words.Get("Master"),53,353,62,41,10f,true,Primary);
         master=At(a,new Fader(Words.Get("Master"),312),119,358,312,34);
         master.Preview+=v=>RenderLevels();
         master.Committed+=v=>ChangeVolume(null,v);
@@ -139,13 +140,13 @@ internal sealed partial class MainForm : Form
         route=TextAt(b,"",111,10,387,36,9.3f);
         Btn(b,Words.Get("Change"),504,11,73,34,9.2f).Click+=(_,_)=>OpenPreferences(1);
         var c=At(desktop,new Card(),22,564,596,83);
-        TextAt(c,Words.Get("Delay"),16,10,48,29,10,true,Primary);
+        var delayTitle=TextAt(c,Words.Get("Delay"),16,10,48,29,10,true,Primary);
         preset=At(c,new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList,Font=Face(9.3f),
             AccessibleName=Words.Get("DelayPreset"),IntegralHeight=true},65,12,109,30);
         preset.Items.AddRange([Words.Get("Standard"),Words.Get("Balanced"),Words.Get("LowDelay"),Words.Get("Fastest"),Words.Get("Custom")]);
         delay=At(c,new NumericUpDown {Minimum=PlaybackDelay.Minimum,Maximum=3000,Increment=10,Value=config.Delay,
             AccessibleName=Words.Get("BufferMs"),Font=Face(10),TextAlign=HorizontalAlignment.Center},183,12,84,30);
-        TextAt(c,"ms",273,11,42,28);
+        var delayUnit=TextAt(c,"ms",273,11,42,28);
         latencyDetail=TextAt(c,"",16,43,310,28,9,false,Muted);
         tips.SetToolTip(preset,Words.Get("DelayGuide"));
         tips.SetToolTip(delay,Words.Get("DelayWarning"));
@@ -172,6 +173,7 @@ internal sealed partial class MainForm : Form
         };
         meter=At(c,new LevelBar(),337,50,238,10);
         levelText=TextAt(c,Words.Get("Waiting"),333,10,246,29,9.3f,false,Muted);
+        CenterRow(delayTitle,preset,delay,delayUnit,levelText);
         test=Btn(desktop,Words.Get("Test"),22,661,152,45,11);
         test.Click+=async(_,_)=>await Chimes();
         cast=Btn(desktop,Words.Get("Start"),186,661,432,45,11);
@@ -393,11 +395,11 @@ internal sealed partial class MainForm : Form
             }
             line.Location=new Point(0,(int)Math.Round(lines.Count*65*scale));
             line.Pick.CheckedChanged+=(_,_)=>ChangeSelection(line);
-            line.SourceEdit+=(bit,value)=>SetSource(d,bit,value);
+            line.SourceEdit+=(bit,value)=>SetSource(line.Device,bit,value);
             line.Gain.Committed+=v=>ChangeVolume(d.Id,v);
-            line.Timing.Click+=(_,_)=>AdjustRoom(d);
-            line.Reconnect.Click+=(_,_)=>{
-                if(!RetryMember(d))info.Text=Words.Get("RetryBusy");
+            line.Timing.Click+=(_,_)=>AdjustRoom(line.Device);
+            line.RetryRequested+=()=>{
+                if(!RetryMember(line.Device))info.Text=Words.Get("RetryBusy");
             };
             tips.SetToolTip(line.Pick,$"{d}\n{d.Id}");
             RefreshCaption(line);
@@ -592,6 +594,9 @@ internal sealed partial class MainForm : Form
             if (stalled || retrying) {
                 row.State.Text=mode;
                 row.State.ForeColor=stalled?Danger:Muted;
+            } else if (canRetry && (r?.Phase=="reconnecting" || remoteRoom.Text("phase")=="reconnecting")) {
+                row.State.Text=Words.Get("Retry");
+                row.State.ForeColor=Muted;
             } else if (canRetry && remoteRoom!=null && remoteRoom.Text("phase")!="streaming") {
                 row.State.Text=mode;
                 row.State.ForeColor=Muted;
@@ -913,6 +918,9 @@ internal sealed partial class MainForm : Form
     void ShowStats(Report report)
     {
         if(session==null) return;
+        if(!testing && !busy && !volumeDialog)
+            UpdateReceiverLabels(report.Receivers.Where(r=>r.Streaming && joined.Contains(r.Ip))
+                .Select(r=>new Speaker(r.Ip,r.MiName,r.RoomName,DeviceKey:r.DeviceKey)), live:true);
         var before=reports.Values.Count(x=>x.Streaming);
         reports.Clear();
         foreach(var r in report.Receivers.Where(x=>joined.Contains(x.Ip))) {
@@ -991,7 +999,9 @@ internal sealed partial class MainForm : Form
         // from the tray. Equal-DPI monitors don't raise DpiChanged.
         if(!closing && linkClock%4==0)RefreshWorkspace();
         LinkTick();
+        SampleIncident(Environment.TickCount64);
         if(discovery.Pending && !automaticBrowse)_=BrowseIdle();
+        else if(Visible && WindowState!=FormWindowState.Minimized)_=RefreshIdleLabels();
         if(!closing)ShowRouteStatus(reports.Values.Count(x=>x.Streaming));
         if(busy || closing || !started || volumeDialog) return;
         try {

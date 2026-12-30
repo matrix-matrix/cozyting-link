@@ -176,6 +176,23 @@ internal sealed class Settings
         Sources.RemoveAll(s=>s.Device.Id==d.Id);
         if(value is 1 or 2)Sources.Add(new(d,value));
     }
+    // Replace every reference together. Do not write volume or timing commands
+    // on a label-only change, including the first upgrade of a legacy entry.
+    public void Rebind(Speaker before,Speaker after)
+    {
+        if(before==after)return;
+        if(Targets!=null)for(int i=0;i<Targets.Count;i++)
+            if(Targets[i].Matches(before))Targets[i]=after;
+        if(Target?.Matches(before)==true)Target=after;
+        for(int i=0;i<Sources.Count;i++)
+            if(Sources[i].Device.Matches(before))Sources[i]=Sources[i] with {Device=after};
+        for(int i=0;i<Volumes.Count;i++)
+            if(Volumes[i].Device.Matches(before))Volumes[i]=Volumes[i] with {Device=after};
+        for(int i=0;i<Corrections.Count;i++)
+            if(Corrections[i].Device.Matches(before))Corrections[i]=Corrections[i] with {Device=after};
+        if(before.Id!=after.Id && GroupOrigin?.Rooms.Remove(before.Id,out var level)==true)
+            GroupOrigin.Rooms[after.Id]=level;
+    }
     public void MoveSources(Speaker before,Speaker after){
         var chosen=Sources.FindIndex(s=>s.Device==before);
         if(chosen>=0)Sources[chosen]=new(after,Sources[chosen].Mask);
@@ -187,15 +204,14 @@ internal sealed class Settings
     public Balance? GroupOrigin {get;set;}
     public LinkSettings Link {get;set;}=new();
     public List<RoomLevel> Volumes {get;set;}=new();
-    public int? SavedLevel(Speaker s)=>Volumes.FirstOrDefault(x=>x.Device.Id==s.Id && x.Device.Name==s.Name)?.Volume;
+    public int? SavedLevel(Speaker s)=>Volumes.FirstOrDefault(x=>x.Device.Matches(s))?.Volume;
     public void SaveLevel(Speaker s,int v)
     {
         Volumes.RemoveAll(x=>x.Device.Id==s.Id);
         Volumes.Add(new(s,Math.Clamp(v,0,100)));
     }
     public List<RoomDelay> Corrections {get;set;}=new();
-    public int Trim(Speaker s) => Math.Clamp(Corrections.FirstOrDefault(c=>c.Device.Id==s.Id &&
-        c.Device.Name==s.Name)?.Ms??0,50-Delay,5000-Delay);
+    public int Trim(Speaker s) => Math.Clamp(Corrections.FirstOrDefault(c=>c.Device.Matches(s))?.Ms??0,50-Delay,5000-Delay);
     public void SetTrim(Speaker s,int value)
     {
         Corrections.RemoveAll(c=>c.Device.Id==s.Id);

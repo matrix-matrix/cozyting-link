@@ -7,8 +7,26 @@ using System.Text.Json.Serialization;
 
 namespace CozyTing;
 
-internal record Speaker(string Id, string Name, [property: JsonPropertyName("room_name")] string Room, bool Castable = true)
+internal record Speaker(string Id, string Name, [property: JsonPropertyName("room_name")] string Room, bool Castable = true,
+    [property: JsonPropertyName("device_key")] string DeviceKey = "")
 {
+    internal static bool ValidKey(string? value)=>value is {Length:64} && value.All(char.IsAsciiHexDigit);
+    internal bool Keyed=>ValidKey(DeviceKey);
+    internal bool SameReceiver(Speaker other) => Keyed && other.Keyed ? DeviceKey==other.DeviceKey :
+        !string.IsNullOrWhiteSpace(Name) && Name!=Id && Name==other.Name && Room==other.Room;
+    internal bool Matches(Speaker other)=>Id==other.Id && SameReceiver(other);
+    internal bool Conflicts(string? key)=>Keyed && ValidKey(key) && DeviceKey!=key;
+    // Only use the unkeyed rename fallback on the original open socket.
+    internal Speaker WithMetadata(string? name,string? room,string? key,bool sameSocket=false)
+    {
+        if(Conflicts(key) || string.IsNullOrWhiteSpace(name) || name==Id || name.Length>256 || room?.Length>256)
+            return this;
+        var next=this with { Name=name.Trim(), Room=string.IsNullOrWhiteSpace(room)?Room:room.Trim(),
+            DeviceKey=ValidKey(key)?key!:DeviceKey };
+        if(sameSocket || (Keyed && ValidKey(key)) ||
+           (Name==next.Name && (string.IsNullOrWhiteSpace(Room) || Room==next.Room)))return next;
+        return this;
+    }
     public override string ToString()
     {
         var room=Room?.Trim()??"";
@@ -31,7 +49,13 @@ internal record Remote(string Ip, string Phase, string? Error, string[]? Notifie
     [property: JsonPropertyName("max_send_gap_ms")] long MaxGap=0,
     [property: JsonPropertyName("max_write_ms")] long MaxWrite=0,
     [property: JsonPropertyName("reverse_timeouts")] int ReverseTimeouts=0,
-    [property: JsonPropertyName("restart_suggested")] bool RestartSuggested=false)
+    [property: JsonPropertyName("restart_suggested")] bool RestartSuggested=false,
+    [property: JsonPropertyName("queue_depth")] int QueueDepth=0,
+    [property: JsonPropertyName("queue_peak")] int QueuePeak=0,
+    [property: JsonPropertyName("queue_skips")] long QueueSkips=0,
+    [property: JsonPropertyName("mi_name")] string MiName="",
+    [property: JsonPropertyName("room_name")] string RoomName="",
+    [property: JsonPropertyName("device_key")] string DeviceKey="")
 {
     public bool Streaming => Phase=="streaming";
 }
@@ -129,7 +153,8 @@ internal sealed class MiPlay : IDisposable
             using var doc=JsonDocument.Parse(Take(cozyting_receiver_identity_json(id,850)));
             var row=doc.RootElement;
             return row.ValueKind==JsonValueKind.Object
-                ?new Speaker(id,row.GetProperty("name").GetString()??"",row.GetProperty("room_name").GetString()??"")
+                ?new Speaker(id,row.GetProperty("name").GetString()??"",row.GetProperty("room_name").GetString()??"",
+                    DeviceKey:row.TryGetProperty("device_key",out var key)?key.GetString()??"":"")
                 :null;
         }catch(NetworkInformationException){return null;}
     }

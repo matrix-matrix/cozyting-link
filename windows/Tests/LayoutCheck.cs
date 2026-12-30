@@ -71,6 +71,46 @@ internal static class LayoutCheck
         Field<List<Speaker>>("destinations").AddRange([a,b]);
         Call("Observe");Call("DisplayList");Call("UpdateUi");
         var lines=Field<List<SpeakerLine>>("lines");
+        using(var testRow=new SpeakerLine(a,true)){
+            int sent=0;
+            testRow.RetryRequested+=()=>sent++;
+            testRow.Sources(true,3,true);
+            testRow.ShowReconnect(true,true,false);
+            int fullHeight=testRow.Timing.Height;
+            var actions=testRow.Title.ContextMenuStrip!;
+            if(testRow.More.Visible || testRow.Reconnect.Visible || actions.Items.Count!=1 ||
+               actions!=testRow.Pick.ContextMenuStrip)throw new Exception("Reconnect must be quiet while healthy");
+            typeof(Control).GetMethod("OnMouseEnter",hidden)!.Invoke(testRow.Title,[EventArgs.Empty]);
+            if(!testRow.More.Visible || testRow.Title.Right>=testRow.More.Left || sent!=0 ||
+               testRow.More.Right>testRow.Gain.Left || testRow.Timing.Height!=fullHeight)
+                throw new Exception("Hover must reveal only the scoped menu");
+            // Moving over a different control or dismissing with the pointer
+            // outside must not pin the button because of keyboard focus.
+            var pointer=typeof(SpeakerLine).GetMethod("UpdatePointer",hidden)!;
+            pointer.Invoke(testRow,[new Point(testRow.Width+5,12)]);
+            if(testRow.More.Visible || testRow.Title.Right<=testRow.More.Left)throw new Exception("Stale ellipsis");
+            pointer.Invoke(testRow,[new Point(testRow.More.Left+3,12)]);
+            if(!testRow.More.Visible)throw new Exception("Pointer over the menu anchor");
+            var toggle=(PopupAnchor)typeof(SpeakerLine).GetField("menuToggle",hidden)!.GetValue(testRow)!;
+            toggle.Closing(ToolStripDropDownCloseReason.AppClicked,true);
+            testRow.More.PerformClick();
+            if(actions.Visible || sent!=0 || toggle.Consume())throw new Exception("Menu must close on second press");
+            pointer.Invoke(testRow,[new Point(testRow.Gain.Left+3,10)]);
+            if(testRow.More.Visible)throw new Exception("Focus must not keep the menu visible");
+            actions.Items[0].PerformClick();
+            if(sent!=1)throw new Exception("One retry per selection");
+            testRow.ShowReconnect(true,true,true);
+            if(!testRow.Reconnect.Visible || testRow.More.Visible ||
+                testRow.Timing.Bottom>testRow.Reconnect.Top || testRow.Timing.Height>=fullHeight)
+                throw new Exception("Timed-out device must show inline retry");
+            testRow.Reconnect.PerformClick();
+            if(sent!=2)throw new Exception("Inline retry must use the same action");
+            testRow.ShowReconnect(false,false,false);
+            actions.Items[0].PerformClick();
+            if(sent!=2 || testRow.More.Visible || testRow.Reconnect.Visible || testRow.Timing.Height!=fullHeight)
+                throw new Exception("Stale retry after stop");
+        }
+        Console.WriteLine("PASS hidden reconnect, hover, right-click command, timeout retry and stale menu guard");
         if(lines.Count!=2 || !lines.All(l=>l.Pick.Checked)) throw new InvalidOperationException("Selection");
         if(lines[0].Pick.Text!="客厅·Xiaomi 智能家庭屏 10" || lines[1].Pick.Text!="卧室·Xiaomi 智能家庭屏 10")
             throw new InvalidOperationException("Missing room or altered model");
@@ -124,6 +164,36 @@ internal static class LayoutCheck
             if(!commits.SequenceEqual([51,50]))throw new InvalidOperationException("Volume step");
             Console.WriteLine("PASS volume buttons commit one point with limits and disabled state");
         }
+        // Measure colored pixels, not just the rectangle of the text control.
+        static void CheckInk(ActionButton button,int tolerance){
+            using var preview=new Bitmap(button.Width,button.Height);
+            button.DrawToBitmap(preview,button.ClientRectangle);
+            var xs=new List<int>();var ys=new List<int>();
+            for(int y=0;y<preview.Height;y++)for(int x=0;x<preview.Width;x++){
+                var color=preview.GetPixel(x,y);
+                if(color.B-color.R<=95)continue;
+                xs.Add(x);ys.Add(y);
+            }
+            if(xs.Count==0)throw new Exception("Missing control ink");
+            int l=xs.Min(),r=preview.Width-1-xs.Max(),t=ys.Min(),b=preview.Height-1-ys.Max();
+            if(Math.Abs(l-r)>tolerance || Math.Abs(t-b)>tolerance || Math.Min(l,r)<2 || Math.Min(t,b)<2)
+                throw new Exception($"Off-center {button.Text} {button.Size} L/R={l}/{r} T/B={t}/{b}");
+        }
+        void CheckMasterClearance(){
+            var master=Field<Fader>("master");
+            var label=master.Parent!.Controls.OfType<Label>().Single(l=>l.Text==Words.Get("Master"));
+            if(master.Left-label.Right<Dip(3) || label.PreferredWidth>label.Width ||
+               master.Bounds.IntersectsWith(Field<ActionButton>("guardButton").Bounds))
+                throw new Exception($"Clipped master controls: title {label.Bounds} desired={label.PreferredWidth}, level {master.Bounds}");
+        }
+        CheckMasterClearance();
+        foreach(var size in new[]{new Size(27,29),new Size(34,36),new Size(40,44),new Size(54,58)})
+            foreach(int delta in new[]{-1,1}){
+                using var step=new ActionButton{Size=size,VolumeStep=delta,Text=delta<0?"−":"+"};
+                step.Style(Theme.Soft,Theme.Blue,Theme.Soft);
+                CheckInk(step,1);
+            }
+        Console.WriteLine("PASS clear master edges and centered volume signs at 100, 125, 150 and 200 percent sizes");
         var preset=Field<ComboBox>("preset");
         var delay=Field<NumericUpDown>("delay");
         foreach(var ms in new[]{800,250,150,50,400}){
@@ -147,6 +217,54 @@ internal static class LayoutCheck
         }
         image.Save(Path.Combine(Settings.Folder,"layout.png"));
         var collaboration=Field<LinkPanel>("linkView");
+        static void SameCenter(string name,params Control[] parts){
+            var centers=parts.Select(c=>c.Top+c.Bottom).ToArray();
+            if(centers.Max()-centers.Min()>1)
+                throw new Exception($"Misaligned {name}: "+string.Join(" / ",parts.Select(c=>$"{c.Name} {c.Bounds}")));
+        }
+        static void FollowsCaption(ComboBox box){
+            var title=box.Parent!.Controls.OfType<Label>().Where(l=>l.Left<box.Left && l.Bottom>box.Top && l.Top<box.Bottom)
+                .MaxBy(l=>l.Left)??throw new Exception($"No title on {box.AccessibleName}");
+            SameCenter("label and field",title,box);
+            if(title.TextAlign!=ContentAlignment.MiddleLeft || Math.Abs(title.PreferredWidth-title.Width)>1 ||
+                Math.Abs(box.Left-title.Right-box.LogicalToDeviceUnits(12))>1)
+                throw new Exception($"Caption spacing {title.Text} {title.Bounds} / {box.Bounds}");
+        }
+        void CheckFormRows(){
+            T Remote<T>(string key)=>(T)typeof(LinkPanel).GetField(key,hidden)!.GetValue(collaboration)!;
+            var policy=Remote<ComboBox>("mode");
+            FollowsCaption(policy);
+            SameCenter("mixer",policy,Remote<Label>("level"));
+            SameCenter("latency",preset,delay,Field<Label>("levelText"));
+            foreach(var name in new[]{"pcDelay","mobileDelay"}){
+                var numeric=Remote<NumericUpDown>(name);
+                var units=numeric.Parent!.Controls.OfType<Label>().Where(l=>l.Left>numeric.Right && l.Top<numeric.Bottom && l.Bottom>numeric.Top).Single();
+                var label=numeric.Parent.Controls.OfType<Label>().Single(l=>l.Text==Words.Get("Delay") && l.Bottom>numeric.Top && l.Top<numeric.Bottom);
+                SameCenter(name,numeric,label,units);
+            }
+            var idle=Remote<CheckBox>("control");
+            SameCenter("idle",idle,Remote<CheckBox>("accept"),idle.Parent!.Controls.OfType<NumericUpDown>().Single());
+        }
+        CheckFormRows();
+        using(var adjust=new TimingDialog(a,250,0,_=>{},null)){
+            Realize(adjust);
+            var numeric=adjust.Controls.OfType<NumericUpDown>().Single();
+            SameCenter("offset",adjust.Controls.OfType<ActionButton>().Where(c=>c.Bottom>numeric.Top && c.Top<numeric.Bottom)
+                .Cast<Control>().Append(numeric).ToArray());
+        }
+        Console.WriteLine("PASS centered native editors for delay, mix policy, PC and phone offsets, idle and device adjustment");
+        void CheckPairLine(){
+            var find=collaboration.Controls.Find("SearchPhone",true).Single();
+            var input=collaboration.Controls.Find("PhoneAddress",true).Single();
+            var enroll=(Control)typeof(LinkPanel).GetField("pair",hidden)!.GetValue(collaboration)!;
+            if(find.Right>=input.Left || input.Right>=enroll.Left ||
+               Math.Abs((find.Top+find.Bottom)-(input.Top+input.Bottom))>1 ||
+               Math.Abs((enroll.Top+enroll.Bottom)-(input.Top+input.Bottom))>1 ||
+               input is not ComboBox {DropDownStyle:ComboBoxStyle.DropDown})
+                throw new InvalidOperationException($"Search and phone address order: {find.Bounds} {input.Bounds} {enroll.Bounds}");
+        }
+        CheckPairLine();
+        Console.WriteLine("PASS search phone before editable address with native drop-down centered");
         var desktop=Field<Panel>("desktop");
         if(collaboration.Parent!=columns || desktop.Parent!=columns || collaboration.Left<desktop.Right ||
             collaboration.Top!=desktop.Top || collaboration.Right>columns.ClientSize.Width || collaboration.Bottom>columns.ClientSize.Height)
@@ -184,6 +302,19 @@ internal static class LayoutCheck
         var autoBt=collaboration.Controls.Find("BluetoothAuto",true).Single();
         var tracks=(ComboBox)collaboration.Controls.Find("TrackChoice",true).Single();
         var books=(CheckBox)collaboration.Controls.Find("SkipBooks",true).Single();
+        var trackLabel=collaboration.Controls.Find("TrackLabel",true).Single();
+        void VerifyTrackLine(){
+            var line=new Control[]{trackLabel,tracks,books};
+            var centers=line.Select(c=>c.Top+c.Bottom).ToArray();
+            if(Math.Abs(tracks.Left-trackLabel.Right-Dip(12))>1 || Math.Abs(books.Left-tracks.Right-Dip(12))>1 ||
+                Math.Abs(trackLabel.Width-((Label)trackLabel).PreferredWidth)>1)
+                throw new InvalidOperationException($"Track row gaps: {trackLabel.Bounds} {tracks.Bounds} {books.Bounds}");
+            if(centers.Max()-centers.Min()>1 || trackLabel.Right>=tracks.Left || tracks.Right>=books.Left ||
+               line.Any(c=>c.Bottom>=autoBt.Top || c.Top<=tiles.Max(x=>x.Bottom)))
+                throw new InvalidOperationException("Track row misaligned: "+string.Join(",",centers));
+        }
+        VerifyTrackLine();
+        Console.WriteLine($"PASS track row centers {trackLabel.Top+trackLabel.Height*.5}/{tracks.Top+tracks.Height*.5}/{books.Top+books.Height*.5}");
         if(tracks.Items.Count!=3 || tracks.Left>=tracks.Right || tracks.Bottom>autoBt.Top ||
            tracks.Top<tiles.Max(x=>x.Bottom) || tracks.Right>books.Left ||
            TextRenderer.MeasureText(books.Text,books.Font).Width+Dip(25)>books.Width ||
@@ -281,7 +412,8 @@ internal static class LayoutCheck
         CheckRouteHeader();
         Console.WriteLine("PASS inline status labels and Bluetooth row below the four routes");
         var phone=collaboration.Controls.OfType<Card>().Single(c=>c.AccessibleName=="遥控手机");
-        var playback=phone.Controls.OfType<ActionButton>().OrderBy(b=>b.Left).ToArray();
+        var duckAmount=phone.Controls.OfType<ActionButton>().Single(b=>b.Name=="DuckPercent");
+        var playback=phone.Controls.OfType<ActionButton>().Where(b=>b!=duckAmount).OrderBy(b=>b.Left).ToArray();
         if(!playback.Select(b=>b.Text).SequenceEqual(["上一曲","播放 / 暂停","下一曲"]) ||
             playback.Max(b=>b.Width)-playback.Min(b=>b.Width)>1 || playback.Last().Right>phone.ClientSize.Width ||
             playback.Any(b=>playback.Any(other=>other!=b && other.Bounds.IntersectsWith(b.Bounds))))
@@ -317,7 +449,9 @@ internal static class LayoutCheck
             if (playback.Any(b=>b.Enabled))throw new InvalidOperationException("Keys active offline");
         }
         Console.WriteLine("PASS dynamic phone control glyphs, action labels, missing player and disconnect");
-        if(phone.Controls.OfType<Fader>().Any() || phone.Controls.OfType<CheckBox>().Any())
+        var duckKey=phone.Controls.OfType<CheckBox>().Single();
+        if(phone.Controls.OfType<Fader>().Any() || duckKey.Name!="PhoneDucking" ||
+           collaboration.Controls.Find("PhoneDucking",true).Length!=1)
             throw new InvalidOperationException("Duplicate remote speaker controls");
         var state=new System.Text.Json.Nodes.JsonObject();
         state["sources"]=new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject {["id"]="music"});
@@ -349,11 +483,17 @@ internal static class LayoutCheck
         var remoteLabel=(Label)typeof(LinkPanel).GetField("remoteState",hidden)!.GetValue(collaboration)!;
         var sourceTitle=(Label)typeof(LinkPanel).GetField("sourceTitle",hidden)!.GetValue(collaboration)!;
         var pick=phone.Controls.OfType<ComboBox>().Single();
+        void CheckSourceRow(){
+            FollowsCaption(pick);
+            if(Math.Abs(sourceTitle.Left-playback.First().Left)>1 || Math.Abs(pick.Right-playback.Last().Right)>1)
+                throw new Exception($"App field alignment {sourceTitle.Bounds} / {pick.Bounds} vs {playback.First().Left},{playback.Last().Right}");
+        }
         var example=System.Text.Json.Nodes.JsonNode.Parse("""
             {"control":true,"singleApp":true,"relay":true,"sourceId":"book","source":"番茄小说",
              "sources":[{"id":"music","name":"Poweramp"},{"id":"book","name":"番茄小说"}]}
             """)!.AsObject();
         collaboration.RenderRemote(example,true);
+        CheckSourceRow();
         if(remoteLabel.Text!="单APP模式 · 番茄小说 · 混音中" || pick.SelectedIndex!=1 ||
             !pick.Enabled || sourceTitle.Text!="选择投送音源App" || pick.AccessibleName!=sourceTitle.Text ||
             sourceTitle.PreferredWidth>sourceTitle.Width || sourceTitle.Right>=pick.Left)
@@ -373,7 +513,7 @@ internal static class LayoutCheck
         example["source"]="Poweramp";example["sourceId"]="music";
         collaboration.RenderRemote(example,true);
         if(remoteLabel.Text!="单APP模式 · Poweramp · 手机直投" || pick.SelectedIndex!=0)
-            throw new InvalidOperationException("Changed source or direct route");
+            throw new InvalidOperationException($"Changed source or direct route {remoteLabel.Text} / {remoteLabel.Width}");
         example["source"]="";
         collaboration.RenderRemote(example,true);
         if(remoteLabel.Text!="单APP模式 · Poweramp · 手机直投")throw new InvalidOperationException("Source lookup");
@@ -401,6 +541,92 @@ internal static class LayoutCheck
         if(remoteLabel.Text!="请先连接手机" || pick.Enabled)throw new InvalidOperationException("Disconnected");
         Console.WriteLine("PASS global mode, paused, no permission and disconnected states clear stale source text");
         var heading=phone.Controls.OfType<Label>().Single(l=>l.Text==Words.Get("RemotePhone"));
+        void CheckRetryMenu(){
+            using var popup=new ReconnectMenu();
+            var handle=popup.Handle;
+            popup.SetLayout();popup.PerformLayout();
+            var bounds=popup.Command.Bounds;
+            // The Chinese menu is 152 DIP wide, not a fixed minimum in pixels.
+            var expected=new Size(popup.LogicalToDeviceUnits(Words.English?213:152),
+                popup.LogicalToDeviceUnits(58));
+            if(bounds.Size!=expected || popup.ClientSize!=expected+new Size(0,4) ||
+                !popup.ClientRectangle.Contains(bounds) || popup.Region==null ||
+                popup.ShowImageMargin || popup.Items.Count!=1)
+                throw new Exception($"Reconnect layout {popup.ClientSize}, item {bounds}");
+            using var preview=new Bitmap(popup.Width,popup.Height);
+            popup.DrawToBitmap(preview,popup.ClientRectangle);
+            preview.Save(Path.Combine(Settings.Folder,Words.English?"retry-menu-en.png":"retry-menu.png"));
+            popup.Command.Select();
+            popup.DrawToBitmap(preview,popup.ClientRectangle);
+            preview.Save(Path.Combine(Settings.Folder,Words.English?"retry-hot-en.png":"retry-hot.png"));
+            if(Math.Abs(bounds.Left-(popup.Width-bounds.Right))>2 || Math.Abs(bounds.Top-(popup.Height-bounds.Bottom))>2)
+                throw new Exception("Reconnect command off center");
+            Console.WriteLine($"PASS rounded reconnect menu, icon and hint {popup.ClientSize} / {bounds}");
+        }
+        CheckRetryMenu();
+        var presses=new PopupAnchor();
+        presses.Closing(ToolStripDropDownCloseReason.AppClicked,true);
+        if(!presses.Consume() || presses.Consume())throw new Exception("Repeated click must close once and re-arm");
+        presses.Closing(ToolStripDropDownCloseReason.AppClicked,false);
+        if(presses.Consume())throw new Exception("Outside click must not block re-open");
+        presses.Closing(ToolStripDropDownCloseReason.Keyboard,true);
+        if(presses.Consume())throw new Exception("Esc must not block re-open");
+        Console.WriteLine("PASS duck menu closes on second click, third click can open it again");
+        void CheckDuckEditor(){
+            var opts=new LinkSettings{Duck=true,Pc=80};
+            using var editor=new DuckLevelPanel((v,commit)=>opts.DuckPercent=v);
+            editor.Scale(new SizeF(form.DeviceDpi/96f,form.DeviceDpi/96f));
+            editor.Display(opts);
+            if(editor.Gain.Value!=32 || editor.Presets.Length!=3)throw new Exception("Duck default");
+            for(int i=0;i<3;i++){
+                editor.Presets[i].PerformClick();editor.Display(opts);
+                if(opts.DuckPercent!=new[]{15,32,60}[i])throw new Exception("Ducking preset");
+            }
+            foreach(int n in new[]{0,100,41,32}){
+                opts.DuckPercent=n;editor.Display(opts);
+                if(editor.Gain.Value!=n || opts.Pc!=80)throw new Exception("Remote live duck settings");
+            }
+            foreach(Control element in editor.Controls)
+                if(element.Right>editor.Width+1 || element.Bottom>editor.Height+1 ||
+                    element is Label l && l.PreferredWidth>l.Width+1)throw new Exception("Duck panel fit: "+element.Text);
+            using var sample=new Bitmap(editor.Width,editor.Height);
+            editor.DrawToBitmap(sample,editor.ClientRectangle);
+            sample.Save(Path.Combine(Settings.Folder,Words.English?"duck-editor-en.png":"duck-editor.png"));
+            using(var caption=new ActionButton{Font=duckAmount.Font,CornerRadius=duckAmount.CornerRadius,
+                DropArrow=true,Size=duckAmount.Size}){
+                caption.Style(Theme.Soft,Theme.Blue,Theme.Soft);
+                foreach(int pct in new[]{0,15,32,60,100}){
+                    caption.Text=Words.Get("DuckValue",pct);
+                    CheckInk(caption,3);
+                }
+            }
+            Console.WriteLine("PASS percent text and arrow centered as one group");
+            using var menu=editor.MakeMenu(Dip(11));
+            if(!duckAmount.DropArrow || duckAmount.CornerRadius!=8 || menu.Region==null || editor.Region==null ||
+                menu.Region.IsVisible(0,0) || menu.Region.IsVisible(menu.Width-1,0) ||
+                !menu.Region.IsVisible(menu.Width/2,menu.Height/2))
+                throw new Exception("Ducking button and menu rounding");
+        }
+        CheckDuckEditor();
+        Console.WriteLine("PASS local ducking presets, live edits, defaults and independent source level");
+        void VerifyDuckHeader(){
+            CheckFormRows();
+            CheckSourceRow();
+            CheckMasterClearance();
+            CheckPairLine();
+            VerifyTrackLine();
+            var desired=TextRenderer.MeasureText(duckKey.Text,duckKey.Font,Size.Empty,
+                TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix).Width+Dip(17);
+            if(duckKey.AccessibleName!=Words.Get("Duck") || duckKey.Width<desired ||
+               Math.Abs((duckAmount.Top+duckAmount.Bottom)-(heading.Top+heading.Bottom))>1 ||
+               duckKey.Right>=duckAmount.Left || !duckAmount.Text.Contains("%") ||
+               Math.Abs((duckKey.Top+duckKey.Bottom)-(heading.Top+heading.Bottom))>1 ||
+               remoteLabel.Right+Dip(8)>duckKey.Left || Math.Abs(phone.ClientSize.Width-duckAmount.Right-Dip(15))>2 ||
+               heading.Right>=remoteLabel.Left || remoteLabel.Width<Dip(155))
+                throw new InvalidOperationException($"Phone header title={heading.Bounds} state={remoteLabel.Bounds} duck={duckKey.Bounds} need={desired}");
+        }
+        VerifyDuckHeader();
+        Console.WriteLine("PASS single phone ducking checkbox aligned in title row");
         foreach(bool showPicker in new[]{false,true,false}){
             var display = new System.Text.Json.Nodes.JsonObject {
                 ["control"]=true,["direct"]=true,["singleApp"]=showPicker,
@@ -453,6 +679,9 @@ internal static class LayoutCheck
                 if(page.AccessibleName!=tabs[i] || page.Bottom>content.Height || page.Right>content.Width ||
                     page.Controls.OfType<Control>().Any(c=>c.Bottom>page.Height || c.Right>page.Width))
                     throw new InvalidOperationException("Settings layout "+tabs[i]);
+                if(i==0)FollowsCaption(page.Controls.OfType<ComboBox>().Single());
+                if(i==2)SameCenter("warning level",page.Controls.OfType<NumericUpDown>().Single(),
+                    page.Controls.OfType<Label>().Single(l=>l.Text=="%"));
                 if(i==4 && (page.Controls.Find("AndroidPrivacy",true).Length!=1 || page.Controls.Find("AndroidDownload",true).Length!=1))
                     throw new Exception("About download and privacy shortcuts");
                 using var preview=new Bitmap(prefsWindow.Width,prefsWindow.Height);
@@ -497,7 +726,10 @@ internal static class LayoutCheck
             if(!Words.English || Settings.Load().Language!="en" || form.Text!="CozyTing Link" ||
                 prefsWindow.Text!="Settings  ·  CozyTing Link" || !lines[0].Pick.Text.Contains("客厅"))
                 throw new Exception("Live English translation / device name");
+            VerifyDuckHeader();
             CheckUpdateHints();
+            CheckDuckEditor();
+            CheckRetryMenu();
             CheckRouteHeader();
             PreviewDownloads("en");
             CheckGearHover();
@@ -556,6 +788,7 @@ internal static class LayoutCheck
             foreach(var viewport in new[]{primary,portrait}){
                 FitViewport(viewport);
                 var stacked=viewport==portrait;
+                VerifyDuckHeader();
                 var bounds=panels.Select(p=>p.Bounds).Concat(tiles.Select(btn=>btn.Bounds))
                     .Concat(playback.Select(btn=>btn.Bounds)).ToArray();
                 if(stacked){

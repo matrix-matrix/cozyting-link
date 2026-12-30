@@ -60,9 +60,10 @@ pub unsafe extern "C" fn cozyting_receiver_identity_json(
     let timeout = std::time::Duration::from_millis(timeout_ms.clamp(100, 1500) as u64);
     match crate::control::fetch_device_info_meta(ip, timeout) {
         Some(meta) => into_c_string(format!(
-            r#"{{"name":{},"room_name":{}}}"#,
+            r#"{{"name":{},"room_name":{},"device_key":{}}}"#,
             device_catalog::json_escape(meta.mi_name.as_deref().unwrap_or_default()),
-            device_catalog::json_escape(meta.room_name.as_deref().unwrap_or_default())
+            device_catalog::json_escape(meta.room_name.as_deref().unwrap_or_default()),
+            device_catalog::json_escape(&meta.device_key)
         )),
         None => into_c_string("null".into()),
     }

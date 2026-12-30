@@ -32,6 +32,7 @@ object CastRouteSelection {
         val roomName: String = "",
         /** true 表示已完成包含 roomName 的 8899 查询（即便房间名为空）；旧缓存缺该字段时为 false，升级后自动补查一次。 */
         val roomInfoQueried: Boolean = false,
+        val deviceKey: String = "",
     ) {
         val isCastSink: Boolean get() = kind == Kind.SPEAKER || kind == Kind.TV
     }
@@ -165,7 +166,8 @@ object CastRouteSelection {
         val thisDev = state.devices.find { it.kind == Kind.THIS_DEVICE }
             ?: Device("this", "This device", Kind.THIS_DEVICE, castable = true, selected = state.thisDeviceSelected)
         val others = discovered.filter { it.kind != Kind.THIS_DEVICE }.map { d ->
-            val selected = d.isCastSink && d.castable && d.id in state.selectedSpeakerIds
+            val selected = d.isCastSink && d.castable && d.id in state.selectedSpeakerIds &&
+                state.devices.none { old -> old.id == d.id && SpeakerLabels.conflict(old.deviceKey, d.deviceKey) }
             d.copy(selected = selected)
         }
         val stillSelected = others.filter { it.selected }.map { it.id }.toSet()
@@ -340,10 +342,10 @@ object CastRouteSelection {
         val cachedById = cached.filter { it.kind != Kind.THIS_DEVICE }.associateBy { it.id }
         val fresh = discovered.filter { it.kind != Kind.THIS_DEVICE }.map { d ->
             val prev = cachedById[d.id]
-            if (prev == null) {
+            if (prev == null || SpeakerLabels.conflict(prev.deviceKey, d.deviceKey)) {
                 d
             } else {
-                var merged = d
+                var merged = if (d.deviceKey.isEmpty()) d.copy(deviceKey = prev.deviceKey) else d
                 if (!merged.nameFromDeviceInfo && prev.nameFromDeviceInfo && prev.name.isNotBlank()) {
                     merged = merged.copy(name = prev.name, nameFromDeviceInfo = true)
                 }
@@ -401,6 +403,7 @@ object CastRouteSelection {
             nameFromDeviceInfo = nameFromDeviceInfo,
             roomName = roomName,
             roomInfoQueried = roomInfoQueried,
+            deviceKey = SpeakerLabels.key(obj.optString("device_key")),
         )
     }
 

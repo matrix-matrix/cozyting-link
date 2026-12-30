@@ -98,6 +98,79 @@ class LinkedHomePreviewTest {
         }
         // A state change from the PC must not send a command back to it.
         report(!dark)
+        // Only a capable PC advertises the editable half. The left action
+        // stays independent and changing the amount does not switch it on.
+        val amount=header.getChildAt(3) as TextView
+        assertEquals(View.GONE,amount.visibility)
+        DeskLink.state.put("duckPercent",32).put("pc",80)
+        report(true)
+        val seam=header.getChildAt(2)
+        assertTrue(seam.background is android.graphics.drawable.InsetDrawable)
+        val surface = PcPlayerHeader::class.java.getDeclaredField("pill").apply { isAccessible = true }
+        fun fill() = (surface.get(header) as android.graphics.drawable.GradientDrawable).color?.defaultColor
+        val palette = UiPalette.forMode(dark)
+        assertEquals(palette.forSpeakerRows().selectedPillBg, fill())
+        report(false)
+        assertEquals(palette.rowIdleBg, fill())
+        assertEquals(duck.paddingStart, amount.paddingEnd)
+        val space = Math.round(duck.paint.measureText(" ")).coerceAtLeast(1)
+        assertEquals(space, duck.paddingEnd)
+        assertEquals(space, amount.paddingStart)
+        assertEquals(android.view.Gravity.START, amount.gravity and android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK)
+        report(true)
+        val w=header.width
+        header.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),0)
+        header.layout(0,0,w,header.measuredHeight)
+        assertTrue(amount.isShown && amount.isClickable)
+        assertEquals("至 32%",amount.text.toString())
+        assertTrue(duck.right<=amount.left && amount.right<=header.width)
+        assertEquals(duck.height,amount.height)
+        assertEquals(duck.height-2*(header as PcPlayerHeader).touchInset,seam.height)
+        assertEquals(duck.right,seam.left)
+        assertEquals(amount.left,seam.right)
+        assertEquals(space, duck.compoundPaddingEnd)
+        assertEquals(space, amount.compoundPaddingStart)
+        assertEquals(space * 2 + seam.width,
+            (amount.left + amount.compoundPaddingStart) - (duck.right - duck.compoundPaddingEnd))
+        assertTrue(seam.width <= 2)
+        assertTrue(amount.width >= 96)
+        assertEquals(0,title.layout.getEllipsisCount(0))
+        assertTrue(amount.performClick())
+        val field=com.cozyting.app.link.PcPlayerHeader::class.java.getDeclaredField("panel").apply{isAccessible=true}
+        val panel=field.get(header) as com.cozyting.app.link.DuckLevelPanel
+        assertTrue(panel.window.isShowing)
+        assertEquals(32,panel.slider.progress)
+        assertTrue(panel.presets[0].performClick())
+        val edit=JSONObject(String(queue.next()!!.bytes))
+        assertEquals("mix",edit.getString("op"))
+        assertEquals("duckPercent",edit.getString("k"))
+        assertEquals(15,edit.getInt("v"))
+        assertEquals(15,panel.slider.progress)
+        report(true)
+        assertEquals(15,panel.slider.progress)
+        DeskLink.state.put("duckAck",edit.getInt("edit")).put("duckPercent",15)
+        report(true)
+        for (v in listOf(60,0,100,37,32)) {
+            DeskLink.state.put("duckPercent",v)
+            report(v!=37)
+            assertEquals(v,panel.slider.progress)
+            assertEquals(v!=37,duck.isChecked)
+        }
+        report(true,bluetooth=true)
+        assertFalse(panel.window.isShowing)
+        assertEquals(View.GONE,amount.visibility)
+        DeskLink.state.remove("duckPercent")
+        DeskLink.state.remove("duckAck")
+        report(!dark)
+    }
+
+    @Test fun duckPanelFitsAboveBottomAnchorAndClampsToSafeFrame() {
+        val geometry=com.cozyting.app.link.DuckLevelPanel
+        val top=geometry.popupTop(162,2590,2235,2391,702,7)
+        assertEquals(1526,top)
+        assertTrue(top+702<2235)
+        assertEquals(386,geometry.popupTop(165,2600,224,379,700,7))
+        assertEquals(30,geometry.popupTop(30,530,250,310,500,6))
     }
 
     @Test fun pcHeaderAdaptsToWidthWithoutLosingTheFullAction() {
@@ -146,6 +219,45 @@ class LinkedHomePreviewTest {
             DeskLink.online = online
             DeskLink.state = state
         }
+    }
+
+    @Test fun secondLineDoesNotMoveWhenSourceButtonsToggle() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java, Intent().putExtra("ui_preview",true)).setup()
+        try {
+            val activity=controller.get()
+            fun px(d:Int)=com.cozyting.app.ui.UiComponents.dp(activity,d)
+            val device = Device("192.0.2.21","Screen",Kind.SPEAKER,true,false,protocol=CastProtocol.MIPLAY,roomName="North")
+            val cls=MainActivity::class.java
+            val render=cls.getDeclaredMethod("deviceRow",Device::class.java,Boolean::class.javaPrimitiveType).apply { isAccessible=true }
+            val assignment=cls.getDeclaredField("shownAssignment").apply { isAccessible=true }
+            cls.getDeclaredField("shownSources").apply { isAccessible=true }.setInt(activity,3)
+            cls.getDeclaredField("displayedRoomIds").apply { isAccessible=true }.set(activity,null)
+            fun bounds(mask:Int, widthDp:Int):List<Int> {
+                assignment.set(activity, com.cozyting.app.link.SpeakerAssignment(mapOf(device.id to mask)))
+                val card=render.invoke(activity,device,true) as LinearLayout
+                card.measure(View.MeasureSpec.makeMeasureSpec(px(widthDp),View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
+                card.layout(0,0,card.measuredWidth,card.measuredHeight)
+                val top=card.getChildAt(0) as LinearLayout
+                val info=card.getChildAt(1) as LinearLayout
+                val address=info.getChildAt(1) as TextView
+                val firstCenter=top.top+top.height/2
+                val secondCenter=info.top+address.top+address.height/2
+                assertEquals(px(12),firstCenter-px(12))
+                assertEquals(px(8),secondCenter-firstCenter-px(24))
+                if(mask!=0){
+                    val gain=card.getChildAt(card.childCount-1) as LinearLayout
+                    val lastCenter=gain.top+gain.height/2
+                    assertEquals(px(8),lastCenter-secondCenter-px(24))
+                    assertEquals(px(12),card.height-lastCenter-px(12))
+                } else assertEquals(px(12),card.height-secondCenter-px(12))
+                return listOf(info.left+address.left,info.top+address.top+address.baseline,info.height)
+            }
+            for(width in listOf(300,360,412)) {
+                val idle=bounds(0,width)
+                for(mask in listOf(1,2,3,0)) assertEquals(idle,bounds(mask,width))
+            }
+        } finally { controller.pause().stop().destroy() }
     }
 
     @Test fun homeAdaptsBetweenFourDestinationsAndTwoPhoneButtons() {
@@ -258,6 +370,20 @@ class LinkedHomePreviewTest {
                 assertTrue(refresh.single().performClick())
                 discovering.setBoolean(activity,false)
                 assertEquals("discover",JSONObject(String(queue.next()!!.bytes)).getString("op"))
+                val mute = MainActivity::class.java.getDeclaredField("speakerToggle").apply { isAccessible = true }
+                    .get(activity) as View
+                val masterRow = mute.parent as LinearLayout
+                val dpScale = activity.resources.displayMetrics.density
+                assertTrue(masterRow.height <= 50 * dpScale + 1)
+                assertEquals(24 * dpScale, (mute.height-mute.paddingTop-mute.paddingBottom).toFloat(), 2f)
+                for (ix in listOf(1,3)) {
+                    val step = masterRow.getChildAt(ix)
+                    val pad = android.graphics.Rect()
+                    (step.background as android.graphics.drawable.InsetDrawable).getPadding(pad)
+                    assertTrue(step.isClickable && step.height >= 40 * dpScale - 1)
+                    assertEquals(mute.height-mute.paddingTop-mute.paddingBottom, step.height-pad.top-pad.bottom)
+                    assertTrue(kotlin.math.abs(step.top+step.bottom-mute.top-mute.bottom)<=1)
+                }
                 for (room in rooms) {
                     val caption = room.roomName + "·" + room.name
                     val headings = ArrayList<View>()
@@ -270,7 +396,10 @@ class LinkedHomePreviewTest {
                         View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
                     val key=labels.single()
                     assertTrue(key.isClickable && key.width>0 && key.height>0)
-                    val titleRow = heading.parent as android.widget.LinearLayout
+                    val hitArea = heading.parent as android.widget.LinearLayout
+                    val titleRow = hitArea.parent as android.widget.LinearLayout
+                    assertTrue(hitArea.isClickable && hitArea.getChildAt(1)===heading)
+                    assertTrue(hitArea.right <= titleRow.getChildAt(1).left)
                     val check = titleRow.getChildAt(titleRow.childCount - 1)
                     val checkPos = IntArray(2).also { check.getLocationInWindow(it) }
                     val trimPos = IntArray(2).also { key.getLocationInWindow(it) }
@@ -370,6 +499,23 @@ class LinkedHomePreviewTest {
                     .get(activity) as android.widget.PopupWindow
                 assertTrue(menu.isShowing)
                 assertEquals(3,(menu.contentView as LinearLayout).childCount)
+                val menuInset = (menu.contentView as LinearLayout).paddingLeft
+                assertEquals(menuInset, menu.contentView.paddingRight)
+                val maximum = com.cozyting.app.ui.UiComponents.dp(activity,282)
+                assertTrue(menu.width in 1..maximum)
+                val longest = (0..2).maxOf { index ->
+                    val item = (menu.contentView as LinearLayout).getChildAt(index) as LinearLayout
+                    assertEquals(item.paddingStart,item.paddingEnd)
+                    val block = item.getChildAt(1) as LinearLayout
+                    val directions = item.getChildAt(0).layoutParams as LinearLayout.LayoutParams
+                    val ink=(0..1).maxOf { n ->
+                        val t=block.getChildAt(n) as TextView
+                        kotlin.math.ceil(t.paint.measureText(t.text.toString())).toInt()
+                    }
+                    ink + item.paddingStart + item.paddingEnd + menuInset * 2 + directions.width + directions.marginEnd
+                }
+                assertTrue("menu width=${menu.width} text=$longest",
+                    kotlin.math.abs(menu.width-minOf(maximum,longest))<=com.cozyting.app.ui.UiComponents.dp(activity,4))
                 // Render only the synthetic controls for the public usage guide.
                 fun guideShot(name: String, origin: View, height: Int, overlay: Boolean = false) {
                     if (dark) return
@@ -403,6 +549,27 @@ class LinkedHomePreviewTest {
                 root.findViewsWithText(retries, activity.getString(R.string.retry_device,
                     bedroom.roomName + "·" + bedroom.name), View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
                 assertTrue(retries.single().isShown && retries.single().performClick())
+                val title = retries.single() as LinearLayout
+                val retryField = MainActivity::class.java.getDeclaredField("retryMenu").apply { isAccessible=true }
+                val popup = retryField.get(activity) as android.widget.PopupWindow
+                assertTrue(popup.isShowing)
+                assertEquals(2, title.childCount)
+                assertTrue(title.getChildAt(0) is android.widget.ImageView)
+                val deviceCard = title.parent.parent as LinearLayout
+                val infoLine = deviceCard.getChildAt(1) as LinearLayout
+                val badge = infoLine.getChildAt(0) as android.widget.ImageView
+                assertTrue(badge.isShown && badge.drawable is android.graphics.drawable.InsetDrawable)
+                assertEquals(com.cozyting.app.ui.UiComponents.dp(activity,15),badge.width)
+                assertTrue(infoLine.getChildAt(1) is TextView)
+                val icon = title.getChildAt(0)
+                assertTrue(kotlin.math.abs(badge.left + badge.width/2 - icon.left - icon.width/2)
+                    <= activity.resources.displayMetrics.density)
+                assertTrue(title.getChildAt(1) is android.widget.TextView)
+                assertTrue(title.width > title.getChildAt(0).width)
+                val retryRows = popup.contentView as LinearLayout
+                assertEquals(bedroom.roomName + "·" + bedroom.name,(retryRows.getChildAt(0) as TextView).text)
+                assertTrue(retryRows.getChildAt(2).performClick())
+                assertTrue(!popup.isShowing)
                 val retry = JSONObject(String(queue.next()!!.bytes))
                 assertEquals("retryReceiver",retry.getString("op"))
                 assertEquals("test-cast",retry.getString("sessionId"))

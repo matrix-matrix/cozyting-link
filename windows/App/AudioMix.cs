@@ -39,8 +39,18 @@ internal sealed class NetworkAudio
         history.Record(LivePcm.Now,trimmedFrames:skip);
         head=(head+skip)%Slots;count-=skip;Trims++;
     }
+    long sensitiveUntil;
+    int? lastScan;
+    // This is only a hint. Real packet timing remains authoritative.
+    internal void RadioHint(int screen,bool idle,int scans,bool hasLowLatency) {
+        bool changed=lastScan.HasValue && scans>lastScan.Value;
+        lastScan=scans;
+        var now=LivePcm.Now;
+        if(screen==0 || idle || changed || (screen==1 && !hasLowLatency))
+            Volatile.Write(ref sensitiveUntil,now+(changed?6000:2500));
+    }
     void Observe(long ms,int gap,bool drained=false){
-        depth.Observe(ms,gap,drained);
+        depth.Observe(ms,gap,drained,ms<Volatile.Read(ref sensitiveUntil));
         prime=depth.Blocks*Aac.Frames;
     }
     readonly short[] ring=new short[Slots*2];
@@ -256,7 +266,7 @@ internal sealed class AudioMix
     readonly DelayLine pcLine=new(),phoneLine=new();
     int hold;
     float bed=1;
-    public float BackgroundGain=>bed;
+    public float BackgroundGain=>Volatile.Read(ref bed);
     internal readonly NetworkAudio Incoming=new();
     readonly float[] mobile=new float[Aac.Samples];
     readonly object gate=new();
@@ -287,19 +297,26 @@ internal sealed class AudioMix
             float left=opt.Pc*.01f,right=opt.Phone*.01f;
             float energy=0;
             foreach(var v in mobile) energy+=v*v;
-            if(Enabled && opt.Duck && right>0 && energy>mobile.Length*.000016f)hold=19;
+            if(!Enabled || !opt.Duck || right<=0)hold=0;
+            else if(energy>mobile.Length*.000016f)hold=19;
             else if(hold>0)hold--;
-            float goal=opt.Duck && hold>0 && right>0?.32f:1f;
-            var inc=(goal-bed)*(goal<bed?.41f:.074f)/Aac.Frames;
+            // Relative to the PC source fader, on the mixed lane only. Keep the
+            // original 19-block hold and smooth gain without buffering samples.
+            float goal=hold>0 ? Math.Clamp(opt.DuckPercent,0,100)*.01f : 1f;
+            float start=bed;
+            float end=start+(goal-start)*(goal<start?.41f:.074f);
+            if(Math.Abs(end-goal)<.00001f)end=goal;
+            float inc=(end-start)/Aac.Frames;
             for(int i=0;i<pcm.Length;i++){
                 pc=Math.Max(pc,Math.Abs(pcm[i]));
                 phone=Math.Max(phone,Math.Abs(mobile[i]));
                 if(!phoneOnly.IsEmpty)phoneOnly[i]=(short)(Math.Clamp(mobile[i]*right,-1,1)*32767);
                 if(!pcOnly.IsEmpty)pcOnly[i]=(short)(Math.Clamp(pcm[i]*left,-1,1)*32767);
-                if((i&1)==0)bed+=inc;
-                pcm[i]=pcm[i]*left*bed+mobile[i]*right;
+                float gain=start+inc*((i>>1)+1);
+                pcm[i]=pcm[i]*left*gain+mobile[i]*right;
                 peak=Math.Max(peak,Math.Abs(pcm[i]));
             }
+            Volatile.Write(ref bed,end);
             if(pc>.0005f && phone>.0005f)Both++;
             PcPeak=Math.Max(pc,PcPeak*.92f);PhonePeak=Math.Max(phone,PhonePeak*.92f);
             float requested=opt.Limit && peak>.96f?.96f/peak:1;

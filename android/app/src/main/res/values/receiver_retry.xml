@@ -3,11 +3,11 @@
     <string name="preset_phone_hint">把电脑选中的设备也分给手机</string>
     <string name="preset_pc_hint">把手机选中的设备也分给电脑</string>
     <string name="preset_all_hint">每台设备都接收两端的声音</string>
-    <string name="retry_speaker">重连</string>
+    <string name="retry_action">重新连接此设备</string>
     <string name="retry_device">重新连接 %1$s</string>
     <string name="retry_device_started">正在重新连接 %1$s</string>
     <string name="retry_device_busy">正在连接或投送状态已变，请稍后再试</string>
-    <string name="retry_device_restart">设备在线，但音频回连连续超时。请重启这台设备，再点「重连」。</string>
+    <string name="retry_device_restart">音频回连连续超时。重启这台设备后，点图标或名称，选择「重新连接此设备」。</string>
     <string name="retry_device_timeout">在线 · 回连超时</string>
     <string name="retry_device_auto">回连超时 · 正在重试</string>
     <string name="retry_device_hint">仅针对这台设备，其他设备继续播放。</string>

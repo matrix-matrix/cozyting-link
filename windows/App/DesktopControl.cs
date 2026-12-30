@@ -24,7 +24,7 @@ internal sealed partial class MainForm
     long idleSince;
     bool suspending;
     int linkClock;
-    internal string SignalSummary=>feeding?Words.Get("PhoneBuffer", mixer.Incoming.Buffered, (mixer.PhonePeak>.0005f?Words.Get("Signal"):Words.Get("Quiet"))):link.Online?Words.Get("WaitMix"):Words.Get("NoPhone");
+    internal string SignalSummary=>feeding && link.Slow ? Words.Get("PeerBuffering") : PhoneInterrupted ? Words.Get("PhoneStall") : feeding?Words.Get("PhoneBuffer", mixer.Incoming.Buffered, (mixer.PhonePeak>.0005f?Words.Get("Signal"):Words.Get("Quiet"))):link.Online?Words.Get("WaitMix"):Words.Get("NoPhone");
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr wnd,int msg,IntPtr wp,IntPtr lp,uint flags,uint timeout,out IntPtr result);
     [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
     static void MediaKey(string action){
@@ -44,7 +44,11 @@ internal sealed partial class MainForm
         link.MixerWaiting=()=>mixer.Incoming.Waiting;
         link.AudioDeadline=()=>mixer.Incoming.DeadlineMs;
         mixer.Incoming.PullRepair=link.PullRepair;
-        link.Diagnostic+=reason=>OnUi(()=>TraceRoute("link "+reason));
+        link.Diagnostic+=reason=>OnUi(()=>{
+            TraceRoute("link "+reason);
+            if((feeding || pendingJoin) && (reason.StartsWith("rx=") || reason.StartsWith("tx=") || reason.StartsWith("transport ")))
+                MarkIncident(reason);
+        });
         link.Pcm+=data=>{if(feeding || incomingSession!="")mixer.Incoming.Push(data);};
         link.Message+=msg=>{
             var received=Environment.TickCount64;
@@ -70,7 +74,7 @@ internal sealed partial class MainForm
             if(!connected){
                 ResetBluetooth();
                 btAllowAddress=false;btIssue="";
-                lastVolumeEdit=0;phoneVolumeEdit=0;shared.Reset();Phone=null;awaitingYield=false;requestedOutput=null;
+                lastVolumeEdit=0;phoneVolumeEdit=0;duckAck=0;shared.Reset();Phone=null;awaitingYield=false;requestedOutput=null;
                 ClearRemote();
                 SyncTiming();
                 routeMessage="";
@@ -136,6 +140,30 @@ internal sealed partial class MainForm
         ShowApp();
         linkView.FocusSection(columns);
     }
+    int duckAck;
+    long lastDuckShare;
+    bool duckPreviewPending;
+    internal void ChangeDuckPercent(int value,bool commit,int edit=0){
+        if(BtLive || value is <0 or >100)return;
+        if(edit>0)duckAck=edit;
+        var now=Environment.TickCount64;
+        if(config.Link.DuckPercent!=value){
+            config.Link.DuckPercent=value;
+            mixer.Set(config.Link);
+            // Use the existing delayed, exit-flushed settings save. No file
+            // write or reconfiguration of the stream on the mixer thread.
+            queuedLevelChanges++;
+            persistLevels.Stop();persistLevels.Start();
+        }
+        linkView?.RefreshDucking();
+        duckPreviewPending=true;
+        if(commit || now-lastDuckShare>=45)PublishDucking(now);
+    }
+    void PublishDucking(long now){
+        lastDuckShare=now;
+        duckPreviewPending=false;
+        Share();
+    }
     internal void LinkChanged(){
         config.Link.Normalize();config.Save();mixer.Set(config.Link);
         if(!config.Link.Control || !config.Link.Accept || config.Link.Mode==2){
@@ -146,6 +174,7 @@ internal sealed partial class MainForm
         Share();
     }
     void LinkTick(){
+        if(duckPreviewPending)PublishDucking(Environment.TickCount64);
         if(transferTicket is {} t && Environment.TickCount64-t.Started>=12000)CancelStage();
         RouteTick();
         BluetoothTick();
@@ -161,7 +190,7 @@ internal sealed partial class MainForm
                 feeding=false;idleSince=0;_=Disconnect();
             }
         }else idleSince=0;
-        if(++linkClock%5==0 && link.Online) Share();
+        if(++linkClock%5==0 && link.MayRefresh) Share();
     }
     int lastVolumeEdit,phoneVolumeEdit,volumeSnapshot;
     long lastPhoneEdit;
@@ -181,7 +210,7 @@ internal sealed partial class MainForm
         var set=config.Link;
         shared.Publish(Selected.Select(d=>d.Id+"="+config.Assigned(d)+(ActiveSelection(d)?"+":"-")));
         var rooms=Selected.Concat(destinations).DistinctBy(d=>d.Id).Take(63).Select(d=>new{
-            id=d.Id,name=d.ToString(),roomName=d.Room,deviceName=d.Name,on=ActiveSelection(d),sources=config.Assigned(d),trim=config.Trim(d),
+            id=d.Id,name=d.ToString(),roomName=d.Room,deviceName=d.Name,deviceKey=d.DeviceKey,on=ActiveSelection(d),sources=config.Assigned(d),trim=config.Trim(d),
             volume=mix.Levels.TryGetValue(d.Id,out int actual)?actual:config.SavedLevel(d)??config.Master??35,
             basis=mix.Origin?.Rooms?.GetValueOrDefault(d.Id)??0,
             estimate=reports.GetValueOrDefault(d.Id)?.Estimate,
@@ -197,7 +226,7 @@ internal sealed partial class MainForm
             trackChoice=set.TrackChoice,skipBooks=set.SkipBooks,trackResolved=ResolvedTrack,
             btFeature=true,btHost=BtAddress,btLive=BtLive,btSession,btIssue,btChanging,
             networkStatus=recovery.Status,busy=busy||btChanging||TransferBusy,receiving=feeding,mixSession=relayWindow.Session,standard=config.Delay is 800 or 1000,pc=set.Pc,mobile=set.Phone,dpc=set.PcDelay,dmobile=set.PhoneDelay,idle=set.IdleMinutes,
-            audioDeadline=mixer.Incoming.DeadlineMs,duck=set.Duck,limit=set.Limit,mode=set.Mode,master=mix.Master??config.Master??35,delay=config.Delay,
+            audioDeadline=mixer.Incoming.DeadlineMs,duck=set.Duck,duckPercent=set.DuckPercent,duckAck,limit=set.Limit,mode=set.Mode,master=mix.Master??config.Master??35,delay=config.Delay,
             pcInput=set.Control?PcInput:"",outputHealthy=OutputHealthy,
             hasPc=mixer.PcPeak>.0003f,hasPhone=mixer.PhonePeak>.0003f,rooms=set.Control?rooms:[]});
     }
@@ -241,6 +270,8 @@ internal sealed partial class MainForm
             string op=msg.Text("op");
             if(op=="state"){
                 lastPhoneReport=Environment.TickCount64;
+                if(feeding && !BtLive)
+                    mixer.Incoming.RadioHint(msg.Number("screenMode",-1),msg.Yes("idlePower"),msg.Number("wifiScans"),msg.Yes("lowEligible"));
                 ScreenPhoneState(msg);
                 ReceivePhoneState(msg);
                 if(msg.Yes("btWants") && !btAllowAddress && msg.Yes("control") && config.Link.Control){
@@ -365,7 +396,13 @@ internal sealed partial class MainForm
                         case "mobile":o.Phone=v;break;
                         case "dpc":o.PcDelay=v;break;
                         case "dmobile":o.PhoneDelay=v;break;
-                        case "duck":o.Duck=v==1;break;
+                        case "duckPercent":
+                            if(BtLive || v is <0 or >100)return;
+                            ChangeDuckPercent(v,true,msg.Number("edit"));
+                            return;
+                        case "duck":
+                            if(BtLive || v is not (0 or 1))return;
+                            o.Duck=v==1;linkView.RefreshDucking();break;
                         case "limit":o.Limit=v==1;break;
                         case "mode":o.Mode=v;break;
                         case "idle":o.IdleMinutes=v;break;

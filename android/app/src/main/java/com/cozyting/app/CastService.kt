@@ -83,6 +83,8 @@ class CastService : Service() {
     companion object {
         @Volatile private var castWifiLock: WifiManager.WifiLock? = null
         internal fun relayWifiHeld()=castWifiLock?.isHeld==true
+        @Volatile internal var scanCount = 0
+            private set
         // Read-only display state for Settings. The service remains the owner of restoration.
         @Volatile private var visibleKeySession: java.lang.ref.WeakReference<VolumeKeyCastSession>? = null
         internal val keysTemporarilyEnabled get() = visibleKeySession?.get()?.isTemporary() == true || DeskLink.bt?.keys?.temporary==true
@@ -1292,10 +1294,16 @@ class CastService : Service() {
             return
         }
         if(targets.isEmpty() || paused) return
+        val labels = deviceStore.updateLabels(playing, localSocket = true)
+        if (labels.isNotEmpty()) {
+            for (d in labels) receiverNames[d.id] = RoomIdentity(d.id,d.name,d.roomName,d.deviceKey)
+            updateNotification(force = true)
+            DeskLink.service?.shareTransport()
+        }
         if(receiverNames.keys!=targets) {
             receiverNames.keys.retainAll(targets)
             for(d in deviceStore.loadDevices()) if(d.id in targets)
-                receiverNames.putIfAbsent(d.id,RoomIdentity(d.id,d.name,d.roomName))
+                receiverNames.putIfAbsent(d.id,RoomIdentity(d.id,d.name,d.roomName,d.deviceKey))
         }
         val live=playing.map { it.optString("ip") }.toSet()
         val lost=targets-live
@@ -1335,7 +1343,7 @@ class CastService : Service() {
                 if (scanGeneration!=revision || handle!=h || !running.get()) return@post
                 scanRunning=false
                 if(DeskLink.relay || returningLocal || paused || lan.address!=address || targets!=activeInitialIps.toSet())return@post
-                val ids=seen.map { RoomIdentity(it.id,it.name,it.roomName) }
+                val ids=seen.map { RoomIdentity(it.id,it.name,it.roomName,it.deviceKey) }
                 val permits=mutableListOf<String>()
                 for(old in original.filter { it.address in missing }){
                     val match=old.locate(original,ids)?:continue
@@ -1837,7 +1845,7 @@ class CastService : Service() {
                     val rawStats = if (DeskLink.relay) DeskLink.desktopStats() else NativeBridge.stats(h)
                     if (!running.get() || handle != h) return@bg
                     lastStats = rawStats
-                    AppLog.i(TAG, "STATS pushed=$pushed dropped=$dropped " + lastStats)
+                    AppLog.i(TAG, "STATS pushed=$pushed dropped=$dropped " + com.cozyting.app.cast.SpeakerLabels.forLog(lastStats))
                     if(!DeskLink.relay)encoder?.let { enc ->
                         AppLog.i(TAG, "DIRECT captureMax=${enc.peakCaptureMs} encodeMax=${enc.peakOutputMs} inputLost=${enc.lostInput} inputRecovered=${enc.recoveredInput}")
                     }
@@ -1881,7 +1889,7 @@ class CastService : Service() {
 
     private fun cachedDeviceNamesByIp(): Map<String, String> = runCatching {
         if (!::deviceStore.isInitialized) return@runCatching emptyMap<String, String>()
-        val rooms = if (DeskLink.online && DeskLink.canControl) DeskLink.state.rooms() else emptyList()
+        val rooms = if (DeskLink.online && DeskLink.canControl && (!running.get() || DeskLink.relay)) DeskLink.state.rooms() else emptyList()
         com.cozyting.app.cast.SpeakerLabels.labels(deviceStore.loadDevices(), rooms)
     }.getOrDefault(emptyMap())
 
@@ -2609,6 +2617,40 @@ class CastService : Service() {
         super.onDestroy()
     }
 
+    private var stopScanCounter: (() -> Unit)? = null
+    private var renewWakeAt=0L
+    private val checkStreamLocks=object:Runnable {
+        override fun run() {
+            if(!running.get() || castWifiLock!==wifiLock)return
+            val now=android.os.SystemClock.elapsedRealtime()
+            // Android can retire a lock while switching networks. Recover only
+            // during an active session, without toggling Wi-Fi or waking the display.
+            runCatching { wifiLock?.let { if(!it.isHeld)it.acquire() } }
+            runCatching {
+                wakeLock?.let {
+                    if(!it.isHeld || now>=renewWakeAt) {
+                        it.acquire(6*60*60*1000L)
+                        renewWakeAt=now+5*60*60*1000L
+                    }
+                }
+            }
+            main.postDelayed(this,30_000L)
+        }
+    }
+
+    @android.annotation.TargetApi(30)
+    private fun observeScanCompletions(wm:WifiManager) {
+        // Count system notifications only. Never request a scan, read SSIDs,
+        // BSSIDs or location data, or change any user network preference.
+        val callback=object:WifiManager.ScanResultsCallback(){
+            override fun onScanResultsAvailable() {
+                if(stopScanCounter!=null)scanCount++
+            }
+        }
+        wm.registerScanResultsCallback(mainExecutor,callback)
+        stopScanCounter={ wm.unregisterScanResultsCallback(callback) }
+    }
+
     private fun acquireLocks() {
         val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         @Suppress("DEPRECATION")
@@ -2619,6 +2661,12 @@ class CastService : Service() {
             wm.createWifiLock(wifiMode,"miplay").apply { setReferenceCounted(false); acquire() }
         }.onFailure { AppLog.w(TAG, "Wi-Fi lock unavailable: "+it.javaClass.simpleName) }.getOrNull()
         castWifiLock=wifiLock
+        scanCount=0
+        if(android.os.Build.VERSION.SDK_INT>=30 && stopScanCounter==null)
+            runCatching { observeScanCompletions(wm) }
+        renewWakeAt=android.os.SystemClock.elapsedRealtime()+5*60*60*1000L
+        main.removeCallbacks(checkStreamLocks)
+        main.postDelayed(checkStreamLocks,30_000L)
         wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "miplay:cast")
             .apply { setReferenceCounted(false); acquire(6 * 60 * 60 * 1000L) }
@@ -2632,6 +2680,9 @@ class CastService : Service() {
     }
 
     private fun releaseLocks() {
+        main.removeCallbacks(checkStreamLocks)
+        runCatching { stopScanCounter?.invoke() }
+        stopScanCounter=null
         runCatching { if (wifiLock?.isHeld == true) wifiLock?.release() }
         runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }
         if(castWifiLock===wifiLock)castWifiLock=null

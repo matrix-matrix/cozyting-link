@@ -26,7 +26,7 @@ internal sealed class Fader:Panel
             BackColor=White,AutoSize=false,AccessibleName=title,Cursor=Cursors.Hand};
         percent=new Label {Font=Face(9.5f,true),TextAlign=ContentAlignment.MiddleRight,ForeColor=Blue,Text="—"};
         ActionButton Step(string text,int delta,int x) {
-            var button=new ActionButton {Text=text,Font=Face(11,true),
+            var button=new ActionButton {Text=text,Font=Face(11,true),VolumeStep=delta,
                 AccessibleName=title+(delta<0?Words.Get("StepDown"):Words.Get("StepUp"))};
             button.SetBounds(x,1,27,29);
             button.Style(Soft,Blue,Soft);
@@ -77,9 +77,69 @@ internal sealed class Fader:Panel
     protected override void Dispose(bool disposing){if(disposing) quiet.Dispose();base.Dispose(disposing);}
 }
 
+// Keep a native menu item for mouse, keyboard, screen readers and dismissal.
+internal sealed class ReconnectMenu : ContextMenuStrip
+{
+    internal ToolStripMenuItem Command { get; } = new ReconnectCommand();
+    int Dip(int n)=>LogicalToDeviceUnits(n);
+
+    internal ReconnectMenu(){
+        ShowImageMargin=ShowCheckMargin=ShowItemToolTips=false;
+        AutoSize=false;
+        BackColor=White;
+        Renderer=new PopupBorder();
+        Items.Add(Command);
+        Command.AutoSize=false;
+        Command.Margin=Padding.Empty;
+        Command.Text=Words.Get("RetryMenu");
+        SetLayout();
+    }
+    protected override void OnOpening(System.ComponentModel.CancelEventArgs e){
+        SetLayout();
+        base.OnOpening(e);
+    }
+    internal void SetLayout(){
+        // ToolStripDropDownMenu applies its own two-pixel vertical gutter.
+        Padding=Padding.Empty;
+        Command.Size=new Size(Dip(Words.English?213:152),Dip(58));
+        Size=Command.Size+new Size(0,4);
+        PopupBorder.Round(this,Dip(11));
+    }
+    sealed class ReconnectCommand : ToolStripMenuItem {
+        protected override void OnPaint(PaintEventArgs e){
+            var g=e.Graphics;
+            int Dip(int n)=>Owner!.LogicalToDeviceUnits(n);
+            var hot=Selected && Enabled;
+            g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            var hover=Rectangle.Inflate(new Rectangle(Point.Empty,Size),-Dip(4),2-Dip(4));
+            using var path=Shape(hover,Dip(8));
+            using var brush=new SolidBrush(hot?Soft:White);
+            g.FillPath(brush,path);
+            var ink=Enabled?Blue:Muted;
+            var state=g.Save();
+            g.TranslateTransform(Dip(22),Height/2f);
+            g.ScaleTransform(Owner!.DeviceDpi/96f,Owner.DeviceDpi/96f);
+            using(var pen=new Pen(ink,1.8f){StartCap=System.Drawing.Drawing2D.LineCap.Round,
+                EndCap=System.Drawing.Drawing2D.LineCap.Round,LineJoin=System.Drawing.Drawing2D.LineJoin.Round}){
+                g.DrawArc(pen,-7,-7,14,14,14,310);
+                g.DrawLines(pen,new PointF[]{new(6,-8),new(6,-4),new(2,-4)});
+            }
+            g.Restore(state);
+            void Draw(string text,int y,int h,float pt,Color color,bool bold){
+                using var face=Face(pt,bold);
+                var area=new Rectangle(Dip(41),Dip(y)+(Height-Dip(55))/2,Width-Dip(48),Dip(h));
+                TextRenderer.DrawText(g,text,face,area,color,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix|
+                    TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
+            }
+            Draw(Text??"",5,24,9.6f,!Enabled?Muted:hot?Blue:Primary,true);
+            Draw(Words.Get("RetryContinues"),28,21,8.6f,Secondary,false);
+        }
+    }
+}
+
 internal sealed class SpeakerLine:Panel
 {
-    public readonly Speaker Device;
+    public Speaker Device {get; internal set;}
     public readonly CheckBox Pick;
     public readonly CheckBox Mobile,Computer;
     public readonly Label Title;
@@ -104,22 +164,72 @@ internal sealed class SpeakerLine:Panel
     }
     public readonly ActionButton Timing;
     public readonly ActionButton Reconnect;
+    public readonly ActionButton More;
+    readonly ReconnectMenu actions=new();
+    ToolStripMenuItem retryItem=>actions.Command;
+    readonly PopupAnchor menuToggle=new();
+    public event Action? RetryRequested;
+    bool retryAvailable,hovered,exposed,showRetry;
+    void RevealActions(){
+        if(IsDisposed || Disposing)return;
+        bool reveal=retryAvailable && !showRetry && (hovered || actions.Visible);
+        if(exposed==reveal)return;
+        exposed=reveal;
+        More.Visible=reveal;
+        int edge=reveal ? More.Left-LogicalToDeviceUnits(2) : Gain.Left;
+        Pick.Width=Math.Max(1,edge-Pick.Left);
+        Title.Width=Math.Max(1,edge-Title.Left-LogicalToDeviceUnits(3));
+    }
+    void RefreshPointer(){
+        if(!IsDisposed && !Disposing)UpdatePointer(PointToClient(Cursor.Position));
+    }
+    void UpdatePointer(Point point){
+        hovered=ClientRectangle.Contains(point) && point.X<Gain.Left &&
+            (point.Y<Math.Max(Pick.Bottom,Title.Bottom) || State.Bounds.Contains(point));
+        RevealActions();
+    }
+    void RequestRetry(){
+        if(!IsDisposed && retryAvailable && retryItem.Enabled)RetryRequested?.Invoke();
+    }
+    void OpenActions(){
+        if(menuToggle.Consume() || !retryAvailable || !retryItem.Enabled)return;
+        if(actions.Visible){actions.Close();return;}
+        actions.Show(this,More.Left,More.Bottom+LogicalToDeviceUnits(3));
+    }
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData){
+        if(retryAvailable && retryItem.Enabled && (keyData==Keys.Apps || keyData==(Keys.Shift|Keys.F10))){
+            OpenActions();return true;
+        }
+        return base.ProcessCmdKey(ref msg,keyData);
+    }
     public void ShowReconnect(bool show, bool enabled, bool stalled) {
-        Reconnect.Visible=show;
-        Reconnect.Enabled=enabled;
-        Timing.SetBounds(Timing.Left, LogicalToDeviceUnits(show?3:12), Timing.Width, LogicalToDeviceUnits(show?27:36));
-        if (!show) return;
-        Reconnect.SetBounds(Timing.Left, LogicalToDeviceUnits(33), Timing.Width, LogicalToDeviceUnits(27));
-        Reconnect.Text=Words.Get("RetryOne");
-        Reconnect.AccessibleName=Words.Get("RetryName",Pick.Text);
-        Reconnect.Style(stalled?Soft:White,stalled?Danger:Blue,Edge);
+        retryAvailable=show;
+        showRetry=show && stalled;
+        if((!show || showRetry || !enabled) && actions.Visible)actions.Close();
+        retryItem.Enabled=More.Enabled=Reconnect.Enabled=show && enabled;
+        var caption=Words.Get("RetryName",Pick.Text);
+        retryItem.Text=Words.Get("RetryMenu");
+        retryItem.AccessibleName=caption;
+        retryItem.AccessibleDescription=Words.Get("RetryOnlyHint");
+        More.AccessibleName=Words.Get("DeviceMenu",Pick.Text);
+        Reconnect.AccessibleName=caption;
+        Reconnect.Visible=showRetry;
+        Timing.SetBounds(Timing.Left,LogicalToDeviceUnits(showRetry?3:12),Timing.Width,LogicalToDeviceUnits(showRetry?27:36));
+        if(showRetry){
+            Reconnect.SetBounds(Timing.Left,LogicalToDeviceUnits(33),Timing.Width,LogicalToDeviceUnits(27));
+            Reconnect.Text=Words.Get("RetryOne");
+            Reconnect.Style(Soft,Danger,Edge);
+        }
+        RevealActions();
     }
     public readonly Label State;
     public readonly Fader Gain;
     public void SetCaption(string caption)
     {
         if(Pick.Text==caption)return;
-        Pick.Text=Pick.AccessibleName=Title.Text=caption;
+        Pick.Text=Pick.AccessibleName=Title.Text=Title.AccessibleName=caption;
+        Mobile.AccessibleName=caption+" · "+Mobile.Text;
+        Computer.AccessibleName=caption+" · "+Computer.Text;
         Gain.LabelAs(caption+Words.Get("VolumeSuffix"));
         Timing.AccessibleName=caption+Words.Get("OffsetSuffix");
     }
@@ -148,7 +258,37 @@ internal sealed class SpeakerLine:Panel
         }
         Mobile=Source(3,1,"Phone",67);
         Computer=Source(71,2,"Pc",54);
-        Controls.AddRange([Pick,State,Gain,Timing,Title,Mobile,Computer,Reconnect]);
+        More=new ActionButton{Text="⋯",Name="DeviceMore",TabStop=false,Visible=false,Font=Face(11,true),Cursor=Cursors.Hand};
+        More.SetBounds(190,4,24,24);
+        More.Style(White,Blue,White);
+        More.Click+=(_,_)=>OpenActions();
+        menuToggle.Bind(More);
+        menuToggle.Track(actions,More);
+        actions.Opening+=(_,args)=>args.Cancel=!retryAvailable || !retryItem.Enabled;
+        actions.Opened+=(_,_)=>{
+            More.Style(Soft,Blue,Soft);
+            RevealActions();
+        };
+        actions.Closed+=(_,_)=>{
+            if(IsDisposed || Disposing || More.IsDisposed)return;
+            More.Style(White,Blue,White);
+            // While a menu captures the pointer the row may never receive MouseLeave.
+            UpdatePointer(PointToClient(Cursor.Position));
+        };
+        retryItem.Click+=(_,_)=>RequestRetry();
+        Reconnect.Click+=(_,_)=>RequestRetry();
+        Controls.AddRange([Pick,State,Gain,Timing,Title,Mobile,Computer,Reconnect,More]);
+        More.BringToFront();
+        foreach(var part in new Control[]{Title,Pick,State,More}){
+            part.ContextMenuStrip=actions;
+            part.MouseEnter+=(_,_)=>{hovered=true;RevealActions();};
+            part.MouseLeave+=(_,_)=>RefreshPointer();
+        }
+        MouseMove+=(_,e)=>UpdatePointer(e.Location);
+        MouseLeave+=(_,_)=>RefreshPointer();
+        foreach(var part in new Control[]{Mobile,Computer,Gain,Timing})
+            part.MouseEnter+=(_,_)=>UpdatePointer(new Point(-1,-1));
+        Disposed+=(_,_)=>actions.Dispose();
         DoubleBuffered=true;
     }
     protected override void OnPaint(PaintEventArgs e)
@@ -192,6 +332,7 @@ internal sealed class TimingDialog:Form
         input.SetBounds(107,94,116,33);Controls.Add(input);
         var plus=ButtonAt("＋ 10",232,91,75);
         var clear=ButtonAt(Words.Get("Reset"),316,91,82);
+        CenterRow(minus,input,plus,clear);
         var total=LabelAt("",137,10,true);
         var bounds=LabelAt(Words.Get("OffsetRange", 50-group, 5000-group),171,9.1f);
         var tone=ButtonAt(Words.Get("TestAudio"),23,222,150);

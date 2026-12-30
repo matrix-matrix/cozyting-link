@@ -31,7 +31,7 @@ internal sealed class RoomSync
         foreach(var value in rooms){
             if(value is not JsonObject row)return null;
             if(selectedOnly && !row.Yes("on"))continue;
-            if(!found.TryGetValue(row.Text("id"),out var d) || result.Contains(d))return null;
+            if(!found.TryGetValue(row.Text("id"),out var d) || d.Conflicts(row.Text("deviceKey")) || result.Contains(d))return null;
             result.Add(d);
         }
         return result;
@@ -86,6 +86,11 @@ internal sealed partial class MainForm
         var wasDirect=Phone.Yes("direct");
         Phone=state;
         ObservePhoneGroup(state);
+        if(CanSyncRooms && state.Yes("direct") && session==null && !busy && !testing && !checkingGroup &&
+           state["rooms"] is JsonArray metadata)
+            UpdateReceiverLabels(metadata.OfType<JsonObject>().Where(r=>r.Yes("on") && r.Text("phase")=="streaming")
+                .Select(r=>new Speaker(r.Text("id"), r.Text("deviceName"),r.Text("roomName"),DeviceKey:r.Text("deviceKey"))),peer:true);
+
         foreach(var line in lines) RefreshCaption(line);
         if(wasDirect!=Phone.Yes("direct") || lines.Any(l=>l.Mobile.Visible!=(Independent||HasSeparate)))RenderLevels();
         if(session==null && (wasDirect || Phone.Yes("direct"))){SyncTiming();RenderLevels();}
@@ -125,6 +130,7 @@ internal sealed partial class MainForm
         config.Master=value;
         foreach(var room in live) {
             var d=Selected.First(x=>x.Id==room.Text("id"));
+            if(d.Conflicts(room.Text("deviceKey")))continue;
             int v=room.Number("volume",-1);
             if(v is <0 or >100)continue;
             v=Math.Min(v,limit);

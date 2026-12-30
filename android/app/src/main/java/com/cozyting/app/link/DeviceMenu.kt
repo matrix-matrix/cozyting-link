@@ -68,14 +68,7 @@ internal fun showDeviceMenu(anchor: View, colors: UiPalette, applyPreset: (Int) 
         orientation = LinearLayout.VERTICAL
         setPadding(dp(6), dp(6), dp(6), dp(6))
     }
-    val panel = PopupWindow(rows, minOf(dp(282), anchor.rootView.width - dp(24)), -2, true).apply {
-        setBackgroundDrawable(UiComponents.roundedDrawable(
-            if (colors.isDark) 0xFF1D2532.toInt() else 0xFFFFFFFF.toInt(),
-            dp(18).toFloat(), colors.panelBorder, dp(1)))
-        elevation = dp(10).toFloat()
-        isOutsideTouchable = true
-        inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
-    }
+    val panel = devicePanel(anchor, colors, rows, 282)
     val actions = listOf(
         Triple("←", R.string.assign_phone, R.string.preset_phone_hint),
         Triple("→", R.string.assign_pc, R.string.preset_pc_hint),
@@ -122,6 +115,78 @@ internal fun showDeviceMenu(anchor: View, colors: UiPalette, applyPreset: (Int) 
         }, LinearLayout.LayoutParams(0, -2, 1f))
         rows.addView(row, LinearLayout.LayoutParams(-1, -2))
     }
+    // Use the actual localized font metrics and the layout's symmetric padding.
+    // 282 dp is only a cap for large text, not a fixed width for short labels.
+    val free = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+    rows.measure(free, free)
+    panel.width = minOf(panel.width, rows.measuredWidth + dp(1))
     panel.showAsDropDown(anchor, 0, dp(4), Gravity.END)
+    return panel
+}
+
+private fun devicePanel(anchor: View, colors: UiPalette, rows: LinearLayout, width: Int): PopupWindow {
+    fun dp(v: Int) = UiComponents.dp(anchor.context, v)
+    return PopupWindow(rows, minOf(dp(width), anchor.rootView.width - dp(24)), -2, true).apply {
+        setBackgroundDrawable(UiComponents.roundedDrawable(
+            if (colors.isDark) 0xFF1D2532.toInt() else 0xFFFFFFFF.toInt(),
+            dp(18).toFloat(), colors.panelBorder, dp(1)))
+        elevation = dp(10).toFloat()
+        isOutsideTouchable = true
+        inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
+    }
+}
+
+/** Opening the title never sends a command. The action names exactly one target. */
+internal fun showRetryMenu(anchor: View, colors: UiPalette, caption: String, reconnect: () -> Unit): PopupWindow {
+    val ctx = anchor.context
+    fun dp(v: Int) = UiComponents.dp(ctx, v)
+    val rows = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(6), dp(6), dp(6), dp(6))
+    }
+    val panel = devicePanel(anchor, colors, rows, 270)
+    rows.addView(TextView(ctx).apply {
+        text = caption
+        textSize = 13f
+        setTextColor(colors.textSecondary)
+        setPadding(dp(10), dp(7), dp(10), dp(8))
+    }, LinearLayout.LayoutParams(-1, -2))
+    rows.addView(View(ctx).apply { setBackgroundColor(colors.panelBorder) },
+        LinearLayout.LayoutParams(-1, dp(1)).apply { marginStart=dp(10); marginEnd=dp(10) })
+    val action = LinearLayout(ctx).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        isFocusable = true
+        minimumHeight = dp(56)
+        setPadding(dp(10), dp(9), dp(10), dp(9))
+        background = UiComponents.rippleSurface(0, dp(12).toFloat(), colors.ripple)
+        contentDescription = ctx.getString(R.string.retry_action) + " · " + ctx.getString(R.string.retry_device_hint)
+        setOnClickListener {
+            panel.dismiss()
+            reconnect()
+        }
+    }
+    action.addView(android.widget.ImageView(ctx).apply {
+        setImageResource(R.drawable.ic_ui_refresh)
+        setColorFilter(colors.forSpeakerRows().selectedPillText)
+        setPadding(dp(6),dp(6),dp(6),dp(6))
+        background = UiComponents.roundedDrawable(colors.accentSoftBg, dp(9).toFloat())
+    }, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginEnd = dp(10) })
+    action.addView(LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(TextView(ctx).apply {
+            setText(R.string.retry_action)
+            setTextColor(colors.textPrimary)
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+        })
+        addView(TextView(ctx).apply {
+            setText(R.string.retry_device_hint)
+            textSize = 11f
+            setTextColor(colors.textSecondary)
+            setPadding(0, dp(2), 0, 0)
+        })
+    }, LinearLayout.LayoutParams(0, -2, 1f))
+    rows.addView(action, LinearLayout.LayoutParams(-1, -2))
+    panel.showAsDropDown(anchor, 0, dp(4), Gravity.START)
     return panel
 }

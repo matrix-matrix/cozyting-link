@@ -33,11 +33,11 @@ internal sealed class NetworkRecovery
     public static Speaker? Match(Speaker old,IReadOnlyList<Speaker> selected,IReadOnlyList<Speaker> available)
     {
         if(string.IsNullOrWhiteSpace(old.Name) || old.Name==old.Id)return null;
-        bool Same(Speaker d)=>d.Room==old.Room && d.Name==old.Name;
+        bool Same(Speaker d)=>old.SameReceiver(d) && (!old.Keyed || d.Keyed);
         var matches=available.Where(Same).ToArray();
         var exact=matches.FirstOrDefault(d=>d.Id==old.Id);
         if(exact!=null)return exact;
-        return !string.IsNullOrWhiteSpace(old.Room) && matches.Length==1 && selected.Count(Same)==1 &&
+        return (old.Keyed || !string.IsNullOrWhiteSpace(old.Room)) && matches.Length==1 && selected.Count(Same)==1 &&
             selected.All(d=>d.Id!=matches[0].Id)?matches[0]:null;
     }
 }
@@ -113,31 +113,37 @@ internal sealed partial class MainForm
             if(generation!=routeGeneration || closing || session!=owner || busy || !MiPlay.HasLan ||
                 !Selected.SequenceEqual(before))return;
             var permits=new List<string>();
+            var refreshed=new List<Speaker>();
             foreach(var old in before){
                 if(!joined.Contains(old.Id) || !reports.TryGetValue(old.Id,out var previous) ||
                    previous.Streaming || previous.RestartSuggested || previous.Error=="taken_over")continue;
                 var match=NetworkRecovery.Match(old,before,found);
                 if(match==null)continue;
-                if(match.Id==old.Id) { permits.Add(old.Id); continue; }
+                if(match.Id==old.Id) {
+                    permits.Add(old.Id);
+                    if(old.Keyed && old.DeviceKey==match.DeviceKey && old!=match)refreshed.Add(match);
+                    continue;
+                }
                 // The old address is never reused for a different room. Use
                 // the normal per-address firewall check before any new join.
                 if(SpeakerFirewall.Check([match]).Length>0){
                     failed=Words.Get("AddressAccess"); UpdateUi(); continue;
                 }
                 var wanted=Selected.Select(d=>d.Id==old.Id?match:d).ToList();
-                config.SetTrim(match,config.Trim(old));
-                if(config.SavedLevel(old) is int gain) config.SaveLevel(match,gain);
-                owner.Adjust(match.Id,config.Trim(match));
+                owner.Adjust(match.Id,config.Trim(old));
                 owner.Leave(old.Id);
                 joined.Remove(old.Id);reports.Remove(old.Id);applied.Remove(old.Id);health.Remove(old.Id);
                 owner.Join(match.Id);joined.Add(match.Id);
-                config.MoveSources(old,match);
+                config.Rebind(old,match);
                 config.Select(wanted);config.Save();
                 RouteLanes();
                 destinations.RemoveAll(d=>d.Id==old.Id || d.Id==match.Id);destinations.Add(match);
                 if(relayWindow.Interrupted)relayWindow.Clear();
                 DisplayList();Share();
             }
+            // Metadata and audio recovery are independent. A speaker may
+            // already report a new name while its media callback is pending.
+            if(refreshed.Count>0)UpdateReceiverLabels(refreshed);
             if(permits.Count>0) owner.Verify(permits);
         } catch(Exception ex){TraceRoute($"recover-check {ex.GetType().Name}");}
         finally {if(generation==routeGeneration)verifying=false;}

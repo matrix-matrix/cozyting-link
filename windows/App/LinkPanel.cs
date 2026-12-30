@@ -21,18 +21,20 @@ internal sealed class LinkSettings
     public int PcDelay {get;set;}
     public int PhoneDelay {get;set;}
     public bool Duck {get;set;}
+    public int DuckPercent {get;set;}=32;
     public bool Limit {get;set;}=true;
     public int IdleMinutes {get;set;}
     public void Normalize(){
         if(TrackChoice is not ("auto" or "phone" or "pc"))TrackChoice="auto";
         BtDevice??="";
         Pc=Math.Clamp(Pc,0,100);Phone=Math.Clamp(Phone,0,100);
+        DuckPercent=Math.Clamp(DuckPercent,0,100);
         Mode=Math.Clamp(Mode,0,3);PcDelay=Math.Clamp(PcDelay,0,1000);PhoneDelay=Math.Clamp(PhoneDelay,0,1000);
         IdleMinutes=Math.Clamp(IdleMinutes,0,60);
     }
 }
 
-internal sealed class LinkPanel: Panel
+internal sealed partial class LinkPanel: Panel
 {
     readonly MainForm owner;
     readonly LinkServer link;
@@ -42,6 +44,7 @@ internal sealed class LinkPanel: Panel
     readonly ActionButton scan,getAndroid,transportMode;
     readonly CheckBox bluetoothAuto,skipBooks;
     readonly ComboBox trackChoice;
+    readonly Label trackLabel;
     static readonly string[] trackChoices=["auto","phone","pc"];
     string discoveryHint="";
     bool scanning,found,automatic,guideOpen;
@@ -102,8 +105,10 @@ internal sealed class LinkPanel: Panel
         getAndroid=ButtonAt(a,Words.Get("GetAndroid"),359,8,190,()=>CompanionDialog.Open(owner));
         getAndroid.Name="AndroidDownload";
         getAndroid.Style(Soft,Blue,Soft);
-        address=Add(a,new ComboBox{Text=link.Address,AccessibleName=Words.Get("PhoneAddress"),Font=Face(9.6f),DropDownStyle=ComboBoxStyle.DropDown,DropDownWidth=340},16,49,234,30);
-        scan=ButtonAt(a,Words.Get("FindPhone"),257,45,94,async()=>await GuidedSearch());
+        scan=ButtonAt(a,Words.Get("FindPhone"),16,45,94,async()=>await GuidedSearch());
+        scan.Name="SearchPhone";
+        address=Add(a,new ComboBox{Text=link.Address,AccessibleName=Words.Get("PhoneAddress"),Font=Face(9.6f),DropDownStyle=ComboBoxStyle.DropDown,DropDownWidth=340},117,49,234,30);
+        address.Name="PhoneAddress";
         pair=ButtonAt(a,Words.Get("Pair"),358,45,94,async()=>await Pair());
         drop=ButtonAt(a,Words.Get("Unpair"),459,45,90,async()=>await Forget());
         pairText=TextAt(a,"",13,81,537,29,true,10);
@@ -133,7 +138,11 @@ internal sealed class LinkPanel: Panel
             note.Cursor=Cursors.Hand;
             note.Click+=(_,_)=>tile.PerformClick();
         }
-        var trackLabel=TextAt(routes,Words.Get("SpeakerTracks"),15,94,119,31);
+        trackLabel=TextAt(routes,Words.Get("SpeakerTracks"),15,94,119,31,false,9.2f);
+        trackLabel.Name="TrackLabel";
+        // WinForms centers label text slightly below the native check-box
+        // glyphs. Keep the control bounds aligned and center the ink as well.
+        trackLabel.Padding=new Padding(0,0,0,2);
         trackChoice=Choice(routes,139,96,166);
         trackChoice.Name="TrackChoice";
         trackChoice.AccessibleName=Words.Get("SpeakerTracks");
@@ -152,6 +161,10 @@ internal sealed class LinkPanel: Panel
             if(!IsDisposed)RefreshState();
         });
         bluetoothAuto.Name="BluetoothAuto";
+        routes.Layout+=(_,_)=>AlignTrackRow();
+        trackChoice.HandleCreated+=(_,_)=>AlignTrackRow();
+        trackChoice.SizeChanged+=(_,_)=>AlignTrackRow();
+        trackLabel.TextChanged+=(_,_)=>AlignTrackRow();
         var audioHelp=new[]{"BtCaptureHelp","BtVolumeHelp","BtRangeHelp"}
             .Select(key=>Words.Get(key).Replace("。","。\n").Replace(". ",".\n").Trim());
         help.AutoPopDelay=18000;
@@ -161,7 +174,7 @@ internal sealed class LinkPanel: Panel
         transportMode.Style(White,Blue,White);
         transportMode.Click+=(_,_)=>owner.ShowBluetooth();
         var b=Add(this,new Card(),22,mixerTop,564,mixerHeight);
-        TextAt(b,Words.Get("Mixer"),14,8,103,37,true,11);
+        var mixerTitle=TextAt(b,Words.Get("Mixer"),14,8,103,37,true,11);
         mode=Choice(b,121,13,161);
         mode.AccessibleName=Words.Get("Conflict");
         help.SetToolTip(mode,Words.Get("PolicyHelp"));
@@ -184,18 +197,26 @@ internal sealed class LinkPanel: Panel
         mobileDelay=Ms(b,413,98,87,0,1000,v=>{settings.PhoneDelay=v;owner.LinkChanged();});
         var pcMs=TextAt(b,"ms",505,52,40,29);
         var phoneMs=TextAt(b,"ms",505,97,40,29);
-        duck=Check(b,Words.Get("Duck"),17,135,293,v=>{settings.Duck=v;owner.LinkChanged();});
-        limit=Check(b,Words.Get("Limiter"),341,135,204,v=>{settings.Limit=v;owner.LinkChanged();});
+        limit=Check(b,Words.Get("Limiter"),17,135,204,v=>{settings.Limit=v;owner.LinkChanged();});
         var gainMenu=new ContextMenuStrip();
         gainMenu.Items.Add(Words.Get("PcMute"),null,(_,_)=>{settings.Pc=0;owner.LinkChanged();});
         gainMenu.Items.Add(Words.Get("PcRestore"),null,(_,_)=>{settings.Pc=100;owner.LinkChanged();});
         pc.ContextMenuStrip=gainMenu;
         help.SetToolTip(pc,Words.Get("PcTip"));
         var c=Add(this,new Card(),22,remoteTop,564,remoteHeight);
-        TextAt(c,Words.Get("RemotePhone"),14,7,99,31,true,11);
-        remoteState=TextAt(c,"",121,7,428,31);
-        sourceTitle=TextAt(c,SourcePrompt,15,40,140,30);
-        sourceTitle.TextAlign=ContentAlignment.MiddleRight;
+        TextAt(c,Words.Get("RemotePhone"),14,7,83,31,true,11);
+        remoteState=TextAt(c,"",104,7,227,31,false,9.2f);
+        remoteState.Name="RemotePhoneState";
+        duck=Check(c,Words.Get("Duck"),285,8,184,v=>{settings.Duck=v;owner.LinkChanged();RefreshDucking();});
+        duck.Name="PhoneDucking";
+        duckLevel=Add(c,new ActionButton{Font=Face(9f,true),Name="DuckPercent",CornerRadius=8,DropArrow=true},475,8,74,29);
+        duckLevel.Click+=(_,_)=>ShowDuckMenu();
+        duckToggle.Bind(duckLevel);
+        Disposed+=(_,_)=>duckMenu?.Dispose();
+        help.SetToolTip(duck,Words.Get("Duck"));
+        help.SetToolTip(duckLevel,Words.Get("DuckRetain"));
+        c.SizeChanged+=(_,_)=>ArrangeRemoteHeader();
+        sourceTitle=TextAt(c,SourcePrompt,15,42,140,30);
         sources=Choice(c,160,41,389);
         sources.AccessibleName=SourcePrompt;
         sources.DropDownWidth=260;
@@ -211,12 +232,20 @@ internal sealed class LinkPanel: Panel
         // The same panel becomes as wide as the desktop cards when stacked.
         // Keep edge controls pinned and give the extra width to the inputs.
         const AnchorStyles right = AnchorStyles.Top | AnchorStyles.Right;
-        foreach (Control part in new Control[] { getAndroid,scan,pair,drop,idleLabel,idle,minutes,
-            skipBooks,transportMode,pcLabel,phoneLabel,pcDelay,mobileDelay,pcMs,phoneMs,limit })
+        foreach (Control part in new Control[] { getAndroid,pair,drop,idleLabel,idle,minutes,
+            skipBooks,transportMode,pcLabel,phoneLabel,pcDelay,mobileDelay,pcMs,phoneMs,duck,duckLevel })
             part.Anchor = right;
         foreach (Control part in new Control[] { address,pairText,desc,accept,
-            routeHint,trackChoice,bluetoothAuto,level,pc,mobile,duck,remoteState,sources })
+            routeHint,trackChoice,bluetoothAuto,level,pc,mobile,remoteState,sources })
             part.Anchor = right | AnchorStyles.Left;
+        ChoiceRow(sourceTitle,sources,15);
+        ChoiceRow(mixerTitle,mode,8,level);
+        CenterRow(mixerTitle,level);
+        CenterRow(pcLabel,pcDelay,pcMs);
+        CenterRow(phoneLabel,mobileDelay,phoneMs);
+        CenterRow(scan,address,pair,drop);
+        CenterRow(control,accept,idleLabel,idle,minutes);
+        CenterRow(transportMode,bluetoothAuto);
         routes.TabIndex=0;b.TabIndex=1;c.TabIndex=2;a.TabIndex=3;
         a.AccessibleName=Words.Get("PhonePermissions");
         routes.AccessibleName=Words.Get("PlaybackRoute");
@@ -232,6 +261,28 @@ internal sealed class LinkPanel: Panel
         Disposed+=(_,_)=>{readTimer.Dispose();help.Dispose();gainMenu.Dispose();};
         ResumeLayout(true);
     }
+    // A native drop-down picks its own height from its font at each DPI.
+    // Center all three using their measured height in the same free band.
+    void AlignTrackRow(){
+        int middleTwice=routeCaptions[0].Bottom+bluetoothAuto.Top;
+        int gap=LogicalToDeviceUnits(12);
+        int captionWidth=trackLabel.PreferredWidth;
+        int left=trackLabel.Left+captionWidth+gap;
+        int width=skipBooks.Left-gap-left;
+        if(width>=LogicalToDeviceUnits(90)){
+            if(trackLabel.Width!=captionWidth)trackLabel.Width=captionWidth;
+            if(trackChoice.Left!=left || trackChoice.Width!=width)
+                trackChoice.SetBounds(left,trackChoice.Top,width,trackChoice.Height);
+        }
+        void Center(Control item){
+            int top=(middleTwice-item.Height+1)/2;
+            if(item.Top!=top)item.Top=top;
+        }
+        Center(trackLabel);
+        Center(trackChoice);
+        Center(skipBooks);
+    }
+
     internal const int ColumnDip = 608;
     internal void ArrangeCards(int panelWidth, int inset, int cardWidth, int dpi) {
         int Dip(int n) => (int)Math.Round(n*dpi/96d);
@@ -252,6 +303,7 @@ internal sealed class LinkPanel: Panel
         Row(choices,Dip(6));
         Row(routeCaptions,Dip(6));
         Row(transport,Dip(10));
+        AlignTrackRow();
         ResumeLayout(true);
     }
     int renderedMediaSerial;
@@ -313,6 +365,32 @@ internal sealed class LinkPanel: Panel
     internal static bool OfferSources(JsonObject? state,bool casting) =>
         casting && state.Yes("singleApp") && Items(state,"sources").Any(x=>x.Text("id").Length>0);
 
+    // Keep the device and status on one line. Only the middle caption
+    // stretches when moving between the stacked and side-by-side layouts.
+    void ArrangeRemoteHeader(bool reserveApp=false){
+        if(duck.Parent is not Control card || card.IsDisposed)return;
+        int Dip(int value)=>LogicalToDeviceUnits(value);
+        int Measure(string value)=>TextRenderer.MeasureText(value,duck.Font,Size.Empty,
+            TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix).Width+Dip(23);
+        int amountWidth=Dip(74);
+        int amountLeft=card.ClientSize.Width-Dip(15)-amountWidth;
+        int edge=amountLeft-Dip(5);
+        var label=Words.Get("Duck");
+        if(edge-Measure(label)-remoteState.Left<Dip(reserveApp?225:183))label=Words.Get("DuckShort");
+        if(duck.Text!=label)duck.Text=label;
+        duck.AccessibleName=Words.Get("Duck");
+        int width=Measure(label);
+        int left=edge-width;
+        if(duckLevel.Left!=amountLeft || duckLevel.Width!=amountWidth || duckLevel.Top!=remoteState.Top+(remoteState.Height-duckLevel.Height)/2)
+            duckLevel.SetBounds(amountLeft,remoteState.Top+(remoteState.Height-duckLevel.Height)/2,amountWidth,duckLevel.Height);
+        if(left<=remoteState.Left+Dip(12))return;
+        int top=remoteState.Top+(remoteState.Height-duck.Height)/2;
+        if(duck.Left!=left || duck.Width!=width || duck.Top!=top)
+            duck.SetBounds(left,top,width,duck.Height);
+        int available=left-Dip(10)-remoteState.Left;
+        if(remoteState.Width!=available)remoteState.Width=available;
+    }
+
     // Keep the capture mode and route visible even for long Android labels.
     string CastStatus(JsonObject? state,bool direct){
         var route=direct?Words.Get("PhoneDirect"):Words.Get("Mixing");
@@ -345,6 +423,7 @@ internal sealed class LinkPanel: Panel
     }
 
     internal void RenderRemote(JsonObject? state,bool online){
+        ArrangeRemoteHeader(online && state.Yes("singleApp") && (state.Yes("direct") || state.Yes("relay")));
         bool granted=online && state.Yes("control");
         bool direct=granted && state.Yes("direct");
         bool cast=direct || (granted && state.Yes("relay"));
@@ -400,7 +479,7 @@ internal sealed class LinkPanel: Panel
             }
             desc.ForeColor=hintKey!=null && link.Error=="" ? Blue : Secondary;
             control.Checked=settings.Control;accept.Checked=settings.Accept;
-            duck.Checked=settings.Duck;limit.Checked=settings.Limit;
+            RefreshDucking();limit.Checked=settings.Limit;
             if(!mode.DroppedDown && mode.SelectedIndex!=settings.Mode)mode.SelectedIndex=settings.Mode;
             pc.Display(settings.Pc,true,null);mobile.Display(settings.Phone,true,null);
             if(!pcDelay.Focused)pcDelay.Value=settings.PcDelay;
@@ -420,7 +499,7 @@ internal sealed class LinkPanel: Panel
                 settings.Control && settings.Accept && settings.Mode!=2 && !owner.OutputBusy;
             transportMode.Enabled=!owner.OutputBusy;
             var combined=owner.BtLive;
-            mobile.Enabled=mobileDelay.Enabled=duck.Enabled=!combined;
+            mobile.Enabled=mobileDelay.Enabled=!combined;
             help.SetToolTip(mobile,combined?Words.Get("BtShared"):"");
             if(combined) {
                 phoneInput.Text=Words.Get(owner.Phone.Text("btPath")=="active"?"BtIn":"InChecking");
@@ -442,15 +521,19 @@ internal sealed class LinkPanel: Panel
             }
             RenderRemote(phone,link.Online);
             if(combined)remoteState.Text=Words.Get("BtShared");
+            if(help.GetToolTip(remoteState)!=remoteState.Text)help.SetToolTip(remoteState,remoteState.Text);
         }finally{binding=false;}
     }
     internal void LanguageChanged(Func<string,string> translate)
     {
+        duckMenu?.Close();
         binding=true;
         try {
             Words.Refresh(this,translate,help);
             Words.RefreshChoices(mode,translate);
+            sources.AccessibleName=SourcePrompt;
             Words.RefreshChoices(trackChoice,translate);
+            AlignTrackRow();
             trackChoice.AccessibleName=Words.Get("SpeakerTracks");
             if(pc.ContextMenuStrip is { } gains)
                 foreach(ToolStripItem item in gains.Items)item.Text=translate(item.Text??"");

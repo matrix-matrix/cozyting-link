@@ -10,6 +10,43 @@ internal static class Theme
         Edge=Color.FromArgb(221,228,237), Green=Color.FromArgb(8,122,85),
         Danger=Color.FromArgb(185,57,39), White=Color.White;
     public static Font Face(float pt=10,bool bold=false)=> new("Microsoft YaHei UI",pt,bold?FontStyle.Bold:FontStyle.Regular);
+    // WinForms edits and drop-downs recalculate their native height on handle,
+    // font and monitor changes. Anchor rows to the measured vertical centre.
+    public static void CenterRow(Control anchor,params Control[] peers){
+        void Align(){
+            if(anchor.IsDisposed)return;
+            int middle=anchor.Top+anchor.Bottom;
+            foreach(var part in peers){
+                if(part.IsDisposed)continue;
+                int top=(middle-part.Height+1)/2;
+                if(part.Top!=top)part.Top=top;
+            }
+        }
+        anchor.Parent!.Layout+=(_,_)=>Align();
+        foreach(var peer in peers)peer.HandleCreated+=(_,_)=>Align();
+        Align();
+    }
+    public static void ChoiceRow(Label caption,ComboBox box,int inset,Control? next=null){
+        var parent=caption.Parent!;
+        caption.TextAlign=ContentAlignment.MiddleLeft;
+        // Align the label's text with the native field's inset text.
+        caption.Padding=new Padding(0,0,0,2);
+        CenterRow(caption,box);
+        void Fit(){
+            if(parent.IsDisposed || box.IsDisposed || caption.IsDisposed)return;
+            int width=caption.PreferredWidth;
+            int left=caption.Left+width+parent.LogicalToDeviceUnits(12);
+            int right=(next?.Left??parent.ClientSize.Width)-parent.LogicalToDeviceUnits(inset);
+            if(right-left<parent.LogicalToDeviceUnits(90))return;
+            if(caption.Width!=width)caption.Width=width;
+            if(box.Left!=left || box.Right!=right)
+                box.SetBounds(left,box.Top,right-left,box.Height);
+        }
+        parent.Layout+=(_,_)=>Fit();
+        caption.TextChanged+=(_,_)=>Fit();
+        box.HandleCreated+=(_,_)=>Fit();
+        Fit();
+    }
     public static GraphicsPath Shape(Rectangle bounds,int r)
     {
         var g=new GraphicsPath();
@@ -30,6 +67,47 @@ internal static class Theme
         g.FillPath(brush,path); g.DrawPath(pen,path);
     }
 }
+internal sealed class PopupBorder : ToolStripSystemRenderer
+{
+    public static void Round(Control view,int radius){
+        using var shape=Theme.Shape(view.ClientRectangle,radius);
+        view.Region=new Region(shape);
+    }
+    protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e){
+        var strip=e.ToolStrip;
+        var g=e.Graphics;
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        using var path=Theme.Shape(new Rectangle(0,0,strip.Width-1,strip.Height-1),strip.LogicalToDeviceUnits(11));
+        using var pen=new Pen(Theme.Edge);
+        g.DrawPath(pen,path);
+    }
+}
+
+// AutoClose processes mouse-down before the launcher's Click. Only consume
+// that press, so a subsequent click, keyboard opening or outside click works.
+internal sealed class PopupAnchor
+{
+    bool dismissed;
+    internal void Bind(Control button){
+        button.MouseLeave+=(_,_)=>{if(!Over(button))dismissed=false;};
+        button.MouseUp+=(_,_)=>dismissed=false;
+        button.KeyDown+=(_,_)=>dismissed=false;
+    }
+    static bool Over(Control button)=>!button.IsDisposed && button.IsHandleCreated &&
+        button.ClientRectangle.Contains(button.PointToClient(Cursor.Position));
+    internal void Track(ToolStripDropDown menu,Control button){
+        menu.Closing+=(_,e)=>Closing(e.CloseReason,Over(button) && (Control.MouseButtons&MouseButtons.Left)!=0);
+    }
+    internal void Closing(ToolStripDropDownCloseReason reason,bool onAnchor){
+        dismissed=onAnchor && reason is ToolStripDropDownCloseReason.AppClicked or ToolStripDropDownCloseReason.AppFocusChange;
+    }
+    internal bool Consume(){
+        bool prior=dismissed;
+        dismissed=false;
+        return prior;
+    }
+}
+
 internal sealed class Card : Panel
 {
     public Card() { DoubleBuffered=true; BackColor=Color.White; }
@@ -44,6 +122,9 @@ internal sealed class ActionButton : Button
     bool hover;
     public Color Background=Theme.White, Border=Theme.Edge;
     public bool GearLink { get; init; }
+    public int CornerRadius { get; init; } = 9;
+    public int VolumeStep { get; init; }
+    public bool DropArrow { get; init; }
     public string MediaAction { get; private set; } = "";
     bool pressed, flashing;
     int flashId;
@@ -98,9 +179,38 @@ internal sealed class ActionButton : Button
         if(GearLink) { PaintGearLink(e.Graphics);return; }
         if(MediaAction != "") { PaintMediaKey(e.Graphics); return; }
         var fill=!Enabled?Theme.Canvas:hover?(Background==Theme.Blue?Color.FromArgb(30,78,193):Theme.Soft):Background;
-        Theme.Box(this,e.Graphics,fill,Focused && ShowFocusCues?Theme.Blue:Border,9);
-        TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Enabled?ForeColor:Theme.Muted,
+        Theme.Box(this,e.Graphics,fill,Focused && ShowFocusCues?Theme.Blue:Border,CornerRadius);
+        var ink=Enabled?ForeColor:Theme.Muted;
+        if(VolumeStep!=0){PaintStep(e.Graphics,ink);return;}
+        if(DropArrow){PaintDropCaption(e.Graphics,ink);return;}
+        TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,ink,
             TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
+    }
+    // Font glyphs for + and − have different side bearings and baselines.
+    // Draw both across the actual client midpoint, including fractional DPI.
+    void PaintStep(Graphics g,Color ink){
+        float x=(Width-1)*.5f,y=(Height-1)*.5f;
+        float arm=Math.Min(Width,Height)*.175f;
+        using var pen=new Pen(ink,Math.Max(1.5f,Math.Min(Width,Height)*.068f)){
+            StartCap=LineCap.Round,EndCap=LineCap.Round};
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        g.DrawLine(pen,x-arm,y,x+arm,y);
+        if(VolumeStep>0)g.DrawLine(pen,x,y-arm,x,y+arm);
+    }
+    void PaintDropCaption(Graphics g,Color ink){
+        const TextFormatFlags flags=TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix|
+            TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter;
+        int gap=LogicalToDeviceUnits(6),arrow=LogicalToDeviceUnits(8);
+        int width=TextRenderer.MeasureText(g,Text,Font,new Size(int.MaxValue,Height),flags).Width;
+        int left=(Width-width-gap-arrow)/2;
+        TextRenderer.DrawText(g,Text,Font,new Rectangle(left,0,width+1,Height),ink,flags);
+        var x=left+width+gap;
+        var y=(Height-1)*.5f;
+        float h=arrow*.22f;
+        using var pen=new Pen(ink,Math.Max(1.3f,1.4f*DeviceDpi/96f)){
+            StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round};
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        g.DrawLines(pen,new PointF[]{new(x,y-h),new(x+arrow*.5f,y+h),new(x+arrow,y-h)});
     }
     void PaintMediaKey(Graphics g)
     {

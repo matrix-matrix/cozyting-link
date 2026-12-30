@@ -51,4 +51,18 @@
     <string name="desk_mute_fail">Check the connection, update both apps and allow remote control.</string>
     <string name="desk_muted">Speakers muted</string>
     <string name="desk_slider_caption">%1$s    %2$d%3$s</string>
+    <string name="duck_retain">PC volume during phone audio</string>
+    <string name="duck_to">To %1$d%%</string>
+    <string name="duck_mute">Mute</string>
+    <string name="duck_unchanged">No cut</string>
+    <string name="duck_original">Original volume</string>
+    <string name="duck_books">Books</string>
+    <string name="duck_normal">Default</string>
+    <string name="duck_light">Light</string>
+    <string name="duck_example">PC audio %1$d%% → %2$s%%</string>
+    <string name="duck_disabled">Off · PC volume is unchanged</string>
+    <string name="duck_desc">Keep %1$d%% of PC volume</string>
+    <string name="duck_preset">%1$s %2$d%%</string>
+    <string name="duck_tiny">Ducking</string>
+    <string name="duck_pct">%1$d%%</string>
 </resources>

@@ -116,7 +116,17 @@
   <data name="Phone" xml:space="preserve"><value>手机</value></data>
   <data name="PhoneGain" xml:space="preserve"><value>手机音源音量</value></data>
   <data name="Delay" xml:space="preserve"><value>延迟</value></data>
-  <data name="Duck" xml:space="preserve"><value>手机出声时自动压低电脑音量</value></data>
+  <data name="DuckShort" xml:space="preserve"><value>自动压低电脑声音</value></data>
+  <data name="DuckRetain" xml:space="preserve"><value>手机出声时，电脑音量保留</value></data>
+  <data name="DuckZero" xml:space="preserve"><value>静音</value></data>
+  <data name="DuckFull" xml:space="preserve"><value>保留原音量</value></data>
+  <data name="DuckBooks" xml:space="preserve"><value>听书</value></data>
+  <data name="DuckStandard" xml:space="preserve"><value>标准</value></data>
+  <data name="DuckLight" xml:space="preserve"><value>轻压</value></data>
+  <data name="DuckExample" xml:space="preserve"><value>电脑音源 {0}% → {1}%</value></data>
+  <data name="DuckOff" xml:space="preserve"><value>已关闭 · 电脑音量保持不变</value></data>
+  <data name="DuckValue" xml:space="preserve"><value>至 {0}%</value></data>
+  <data name="Duck" xml:space="preserve"><value>手机出声时压低电脑声音</value></data>
   <data name="Limiter" xml:space="preserve"><value>混音限幅</value></data>
   <data name="PcMute" xml:space="preserve"><value>电脑音源静音</value></data>
   <data name="PcRestore" xml:space="preserve"><value>恢复电脑音源 100%</value></data>
@@ -601,12 +611,17 @@
   <data name="AssignPhone" xml:space="preserve"><value>手机跟随电脑选择</value></data>
   <data name="AssignPc" xml:space="preserve"><value>电脑跟随手机选择</value></data>
   <data name="AssignAll" xml:space="preserve"><value>两端选择全部设备</value></data>
-  <data name="RetryOne" xml:space="preserve"><value>重连</value></data>
+  <data name="RetryMenu" xml:space="preserve"><value>重新连接此设备</value></data>
+  <data name="DeviceMenu" xml:space="preserve"><value>{0} 的设备操作</value></data>
+  <data name="RetryOne" xml:space="preserve"><value>重试</value></data>
   <data name="RetryName" xml:space="preserve"><value>重新连接 {0}</value></data>
+  <data name="RetryContinues" xml:space="preserve"><value>其他设备继续播放</value></data>
   <data name="RetryOnlyHint" xml:space="preserve"><value>只重连该设备，其他设备继续播放。</value></data>
-  <data name="RetryRestartHint" xml:space="preserve"><value>设备在线，但音频回连连续超时。请重启该设备，再点「重连」。</value></data>
+  <data name="RetryRestartHint" xml:space="preserve"><value>设备在线，但音频回连连续超时。请重启该设备，再点「重试」。</value></data>
   <data name="RetryRestartDevice" xml:space="preserve"><value>{0} 在线，但音频回连超时。请重启该设备后单独重连。</value></data>
   <data name="RetryTimeoutLabel" xml:space="preserve"><value>回连超时</value></data>
   <data name="RetryRecovering" xml:space="preserve"><value>正在重试</value></data>
   <data name="RetryBusy" xml:space="preserve"><value>正在连接或投送状态已改变，请稍后再试。</value></data>
+  <data name="PeerBuffering" xml:space="preserve"><value>协同网络波动，正在恢复</value></data>
+  <data name="PhoneStall" xml:space="preserve"><value>手机音频暂缺，电脑继续播放</value></data>
 </root>

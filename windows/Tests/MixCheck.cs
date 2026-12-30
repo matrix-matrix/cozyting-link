@@ -360,6 +360,38 @@ internal static class MixCheck
         Check(m.BackgroundGain is >.31f and <.33f,"automatic background reduction");
         for(int i=0;i<120;i++){Array.Fill(f,.03f);m.Process(f);}
         Check(m.BackgroundGain>.99f,"smooth recovery from ducking");
+        var inherited=System.Text.Json.JsonSerializer.Deserialize<LinkSettings>("""{"Duck":true,"Pc":80}""")!;
+        Check(inherited.DuckPercent==32 && inherited.Duck,"existing settings inherit 32% without losing the switch");
+        inherited.DuckPercent=119;inherited.Normalize();
+        Check(inherited.DuckPercent==100,"retained level bounded above");
+        inherited.DuckPercent=-3;inherited.Normalize();
+        Check(inherited.DuckPercent==0,"retained level bounded below");
+        options.Pc=80;options.Phone=70;
+        m.Clear();
+        for(int i=0;i<PlaybackDelay.Blocks(400);i++)m.Incoming.Push(frame);
+        foreach(int percent in new[]{32,15,0,60,37,100,1,99,32}){
+            options.DuckPercent=percent;
+            m.Set(options);
+            var saved=System.Text.Json.JsonSerializer.Deserialize<LinkSettings>(
+                System.Text.Json.JsonSerializer.Serialize(options))!;
+            Check(saved.DuckPercent==percent && saved.Pc==80,"retained ratio persists independently "+percent);
+            var before=m.BackgroundGain;
+            float goal=percent/100f;
+            for(int i=0;i<170;i++){
+                Array.Fill(f,.25f);m.Incoming.Push(frame);
+                m.Process(f,phoneSamples,pcSamples);
+                if(i==0)Check(Math.Abs(f[0]-(.35f+.2f*before))<.0003f &&
+                    Math.Abs(m.BackgroundGain-before)<=.411f,"smooth live change "+percent);
+            }
+            Check(Math.Abs(m.BackgroundGain-goal)<.0001f && Math.Abs(f[100]-(.35f+.2f*goal))<.0001f &&
+                Math.Abs(pcSamples[100]-6553)<2 && Math.Abs(phoneSamples[100]-11468)<2,
+                "only mixed PC audio is affected at "+percent+"%");
+        }
+        options.Duck=false;m.Set(options);
+        for(int i=0;i<170;i++){Array.Fill(f,.25f);m.Incoming.Push(frame);m.Process(f);}
+        Check(m.BackgroundGain==1f && Math.Abs(f[0]-.55f)<.001f,"switch off restores PC while phone continues");
+        options.Pc=100;options.Phone=100;
+
         m.Clear();options.Duck=false;options.PcDelay=15;options.PhoneDelay=0;m.Set(options);
         Array.Clear(f);f[0]=.25f;m.Process(f);
         Check(f[0]==0 && f[1440]==.25f,"15ms PC offset");

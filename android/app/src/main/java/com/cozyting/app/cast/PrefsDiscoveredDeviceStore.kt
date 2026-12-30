@@ -49,6 +49,7 @@ class PrefsDiscoveredDeviceStore(context: Context) {
                         nameFromDeviceInfo = nameFromDeviceInfo,
                         roomName = roomName,
                         roomInfoQueried = roomInfoQueried,
+                        deviceKey = SpeakerLabels.key(obj.optString("device_key")),
                     )
                 }
             }
@@ -56,7 +57,22 @@ class PrefsDiscoveredDeviceStore(context: Context) {
         return list
     }
 
-    fun saveDevices(devices: List<CastRouteSelection.Device>) {
+    // Shared by the UI, sender and peer service. Keep label-only updates
+    // atomic without touching selection, faders or per-device timing.
+    internal fun updateLabels(rows: List<JSONObject>, localSocket: Boolean): List<CastRouteSelection.Device> =
+        synchronized(recordLock) {
+            if (rows.isEmpty()) return@synchronized emptyList()
+            val byId = rows.associateBy { it.optString(if (localSocket) "ip" else "id") }
+            val changed = mutableListOf<CastRouteSelection.Device>()
+            val next = loadDevices().map { d ->
+                val row = byId[d.id] ?: return@map d
+                SpeakerLabels.updated(d, row, localSocket).also { if (it != d) changed.add(it) }
+            }
+            if (changed.isNotEmpty()) saveDevices(next)
+            changed
+        }
+
+    fun saveDevices(devices: List<CastRouteSelection.Device>) = synchronized(recordLock) {
         val cacheable = CastRouteSelection.extractCacheableDevices(devices, MAX_DEVICES)
         val arr = JSONArray()
         cacheable.forEach { d ->
@@ -68,6 +84,7 @@ class PrefsDiscoveredDeviceStore(context: Context) {
                     .put("protocol", (d.protocol ?: CastProtocol.MIPLAY).name)
                     .put("name_from_device_info", d.nameFromDeviceInfo)
                     .put("room_name", d.roomName)
+                    .put("device_key", d.deviceKey)
                     .put("room_info_queried", d.roomInfoQueried),
             )
         }
@@ -106,6 +123,7 @@ class PrefsDiscoveredDeviceStore(context: Context) {
     }
 
     companion object {
+        private val recordLock = Any()
         private const val PREFS = "cozyting_discovered_devices"
         private const val KEY_DEVICES = "devices_json"
         private const val KEY_LAST_SELECTED_SPEAKERS = "last_selected_speakers_json"

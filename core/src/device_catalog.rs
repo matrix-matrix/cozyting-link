@@ -132,6 +132,7 @@ pub struct Device {
     /// `true` 表示已完成包含 `roomName` 的只读 8899 `GET_DEVICE_INFO` 查询（即使 `roomName` 为空）；
     /// 旧版缓存缺少该字段时为 `false`，触发升级后首次冷启动补查一次。
     pub room_info_queried: bool,
+    pub device_key: String,
 }
 
 impl Device {
@@ -146,6 +147,7 @@ impl Device {
             protocol: None,
             name_from_device_info: false,
             room_name: String::new(),
+            device_key: String::new(),
             room_info_queried: false,
         }
     }
@@ -227,6 +229,7 @@ pub fn classify_discovered(
         protocol: if castable { Some(CastProtocol::MiPlay) } else { None },
         name_from_device_info: false,
         room_name: String::new(),
+        device_key: String::new(),
         room_info_queried: false,
     };
     let log_line = format!(
@@ -252,6 +255,7 @@ pub fn apply_resolved_device_info(row: &mut DiscoveredRow, meta: Option<&DeviceI
         return;
     };
     row.device.room_info_queried = true;
+    row.device.device_key.clone_from(&m.device_key);
     if let Some(clean_name) = m.mi_name.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         row.device.name = clean_name.to_string();
         row.device.name_from_device_info = true;
@@ -397,6 +401,11 @@ pub fn merge_cached_and_discovered_with_options(
             // 若本次未拿到 `miName`（如超时/跳过），保留缓存中已确认的 `miName`，
             // 不被 mDNS 老名字反向覆盖；若缓存是旧格式（name_from_device_info=false）则使用本次新名。
             if let Some(prev) = cached_by_id.get(copy.id.as_str()) {
+                if !copy.device_key.is_empty() && !prev.device_key.is_empty()
+                    && copy.device_key != prev.device_key { return copy; }
+                if copy.device_key.is_empty() && !copy.room_info_queried {
+                    copy.device_key.clone_from(&prev.device_key);
+                }
                 if !copy.name_from_device_info
                     && prev.name_from_device_info
                     && !prev.name.trim().is_empty()
@@ -682,7 +691,7 @@ pub fn device_to_json(d: &Device) -> String {
         .map(|p| json_escape(p.wire_name()))
         .unwrap_or_else(|| "null".into());
     format!(
-        "{{\"id\":{},\"name\":{},\"kind\":{},\"castable\":{},\"selected\":{},\"detail\":{},\"protocol\":{},\"name_from_device_info\":{},\"room_name\":{},\"room_info_queried\":{}}}",
+        "{{\"id\":{},\"name\":{},\"kind\":{},\"castable\":{},\"selected\":{},\"detail\":{},\"protocol\":{},\"name_from_device_info\":{},\"room_name\":{},\"device_key\":{},\"room_info_queried\":{}}}",
         json_escape(&d.id),
         json_escape(&d.name),
         json_escape(d.kind.as_str()),
@@ -692,6 +701,7 @@ pub fn device_to_json(d: &Device) -> String {
         proto,
         d.name_from_device_info,
         json_escape(&d.room_name),
+        json_escape(&d.device_key),
         d.room_info_queried,
     )
 }
@@ -843,6 +853,8 @@ pub fn parse_devices_json(raw: &str) -> Vec<Device> {
             protocol,
             name_from_device_info,
             room_name,
+            device_key: json_field_str(&obj, "device_key")
+                .filter(|k| k.len()==64 && k.bytes().all(|b| b.is_ascii_hexdigit())).unwrap_or_default(),
             room_info_queried,
         });
     }
@@ -1014,6 +1026,7 @@ mod tests {
                 protocol: Some(CastProtocol::MiPlay),
                 name_from_device_info: true,
                 room_name: "客厅".into(),
+                device_key: String::new(),
                 room_info_queried: true,
             },
             Device {
@@ -1026,6 +1039,7 @@ mod tests {
                 protocol: Some(CastProtocol::MiPlay),
                 name_from_device_info: false,
                 room_name: String::new(),
+                device_key: String::new(),
                 room_info_queried: false,
             },
             Device {
@@ -1038,6 +1052,7 @@ mod tests {
                 protocol: Some(CastProtocol::MiPlay),
                 name_from_device_info: false,
                 room_name: String::new(),
+                device_key: String::new(),
                 room_info_queried: false,
             },
         ])
@@ -1114,6 +1129,7 @@ mod tests {
         apply_resolved_device_info(
             &mut spk,
             Some(&DeviceInfoMeta {
+                device_key: String::new(),
                 mi_name: Some("Sound Pro-0001".into()),
                 room_name: Some("客厅".into()),
             }),
@@ -1137,6 +1153,7 @@ mod tests {
                 protocol: Some(CastProtocol::MiPlay),
                 name_from_device_info: true,
                 room_name: "客厅".into(),
+                device_key: String::new(),
                 room_info_queried: true,
             },
             Device {
@@ -1149,6 +1166,7 @@ mod tests {
                 protocol: Some(CastProtocol::MiPlay),
                 name_from_device_info: false,
                 room_name: String::new(),
+                device_key: String::new(),
                 room_info_queried: false,
             },
             Device {
@@ -1161,6 +1179,7 @@ mod tests {
                 protocol: Some(CastProtocol::MiPlay),
                 name_from_device_info: true,
                 room_name: "书房".into(),
+                device_key: String::new(),
                 room_info_queried: true,
             },
         ];
@@ -1180,6 +1199,7 @@ mod tests {
                 protocol: Some(CastProtocol::MiPlay),
                 name_from_device_info: false,
                 room_name: String::new(),
+                device_key: String::new(),
                 room_info_queried: false,
             },
             Device {
@@ -1192,6 +1212,7 @@ mod tests {
                 protocol: Some(CastProtocol::MiPlay),
                 name_from_device_info: false,
                 room_name: String::new(),
+                device_key: String::new(),
                 room_info_queried: false,
             },
         ];
@@ -1223,6 +1244,7 @@ mod tests {
             protocol: Some(CastProtocol::MiPlay),
             name_from_device_info: true,
             room_name: String::new(),
+            device_key: String::new(),
             room_info_queried: true,
         }];
         let merged_cleared = merge_cached_and_discovered(&parsed, &fresh_cleared);
@@ -1242,6 +1264,7 @@ mod tests {
             protocol: Some(CastProtocol::MiPlay),
             name_from_device_info: false,
             room_name: String::new(),
+            device_key: String::new(),
             room_info_queried: false,
         };
         let tv = Device {
@@ -1254,12 +1277,14 @@ mod tests {
             protocol: Some(CastProtocol::MiPlay),
             name_from_device_info: false,
             room_name: String::new(),
+            device_key: String::new(),
             room_info_queried: false,
         };
         let cached_mi_and_room = Device {
             name: "Sound Pro-0001".into(),
             name_from_device_info: true,
             room_name: String::new(),
+            device_key: String::new(),
             room_info_queried: true,
             ..spk.clone()
         };
@@ -1276,6 +1301,7 @@ mod tests {
             name: "Sound Pro-0001".into(),
             name_from_device_info: true,
             room_name: String::new(),
+            device_key: String::new(),
             room_info_queried: false,
             ..spk.clone()
         };
@@ -1313,6 +1339,7 @@ mod tests {
             protocol: Some(CastProtocol::MiPlay),
             name_from_device_info: true,
             room_name: "客厅".into(),
+            device_key: String::new(),
             room_info_queried: true,
         };
         let offline_cached = Device {
@@ -1325,6 +1352,7 @@ mod tests {
             protocol: Some(CastProtocol::MiPlay),
             name_from_device_info: true,
             room_name: "卧室".into(),
+            device_key: String::new(),
             room_info_queried: true,
         };
         let casting_cached = Device {
@@ -1337,6 +1365,7 @@ mod tests {
             protocol: Some(CastProtocol::MiPlay),
             name_from_device_info: true,
             room_name: "书房".into(),
+            device_key: String::new(),
             room_info_queried: true,
         };
         let cached = vec![online_cached, offline_cached, casting_cached];
@@ -1351,6 +1380,7 @@ mod tests {
             protocol: Some(CastProtocol::MiPlay),
             name_from_device_info: false,
             room_name: String::new(),
+            device_key: String::new(),
             room_info_queried: false,
         }];
         let active: HashSet<&str> = HashSet::from(["192.0.2.88"]);
@@ -1381,6 +1411,7 @@ mod tests {
                 protocol: Some(CastProtocol::Dlna),
                 name_from_device_info: false,
                 room_name: String::new(),
+                device_key: String::new(),
                 room_info_queried: false,
             },
             Device {
@@ -1393,6 +1424,7 @@ mod tests {
                 protocol: None,
                 name_from_device_info: false,
                 room_name: String::new(),
+                device_key: String::new(),
                 room_info_queried: false,
             },
         ]);

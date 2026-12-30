@@ -9,6 +9,11 @@ import com.cozyting.app.cast.CastProtocol
 import com.cozyting.app.cast.CastRouteSelection
 import com.cozyting.app.cast.CastRouteSelection.Kind
 import com.cozyting.app.cast.PrefsDiscoveredDeviceStore
+import com.cozyting.app.cast.SpeakerLabels
+import com.cozyting.app.link.DeskLink
+import com.cozyting.app.link.SpeakerAssignment
+import com.cozyting.app.RoomIdentity
+import org.json.JSONObject
 import com.cozyting.app.update.AppUpdateManager
 import com.cozyting.app.update.UpdateHttpClient
 import org.junit.After
@@ -45,6 +50,53 @@ class UserStatePersistenceTest {
         CastService.lastStats = ""
         AppUpdateManager.resetForTest()
         AppLocaleManager.saveSelectedLanguage(ctx, AppLanguage.SYSTEM)
+    }
+
+    @Test
+    fun renamedPeerSurvivesRelaunchWithoutAffectingOtherRoomOrSelection() {
+        val db = PrefsDiscoveredDeviceStore(ctx)
+        val settings = PrefsCastSettingsStore(ctx)
+        val a = CastRouteSelection.Device("192.0.2.1", "Screen", Kind.SPEAKER, true, roomName="East",deviceKey="a".repeat(64))
+        val b = a.copy(id="192.0.2.2", name="Bedroom",deviceKey="b".repeat(64))
+        val assigned = SpeakerAssignment(mapOf(a.id to 3,b.id to 1))
+        db.saveDevices(listOf(a,b))
+        db.saveLastSelectedSpeakerIds(listOf(a.id,b.id))
+        DeskLink.setTrim(ctx,b.id,20)
+        settings.saveSpeakerVolumes(mapOf(a.id to 40,b.id to 20))
+        val rename = JSONObject().put("id",b.id).put("deviceKey",b.deviceKey)
+            .put("roomName","East").put("deviceName","Screen")
+        assertEquals(b.id, db.updateLabels(listOf(rename), false).single().id)
+        assertTrue(db.updateLabels(listOf(rename), false).isEmpty())
+        val next = PrefsDiscoveredDeviceStore(ctx).loadDevices()
+        assertEquals(listOf("Screen","Screen"), next.map { it.name })
+        assertEquals(listOf(a.deviceKey,b.deviceKey), next.map { it.deviceKey })
+        assertEquals(listOf(a.id,b.id), db.loadLastSelectedSpeakerIds())
+        assertEquals(20,DeskLink.roomTrim(ctx,next[1].id))
+        assertEquals(setOf(a.id), assigned.assigned(2))
+        assertEquals(mapOf(a.id to 40,b.id to 20),settings.loadSpeakerVolumes())
+        assertTrue(!SpeakerLabels.forLog(db.loadRawJson()).contains(a.deviceKey))
+        rename.put("deviceKey",a.deviceKey).put("deviceName","Different")
+        assertTrue(db.updateLabels(listOf(rename),false).isEmpty())
+        val previous = CastRouteSelection.State(false,setOf(b.id),next)
+        assertTrue(CastRouteSelection.mergeDiscovered(previous,listOf(a.copy(id=b.id))).selectedSpeakerIds.isEmpty())
+    }
+
+    @Test
+    fun legacyDeviceLearnsIdentityAndIgnoresPartialAndStaleReports() {
+        val d = CastRouteSelection.Device("192.0.2.3","Before",Kind.SPEAKER,true,roomName="West")
+        val id = "d".repeat(64)
+        val live = JSONObject().put("ip",d.id).put("device_key",id).put("mi_name","After")
+        val next = SpeakerLabels.updated(d,live,true)
+        assertEquals(id,next.deviceKey)
+        assertEquals("After",next.name)
+        assertEquals("West",next.roomName)
+        assertEquals(next,SpeakerLabels.updated(next,live.put("mi_name"," "),true))
+        val stale = JSONObject().put("id",d.id).put("deviceKey",id).put("phase","idle").put("deviceName","Before")
+        assertEquals("West·After",SpeakerLabels.labels(listOf(next),listOf(stale))[d.id])
+        val known = RoomIdentity(d.id,"Before","West",id)
+        val moved = known.copy(address="192.0.2.4",name="After")
+        assertEquals(moved,known.locate(listOf(known),listOf(moved)))
+        assertNull(known.locate(listOf(known),listOf(known.copy(deviceKey="e".repeat(64)))))
     }
 
     @Test

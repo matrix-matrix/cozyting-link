@@ -1,4 +1,4 @@
-CozyTing Link for Windows 1.1.2
+CozyTing Link for Windows 1.1.3
 
 Start casting
 1. Connect your computer and MiPlay speakers or smart displays to the same home network.
@@ -8,7 +8,7 @@ Start casting
 
 Choose sources per speaker
 
-Pair both 1.1.2 apps on the same LAN. Allow both remote controls and phone audio reception. Select Phone, PC or both on each speaker in Outputs. The phone home screen shows the same choices. Choose Both to start casting. For example, select both on the living room speaker and only Phone in the bedroom. You hear the book with music in the living room and just the book in the bedroom. Clear Phone in the living room to play different sources on the two speakers.
+Pair both 1.1.3 apps on the same LAN. Allow both remote controls and phone audio reception. Select Phone, PC or both on each speaker in Outputs. The phone home screen shows the same choices. Choose Both to start casting. For example, select both on the living room speaker and only Phone in the bedroom. You hear the book with music in the living room and just the book in the bedroom. Clear Phone in the living room to play different sources on the two speakers.
 Use Assign to copy one list to the other or select all for both. Select a new destination before removing the last one for an active source. Bluetooth merges the audio at the PC and needs identical selections. Use Wi-Fi for separate or partially mixed outputs.
 
 Optional startup
@@ -17,7 +17,7 @@ In Settings → General, enable Launch at sign-in to start in the Windows tray. 
 
 Control playback from a smart display
 
-Update both clients to 1.1.2, allow remote control on both ends and enable notification access on Android. The player must expose system media controls. Tested on two Xiaomi Smart Display 10 units. Other models may not send every button event.
+Update both clients to 1.1.3, allow remote control on both ends and enable notification access on Android. The player must expose system media controls. Tested on two Xiaomi Smart Display 10 units. Other models may not send every button event.
 
 1. On the MiPlay screen, pause either display to pause active supported players. Play resumes the sessions Link paused for this group. In a single-source cast, only the casting device responds.
 2. In Phone link → Playback → Speaker skips, choose Auto, Phone or PC. The setting syncs with Android. Previous and Next affect one active player without a prompt.
@@ -28,7 +28,7 @@ Update both clients to 1.1.2, allow remote control on both ends and enable notif
 Volume and delay
 In PC only or Both, make sure the default Windows output is the one Link is using. With system volume control active, the keyboard’s media mute key, the taskbar speaker icon, the speaker beside Master in Link and a paired phone with remote control enabled all control one cast mute.
 For example, mute with the keyboard and unmute in Link on the phone. The whole mix goes quiet, including phone audio. Playback continues and each speaker keeps its volume. The phone’s silent mode and Do Not Disturb setting are independent.
-Start a Wi-Fi mix with Balanced (400 ms). Update both apps to 1.1.2, select Phone and PC for the same speaker and choose Both. Adaptive buffering starts automatically.
+Start a Wi-Fi mix with Balanced (400 ms). Update both apps to 1.1.3, select Phone and PC for the same speaker and choose Both. Adaptive buffering starts automatically.
 At 400 ms the PC holds about 149 ms of phone input initially. Repeated delays can raise that target to about 299 ms. After about 22 seconds of stable input, it gradually falls. Phone audio can play slightly later than PC audio. Group delay and speaker offsets stay unchanged.
 Try 800 ms or a wired LAN connection for the PC if narration still breaks up. Only adjust speaker offsets if one device consistently plays early or late. A prolonged outage on both paths can still cause gaps. This buffer does not apply to single-source casting or Bluetooth input.
 When you end PC casting, Link restores the original PC volume and mute state. In Phone only, the PC’s volume keys and mute control the PC. If you switch the default output while casting, check the selected output before using system mute.

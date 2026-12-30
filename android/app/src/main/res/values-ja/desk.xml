@@ -51,4 +51,18 @@
     <string name="desk_mute_fail">接続と両アプリのバージョン、リモコンの権限を確認してください</string>
     <string name="desk_muted">スピーカーをミュート中</string>
     <string name="desk_slider_caption">%1$s    %2$d%3$s</string>
+    <string name="duck_retain">スマホの音声再生中に残す PC 音量</string>
+    <string name="duck_to">%1$d%% に</string>
+    <string name="duck_mute">消音</string>
+    <string name="duck_unchanged">変更なし</string>
+    <string name="duck_original">元の音量</string>
+    <string name="duck_books">朗読</string>
+    <string name="duck_normal">標準</string>
+    <string name="duck_light">軽め</string>
+    <string name="duck_example">PC 音量 %1$d%% → %2$s%%</string>
+    <string name="duck_disabled">オフ · PC 音量は変わりません</string>
+    <string name="duck_desc">PC 音量を %1$d%% に調整</string>
+    <string name="duck_preset">%1$s %2$d%%</string>
+    <string name="duck_tiny">自動調整</string>
+    <string name="duck_pct">%1$d%%</string>
 </resources>

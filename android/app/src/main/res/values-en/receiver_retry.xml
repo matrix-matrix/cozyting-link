@@ -3,11 +3,11 @@
     <string name="preset_phone_hint">Use the PC selection on the phone</string>
     <string name="preset_pc_hint">Use the phone selection on the PC</string>
     <string name="preset_all_hint">Send both sources to every device</string>
-    <string name="retry_speaker">Retry</string>
+    <string name="retry_action">Reconnect this device</string>
     <string name="retry_device">Reconnect %1$s</string>
     <string name="retry_device_started">Reconnecting %1$s</string>
     <string name="retry_device_busy">Already connecting or the route changed. Try again shortly.</string>
-    <string name="retry_device_restart">Device online, but audio callbacks timed out repeatedly. Restart this device and tap Retry.</string>
+    <string name="retry_device_restart">Audio connection timed out repeatedly. Restart the device, tap its icon or name, then choose “Reconnect this device”.</string>
     <string name="retry_device_timeout">Audio timed out</string>
     <string name="retry_device_auto">Retrying audio</string>
     <string name="retry_device_hint">Other devices will keep playing.</string>

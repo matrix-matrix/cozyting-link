@@ -42,9 +42,10 @@ internal static class ReceiverDiscovery
 {
     public static bool Same(Speaker expected,Speaker actual) =>
         actual.Castable && expected.Id==actual.Id &&
+        (expected.Keyed ? expected.DeviceKey==actual.DeviceKey :
         !string.IsNullOrWhiteSpace(expected.Name) && expected.Name!=expected.Id &&
         string.Equals(expected.Name.Trim(),actual.Name?.Trim(),StringComparison.Ordinal) &&
-        (string.IsNullOrWhiteSpace(expected.Room) || expected.Room.Trim()==actual.Room?.Trim());
+        (string.IsNullOrWhiteSpace(expected.Room) || expected.Room.Trim()==actual.Room?.Trim()));
 
     public static string[] ActiveIds(JsonArray? rooms,bool selectedOnly)
     {
@@ -62,13 +63,31 @@ internal static class ReceiverDiscovery
 
     // The paired peer may narrow the expected identity but cannot replace a
     // saved identity. Only an independent local discovery can add a new target.
-    public static bool Consistent(Speaker d,JsonObject? phone)
+    internal enum Agreement { NoReport, Key, Legacy, StaleCaption, KeyConflict, CaptionConflict }
+
+    public static Agreement Compare(Speaker d,JsonObject? phone,IReadOnlyList<Speaker>? selected=null)
     {
         var item=RoomSync.PhoneRoom(phone,d.Id);
+        if(item==null)return Agreement.NoReport;
+        var key=item.Text("deviceKey");
+        if(d.Keyed && key.Length>0)
+            return d.DeviceKey==key?Agreement.Key:Agreement.KeyConflict;
         string name=item.Text("deviceName").Trim(), room=item.Text("roomName").Trim();
-        return (name=="" || name==d.Id || name==d.Name?.Trim()) &&
-               (room=="" || room==d.Room?.Trim());
+        if((name=="" || name==d.Id || name==d.Name?.Trim()) && (room=="" || room==d.Room?.Trim()))
+            return Agreement.Legacy;
+
+        // A phone may still have a pre-upgrade caption even though both its
+        // view and the PC show the latest report. A caption is not an identity.
+        // Only an already-selected, locally pinned key independently verified
+        // again at this address can resolve that disagreement.
+        if(d.Keyed && key.Length==0 && selected?.Count(s=>s.Keyed && s.DeviceKey==d.DeviceKey)==1 &&
+           selected.Any(s=>s.Id==d.Id && s.DeviceKey==d.DeviceKey))
+            return Agreement.StaleCaption;
+        return Agreement.CaptionConflict;
     }
+
+    public static bool Consistent(Speaker d,JsonObject? phone,IReadOnlyList<Speaker>? selected=null)=>
+        Compare(d,phone,selected) is not (Agreement.KeyConflict or Agreement.CaptionConflict);
 
     public static async Task<List<Speaker>> Resolve(
         IReadOnlyList<Speaker> known, string[] requested,
@@ -85,8 +104,8 @@ internal static class ReceiverDiscovery
         foreach(var (id,info) in await Task.WhenAll(probes)){
             if(info==null || string.IsNullOrWhiteSpace(info.Name))continue;
             var d=expected[id];
-            if(Same(d,info))verified.Add(d);
-            else if(d.Name!=info.Name || !string.IsNullOrWhiteSpace(info.Room))conflicts.Add(id);
+            if(Same(d,info))verified.Add(info);
+            else if(d.Conflicts(info.DeviceKey) || d.Name!=info.Name || !string.IsNullOrWhiteSpace(info.Room))conflicts.Add(id);
         }
         if(full || verified.Count!=requested.Length){
             var rows=await browse();
@@ -142,7 +161,10 @@ internal sealed partial class MainForm
     }
     void InstallDiscovery(List<Speaker> devices)
     {
-        destinations=devices.OrderBy(d=>d.Room).ThenBy(d=>d.Name).ThenBy(d=>d.Id).ToList();
+        // A failed identity lookup must not cause a stale mDNS row to
+        // replace a verified selection, even when it has the same address.
+        destinations=devices.Where(d=>d.Keyed || !Selected.Any(old=>old.Id==d.Id && old.Keyed))
+            .OrderBy(d=>d.Room).ThenBy(d=>d.Name).ThenBy(d=>d.Id).ToList();
         RoomSelection.Match(config,destinations);
         config.Save();
         DisplayList();
@@ -177,6 +199,49 @@ internal sealed partial class MainForm
             automaticBrowse=false;
             discovery.Finish(revision,Environment.TickCount64,complete);
         }
+    }
+
+    // The current sender owns live labels. A paired peer can only refresh a
+    // device we already identified locally. Do not rebuild rows or audio lanes.
+    void UpdateReceiverLabels(IEnumerable<Speaker> readings,bool live=false,bool peer=false)
+    {
+        bool changed=false;
+        foreach(var value in readings){
+            var old=Selected.Find(d=>d.Id==value.Id)??destinations.Find(d=>d.Id==value.Id);
+            if(old==null || peer && (!old.Keyed || old.DeviceKey!=value.DeviceKey))continue;
+            var next=old.WithMetadata(value.Name,value.Room,value.DeviceKey,live);
+            if(old==next)continue;
+            config.Rebind(old,next);
+            int i=destinations.FindIndex(d=>d.Matches(old));
+            if(i>=0)destinations[i]=next;
+            foreach(var line in lines.Where(l=>l.Device.Matches(old))){
+                line.Device=next;
+                RefreshCaption(line);
+                line.Reconnect.AccessibleName=Words.Get("RetryName",next);
+            }
+            changed=true;
+        }
+        if(!changed)return;
+        checkedGroup=[];
+        config.Save();
+        Share();
+    }
+
+    long nextLabelCheck;
+    async Task RefreshIdleLabels()
+    {
+        long now=Environment.TickCount64;
+        if(now<nextLabelCheck || !CanBrowseIdle || automaticBrowse || Phone.Yes("direct") || discovery.Pending)return;
+        nextLabelCheck=now+30000;
+        int epoch=lanEpoch;
+        var previous=destinations.ToArray();
+        try {
+            foreach(var batch in previous.Where(d=>d.Castable).Chunk(4)){
+                var result=await Task.WhenAll(batch.Select(d=>Task.Run(()=>MiPlay.Identity(d.Id))));
+                if(epoch!=lanEpoch || !CanBrowseIdle || Phone.Yes("direct") || automaticBrowse || IsDisposed)return;
+                UpdateReceiverLabels(result.OfType<Speaker>().Where(d=>destinations.Any(s=>s.Id==d.Id && batch.Contains(s))));
+            }
+        } catch(Exception ex){TraceRoute("labels "+ex.GetType().Name);}
     }
 
     string[] IntendedRooms()=>Independent?OutputIds(3):Phone.Yes("direct") && CanSyncRooms
@@ -216,11 +281,18 @@ internal sealed partial class MainForm
                     .WaitAsync(TimeSpan.FromSeconds(5));
             if(!Valid())return null;
             var group=ids.Select(id=>verified.Find(d=>id==d.Id)).OfType<Speaker>().ToList();
-            if(group.Count!=ids.Length || phone && group.Any(d=>!ReceiverDiscovery.Consistent(d,Phone))){
+            if(phone){
+                var checks=group.Select(d=>ReceiverDiscovery.Compare(d,Phone,original)).ToArray();
+                TraceRoute($"discovery peer={string.Join(",",checks)}");
+            }
+            if(group.Count!=ids.Length || phone && group.Any(d=>!ReceiverDiscovery.Consistent(d,Phone,original))){
                 TraceRoute($"discovery reject required={ids.Length} verified={group.Count}");
                 RouteFailure(Words.Get("GroupNotReady"));return null;
             }
             if(!recent){
+                foreach(var updated in group)
+                    if(known.Find(d=>d.Id==updated.Id) is {} old && old!=updated && ReceiverDiscovery.Same(old,updated))
+                        config.Rebind(old,updated);
                 destinations.RemoveAll(d=>ids.Contains(d.Id));
                 destinations.AddRange(group);
                 DisplayList();

@@ -31,13 +31,14 @@ internal class RouteRecovery {
     }
 }
 
-internal data class RoomIdentity(val address:String,val name:String,val room:String) {
+internal data class RoomIdentity(val address:String,val name:String,val room:String,val deviceKey:String="") {
     // A DHCP change is safe to map only if there is one matching device on both sides.
     fun locate(previous: List<RoomIdentity>, seen: List<RoomIdentity>): RoomIdentity? {
         if(name.isBlank() || name==address) return null
-        val matches=seen.filter { it.name==name && it.room==room }
+        fun same(d:RoomIdentity)=if(deviceKey.isNotEmpty())deviceKey==d.deviceKey else d.name==name && d.room==room
+        val matches=seen.filter(::same)
         matches.singleOrNull { it.address==address }?.let { return it }
-        if(room.isBlank() || previous.count {it.name==name && it.room==room}!=1) return null
+        if((deviceKey.isBlank() && room.isBlank()) || previous.count(::same)!=1) return null
         return matches.singleOrNull()?.takeIf { new -> previous.none { it.address==new.address } }
     }
 }

@@ -26,6 +26,7 @@ internal static class GroupTests
         if(args is ["--update"]) return UpdateCheck.Run().GetAwaiter().GetResult();
         if(args is ["--verify-release"] or ["--verify-release",_,_]) return UpdateCheck.VerifyBuild(args).GetAwaiter().GetResult();
         if(args is ["--vendor-check"]) return DriverCheck.VerifyVendor().GetAwaiter().GetResult();
+        if(args is ["--congestion"]) return Congested().GetAwaiter().GetResult();
         if(args is ["--retry-one"]) return RetryOne().GetAwaiter().GetResult();
         if(args.Contains("--layout")) return LayoutCheck.Run();
         if(args is ["--tray"])return SimulatedLogin();
@@ -67,7 +68,7 @@ internal static class GroupTests
     static async Task<int> SplitTest()
     {
         using var a=new Receiver("127.0.0.2",50);
-        using var b=new Receiver("127.0.0.3",30);
+        using var b=new Receiver("127.0.0.3",30){DisplayName="旧名称"};
         using var core=new MiPlay(400);
         var connect=Task.Run(()=>core.Connect([a.Ip,b.Ip],400));
         byte[] silent=[0x21,0x10,4,0x60,0x8c,0x1c];
@@ -75,6 +76,9 @@ internal static class GroupTests
         for(int i=0;i<480 && !connect.IsCompleted;i++){core.Send(silent,silent.Length);await Task.Delay(21);}
         var status=await connect.WaitAsync(TimeSpan.FromSeconds(2));
         Ensure(status.Receivers.Length==2,"two receivers on same timeline");
+        var start=status.Receivers.Single(r=>r.Ip==b.Ip);
+        Ensure(start.MiName=="旧名称" && Speaker.ValidKey(start.DeviceKey),"initial session identity");
+        b.DisplayName="卧室·新的名称";
         static bool Seen(Receiver r,byte[] marker)=>r.Packets.Any(p=>p.AsSpan().IndexOf(marker)>=0);
         async Task Probe(int left,int right,int first){
             byte[] Code(int lane)=>Enumerable.Repeat((byte)(first+lane),28).ToArray();
@@ -94,7 +98,78 @@ internal static class GroupTests
         for(int i=0;i<30;i++){enc.Encode(pcm,core,$"{a.Ip}=2,{b.Ip}=1",false);await Task.Delay(21);}
         await Until(()=>a.Packets.Count>before+10);
         Ensure(core.Dropped==0,"three live encoders produce aligned packets");
+        for(int i=0;i<280 && core.Stats().Receivers.Single(r=>r.Ip==b.Ip).MiName!=b.DisplayName;i++){
+            enc.Encode(pcm,core,$"{a.Ip}=3,{b.Ip}=1",false);
+            await Task.Delay(21);
+        }
+        var updated=core.Stats().Receivers.Single(r=>r.Ip==b.Ip);
+        Ensure(updated.MiName==b.DisplayName && updated.RoomName=="模拟房间" && updated.DeviceKey==start.DeviceKey &&
+            updated.Written>start.Written && a.Sessions==1 && b.Sessions==1 && a.Volume==50 && b.Volume==30,
+            "live rename via original socket, no rejoin, both gains unchanged");
         return 0;
+    }
+    static async Task<int> Congested()
+    {
+        foreach(int ms in new[]{150,250,400,800}){
+            var window=new PlayoutWindow();window.Configure(ms);
+            int before=window.TargetMs;
+            for(int n=1;n<=3000;n++)window.Observe(n*21,23,false,true);
+            Ensure(window.TargetMs==before && before==PlaybackDelay.Blocks(ms)*1024/48,
+                $"unchanged clean network floor at {ms}ms = {before}ms even with screen off");
+            window.Observe(64000,Math.Max(before+10,100),false,true);
+            Ensure(window.Blocks==Math.Min(window.Ceiling,window.Floor+1),"jitter while asleep gives one early step");
+            window.Observe(89000,22,false,true);
+            Ensure(window.TargetMs==before,"stable recovery to original latency");
+        }
+        Ensure(PathDeadline.State(2999,false)==PathState.Ready &&
+               PathDeadline.State(3000,false)==PathState.Observe &&
+               PathDeadline.State(6500,false)==PathState.Recovering &&
+               PathDeadline.State(12000,false)==PathState.Expired &&
+               PathDeadline.State(12000,true)==PathState.Recovering &&
+               PathDeadline.State(15000,true)==PathState.Expired,"soft 3/6.5s, hard 12/15s");
+        Ensure(PathDeadline.AudioStarved(true,false,1550,50) &&
+              !PathDeadline.AudioStarved(true,true,2000,10) &&
+              !PathDeadline.AudioStarved(true,false,8000,8500),"distinguish absent audio from pause and lost link");
+        var incident=new IncidentWindow();
+        for(int i=0;i<40;i++)incident.Add(i*1000,i.ToString(),false);
+        var log=incident.Add(40000,"stall",true);
+        Ensure(log!.StartsWith("begin\n10\n") && log.EndsWith("\nstall") && incident.Add(70000,"recovered",false)=="recovered" &&
+               incident.Add(71000,"ok",false)==null,"30s pre/post incident capture");
+        using var a=new Receiver("127.0.0.2",45);
+        using var b=new Receiver("127.0.0.3",25){LimitAudio=true};
+        using var core=new MiPlay(250);
+        using var done=new CancellationTokenSource();
+        var pump=Task.Run(async ()=>{
+            // Opaque dummy frames stay in loopback. No audio device is opened.
+            byte[] payload=new byte[4096];
+            var clock=Stopwatch.StartNew();
+            long samples=0;
+            while(!done.IsCancellationRequested){
+                if(samples>clock.Elapsed.TotalSeconds*Aac.Rate){await Task.Delay(2);continue;}
+                core.Send(payload,payload.Length);
+                samples+=Aac.Frames;
+            }
+        });
+        try {
+            core.Connect([a.Ip,b.Ip],250);
+            await Until(()=>a.Packets.Count>10 && b.Packets.Count>10);
+            Remote Stat(Receiver room)=>core.Stats().Receivers.Single(r=>r.Ip==room.Ip);
+            var initial=Stat(a);
+            b.HoldAudio=true;
+            var baseline=b.Packets.Count;
+            await Task.Delay(8000);
+            var stuck=Stat(b);
+            var live=Stat(a);
+            b.HoldAudio=false;
+            Ensure(stuck.Streaming && live.Streaming && live.Written>initial.Written+320 && live.QueueSkips==0,
+                   $"8s blocked receiver, unaffected {live.Written-initial.Written} frames, backlog={stuck.QueueDepth}");
+            await Until(()=>b.Packets.Count>baseline+15 && Stat(b).QueueDepth<4,6000);
+            var resumed=Stat(b);
+            Ensure(resumed.QueueSkips>0 && resumed.Streaming && a.Sessions==1 && b.Sessions==1 &&
+                   live.Reconnects==0 && resumed.Reconnects==0 && a.Volume==45 && b.Volume==25,
+                   $"no reconnect, no volume reset; peak backlog={resumed.QueuePeak}, stale units skipped={resumed.QueueSkips}");
+            return 0;
+        }finally {done.Cancel();await pump;}
     }
     static async Task<int> RetryOne()
     {

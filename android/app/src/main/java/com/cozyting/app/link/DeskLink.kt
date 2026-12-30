@@ -6,6 +6,7 @@ import android.content.*
 import android.os.*
 import android.widget.Toast
 import com.cozyting.app.*
+import com.cozyting.app.diag.AppLog
 import com.cozyting.app.cast.PrefsDiscoveredDeviceStore
 import com.cozyting.app.cast.RoomBalance
 import com.cozyting.app.cast.VolumeEdits
@@ -350,6 +351,8 @@ internal class DeskService:Service(){
                     val ticket=welcome.optString("audioTicket","")
                     val dual=welcome.optInt("audio")==2 && ticket.length==44
                     val tx=TransmitQueue(dual)
+                    // Authentication and pairing retain the original short timeout.
+                    s.soTimeout=RelayHealth.HARD_MS
                     val peer=PcPeer.fromWelcome(welcome)
                     DeskLink.pcPeer=peer
                     queue=tx;DeskLink.host=host;DeskLink.online=true;DeskLink.status=R.string.desk_connected;DeskLink.receivedAt=SystemClock.elapsedRealtime()
@@ -361,14 +364,14 @@ internal class DeskService:Service(){
                             runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO) }
                             while(live && queue===tx && !s.isClosed){
                                 val p=tx.next()?:continue
-                                if(!p.pcm)LinkWire.write(out,p.bytes)
-                                else if(canSendPcm() && (!dual || tx.current(p))){
-                                    LinkWire.write(out,p.bytes,true)
-                                    tx.sent(p,false)
-                                }
+                                if (p.pcm && (!canSendPcm() || (dual && !tx.current(p)))) continue
+                                tx.writingAt=SystemClock.elapsedRealtime()
+                                LinkWire.write(out,p.bytes,p.pcm)
+                                tx.wrote(SystemClock.elapsedRealtime())
+                                if(p.pcm)tx.sent(p,false)
                             }
                         }
-                            .onFailure { if(live && !s.isClosed) android.util.Log.i("CozyLink","tx "+it.javaClass.simpleName) }
+                            .onFailure { if(live && !s.isClosed) AppLog.w("CozyLink","tx "+it.javaClass.simpleName) }
                         runCatching{s.close()}
                     }
                     try {
@@ -393,7 +396,7 @@ internal class DeskService:Service(){
                 }
             }catch(e:Exception){
                 if(live){
-                    if(DeskLink.online) android.util.Log.i("CozyLink","rx "+e.javaClass.simpleName+
+                    if(DeskLink.online) AppLog.w("CozyLink","rx "+e.javaClass.simpleName+
                         " idleMs="+(SystemClock.elapsedRealtime()-DeskLink.receivedAt))
                     if(!DeskLink.paired(this))DeskLink.status=R.string.desk_pair_failed
                     else{
@@ -421,6 +424,10 @@ internal class DeskService:Service(){
         lastRoomRevision = -1
         appliedDirect = null
         DeskLink.afterRelease=null;DeskLink.invitation=0
+        if(DeskLink.relay && !DeskLink.btLive) {
+            val now=SystemClock.elapsedRealtime()
+            incidents.sample(now,"tick=$now transport=lost",true)?.let { AppLog.i("LinkHealth",it) }
+        }
         if(DeskLink.relay)DeskLink.castAction?.invoke("lost")
         refreshNotice()
     }
@@ -453,6 +460,7 @@ internal class DeskService:Service(){
             val label=SpeakerLabels.display(d.roomName, d.name)
             rooms.put(JSONObject().put("id",d.id).put("name",label.take(72)).put("on",active.contains(d.id))
                 .put("roomName",d.roomName.take(128)).put("deviceName",d.name.take(256))
+                .put("deviceKey",d.deviceKey)
                 .put("phase",if(direct)states[d.id]?.optString("ui_state").orEmpty() else "")
                 .put("restartSuggested",direct && states[d.id]?.optBoolean("restart_suggested")==true)
                 .put("reverseTimeouts",if(direct)states[d.id]?.optInt("reverse_timeouts")?:0 else 0)
@@ -474,6 +482,9 @@ internal class DeskService:Service(){
             "screenHold" to screenPlayers.heldIn(route),"muteSession" to gate?.id.orEmpty(),"castMuted" to (gate?.muted==true),"volumeAck" to phoneVolumeAck,"captureGap" to (queue?.captureGapMs?:0),"txSkip" to (queue?.skipped?:0),
             "cap30" to timing[0],"send30" to timing[1],"spare30" to timing[2],"spareDrop30" to timing[3],
             "screenMode" to display,"wifiHeld" to CastService.relayWifiHeld(),"sendLimit" to (tx?.limit?.ms?:0),
+            "lowEligible" to RelayHealth.lowLatencyEligible(Build.VERSION.SDK_INT,display,CastService.relayWifiHeld()),
+            "idlePower" to (display >= 0 && getSystemService(PowerManager::class.java)?.isDeviceIdleMode==true),
+            "wifiScans" to CastService.scanCount, "writeStalls" to (tx?.stalls ?: 0),
             "txPeak" to (queue?.txPeak?:0),"copyPeak" to (queue?.copyPeak?:0),"copySkip" to (queue?.copySkip?:0),
             "retryReceiverV" to 1,"assignmentV" to 1,"transferV" to 1,"roomSync" to 1,"routes" to true,"directRoutes" to true,"direct" to direct,"relay" to DeskLink.relay,"suspended" to DeskLink.suspended,
             "networkStatus" to CastService.networkStatus,
@@ -485,9 +496,53 @@ internal class DeskService:Service(){
             "master" to master,"delay" to (if(direct && store.delayMs>0)store.delayMs
                 else stats?.optJSONObject("latency")?.optInt("playback_delay_ms",store.delayMs)?:store.delayMs)).also { bluetooth.fill(it, control); remotePlayer.fill(it, control) }
     }
+    private val incidents=RelayIncident()
+    private var stage=RelayHealth.Stage.HEALTHY
+    private var priorStalls=0
+    private var priorSkips=0
+    private var priorOnline=false
+    private var traceSession=false
+    private fun watchPeer(now:Long) {
+        val tx=queue
+        val currentSocket=socket
+        val online=DeskLink.online && tx!=null
+        val write=tx?.writingAt ?: 0L
+        val rxAge=if(online) (now-DeskLink.receivedAt).coerceAtLeast(0) else -1L
+        val writeAge=if(write>0) (now-write).coerceAtLeast(0) else 0L
+        val next=if(online)RelayHealth.stage(rxAge,writeAge) else RelayHealth.Stage.HEALTHY
+        val relaying=DeskLink.relay && !DeskLink.btLive
+        val stalls=tx?.stalls ?: 0
+        val skips=tx?.skipped ?: 0
+        if(relaying || traceSession || next!=stage || !online && priorOnline) {
+            val pm=getSystemService(Context.POWER_SERVICE) as PowerManager
+            val timing=tx?.clockStats?.recent()?:IntArray(4)
+            val changed=next!=stage || !online && priorOnline || stalls>priorStalls ||
+                skips-priorSkips>=3 || (relaying && !traceSession && next!=RelayHealth.Stage.HEALTHY)
+            val data="tick=$now stage=$next online=$online relay=$relaying rxIdle=$rxAge txWait=$writeAge " +
+                "wake=${pm.isInteractive} idle=${pm.isDeviceIdleMode} save=${pm.isPowerSaveMode} " +
+                "wifiHeld=${CastService.relayWifiHeld()} scans=${CastService.scanCount} " +
+                "cap30=${timing[0]} tx30=${timing[1]} repair30=${timing[2]} skip=$skips writes=$stalls"
+            incidents.sample(now,data,changed)?.let { AppLog.i("LinkHealth",it) }
+        } else {
+            incidents.sample(now,"tick=$now online=$online relay=false",false)?.let { AppLog.i("LinkHealth",it) }
+        }
+        priorStalls=stalls;priorSkips=skips;priorOnline=online;traceSession=relaying
+        if(next!=stage && next==RelayHealth.Stage.EXPIRED && currentSocket!=null) {
+            thread(name="link-timeout",isDaemon=true) {
+                if(currentSocket===socket && tx===queue && live && DeskLink.online) {
+                    val at=SystemClock.elapsedRealtime()
+                    val since=tx?.writingAt ?: 0L
+                    if(RelayHealth.stage(at-DeskLink.receivedAt,if(since>0) at-since else 0L)==RelayHealth.Stage.EXPIRED)
+                        runCatching { currentSocket.close() }
+                }
+            }
+        }
+        stage=next
+    }
     private val pulse=object:Runnable{
         override fun run(){
             if(!live)return
+            watchPeer(SystemClock.elapsedRealtime())
             if(DeskLink.online){
                 routes.tick()
                 bluetooth.tick()
@@ -599,6 +654,21 @@ internal class DeskService:Service(){
             "state"->{
                 queue?.setDeadline(msg.optInt("audioDeadline",0))
                 val arrived=msg.optBoolean("btLive") && !DeskLink.btLive
+                if (prefs.getBoolean("control",false) && msg.optBoolean("control")) {
+                    val incoming=msg.rooms()
+                    val cached=deviceStore.loadDevices().associateBy { it.id }
+                    val conflict=incoming.any { row ->
+                        val prior=cached[row.optString("id")]?.deviceKey.orEmpty()
+                        SpeakerLabels.conflict(prior,SpeakerLabels.key(row.optString("deviceKey")))
+                    }
+                    if (conflict) {
+                        // Never apply a stale peer's allocation or volume to a new device at a reused IP.
+                        msg.put("roomReady",false)
+                        msg.put("rooms",JSONArray())
+                    } else if (!CastService.running.get() || DeskLink.relay) {
+                        deviceStore.updateLabels(incoming.filter { it.optString("phase") == "streaming" },localSocket=false)
+                    }
+                }
                 DeskLink.state=msg
                 bluetooth.onTransportUpdate()
                 if(arrived){bluetooth.tick();shareTransport()}

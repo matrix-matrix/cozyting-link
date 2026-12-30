@@ -108,7 +108,7 @@ internal sealed partial class MainForm
             // counter alone cannot prove that the other stream stayed live.
             foreach (var member in report.Receivers.Where(x=>joined.Contains(x.Ip))) {
                 int slot=Selected.FindIndex(d=>d.Id==member.Ip);
-                TraceRoute($"receiver slot={slot} live={member.Streaming} frames={member.Written} acks={member.Acks} gapMs={member.MaxGap} reconnect={member.Reconnects} reverse={member.ReverseTimeouts} stalled={member.RestartSuggested}");
+                TraceRoute($"receiver slot={slot} live={member.Streaming} frames={member.Written} acks={member.Acks} gapMs={member.MaxGap} reconnect={member.Reconnects} reverse={member.ReverseTimeouts} stalled={member.RestartSuggested} depth={member.QueueDepth} peak={member.QueuePeak} skipped={member.QueueSkips}");
             }
             var peaks=q.SamplePeaks();
             int captureGap=Phone.Number("captureGap"),txSkip=Phone.Number("txSkip");
@@ -122,7 +122,7 @@ internal sealed partial class MainForm
                 WriteStats("input-gaps.log",$"new={activeUnder-notedUnder} total={activeUnder} target={q.TargetMs} arrivalMax={peaks.Arrival} mixMax={peaks.Read} captureMax={captureGap} txSkip={txSkip} txPeak={txPeak} {timing}");
                 notedUnder=activeUnder;
             }
-            TraceRoute($"sample group={config.Delay} linked={feeding} rooms={live.Length} written={r.Written} timers={r.Timers} reconnect={r.Reconnects} drop={session.Dropped} delayAck={r.TimingAcks} estimate={r.Estimate} ahead={r.Ahead} ingress={q.Buffered} phoneWait={q.WaitMs} packets={q.Packets} sound={q.SoundPackets} under={q.Underruns} trim={q.Trims} pcExtra={config.Link.PcDelay} phoneExtra={config.Link.PhoneDelay} target={q.TargetMs} captureMax={captureGap} txSkip={txSkip} arrivalMax={peaks.Arrival} mixMax={peaks.Read} stretched={q.ShortBlocks} audibleFrames={session.Active} muted={session.Silence.Muted} {timing} txPeak={txPeak} copyPeak={copyPeak} copySkip={copySkip} underActive={q.ActiveUnderruns}");
+            TraceRoute($"sample group={config.Delay} linked={feeding} rooms={live.Length} written={r.Written} timers={r.Timers} reconnect={r.Reconnects} drop={session.Dropped} delayAck={r.TimingAcks} estimate={r.Estimate} ahead={r.Ahead} ingress={q.Buffered} phoneWait={q.WaitMs} packets={q.Packets} sound={q.SoundPackets} under={q.Underruns} trim={q.Trims} pcExtra={config.Link.PcDelay} phoneExtra={config.Link.PhoneDelay} target={q.TargetMs} captureMax={captureGap} txSkip={txSkip} arrivalMax={peaks.Arrival} mixMax={peaks.Read} stretched={q.ShortBlocks} audibleFrames={session.Active} muted={session.Silence.Muted} {timing} txPeak={txPeak} copyPeak={copyPeak} copySkip={copySkip} underActive={q.ActiveUnderruns} duckTarget={(config.Link.Duck?config.Link.DuckPercent:100)} duckGainPct={mixer.BackgroundGain*100:F2} pcSignal={mixer.PcPeak>.0005f} phoneSignal={mixer.PhonePeak>.0005f}");
         }
         var estimate=r.Estimate is int ms ? Words.Get("Estimate", ms) : Words.Get("NoTime");
         if(config.Delay<150)estimate=Words.Get("Unstable");
