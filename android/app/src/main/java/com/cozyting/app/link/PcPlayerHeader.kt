@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import android.widget.ToggleButton
+import kotlin.math.roundToInt
 import com.cozyting.app.R
 import com.cozyting.app.ui.UiComponents
 import com.cozyting.app.ui.UiPalette
@@ -57,10 +58,13 @@ internal class PcPlayerHeader(context: Context, private val palette: UiPalette) 
         textSize=12f
         setSingleLine()
         isFocusable=true
-        gravity=Gravity.CENTER
-        minWidth=dp(52)
+        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        minWidth = dp(52)
         setOnClickListener { openLevels() }
     }
+    // Use the actual advance of one regular space on each side of the rule.
+    // This follows the user's typeface and text scale without changing hit height.
+    private val separatorSpace = duck.paint.measureText(" ").roundToInt().coerceAtLeast(1)
     private val divider = View(context).apply { importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO }
     private var panel: DuckLevelPanel? = null
     private var split=false
@@ -160,8 +164,10 @@ internal class PcPlayerHeader(context: Context, private val palette: UiPalette) 
         // wrap-content button itself shrinks when the leading dot disappears.
         val available = MeasureSpec.getSize(widthMeasureSpec) - dp(8) -
             duck.paddingStart - duck.paddingEnd - dotSize - dotGap
-        val room = available - title.paint.measureText(title.text.toString()) -
-            if(split) dp(1)+maxOf(dp(52),kotlin.math.ceil(amount.paint.measureText(amount.text.toString())).toInt()+dp(26)) else 0
+        val amountWidth = if (split) dp(1) + maxOf(amount.minWidth,
+            kotlin.math.ceil(amount.paint.measureText(amount.text.toString())).toInt() +
+                amount.compoundPaddingStart + amount.compoundPaddingEnd) else 0
+        val room = available - title.paint.measureText(title.text.toString()) - amountWidth
         val label = when {
             MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED || duck.paint.measureText(full)<=room -> full
             !split || duck.paint.measureText(short)<=room -> short
@@ -176,7 +182,7 @@ internal class PcPlayerHeader(context: Context, private val palette: UiPalette) 
     }
 
     // A single continuous pill for both hit targets. The ripple masks and
-    // divider have no fill of their own, so they never break the idle border.
+    // short divider share that surface, including its outer idle border.
     private var pill: GradientDrawable? = null
 
     override fun dispatchDraw(canvas: android.graphics.Canvas) {
@@ -213,10 +219,11 @@ internal class PcPlayerHeader(context: Context, private val palette: UiPalette) 
                 val ripple = RippleDrawable(ColorStateList.valueOf(palette.ripple), null, mask)
                 return InsetDrawable(ripple, 0, touchInset, 0, touchInset)
             }
+            // Keep extra width at the outer edge even for a short percentage.
             duck.background = half(true)
-            duck.setPadding(dp(9), 0, dp(9), 0)
+            duck.setPaddingRelative(dp(9), 0, separatorSpace, 0)
             amount.background = half(false)
-            amount.setPadding(dp(6), 0, dp(7), 0)
+            amount.setPaddingRelative(separatorSpace, 0, dp(9), 0)
             amount.setTextColor(tint)
             val chevron = context.getDrawable(R.drawable.ic_ui_chevron_down)?.mutate()?.apply {
                 setTint(tint)
@@ -224,7 +231,7 @@ internal class PcPlayerHeader(context: Context, private val palette: UiPalette) 
             }
             amount.setCompoundDrawablesRelative(null, null, chevron, null)
             amount.compoundDrawablePadding = dp(2)
-            val line = android.graphics.drawable.ColorDrawable((tint and 0x00ffffff) or 0x42000000)
+            val line = android.graphics.drawable.ColorDrawable((tint and 0x00ffffff) or 0x31000000)
             val pad = (dp(48) - 2 * touchInset - dp(13)) / 2
             divider.background = InsetDrawable(line, 0, pad, 0, pad)
         }

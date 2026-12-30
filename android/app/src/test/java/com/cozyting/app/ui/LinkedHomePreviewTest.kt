@@ -112,7 +112,11 @@ class LinkedHomePreviewTest {
         assertEquals(palette.forSpeakerRows().selectedPillBg, fill())
         report(false)
         assertEquals(palette.rowIdleBg, fill())
-        assertEquals(duck.compoundPaddingStart, duck.compoundPaddingEnd)
+        assertEquals(duck.paddingStart, amount.paddingEnd)
+        val space = Math.round(duck.paint.measureText(" ")).coerceAtLeast(1)
+        assertEquals(space, duck.paddingEnd)
+        assertEquals(space, amount.paddingStart)
+        assertEquals(android.view.Gravity.START, amount.gravity and android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK)
         report(true)
         val w=header.width
         header.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),0)
@@ -124,6 +128,12 @@ class LinkedHomePreviewTest {
         assertEquals(duck.height-2*(header as PcPlayerHeader).touchInset,seam.height)
         assertEquals(duck.right,seam.left)
         assertEquals(amount.left,seam.right)
+        assertEquals(space, duck.compoundPaddingEnd)
+        assertEquals(space, amount.compoundPaddingStart)
+        assertEquals(space * 2 + seam.width,
+            (amount.left + amount.compoundPaddingStart) - (duck.right - duck.compoundPaddingEnd))
+        assertTrue(seam.width <= 2)
+        assertTrue(amount.width >= 96)
         assertEquals(0,title.layout.getEllipsisCount(0))
         assertTrue(amount.performClick())
         val field=com.cozyting.app.link.PcPlayerHeader::class.java.getDeclaredField("panel").apply{isAccessible=true}
