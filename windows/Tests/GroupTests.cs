@@ -68,7 +68,7 @@ internal static class GroupTests
     static async Task<int> SplitTest()
     {
         using var a=new Receiver("127.0.0.2",50);
-        using var b=new Receiver("127.0.0.3",30);
+        using var b=new Receiver("127.0.0.3",30){DisplayName="旧名称"};
         using var core=new MiPlay(400);
         var connect=Task.Run(()=>core.Connect([a.Ip,b.Ip],400));
         byte[] silent=[0x21,0x10,4,0x60,0x8c,0x1c];
@@ -76,6 +76,9 @@ internal static class GroupTests
         for(int i=0;i<480 && !connect.IsCompleted;i++){core.Send(silent,silent.Length);await Task.Delay(21);}
         var status=await connect.WaitAsync(TimeSpan.FromSeconds(2));
         Ensure(status.Receivers.Length==2,"two receivers on same timeline");
+        var start=status.Receivers.Single(r=>r.Ip==b.Ip);
+        Ensure(start.MiName=="旧名称" && Speaker.ValidKey(start.DeviceKey),"initial session identity");
+        b.DisplayName="卧室·新的名称";
         static bool Seen(Receiver r,byte[] marker)=>r.Packets.Any(p=>p.AsSpan().IndexOf(marker)>=0);
         async Task Probe(int left,int right,int first){
             byte[] Code(int lane)=>Enumerable.Repeat((byte)(first+lane),28).ToArray();
@@ -95,6 +98,14 @@ internal static class GroupTests
         for(int i=0;i<30;i++){enc.Encode(pcm,core,$"{a.Ip}=2,{b.Ip}=1",false);await Task.Delay(21);}
         await Until(()=>a.Packets.Count>before+10);
         Ensure(core.Dropped==0,"three live encoders produce aligned packets");
+        for(int i=0;i<280 && core.Stats().Receivers.Single(r=>r.Ip==b.Ip).MiName!=b.DisplayName;i++){
+            enc.Encode(pcm,core,$"{a.Ip}=3,{b.Ip}=1",false);
+            await Task.Delay(21);
+        }
+        var updated=core.Stats().Receivers.Single(r=>r.Ip==b.Ip);
+        Ensure(updated.MiName==b.DisplayName && updated.RoomName=="模拟房间" && updated.DeviceKey==start.DeviceKey &&
+            updated.Written>start.Written && a.Sessions==1 && b.Sessions==1 && a.Volume==50 && b.Volume==30,
+            "live rename via original socket, no rejoin, both gains unchanged");
         return 0;
     }
     static async Task<int> Congested()

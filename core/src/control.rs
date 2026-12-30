@@ -819,6 +819,7 @@ mod tests {
         assert_eq!(
             got,
             Some(DeviceInfoMeta {
+                device_key: String::new(),
                 mi_name: Some("客厅音箱Pro".into()),
                 room_name: Some("客厅".into()),
             })

@@ -33,11 +33,11 @@ internal sealed class NetworkRecovery
     public static Speaker? Match(Speaker old,IReadOnlyList<Speaker> selected,IReadOnlyList<Speaker> available)
     {
         if(string.IsNullOrWhiteSpace(old.Name) || old.Name==old.Id)return null;
-        bool Same(Speaker d)=>d.Room==old.Room && d.Name==old.Name;
+        bool Same(Speaker d)=>old.SameReceiver(d) && (!old.Keyed || d.Keyed);
         var matches=available.Where(Same).ToArray();
         var exact=matches.FirstOrDefault(d=>d.Id==old.Id);
         if(exact!=null)return exact;
-        return !string.IsNullOrWhiteSpace(old.Room) && matches.Length==1 && selected.Count(Same)==1 &&
+        return (old.Keyed || !string.IsNullOrWhiteSpace(old.Room)) && matches.Length==1 && selected.Count(Same)==1 &&
             selected.All(d=>d.Id!=matches[0].Id)?matches[0]:null;
     }
 }
@@ -125,13 +125,11 @@ internal sealed partial class MainForm
                     failed=Words.Get("AddressAccess"); UpdateUi(); continue;
                 }
                 var wanted=Selected.Select(d=>d.Id==old.Id?match:d).ToList();
-                config.SetTrim(match,config.Trim(old));
-                if(config.SavedLevel(old) is int gain) config.SaveLevel(match,gain);
-                owner.Adjust(match.Id,config.Trim(match));
+                owner.Adjust(match.Id,config.Trim(old));
                 owner.Leave(old.Id);
                 joined.Remove(old.Id);reports.Remove(old.Id);applied.Remove(old.Id);health.Remove(old.Id);
                 owner.Join(match.Id);joined.Add(match.Id);
-                config.MoveSources(old,match);
+                config.Rebind(old,match);
                 config.Select(wanted);config.Save();
                 RouteLanes();
                 destinations.RemoveAll(d=>d.Id==old.Id || d.Id==match.Id);destinations.Add(match);

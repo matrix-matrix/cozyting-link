@@ -308,6 +308,7 @@ pub struct ReceiverStats {
     pub auth: String,
     /// GetDeviceInfo 里的 channel 字段（center/left/right）。
     pub device_channel: Option<String>,
+    pub metadata: crate::frame::DeviceInfoMeta,
     pub ip: String,
     pub phase: String,
     pub volume_original: Option<u8>,
@@ -398,8 +399,10 @@ impl ReceiverStats {
             self.error.as_deref(),
         );
         format!(
-            "{{\"ip\":{},\"auth\":{:?},\"device_channel\":{},\"phase\":{},\"ui_state\":{},\"display_latency_ms\":{},\"volume_original\":{},\"volume_premute_ack\":{},\"volume_now\":{},\"mirror_mode\":{},\"state\":{},\"setup_transport\":{},\"time_offset_us\":{},\"timer_requests\":{},\"video_latency_msgs\":{},\"rtsp_runtime_requests\":{},\"heartbeat_acks\":{},\"aus_written\":{},\"max_send_gap_ms\":{},\"max_write_ms\":{},\"bytes_written\":{},\"runtime_time_offsets_sent\":{},\"runtime_time_offsets_acked\":{},\"pauses_acked\":{},\"resumes_acked\":{},\"volume_after_play_ack\":{},\"reconnects\":{},\"reverse_timeouts\":{},\"queue_depth\":{},\"queue_peak\":{},\"queue_skips\":{},\"restart_suggested\":{},\"joined_late\":{},\"aus_blackholed\":{},\"channel_ack\":{},\"latency_e2e_est_ms\":{},\"latency_schedule_ahead_ms\":{},\"notifies\":[{}],\"error\":{}}}",
-            json_str(&self.ip), self.auth, self.device_channel.as_ref().map(|c| json_str(c)).unwrap_or("null".into()), json_str(&self.phase), json_str(ui_state.as_str()), opt(&display_latency_ms), opt(&self.volume_original), opt(&self.volume_premute_ack), opt(&self.volume_now),
+            "{{\"ip\":{},\"auth\":{:?},\"mi_name\":{},\"room_name\":{},\"device_key\":{},\"device_channel\":{},\"phase\":{},\"ui_state\":{},\"display_latency_ms\":{},\"volume_original\":{},\"volume_premute_ack\":{},\"volume_now\":{},\"mirror_mode\":{},\"state\":{},\"setup_transport\":{},\"time_offset_us\":{},\"timer_requests\":{},\"video_latency_msgs\":{},\"rtsp_runtime_requests\":{},\"heartbeat_acks\":{},\"aus_written\":{},\"max_send_gap_ms\":{},\"max_write_ms\":{},\"bytes_written\":{},\"runtime_time_offsets_sent\":{},\"runtime_time_offsets_acked\":{},\"pauses_acked\":{},\"resumes_acked\":{},\"volume_after_play_ack\":{},\"reconnects\":{},\"reverse_timeouts\":{},\"queue_depth\":{},\"queue_peak\":{},\"queue_skips\":{},\"restart_suggested\":{},\"joined_late\":{},\"aus_blackholed\":{},\"channel_ack\":{},\"latency_e2e_est_ms\":{},\"latency_schedule_ahead_ms\":{},\"notifies\":[{}],\"error\":{}}}",
+            json_str(&self.ip), self.auth, json_str(self.metadata.mi_name.as_deref().unwrap_or_default()),
+            json_str(self.metadata.room_name.as_deref().unwrap_or_default()), json_str(&self.metadata.device_key),
+            self.device_channel.as_ref().map(|c| json_str(c)).unwrap_or("null".into()), json_str(&self.phase), json_str(ui_state.as_str()), opt(&display_latency_ms), opt(&self.volume_original), opt(&self.volume_premute_ack), opt(&self.volume_now),
             opt(&self.mirror_mode), opt(&self.state), json_str(&self.setup_transport), opt(&self.time_offset_us), self.timer_requests,
             self.video_latency_msgs, self.rtsp_runtime_requests, self.heartbeat_acks, self.aus_written, self.max_send_gap_ms, self.max_write_ms, self.bytes_written,
             self.runtime_time_offsets_sent, self.runtime_time_offsets_acked, self.pauses_acked, self.resumes_acked,
@@ -1024,6 +1027,7 @@ fn connect_receiver(
         let mut s = stats.lock().unwrap();
         s.auth = route.to_string();
         s.device_channel = ctl.status.device_info.as_deref().and_then(crate::frame::device_info_channel);
+        s.metadata = ctl.status.device_info.as_deref().map(crate::frame::device_info_meta).unwrap_or_default();
     }
     {
         let mut s = stats.lock().unwrap();
@@ -1165,6 +1169,8 @@ fn connect_receiver(
     #[cfg(feature = "receiver-trace")]
     {probe.event("ready");probe.watch_aux(&aux,alive.clone());}
     let keys = Arc::new(crate::receiver_keys::Keys::default());
+    let info_sequence = Arc::new(std::sync::Mutex::new(None));
+    let info_reply = info_sequence.clone();
     let incoming_keys = keys.clone();
     let levels = Arc::new(Mutex::new(crate::receiver_levels::Feedback::default()));
     let (incoming_levels, level_check) = (levels.clone(),levels.clone());
@@ -1194,6 +1200,13 @@ fn connect_receiver(
             }
             s.state = status.state.or(s.state);
             match f.command {
+                c::GET_DEVICE_INFO_ACK => {
+                    let mut pending = info_reply.lock().unwrap();
+                    if *pending == Some(f.sequence) {
+                        *pending = None;
+                        s.metadata.observe(crate::frame::device_info_meta(&f.payload));
+                    }
+                }
                 c::GET_VOLUME_ACK => {},
                 c::HEARTBEAT_ACK => s.heartbeat_acks += 1,
                 c::PAUSE_ACK => { s.pauses_acked += 1; s.notifies.push(format!("{}ms pause-ack", now_us() / 1000)); }
@@ -1232,6 +1245,8 @@ fn connect_receiver(
     let hb = runtime.clone();
     let al = alive.clone();
     std::thread::Builder::new().name(format!("hb-{ip}")).spawn(move || {
+        let mut next_info = std::time::Instant::now() + Duration::from_secs(5);
+        let mut missed = 0u32;
         while al.load(Ordering::Relaxed) {
             for tick in 1..=50 {
                 if !al.load(Ordering::Relaxed) { return }
@@ -1248,6 +1263,14 @@ fn connect_receiver(
                 }
             }
             if hb.heartbeat().is_err() { break }
+            // Reuse this receiver's control channel, never the media writer or
+            // another handshake. Unsupported firmware backs off to 80 s.
+            if std::time::Instant::now() >= next_info {
+                let mut pending = info_sequence.lock().unwrap();
+                missed = if pending.is_some() { (missed + 1).min(3) } else { 0 };
+                *pending = hb.write(c::GET_DEVICE_INFO, vec![]).ok();
+                next_info = std::time::Instant::now() + Duration::from_secs(10 << missed);
+            }
         }
     })?;
 

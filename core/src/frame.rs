@@ -132,12 +132,51 @@ pub fn device_info_channel(p: &[u8]) -> Option<String> {
 pub struct DeviceInfoMeta {
     pub mi_name: Option<String>,
     pub room_name: Option<String>,
+    /// Versioned local comparison token. Never publish raw IoT identifiers.
+    pub device_key: String,
+}
+
+impl DeviceInfoMeta {
+    // Only called with answers from the original, still-open control socket.
+    // Partial replies must not erase an already verified identity or label.
+    pub fn observe(&mut self, next: Self) {
+        if !self.device_key.is_empty() && !next.device_key.is_empty()
+            && self.device_key != next.device_key { return; }
+        if !next.device_key.is_empty() { self.device_key = next.device_key; }
+        if next.mi_name.is_some() { self.mi_name = next.mi_name; }
+        if next.room_name.is_some() { self.room_name = next.room_name; }
+    }
+}
+
+fn stable_field(field: &str, text: &str) -> Option<(u8, String)> {
+    let lower = text.to_ascii_lowercase();
+    if matches!(lower.as_str(), "unknown" | "undefined" | "null" | "default" | "unavailable")
+        || lower.parse::<std::net::IpAddr>().is_ok() { return None; }
+    let (rank, kind, value) = match field {
+        "miotDid" | "did" if lower.len() >= 5 && lower.bytes().all(|b| b.is_ascii_digit()) =>
+            (if field == "miotDid" { 0 } else { 1 }, "did", lower),
+        "wifiMac" | "mac" | "bluetoothMac" => {
+            let hex = lower.replace([':', '-'], "");
+            if hex.len() != 12 || !hex.bytes().all(|b| b.is_ascii_hexdigit())
+                || hex == "020000000000" { return None; }
+            (match field { "wifiMac" => 2, "mac" => 3, _ => 4 }, "mac", hex)
+        }
+        "deviceId" | "sn" if (8..=128).contains(&lower.len())
+            && lower.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            && lower.bytes().any(|b| b.is_ascii_digit()) =>
+            (if field == "deviceId" { 5 } else { 6 }, field, lower),
+        _ => return None,
+    };
+    if value.bytes().all(|b| b == b'0' || b == b'-')
+        || value.bytes().all(|b| b == b'f' || b == b'-') { return None; }
+    Some((rank, format!("cozyting-link/receiver/v1/{kind}/{value}")))
 }
 
 /// 从 GetDeviceInfo 应答里同时提取用户自定义设备名（`miName`）与米家房间名（`roomName`）；
 /// 缺失或空白字段归一化为 `None`。
 pub fn device_info_meta(p: &[u8]) -> DeviceInfoMeta {
     let mut meta = DeviceInfoMeta::default();
+    let mut identity: Option<(u8, String)> = None;
     for (k, v) in decode_kv(p) {
         let trimmed = v.trim();
         if trimmed.is_empty() {
@@ -146,8 +185,14 @@ pub fn device_info_meta(p: &[u8]) -> DeviceInfoMeta {
         match k.as_str() {
             "miName" if meta.mi_name.is_none() => meta.mi_name = Some(trimmed.to_string()),
             "roomName" if meta.room_name.is_none() => meta.room_name = Some(trimmed.to_string()),
-            _ => {}
+            _ => if let Some(candidate) = stable_field(&k, trimmed) {
+                if identity.as_ref().map_or(true, |old| candidate.0 < old.0) { identity = Some(candidate); }
+            },
         }
+    }
+    if let Some((_, field)) = identity {
+        use sha2::{Digest, Sha256};
+        meta.device_key = hex::encode(Sha256::digest(field.as_bytes()));
     }
     meta
 }
@@ -174,6 +219,30 @@ mod tests {
         assert_eq!(device_info_channel(&p).as_deref(), Some("center"));
         assert_eq!(decode_kv(&p)[1], ("deviceType".to_string(), "4".to_string()));
         assert_eq!(device_info_mi_name(&p), None);
+    }
+
+    #[test]
+    fn receiver_key_ignores_labels_and_order_and_rejects_replacement() {
+        let decode = |fields: &[(&str, &str)]| {
+            let mut data = vec![];
+            for (key, value) in fields {
+                data.push(key.len() as u8);
+                data.extend_from_slice(key.as_bytes());
+                data.extend_from_slice(&[0x0c, 0, value.len() as u8]);
+                data.extend_from_slice(value.as_bytes());
+            }
+            device_info_meta(&data)
+        };
+        let mut a = decode(&[("miName","A"),("wifiMac","00:10:22:33:44:55"),("miotDid","12345678")]);
+        let b = decode(&[("did","12345678"),("miName","B"),("roomName","West")]);
+        assert_eq!(a.device_key.len(), 64);
+        assert_eq!(a.device_key, b.device_key);
+        a.observe(b.clone());
+        a.observe(decode(&[("did","76543210"),("miName","C")]));
+        a.observe(decode(&[("miName"," ")]));
+        assert_eq!(a, b);
+        assert!(decode(&[("accountId","11112222"),("mac","02:00:00:00:00:00"),
+            ("ip","10.1.2.3"),("miName","A"),("sn","00000000")]).device_key.is_empty());
     }
 
     #[test]
@@ -220,6 +289,7 @@ mod tests {
         assert_eq!(
             device_info_meta(&p),
             DeviceInfoMeta {
+                device_key: String::new(),
                 mi_name: Some(name.into()),
                 room_name: Some(room.into()),
             }
@@ -232,6 +302,7 @@ mod tests {
         assert_eq!(
             device_info_meta(&empty_room),
             DeviceInfoMeta {
+                device_key: String::new(),
                 mi_name: Some("Sound Pro".into()),
                 room_name: None,
             }

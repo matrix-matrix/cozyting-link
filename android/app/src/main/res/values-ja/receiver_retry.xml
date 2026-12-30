@@ -3,11 +3,11 @@
     <string name="preset_phone_hint">PC で選択した機器をスマホでも使用</string>
     <string name="preset_pc_hint">スマホで選択した機器を PC でも使用</string>
     <string name="preset_all_hint">すべての機器で両方の音声を再生</string>
-    <string name="retry_speaker">再接続</string>
+    <string name="retry_action">この機器に再接続</string>
     <string name="retry_device">%1$s に再接続</string>
     <string name="retry_device_started">%1$s に再接続中</string>
     <string name="retry_device_busy">接続中、または出力先が変わりました。しばらくしてからお試しください。</string>
-    <string name="retry_device_restart">機器はオンラインですが、音声の接続が繰り返しタイムアウトしました。この機器を再起動し、「再接続」をタップしてください。</string>
+    <string name="retry_device_restart">音声接続が繰り返しタイムアウトしました。機器を再起動し、アイコンか機器名をタップして「この機器に再接続」を選んでください。</string>
     <string name="retry_device_timeout">音声接続エラー</string>
     <string name="retry_device_auto">音声の再接続中</string>
     <string name="retry_device_hint">ほかの機器は再生を続けます。</string>

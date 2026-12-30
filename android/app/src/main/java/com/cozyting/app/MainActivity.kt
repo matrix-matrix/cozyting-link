@@ -227,7 +227,12 @@ class MainActivity : Activity() {
     private var lastSelectedSpeakerIds: List<String> = emptyList()
     private val latencyIndicators = linkedMapOf<String, LatencyIndicatorViews>()
     private val speakerSubtitles = linkedMapOf<String, TextView>()
-    private data class RetryViews(val action: TextView, val badge: View, val advice: TextView)
+    private var retryMenu: PopupWindow? = null
+    private data class RetryViews(
+        val action: View, val advice: TextView, val badge: ImageView, val idleTint: Int,
+        val icon: ImageView, val tint: Int, val menuDescription: String,
+        var dotColor: Int? = null,
+    )
     private val speakerRetries = linkedMapOf<String, RetryViews>()
     private val speakerVolumeViews = linkedMapOf<String, Pair<UiComponents.VolumeGuardSeekBar, TextView>>()
     private var castRequested: Boolean = false
@@ -373,6 +378,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        retryMenu?.dismiss()
         deviceMenu?.dismiss()
         AppUpdateManager.removeListener(updateCheckListener)
         main.removeCallbacks(autoUpdateCheckRunnable)
@@ -609,7 +615,7 @@ class MainActivity : Activity() {
         val cooldownElapsed = lastDiscoverCompletedAtMs <= 0L ||
             (now - lastDiscoverCompletedAtMs) >= AUTO_DISCOVER_COOLDOWN_MS
         if (castableCount == 0 || cooldownElapsed) {
-            discover(forceRefreshNames = false)
+            discover(forceRefreshNames = !CastService.running.get() && !(DeskLink.online && DeskLink.state.optBoolean("active")))
         }
     }
 
@@ -1166,7 +1172,9 @@ class MainActivity : Activity() {
         val volRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(6), 0, dp(12))
+            // The master icons share a 24dp visible height. The mute control
+            // already supplies 12dp of vertical touch padding on each side.
+            setPadding(0, 0, 0, dp(2))
         }
         speakerToggle = android.widget.ImageButton(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(44), dp(48))
@@ -1215,7 +1223,7 @@ class MainActivity : Activity() {
                 }
             })
         }
-        UiComponents.addVolumeSteps(volRow, volumeBar, palette, getString(R.string.link_volume_master)) {
+        UiComponents.addVolumeSteps(volRow, volumeBar, palette, getString(R.string.link_volume_master), compact = true) {
             handleMasterVolumeReleased(it)
         }
         volRow.addView(volumePctView)
@@ -2201,7 +2209,8 @@ class MainActivity : Activity() {
 
     private fun currentSpeakerLabels(): Map<String, String> = SpeakerLabels.labels(
         routeState.devices,
-        if (DeskLink.online && DeskLink.canControl) DeskLink.state.rooms() else emptyList(),
+        if (DeskLink.online && DeskLink.canControl && (!CastService.running.get() || DeskLink.relay))
+            DeskLink.state.rooms() else emptyList(),
     )
 
     private fun speakerLabel(d: CastRouteSelection.Device) =
@@ -2214,6 +2223,7 @@ class MainActivity : Activity() {
         latencyIndicators.clear()
         trimLabels.clear()
         speakerSubtitles.clear()
+        retryMenu?.dismiss()
         speakerRetries.clear()
         speakerVolumeViews.clear()
         suppressRoute = true
@@ -2328,9 +2338,10 @@ class MainActivity : Activity() {
                 strokeColor = borderColor,
                 strokeWidthPx = borderW,
             )
-            // The bottom 8dp of each step target is transparent. Use that space
-            // to separate the check mark from the timing control without growing the card.
-            setPadding(dp(14), dp(if (split==null) 11 else 7), dp(14), dp(if (showVolume) 4 else 11))
+            // Measure the visible 24dp controls, not their transparent touch
+            // targets. A 32dp header contributes 4dp above and below, and
+            // the 40dp step controls contribute 8dp at each edge.
+            setPadding(dp(14), dp(8), dp(14), dp(if (showVolume) 4 else 12))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -2345,6 +2356,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        row.minimumHeight = dp(32)
         val icon = ImageView(this).apply {
             setImageResource(
                 when (d.kind) {
@@ -2360,8 +2372,11 @@ class MainActivity : Activity() {
         val meta = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(20)
-            setPadding(0, if (split!=null) dp(4) else if (selected && d.castable) dp(8) else dp(1), 0, 0)
+            // Reserve exactly the same leading column and timing control
+            // height when unselected. Only the third row expands/collapses.
+            isBaselineAligned = false
+            minimumHeight = dp(4) + dp(24)
+            setPadding(0, dp(4), 0, 0)
         }
         val displayName = if (d.kind == Kind.THIS_DEVICE) getString(R.string.main_this_device_name) else speakerLabel(d)
         val name = com.cozyting.app.ui.SpeakerNameView(this).apply {
@@ -2399,23 +2414,39 @@ class MainActivity : Activity() {
         }
         ProtocolBadge.bindWithTint(protoBadge, d.protocol, subColor)
         if (d.isCastSink) {
+            // Keep the 15dp leading column, including before either source is selected.
+            if (protoBadge.visibility == View.GONE) protoBadge.visibility = View.INVISIBLE
             meta.addView(protoBadge)
-            val action = TextView(this).apply {
-                setText(R.string.retry_speaker)
-                contentDescription = getString(R.string.retry_device, displayName)
-                tooltipText = getString(R.string.retry_device_hint)
-                textSize = 11f
-                gravity = Gravity.CENTER
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(rowPalette.selectedPillText)
-                setSingleLine()
-                background = UiComponents.rippleSurface(rowPalette.selectedPillBg, dpf(7f), rowPalette.ripple)
-                setPadding(dp(8), 0, dp(8), 0)
-                minimumWidth = dp(44)
-                isFocusable = true
-                visibility = View.GONE
-                setOnClickListener { retrySpeaker(d.id, displayName) }
+            val action = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(32)
+                addView(icon)
+                addView(name)
+                setOnClickListener { anchor ->
+                    if (!anchor.isClickable || !anchor.isShown) return@setOnClickListener
+                    retryMenu?.dismiss()
+                    val current = if (DeskLink.relay || DeskLink.desktopOnly)
+                        DeskLink.state.optString("muteSession") else CastService.speakerGate.id
+                    retryMenu = com.cozyting.app.link.showRetryMenu(anchor,palette,displayName) {
+                        val live = if (DeskLink.relay || DeskLink.desktopOnly)
+                            DeskLink.state.optString("muteSession") else CastService.speakerGate.id
+                        if (anchor.isShown && anchor.isClickable && live==current && current.isNotEmpty())
+                            retrySpeaker(d.id,displayName)
+                    }.also { popup -> popup.setOnDismissListener { if (retryMenu===popup) retryMenu=null } }
+                }
+                isClickable = false
+                isFocusable = false
+                addOnLayoutChangeListener { target, _, _, _, _, _, _, _, _ ->
+                    // Extend vertically only. The assignment and timing controls own their full width.
+                    val area = android.graphics.Rect(0, 0, target.width, target.height)
+                    box.offsetDescendantRectToMyCoords(target, area)
+                    val extra = ((dp(48)-area.height())/2).coerceAtLeast(0)
+                    area.inset(0,-extra)
+                    box.touchDelegate = android.view.TouchDelegate(area,target)
+                }
             }
+            row.addView(action,LinearLayout.LayoutParams(0,-2,1f))
             val advice = TextView(this).apply {
                 setText(R.string.retry_device_restart)
                 textSize = 12f
@@ -2423,16 +2454,19 @@ class MainActivity : Activity() {
                 setPadding(0, dp(5), 0, dp(3))
                 visibility = View.GONE
             }
-            meta.addView(action, LinearLayout.LayoutParams(-2, dp(26)).apply { marginEnd = dp(6) })
-            speakerRetries[d.id] = RetryViews(action, protoBadge, advice)
+            speakerRetries[d.id] = RetryViews(action, advice, protoBadge, subColor, icon, iconColor,
+                getString(R.string.retry_device, displayName))
         } else {
+            row.addView(icon)
+            row.addView(name)
             meta.setPadding(dp(30), dp(3), 0, 0)
         }
+        sub.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        sub.minimumHeight = dp(24)
         meta.addView(sub, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            gravity = Gravity.TOP
             marginEnd = dp(5)
         })
-        row.addView(icon)
-        row.addView(name)
         box.tooltipText = if(split!=null)"$displayName · ${d.id}" else displayName
 
         if (d.isCastSink) {
@@ -2730,11 +2764,57 @@ class MainActivity : Activity() {
     private var awaitingRoute: OutputChoice? = null
     private var routeDeadline = 0L
 
+    private var labelSnapshot = ""
+    private var nextIdleLabels = 0L
+    private fun refreshLabels() {
+        if (!::deviceStore.isInitialized || intent?.getBooleanExtra("ui_preview", false) == true) return
+        val raw = deviceStore.loadRawJson()
+        if (raw != labelSnapshot) {
+            labelSnapshot = raw
+            val byId = deviceStore.loadDevices().associateBy { it.id }
+            routeState = routeState.copy(devices = routeState.devices.map { d ->
+                val next = byId[d.id] ?: return@map d
+                if (SpeakerLabels.conflict(d.deviceKey, next.deviceKey)) d
+                else d.copy(name = next.name, roomName = next.roomName, deviceKey = next.deviceKey,
+                    nameFromDeviceInfo = next.nameFromDeviceInfo, roomInfoQueried = next.roomInfoQueried)
+            })
+        }
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (nextIdleLabels == 0L) nextIdleLabels = now + 30000L
+        if (!homeForeground || discovering || now < nextIdleLabels || CastService.running.get() ||
+            DeskLink.online && DeskLink.state.optBoolean("active")) return
+        nextIdleLabels = now + 30000L
+        // Only while idle and visible. Never change selection, launch a
+        // route or show the manual refresh spinner for a label refresh.
+        val before = routeState.devices.filter { it.isCastSink && it.castable }
+        if (before.isEmpty()) return
+        Thread {
+            val found = runCatching {
+                val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+                val lock = wm.createMulticastLock("Link-labels")
+                try {
+                    lock.acquire()
+                    val result = NativeBridge.discoverJsonEx(localIp(), 2100, "[]", true)
+                    CastRouteSelection.parseDiscoverJsonResult(result)?.rows?.map { it.device }.orEmpty()
+                } finally { if (lock.isHeld) lock.release() }
+            }.getOrDefault(emptyList())
+            main.post {
+                if (!homeForeground || discovering || isDestroyed || CastService.running.get() ||
+                    DeskLink.online && DeskLink.state.optBoolean("active") || deviceStore.loadRawJson() != raw) return@post
+                val verified = found.filter { it.nameFromDeviceInfo && before.any { d -> d.id == it.id } }
+                deviceStore.updateLabels(verified.map { d ->
+                    JSONObject().put("id",d.id).put("deviceName",d.name).put("roomName",d.roomName).put("deviceKey",d.deviceKey)
+                }, localSocket = false)
+            }
+        }.start()
+    }
+
     private fun refreshHomeRoutes() {
         updatePcPlayerVisibility()
         if (!::homeRoutes.isInitialized) return
         if(displayedRoutes!=null && DeskLink.bt?.transitioning==true && !RouteControls.live().localExitOnly)return
         syncDiscovery()
+        refreshLabels()
         if (::deviceList.isInitialized && (displayedRoomIds != DeskLink.sharedRooms ||
                 shownAssignment!=DeskLink.assignment || shownSources!=liveSources() ||
                 displayedLabels != currentSpeakerLabels() ||
@@ -3594,7 +3674,7 @@ class MainActivity : Activity() {
             } finally {
                 lock.release()
             }
-            AppLog.i(CastService.TAG, "discoverJsonEx(force=$forceRefreshNames): $r")
+            AppLog.i(CastService.TAG, "discoverJsonEx(force=$forceRefreshNames): " + SpeakerLabels.forLog(r))
             main.post {
                 discovering = false
                 stopRefreshSpinner()
@@ -3608,8 +3688,30 @@ class MainActivity : Activity() {
                 parsed.rows.forEach { row ->
                     if (row.logLine.isNotBlank()) AppLog.i(CastService.TAG, row.logLine)
                 }
-                val mergedDevices = parsed.merged
-                deviceStore.saveDevices(parsed.cacheable)
+                // A metadata reply can arrive while mDNS is waiting. Do not
+                // allow that older scan to undo a live rename or lose a key.
+                val current = deviceStore.loadDevices().associateBy { it.id }
+                val keepLatest = cachedJson != deviceStore.loadRawJson()
+                fun merge(d: CastRouteSelection.Device): CastRouteSelection.Device {
+                    val old = current[d.id] ?: return d
+                    if (SpeakerLabels.conflict(old.deviceKey, d.deviceKey)) return d
+                    return if (keepLatest || (!d.nameFromDeviceInfo && old.nameFromDeviceInfo))
+                        d.copy(name=old.name,roomName=old.roomName,deviceKey=old.deviceKey,
+                            nameFromDeviceInfo=old.nameFromDeviceInfo,roomInfoQueried=old.roomInfoQueried)
+                    else d.copy(deviceKey=d.deviceKey.ifEmpty { old.deviceKey })
+                }
+                val replaced = parsed.merged.filter { d ->
+                    SpeakerLabels.conflict(current[d.id]?.deviceKey.orEmpty(), d.deviceKey)
+                }.map { it.id }.toSet()
+                if (replaced.isNotEmpty()) {
+                    settingsStore.saveSpeakerVolumes(settingsStore.loadSpeakerVolumes() - replaced)
+                    settingsStore.roomBalance = null
+                    replaced.forEach { DeskLink.setTrim(this, it, 0) }
+                    lastSelectedSpeakerIds = lastSelectedSpeakerIds.filterNot { it in replaced }
+                    deviceStore.saveLastSelectedSpeakerIds(lastSelectedSpeakerIds)
+                }
+                val mergedDevices = parsed.merged.map(::merge)
+                deviceStore.saveDevices(parsed.cacheable.map(::merge))
                 val prevVisible = CastRouteSelection.filterVisibleDevices(
                     routeState.devices,
                     settingsStore.showAllDiscovered,
@@ -4058,8 +4160,41 @@ class MainActivity : Activity() {
             val canRetry = active && if (remote) DeskLink.canControl && DeskLink.state.optInt("retryReceiverV") == 1
                 else !DeskLink.relay && CastService.running.get() && deviceId in CastService.activeReceiverIps()
             speakerRetries[deviceId]?.let { views ->
-                views.action.visibility = if (canRetry) View.VISIBLE else View.GONE
-                views.badge.visibility = if (canRetry) View.GONE else View.VISIBLE
+                if (views.action.isClickable != canRetry) {
+                    views.action.isFocusable = canRetry
+                    views.action.contentDescription = if (canRetry) views.menuDescription else null
+                    views.action.tooltipText = if (canRetry) getString(R.string.retry_action) else null
+                    views.action.background = if (canRetry)
+                        UiComponents.rippleSurface(0, dpf(9f), palette.ripple) else null
+                    views.action.isClickable = canRetry
+                }
+                val warning = stalled || uiState == "error" || retrying
+                val dot = when {
+                    !active -> null
+                    warning || uiState == "reconnecting" -> palette.statusWarning
+                    uiState == "streaming" -> palette.statusSuccess
+                    else -> palette.textTertiary
+                }
+                if (dot != views.dotColor) {
+                    views.dotColor = dot
+                    if (dot == null) {
+                        ProtocolBadge.bindWithTint(views.badge,device?.protocol,views.idleTint)
+                        if (views.badge.visibility == View.GONE) views.badge.visibility = View.INVISIBLE
+                    } else {
+                        val spot = android.graphics.drawable.GradientDrawable().apply {
+                            shape = android.graphics.drawable.GradientDrawable.OVAL
+                            setColor(dot)
+                        }
+                        views.badge.apply {
+                            imageTintList = null
+                            contentDescription = null
+                            setImageDrawable(android.graphics.drawable.InsetDrawable(spot,dp(4)))
+                            visibility = View.VISIBLE
+                        }
+                    }
+                }
+                val color = if (warning) palette.statusWarning else views.tint
+                views.icon.setColorFilter(color)
                 views.advice.visibility = if (stalled) View.VISIBLE else View.GONE
             }
             speakerSubtitles[deviceId]?.let { sub ->

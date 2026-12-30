@@ -1294,10 +1294,16 @@ class CastService : Service() {
             return
         }
         if(targets.isEmpty() || paused) return
+        val labels = deviceStore.updateLabels(playing, localSocket = true)
+        if (labels.isNotEmpty()) {
+            for (d in labels) receiverNames[d.id] = RoomIdentity(d.id,d.name,d.roomName,d.deviceKey)
+            updateNotification(force = true)
+            DeskLink.service?.shareTransport()
+        }
         if(receiverNames.keys!=targets) {
             receiverNames.keys.retainAll(targets)
             for(d in deviceStore.loadDevices()) if(d.id in targets)
-                receiverNames.putIfAbsent(d.id,RoomIdentity(d.id,d.name,d.roomName))
+                receiverNames.putIfAbsent(d.id,RoomIdentity(d.id,d.name,d.roomName,d.deviceKey))
         }
         val live=playing.map { it.optString("ip") }.toSet()
         val lost=targets-live
@@ -1337,7 +1343,7 @@ class CastService : Service() {
                 if (scanGeneration!=revision || handle!=h || !running.get()) return@post
                 scanRunning=false
                 if(DeskLink.relay || returningLocal || paused || lan.address!=address || targets!=activeInitialIps.toSet())return@post
-                val ids=seen.map { RoomIdentity(it.id,it.name,it.roomName) }
+                val ids=seen.map { RoomIdentity(it.id,it.name,it.roomName,it.deviceKey) }
                 val permits=mutableListOf<String>()
                 for(old in original.filter { it.address in missing }){
                     val match=old.locate(original,ids)?:continue
@@ -1839,7 +1845,7 @@ class CastService : Service() {
                     val rawStats = if (DeskLink.relay) DeskLink.desktopStats() else NativeBridge.stats(h)
                     if (!running.get() || handle != h) return@bg
                     lastStats = rawStats
-                    AppLog.i(TAG, "STATS pushed=$pushed dropped=$dropped " + lastStats)
+                    AppLog.i(TAG, "STATS pushed=$pushed dropped=$dropped " + com.cozyting.app.cast.SpeakerLabels.forLog(lastStats))
                     if(!DeskLink.relay)encoder?.let { enc ->
                         AppLog.i(TAG, "DIRECT captureMax=${enc.peakCaptureMs} encodeMax=${enc.peakOutputMs} inputLost=${enc.lostInput} inputRecovered=${enc.recoveredInput}")
                     }
@@ -1883,7 +1889,7 @@ class CastService : Service() {
 
     private fun cachedDeviceNamesByIp(): Map<String, String> = runCatching {
         if (!::deviceStore.isInitialized) return@runCatching emptyMap<String, String>()
-        val rooms = if (DeskLink.online && DeskLink.canControl) DeskLink.state.rooms() else emptyList()
+        val rooms = if (DeskLink.online && DeskLink.canControl && (!running.get() || DeskLink.relay)) DeskLink.state.rooms() else emptyList()
         com.cozyting.app.cast.SpeakerLabels.labels(deviceStore.loadDevices(), rooms)
     }.getOrDefault(emptyMap())
 

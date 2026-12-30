@@ -79,7 +79,7 @@ internal sealed class Fader:Panel
 
 internal sealed class SpeakerLine:Panel
 {
-    public readonly Speaker Device;
+    public Speaker Device {get; internal set;}
     public readonly CheckBox Pick;
     public readonly CheckBox Mobile,Computer;
     public readonly Label Title;
@@ -119,7 +119,9 @@ internal sealed class SpeakerLine:Panel
     public void SetCaption(string caption)
     {
         if(Pick.Text==caption)return;
-        Pick.Text=Pick.AccessibleName=Title.Text=caption;
+        Pick.Text=Pick.AccessibleName=Title.Text=Title.AccessibleName=caption;
+        Mobile.AccessibleName=caption+" · "+Mobile.Text;
+        Computer.AccessibleName=caption+" · "+Computer.Text;
         Gain.LabelAs(caption+Words.Get("VolumeSuffix"));
         Timing.AccessibleName=caption+Words.Get("OffsetSuffix");
     }

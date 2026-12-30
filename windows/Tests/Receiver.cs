@@ -15,6 +15,16 @@ internal sealed class Receiver : IDisposable
     public readonly ConcurrentQueue<byte[]> Packets=new();
     public readonly ConcurrentQueue<int> Changes=new();
     public volatile int Volume;
+    public volatile string? DisplayName;
+    byte[] Info() {
+        var caption=DisplayName;
+        if (caption==null)return [0,0,0];
+        static byte[] Field(string k,string v){
+            byte[] value=Encoding.UTF8.GetBytes(v);
+            return [(byte)k.Length,..Encoding.ASCII.GetBytes(k),12,0,(byte)value.Length,..value];
+        }
+        return [..Field("miName",caption),..Field("roomName","模拟房间"),..Field("miotDid","1200000"+Ip[^1])];
+    }
     public volatile int Sessions, Pauses, Resumes;
     public volatile bool IgnoreOpen;
     public volatile bool HoldAudio,LimitAudio;
@@ -84,7 +94,7 @@ internal sealed class Receiver : IDisposable
                     case 0x29:case 0x14:case 0x12:break;
                     case 0x40:Multi=Encoding.UTF8.GetString(body).Contains("multi_room");break;
                     case 0x36:case 0x58:case 0x1A: Reply(s,cmd+1,seq);break;
-                    case 0x1E:Reply(s,cmd+1,seq,[0,0,0]);break;
+                    case 0x1E:Reply(s,cmd+1,seq,Info());break;
                     case 0x34:case 0x1C:case 0x0E:
                         Reply(s,cmd+1,seq,[0,0,0,0,(byte)(cmd==0x0E?Volume:0)]);break;
                     case 0x0C:

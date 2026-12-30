@@ -85,5 +85,29 @@ internal static class ReceiverDiscoveryCheck
         RoomSelection.Match(pref,fresh);
         Check(pref.Targets!.SequenceEqual(devices) && pref.SavedLevel(a)==55 && pref.SavedLevel(b)==35 &&
               pref.Trim(b)==60 && pref.Delay==400 && pref.Master==55,"two-room levels, delay and trim survive partial discovery");
+        var keyed=b with { DeviceKey=new string('b',64) };
+        var marked=a with { DeviceKey=new string('a',64) };
+        pref.Assign(b,1);
+        RoomSelection.Match(pref,[marked,keyed]);
+        var renamed=keyed with {Name=a.Name,Room=a.Room};
+        RoomSelection.Match(pref,[renamed,marked]);
+        Check(pref.Assigned(renamed)==1 && pref.Assigned(marked)==3 && pref.Trim(renamed)==60 &&
+            pref.SavedLevel(renamed)==35 && pref.SavedLevel(marked)==55 && pref.Targets!.Contains(renamed),
+            "rename and duplicate labels preserve real device, mix, levels and trim");
+        var replacement=renamed with { DeviceKey=new string('c',64) };
+        Check(!ReceiverDiscovery.Same(renamed,replacement) && pref.SavedLevel(replacement)==null &&
+            pref.Trim(replacement)==0 && pref.Assigned(replacement)==0 &&
+            NetworkRecovery.Match(renamed,[renamed],[replacement])==null,
+            "unrelated receiver at same address cannot inherit settings");
+        var refresh=await ReceiverDiscovery.Resolve([keyed],[keyed.Id],_=>renamed,Browse,false);
+        Check(refresh.Single()==renamed && keyed.WithMetadata(renamed.Name,renamed.Room,renamed.DeviceKey)==renamed,
+              "verified metadata refresh during handoff");
+        Check(keyed.WithMetadata("stranger","",replacement.DeviceKey,true)==keyed &&
+            keyed.WithMetadata("","",keyed.DeviceKey,true)==keyed,
+            "ignore partial and conflicting live replies");
+        var moved=renamed with {Name="North",Id="192.168.100.211"};
+        RoomSelection.Match(pref,[moved,marked]);
+        Check(pref.Assigned(moved)==1 && pref.SavedLevel(moved)==35 && pref.Trim(moved)==60,
+              "verified DHCP move plus simultaneous rename preserves settings");
     }
 }

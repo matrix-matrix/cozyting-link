@@ -393,11 +393,11 @@ internal sealed partial class MainForm : Form
             }
             line.Location=new Point(0,(int)Math.Round(lines.Count*65*scale));
             line.Pick.CheckedChanged+=(_,_)=>ChangeSelection(line);
-            line.SourceEdit+=(bit,value)=>SetSource(d,bit,value);
+            line.SourceEdit+=(bit,value)=>SetSource(line.Device,bit,value);
             line.Gain.Committed+=v=>ChangeVolume(d.Id,v);
-            line.Timing.Click+=(_,_)=>AdjustRoom(d);
+            line.Timing.Click+=(_,_)=>AdjustRoom(line.Device);
             line.Reconnect.Click+=(_,_)=>{
-                if(!RetryMember(d))info.Text=Words.Get("RetryBusy");
+                if(!RetryMember(line.Device))info.Text=Words.Get("RetryBusy");
             };
             tips.SetToolTip(line.Pick,$"{d}\n{d.Id}");
             RefreshCaption(line);
@@ -913,6 +913,9 @@ internal sealed partial class MainForm : Form
     void ShowStats(Report report)
     {
         if(session==null) return;
+        if(!testing && !busy && !volumeDialog)
+            UpdateReceiverLabels(report.Receivers.Where(r=>r.Streaming && joined.Contains(r.Ip))
+                .Select(r=>new Speaker(r.Ip,r.MiName,r.RoomName,DeviceKey:r.DeviceKey)), live:true);
         var before=reports.Values.Count(x=>x.Streaming);
         reports.Clear();
         foreach(var r in report.Receivers.Where(x=>joined.Contains(x.Ip))) {
@@ -993,6 +996,7 @@ internal sealed partial class MainForm : Form
         LinkTick();
         SampleIncident(Environment.TickCount64);
         if(discovery.Pending && !automaticBrowse)_=BrowseIdle();
+        else if(Visible && WindowState!=FormWindowState.Minimized)_=RefreshIdleLabels();
         if(!closing)ShowRouteStatus(reports.Values.Count(x=>x.Streaming));
         if(busy || closing || !started || volumeDialog) return;
         try {

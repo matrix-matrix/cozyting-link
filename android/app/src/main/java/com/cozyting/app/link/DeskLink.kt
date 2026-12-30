@@ -460,6 +460,7 @@ internal class DeskService:Service(){
             val label=SpeakerLabels.display(d.roomName, d.name)
             rooms.put(JSONObject().put("id",d.id).put("name",label.take(72)).put("on",active.contains(d.id))
                 .put("roomName",d.roomName.take(128)).put("deviceName",d.name.take(256))
+                .put("deviceKey",d.deviceKey)
                 .put("phase",if(direct)states[d.id]?.optString("ui_state").orEmpty() else "")
                 .put("restartSuggested",direct && states[d.id]?.optBoolean("restart_suggested")==true)
                 .put("reverseTimeouts",if(direct)states[d.id]?.optInt("reverse_timeouts")?:0 else 0)
@@ -653,6 +654,21 @@ internal class DeskService:Service(){
             "state"->{
                 queue?.setDeadline(msg.optInt("audioDeadline",0))
                 val arrived=msg.optBoolean("btLive") && !DeskLink.btLive
+                if (prefs.getBoolean("control",false) && msg.optBoolean("control")) {
+                    val incoming=msg.rooms()
+                    val cached=deviceStore.loadDevices().associateBy { it.id }
+                    val conflict=incoming.any { row ->
+                        val prior=cached[row.optString("id")]?.deviceKey.orEmpty()
+                        SpeakerLabels.conflict(prior,SpeakerLabels.key(row.optString("deviceKey")))
+                    }
+                    if (conflict) {
+                        // Never apply a stale peer's allocation or volume to a new device at a reused IP.
+                        msg.put("roomReady",false)
+                        msg.put("rooms",JSONArray())
+                    } else if (!CastService.running.get() || DeskLink.relay) {
+                        deviceStore.updateLabels(incoming.filter { it.optString("phase") == "streaming" },localSocket=false)
+                    }
+                }
                 DeskLink.state=msg
                 bluetooth.onTransportUpdate()
                 if(arrived){bluetooth.tick();shareTransport()}

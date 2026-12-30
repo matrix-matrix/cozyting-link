@@ -13,22 +13,19 @@ internal static class RoomSelection
             return;
         }
         var mapped=new List<Speaker>();
-        foreach(var old in prefs.Targets) {
-            var same=online.Where(d=>d.Name==old.Name && d.Room==old.Room).ToList();
+        var original=prefs.Targets.ToArray();
+        foreach(var old in original) {
+            var same=online.Where(d=>old.SameReceiver(d)).ToList();
             var found=same.Find(d=>d.Id==old.Id);
-            if(found==null && same.Count==1 && prefs.Targets.Count(d=>d.Name==old.Name && d.Room==old.Room)==1)
+            if(found==null && same.Count==1 && original.Count(old.SameReceiver)==1 &&
+                original.All(d=>d.Id!=same[0].Id) && (!old.Keyed || same[0].Keyed))
                 found=same[0];
             if(found==null) { mapped.Add(old);continue; }
-            if(found.Id!=old.Id && prefs.Corrections.Any(c=>c.Device.Id==old.Id && c.Device.Name==old.Name)) {
-                int v=prefs.Trim(old);
-                prefs.SetTrim(old,0);
-                prefs.SetTrim(found,v);
+            if(old.Keyed && !found.Keyed) {
+                // A partial mDNS response cannot erase a known key.
+                mapped.Add(old);continue;
             }
-            if(found.Id!=old.Id && prefs.SavedLevel(old) is int volume) {
-                prefs.Volumes.RemoveAll(v=>v.Device.Id==old.Id);
-                prefs.SaveLevel(found,volume);
-            }
-            if(found.Id!=old.Id)prefs.MoveSources(old,found);
+            prefs.Rebind(old,found);
             mapped.Add(found);
         }
         prefs.Select(mapped);
