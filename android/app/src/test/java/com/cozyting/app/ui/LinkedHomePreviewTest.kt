@@ -69,11 +69,16 @@ class LinkedHomePreviewTest {
             val colors = UiPalette.forMode(dark)
             assertEquals(if (next) colors.forSpeakerRows().selectedPillText else colors.textSecondary,
                 duck.currentTextColor)
-            val dot = duck.compoundDrawablesRelative[0] as android.graphics.drawable.GradientDrawable
-            assertEquals(14, dot.bounds.width())
-            assertEquals(14, dot.bounds.height())
-            assertEquals(if (next) colors.statusSuccess else android.graphics.Color.TRANSPARENT,
-                dot.color?.defaultColor)
+            if (next) {
+                val dot = duck.compoundDrawablesRelative[0] as android.graphics.drawable.GradientDrawable
+                assertEquals(14, dot.bounds.width())
+                assertEquals(14, dot.bounds.height())
+                assertEquals(colors.statusSuccess, dot.color?.defaultColor)
+            } else {
+                assertNull(duck.compoundDrawablesRelative[0])
+                assertEquals(0, duck.compoundDrawablePadding)
+                assertEquals(duck.compoundPaddingStart, duck.compoundPaddingEnd)
+            }
         }
         report(true, bluetooth = true)
         assertEquals(View.GONE, duck.visibility)
@@ -110,15 +115,31 @@ class LinkedHomePreviewTest {
                 val button = header.getChildAt(1) as ToggleButton
                 val full = context.getString(R.string.desk_duck)
                 if (locale == java.util.Locale.US) assertEquals("Lower PC volume during phone audio", full)
-                for (width in listOf(680, 422, 680)) {
-                    header.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), 0)
-                    header.layout(0, 0, width, header.measuredHeight)
-                    val expected = if (width == 422) context.getString(R.string.desk_duck_short) else full
-                    assertEquals(expected, button.text.toString())
+                for (width in listOf(680, 422, 538, 680)) {
+                    fun display(on: Boolean) {
+                        DeskLink.state.put("duck", on)
+                        header.refresh()
+                        header.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), 0)
+                        header.layout(0, 0, width, header.measuredHeight)
+                    }
+                    display(true)
+                    val expected = button.text.toString()
+                    if (width == 422) assertEquals(context.getString(R.string.desk_duck_short), expected)
+                    if (width == 680) assertEquals(full, expected)
                     assertEquals(full, button.contentDescription)
                     assertTrue(button.isChecked && title.right < button.left)
                     assertEquals(locale.toString() + " w=" + width, 0, title.layout.getEllipsisCount(0))
                     assertTrue(button.paint.measureText(expected) <= button.width - button.compoundPaddingLeft - button.compoundPaddingRight)
+                    val onWidth = button.width
+                    val onRight = button.right
+                    val textLeft = button.left + button.compoundPaddingLeft
+                    display(false)
+                    assertEquals(expected, button.text.toString())
+                    assertEquals(onWidth - 24, button.width) // 7 dp indicator + 5 dp gap at xhdpi
+                    assertEquals(onRight, button.right)
+                    assertEquals(textLeft, button.left + button.compoundPaddingLeft)
+                    assertEquals(18, button.compoundPaddingLeft)
+                    assertEquals(18, button.compoundPaddingRight)
                 }
             }
         } finally {
@@ -377,11 +398,16 @@ class LinkedHomePreviewTest {
                 File(dir, if (dark) "home-night.png" else "home-day.png").outputStream().use {
                     screen.compress(Bitmap.CompressFormat.PNG,100,it)
                 }
-                val card = Bitmap.createBitmap(player.width, player.height, Bitmap.Config.ARGB_8888)
-                player.draw(Canvas(card))
-                File(dir, if (dark) "pc-player-night.png" else "pc-player-day.png").outputStream().use {
-                    card.compress(Bitmap.CompressFormat.PNG, 100, it)
+                fun savePlayer(name: String) {
+                    val card = Bitmap.createBitmap(player.width, player.height, Bitmap.Config.ARGB_8888)
+                    player.draw(Canvas(card))
+                    File(dir, name).outputStream().use { card.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 }
+                savePlayer(if (dark) "pc-player-night.png" else "pc-player-day.png")
+                DeskLink.state.put("duck", dark)
+                update.invoke(activity)
+                bindFixturePlayer()
+                savePlayer(if (dark) "pc-player-night-on.png" else "pc-player-day-off.png")
                 server.assignment=null
                 DeskLink.service=null
                 DeskLink.online = false

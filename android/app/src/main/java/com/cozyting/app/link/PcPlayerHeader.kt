@@ -20,6 +20,8 @@ internal class PcPlayerHeader(context: Context, private val palette: UiPalette) 
     // A 26 dp pill inside a 48 dp target. Use the device-list blues in both themes.
     val touchInset = dp(11)
     private val selected = palette.forSpeakerRows()
+    private val dotSize = dp(7)
+    private val dotGap = dp(5)
     private val full = context.getString(R.string.desk_duck)
     private val short = context.getString(R.string.desk_duck_short)
     private val title = TextView(context).apply {
@@ -62,8 +64,10 @@ internal class PcPlayerHeader(context: Context, private val palette: UiPalette) 
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        // Choose the label for the wider, enabled state in both cases. The
+        // wrap-content button itself shrinks when the leading dot disappears.
         val available = MeasureSpec.getSize(widthMeasureSpec) - dp(8) -
-            duck.compoundPaddingStart - duck.compoundPaddingEnd
+            duck.paddingStart - duck.paddingEnd - dotSize - dotGap
         val fits = title.paint.measureText(title.text.toString()) + duck.paint.measureText(full) <= available
         val label = if (fits || MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) full else short
         if (duck.text != label) {
@@ -82,11 +86,10 @@ internal class PcPlayerHeader(context: Context, private val palette: UiPalette) 
         )
         duck.background = InsetDrawable(fill, 0, touchInset, 0, touchInset)
         duck.setPadding(dp(9), 0, dp(9), 0)
-        // Reserve the same space when off so a remote update never shifts the label.
-        val diameter = dp(7)
-        val dot = UiComponents.roundedDrawable(if (on) palette.statusSuccess else Color.TRANSPARENT,
-            diameter / 2f).apply { setBounds(0, 0, diameter, diameter) }
-        duck.compoundDrawablePadding = dp(5)
+        val dot = if (on) UiComponents.roundedDrawable(palette.statusSuccess, dotSize / 2f).apply {
+            setBounds(0, 0, dotSize, dotSize)
+        } else null
+        duck.compoundDrawablePadding = if (on) dotGap else 0
         duck.setCompoundDrawablesRelative(dot, null, null, null)
     }
 
