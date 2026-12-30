@@ -17,6 +17,9 @@ import com.cozyting.app.ui.UiPalette
 /** The PC owns the ducking preference. Bluetooth mixes upstream of the PC mixer. */
 internal class PcPlayerHeader(context: Context, private val palette: UiPalette) : LinearLayout(context) {
     private fun dp(value: Int) = UiComponents.dp(context, value)
+    // A 26 dp pill inside a 48 dp target. Use the device-list blues in both themes.
+    val touchInset = dp(11)
+    private val selected = palette.forSpeakerRows()
     private val full = context.getString(R.string.desk_duck)
     private val short = context.getString(R.string.desk_duck_short)
     private val title = TextView(context).apply {
@@ -71,13 +74,12 @@ internal class PcPlayerHeader(context: Context, private val palette: UiPalette) 
     }
 
     private fun style(on: Boolean) {
-        duck.setTextColor(if (on) Color.WHITE else palette.textSecondary)
+        duck.setTextColor(if (on) selected.selectedPillText else palette.textSecondary)
         val fill = UiComponents.rippleSurface(
-            if (on) palette.accent else palette.rowIdleBg, dp(8).toFloat(),
-            if (on) palette.rippleOnSelected else palette.ripple,
-            if (on) palette.accent else palette.rowIdleBorder, dp(1)
+            if (on) selected.selectedPillBg else palette.rowIdleBg, dp(12).toFloat(),
+            palette.ripple, if (on) Color.TRANSPARENT else palette.rowIdleBorder, dp(1)
         )
-        duck.background = InsetDrawable(fill, 0, dp(8), 0, dp(8))
+        duck.background = InsetDrawable(fill, 0, touchInset, 0, touchInset)
         duck.setPadding(dp(10), 0, dp(10), 0)
     }
 

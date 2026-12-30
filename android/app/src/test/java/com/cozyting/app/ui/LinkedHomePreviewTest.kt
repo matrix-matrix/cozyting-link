@@ -47,6 +47,9 @@ class LinkedHomePreviewTest {
         assertTrue(kotlin.math.abs(title.top + title.bottom - duck.top - duck.bottom) <= 1)
         assertEquals(1, duck.lineCount)
         assertTrue(duck.height >= 96)
+        val inset = android.graphics.Rect()
+        duck.background.getPadding(inset)
+        assertEquals(52, duck.height - inset.top - inset.bottom)
 
         fun report(value: Boolean, bluetooth: Boolean = false) {
             DeskLink.state.put("duck",value).put("btLive",bluetooth)
@@ -63,7 +66,9 @@ class LinkedHomePreviewTest {
             report(next)
             assertTrue(duck.isClickable)
             assertEquals(next, duck.isChecked)
-            if (next) assertEquals(android.graphics.Color.WHITE, duck.currentTextColor)
+            val colors = UiPalette.forMode(dark)
+            assertEquals(if (next) colors.forSpeakerRows().selectedPillText else colors.textSecondary,
+                duck.currentTextColor)
         }
         report(true, bluetooth = true)
         assertEquals(View.GONE, duck.visibility)
@@ -157,6 +162,21 @@ class LinkedHomePreviewTest {
                 fun exact(n: Int) = View.MeasureSpec.makeMeasureSpec(n,View.MeasureSpec.EXACTLY)
                 root.measure(exact(784),exact(1908))
                 root.layout(0,0,784,1908)
+                val status = MainActivity::class.java.getDeclaredField("headerStatusLabel").apply {
+                    isAccessible = true
+                }.get(activity) as TextView
+                val pill = status.parent as View
+                val slot = pill.parent as View
+                val bar = slot.parent as LinearLayout
+                assertSame(slot, bar.getChildAt(0))
+                assertEquals(0, pill.left)
+                assertTrue(pill.right <= slot.width && slot.right < bar.getChildAt(1).left)
+                assertEquals(bar.getChildAt(1).height, pill.height)
+                assertEquals(1, status.lineCount)
+                assertEquals(0, status.layout.getEllipsisCount(0))
+                val brand = ArrayList<View>()
+                bar.findViewsWithText(brand, activity.getString(R.string.app_brand_name), View.FIND_VIEWS_WITH_TEXT)
+                assertTrue(brand.isEmpty())
                 fun selected(title: Int): Boolean {
                     val matches = ArrayList<View>()
                     root.findViewsWithText(matches,activity.getString(title),View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)

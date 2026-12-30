@@ -933,43 +933,18 @@ class MainActivity : Activity() {
             setPadding(pad, dp(10), pad, dp(24))
         }
 
-        // —— 1. 顶栏（标题 + 运行状态胶囊 + 刷新 / 明暗快切 / 设置） ——
+        // The live route gets the leading space. Keep latency and settings aligned
+        // even when a transport change makes the status label longer.
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
             setPadding(dp(2), 0, dp(2), dp(12))
         }
-        val titleWrap = object:LinearLayout(this) {
-            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-                if (childCount == 2 && View.MeasureSpec.getMode(widthMeasureSpec) != View.MeasureSpec.UNSPECIFIED) {
-                    val label = getChildAt(0) as TextView
-                    val available = View.MeasureSpec.getSize(widthMeasureSpec)
-                    val title = label.paint.measureText(label.text.toString())
-                    val status = headerStatusLabel.paint.measureText(headerStatusLabel.text.toString())
-                    // Keep the entire product name and status at large font sizes.
-                    orientation = if (title + status + dp(41) > available) VERTICAL else HORIZONTAL
-                }
-                super.onMeasure(widthMeasureSpec,heightMeasureSpec)
-            }
-        }.apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        val statusSlot = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { marginEnd = dp(8) }
         }
-        titleWrap.addView(
-            TextView(this).apply {
-                text = getString(R.string.app_brand_name)
-                textSize = 18f
-                maxLines = 1
-                setAutoSizeTextTypeUniformWithConfiguration(12,18,1,android.util.TypedValue.COMPLEX_UNIT_SP)
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(palette.textPrimary)
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                ).apply { marginEnd = dp(8) }
-            },
-        )
         val statusPill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -979,7 +954,8 @@ class MainActivity : Activity() {
                 strokeColor = palette.panelBorder,
                 strokeWidthPx = dp(1).coerceAtLeast(1),
             )
-            setPadding(dp(9), dp(4), dp(9), dp(4))
+            minimumHeight = dp(HOME_ACTION_HEIGHT_DP)
+            setPadding(dp(10), dp(3), dp(10), dp(3))
         }
         val dotSize = dp(7)
         headerStatusDot = View(this).apply {
@@ -988,15 +964,19 @@ class MainActivity : Activity() {
         }
         headerStatusLabel = TextView(this).apply {
             text = getString(R.string.main_status_this_device)
-            textSize = 11f
+            textSize = 12f
+            ellipsize = TextUtils.TruncateAt.END
             setTypeface(null, Typeface.BOLD)
             setTextColor(palette.textPrimary)
             maxLines = 1
         }
         statusPill.addView(headerStatusDot)
         statusPill.addView(headerStatusLabel)
-        titleWrap.addView(statusPill)
-        topBar.addView(titleWrap)
+        statusSlot.addView(statusPill, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.START or Gravity.CENTER_VERTICAL,
+        ))
+        topBar.addView(statusSlot)
 
         // 延迟模式快捷胶囊（紧贴设置按钮左侧，点击弹出极简 4 档热切下拉框）
         latencyPillIcon = ImageView(this).apply {
@@ -2692,8 +2672,8 @@ class MainActivity : Activity() {
         val panel = UiComponents.panelCard(this, palette, padDp = 14)
         val header = PcPlayerHeader(this, palette)
         pcPlayerHeader = header
-        // The header includes 8 dp of extra touch space above and below the button.
-        panel.addView(header, LinearLayout.LayoutParams(-1, -2).apply { topMargin = -dp(8) })
+        // Keep the visible button aligned with the card inset, including its touch padding.
+        panel.addView(header, LinearLayout.LayoutParams(-1, -2).apply { topMargin = -header.touchInset })
         val keys = PlayerKeys(this, palette) { action, token ->
             val sent = DeskLink.canControl && DeskLink.send(packet("media", "key" to action, "mediaSerial" to token))
             if (!sent) {
@@ -2703,7 +2683,7 @@ class MainActivity : Activity() {
             sent
         }
         pcPlayerKeys = keys
-        panel.addView(keys, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
+        panel.addView(keys, LinearLayout.LayoutParams(-1, -2))
         return panel
     }
 
