@@ -209,7 +209,7 @@ internal sealed partial class LinkPanel: Panel
         remoteState.Name="RemotePhoneState";
         duck=Check(c,Words.Get("Duck"),285,8,184,v=>{settings.Duck=v;owner.LinkChanged();RefreshDucking();});
         duck.Name="PhoneDucking";
-        duckLevel=Add(c,new ActionButton{Font=Face(9f,true),Name="DuckPercent",CornerRadius=14},475,8,74,29);
+        duckLevel=Add(c,new ActionButton{Font=Face(9f,true),Name="DuckPercent",CornerRadius=8,DropArrow=true},475,8,74,29);
         duckLevel.Click+=(_,_)=>ShowDuckMenu();
         duckToggle.Bind(duckLevel);
         Disposed+=(_,_)=>duckMenu?.Dispose();

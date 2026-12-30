@@ -164,6 +164,36 @@ internal static class LayoutCheck
             if(!commits.SequenceEqual([51,50]))throw new InvalidOperationException("Volume step");
             Console.WriteLine("PASS volume buttons commit one point with limits and disabled state");
         }
+        // Measure colored pixels, not just the rectangle of the text control.
+        static void CheckInk(ActionButton button,int tolerance){
+            using var preview=new Bitmap(button.Width,button.Height);
+            button.DrawToBitmap(preview,button.ClientRectangle);
+            var xs=new List<int>();var ys=new List<int>();
+            for(int y=0;y<preview.Height;y++)for(int x=0;x<preview.Width;x++){
+                var color=preview.GetPixel(x,y);
+                if(color.B-color.R<=95)continue;
+                xs.Add(x);ys.Add(y);
+            }
+            if(xs.Count==0)throw new Exception("Missing control ink");
+            int l=xs.Min(),r=preview.Width-1-xs.Max(),t=ys.Min(),b=preview.Height-1-ys.Max();
+            if(Math.Abs(l-r)>tolerance || Math.Abs(t-b)>tolerance || Math.Min(l,r)<2 || Math.Min(t,b)<2)
+                throw new Exception($"Off-center {button.Text} {button.Size} L/R={l}/{r} T/B={t}/{b}");
+        }
+        void CheckMasterClearance(){
+            var master=Field<Fader>("master");
+            var label=master.Parent!.Controls.OfType<Label>().Single(l=>l.Text==Words.Get("Master"));
+            if(master.Left-label.Right<Dip(3) || label.PreferredWidth>label.Width ||
+               master.Bounds.IntersectsWith(Field<ActionButton>("guardButton").Bounds))
+                throw new Exception($"Clipped master controls: title {label.Bounds} desired={label.PreferredWidth}, level {master.Bounds}");
+        }
+        CheckMasterClearance();
+        foreach(var size in new[]{new Size(27,29),new Size(34,36),new Size(40,44),new Size(54,58)})
+            foreach(int delta in new[]{-1,1}){
+                using var step=new ActionButton{Size=size,VolumeStep=delta,Text=delta<0?"−":"+"};
+                step.Style(Theme.Soft,Theme.Blue,Theme.Soft);
+                CheckInk(step,1);
+            }
+        Console.WriteLine("PASS clear master edges and centered volume signs at 100, 125, 150 and 200 percent sizes");
         var preset=Field<ComboBox>("preset");
         var delay=Field<NumericUpDown>("delay");
         foreach(var ms in new[]{800,250,150,50,400}){
@@ -559,8 +589,17 @@ internal static class LayoutCheck
             using var sample=new Bitmap(editor.Width,editor.Height);
             editor.DrawToBitmap(sample,editor.ClientRectangle);
             sample.Save(Path.Combine(Settings.Folder,Words.English?"duck-editor-en.png":"duck-editor.png"));
+            using(var caption=new ActionButton{Font=duckAmount.Font,CornerRadius=duckAmount.CornerRadius,
+                DropArrow=true,Size=duckAmount.Size}){
+                caption.Style(Theme.Soft,Theme.Blue,Theme.Soft);
+                foreach(int pct in new[]{0,15,32,60,100}){
+                    caption.Text=Words.Get("DuckValue",pct);
+                    CheckInk(caption,3);
+                }
+            }
+            Console.WriteLine("PASS percent text and arrow centered as one group");
             using var menu=editor.MakeMenu(Dip(11));
-            if(duckAmount.CornerRadius<13 || menu.Region==null || editor.Region==null ||
+            if(!duckAmount.DropArrow || duckAmount.CornerRadius!=8 || menu.Region==null || editor.Region==null ||
                 menu.Region.IsVisible(0,0) || menu.Region.IsVisible(menu.Width-1,0) ||
                 !menu.Region.IsVisible(menu.Width/2,menu.Height/2))
                 throw new Exception("Ducking button and menu rounding");
@@ -570,6 +609,7 @@ internal static class LayoutCheck
         void VerifyDuckHeader(){
             CheckFormRows();
             CheckSourceRow();
+            CheckMasterClearance();
             CheckPairLine();
             VerifyTrackLine();
             var desired=TextRenderer.MeasureText(duckKey.Text,duckKey.Font,Size.Empty,

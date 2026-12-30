@@ -123,6 +123,8 @@ internal sealed class ActionButton : Button
     public Color Background=Theme.White, Border=Theme.Edge;
     public bool GearLink { get; init; }
     public int CornerRadius { get; init; } = 9;
+    public int VolumeStep { get; init; }
+    public bool DropArrow { get; init; }
     public string MediaAction { get; private set; } = "";
     bool pressed, flashing;
     int flashId;
@@ -178,8 +180,37 @@ internal sealed class ActionButton : Button
         if(MediaAction != "") { PaintMediaKey(e.Graphics); return; }
         var fill=!Enabled?Theme.Canvas:hover?(Background==Theme.Blue?Color.FromArgb(30,78,193):Theme.Soft):Background;
         Theme.Box(this,e.Graphics,fill,Focused && ShowFocusCues?Theme.Blue:Border,CornerRadius);
-        TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Enabled?ForeColor:Theme.Muted,
+        var ink=Enabled?ForeColor:Theme.Muted;
+        if(VolumeStep!=0){PaintStep(e.Graphics,ink);return;}
+        if(DropArrow){PaintDropCaption(e.Graphics,ink);return;}
+        TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,ink,
             TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
+    }
+    // Font glyphs for + and − have different side bearings and baselines.
+    // Draw both across the actual client midpoint, including fractional DPI.
+    void PaintStep(Graphics g,Color ink){
+        float x=(Width-1)*.5f,y=(Height-1)*.5f;
+        float arm=Math.Min(Width,Height)*.175f;
+        using var pen=new Pen(ink,Math.Max(1.5f,Math.Min(Width,Height)*.068f)){
+            StartCap=LineCap.Round,EndCap=LineCap.Round};
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        g.DrawLine(pen,x-arm,y,x+arm,y);
+        if(VolumeStep>0)g.DrawLine(pen,x,y-arm,x,y+arm);
+    }
+    void PaintDropCaption(Graphics g,Color ink){
+        const TextFormatFlags flags=TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix|
+            TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter;
+        int gap=LogicalToDeviceUnits(6),arrow=LogicalToDeviceUnits(8);
+        int width=TextRenderer.MeasureText(g,Text,Font,new Size(int.MaxValue,Height),flags).Width;
+        int left=(Width-width-gap-arrow)/2;
+        TextRenderer.DrawText(g,Text,Font,new Rectangle(left,0,width+1,Height),ink,flags);
+        var x=left+width+gap;
+        var y=(Height-1)*.5f;
+        float h=arrow*.22f;
+        using var pen=new Pen(ink,Math.Max(1.3f,1.4f*DeviceDpi/96f)){
+            StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round};
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        g.DrawLines(pen,new PointF[]{new(x,y-h),new(x+arrow*.5f,y+h),new(x+arrow,y-h)});
     }
     void PaintMediaKey(Graphics g)
     {

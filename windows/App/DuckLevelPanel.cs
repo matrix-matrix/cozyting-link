@@ -97,7 +97,7 @@ internal sealed partial class LinkPanel
         try{
             duck.Checked=settings.Duck;
             duck.Enabled=duckLevel.Enabled=!owner.BtLive;
-            duckLevel.Text=Words.Get("DuckValue",settings.DuckPercent)+" ▾";
+            duckLevel.Text=Words.Get("DuckValue",settings.DuckPercent);
             duckLevel.AccessibleName=Words.Get("DuckRetain")+" "+settings.DuckPercent+"%";
             duckLevel.Style(settings.Duck?Soft:Canvas,settings.Duck?Blue:Secondary,settings.Duck?Soft:Canvas);
             if(owner.BtLive)duckMenu?.Close();

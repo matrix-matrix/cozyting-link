@@ -127,7 +127,8 @@ internal sealed partial class MainForm : Form
         At(a,new Panel {BackColor=Edge},18,341,558,1);
         speakerToggle=At(a,new SpeakerToggle(),14,355,36,36);
         speakerToggle.Click+=(_,_)=>ChangeCastMute();
-        TextAt(a,Words.Get("Master"),53,353,68,41,10f,true,Primary);
+        // The old 68-DIP title extended past x=119 and covered the minus key.
+        TextAt(a,Words.Get("Master"),53,353,62,41,10f,true,Primary);
         master=At(a,new Fader(Words.Get("Master"),312),119,358,312,34);
         master.Preview+=v=>RenderLevels();
         master.Committed+=v=>ChangeVolume(null,v);

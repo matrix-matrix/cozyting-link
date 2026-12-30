@@ -26,7 +26,7 @@ internal sealed class Fader:Panel
             BackColor=White,AutoSize=false,AccessibleName=title,Cursor=Cursors.Hand};
         percent=new Label {Font=Face(9.5f,true),TextAlign=ContentAlignment.MiddleRight,ForeColor=Blue,Text="—"};
         ActionButton Step(string text,int delta,int x) {
-            var button=new ActionButton {Text=text,Font=Face(11,true),
+            var button=new ActionButton {Text=text,Font=Face(11,true),VolumeStep=delta,
                 AccessibleName=title+(delta<0?Words.Get("StepDown"):Words.Get("StepUp"))};
             button.SetBounds(x,1,27,29);
             button.Style(Soft,Blue,Soft);
