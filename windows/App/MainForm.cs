@@ -396,7 +396,7 @@ internal sealed partial class MainForm : Form
             line.SourceEdit+=(bit,value)=>SetSource(line.Device,bit,value);
             line.Gain.Committed+=v=>ChangeVolume(d.Id,v);
             line.Timing.Click+=(_,_)=>AdjustRoom(line.Device);
-            line.Reconnect.Click+=(_,_)=>{
+            line.RetryRequested+=()=>{
                 if(!RetryMember(line.Device))info.Text=Words.Get("RetryBusy");
             };
             tips.SetToolTip(line.Pick,$"{d}\n{d.Id}");
@@ -592,6 +592,9 @@ internal sealed partial class MainForm : Form
             if (stalled || retrying) {
                 row.State.Text=mode;
                 row.State.ForeColor=stalled?Danger:Muted;
+            } else if (canRetry && (r?.Phase=="reconnecting" || remoteRoom.Text("phase")=="reconnecting")) {
+                row.State.Text=Words.Get("Retry");
+                row.State.ForeColor=Muted;
             } else if (canRetry && remoteRoom!=null && remoteRoom.Text("phase")!="streaming") {
                 row.State.Text=mode;
                 row.State.ForeColor=Muted;

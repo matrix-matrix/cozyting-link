@@ -104,15 +104,53 @@ internal sealed class SpeakerLine:Panel
     }
     public readonly ActionButton Timing;
     public readonly ActionButton Reconnect;
+    public readonly ActionButton More;
+    readonly ContextMenuStrip actions=new(){ShowImageMargin=false};
+    readonly ToolStripMenuItem retryItem=new();
+    public event Action? RetryRequested;
+    bool retryAvailable,hovered,exposed,showRetry;
+    void RevealActions(){
+        if(IsDisposed || Disposing)return;
+        bool reveal=retryAvailable && !showRetry && (hovered || ContainsFocus || actions.Visible);
+        if(exposed==reveal)return;
+        exposed=reveal;
+        More.Visible=reveal;
+        int edge=reveal ? More.Left-LogicalToDeviceUnits(2) : Gain.Left;
+        Pick.Width=Math.Max(1,edge-Pick.Left);
+        Title.Width=Math.Max(1,edge-Title.Left-LogicalToDeviceUnits(3));
+    }
+    void RequestRetry(){
+        if(!IsDisposed && retryAvailable && retryItem.Enabled)RetryRequested?.Invoke();
+    }
+    void OpenActions(){
+        if(!retryAvailable || !retryItem.Enabled || actions.Visible)return;
+        actions.Show(More,0,More.Height);
+    }
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData){
+        if(retryAvailable && retryItem.Enabled && (keyData==Keys.Apps || keyData==(Keys.Shift|Keys.F10))){
+            OpenActions();return true;
+        }
+        return base.ProcessCmdKey(ref msg,keyData);
+    }
     public void ShowReconnect(bool show, bool enabled, bool stalled) {
-        Reconnect.Visible=show;
-        Reconnect.Enabled=enabled;
-        Timing.SetBounds(Timing.Left, LogicalToDeviceUnits(show?3:12), Timing.Width, LogicalToDeviceUnits(show?27:36));
-        if (!show) return;
-        Reconnect.SetBounds(Timing.Left, LogicalToDeviceUnits(33), Timing.Width, LogicalToDeviceUnits(27));
-        Reconnect.Text=Words.Get("RetryOne");
-        Reconnect.AccessibleName=Words.Get("RetryName",Pick.Text);
-        Reconnect.Style(stalled?Soft:White,stalled?Danger:Blue,Edge);
+        retryAvailable=show;
+        showRetry=show && stalled;
+        if(!show && actions.Visible)actions.Close();
+        retryItem.Enabled=More.Enabled=Reconnect.Enabled=show && enabled;
+        var caption=Words.Get("RetryName",Pick.Text);
+        retryItem.Text=Words.Get("RetryMenu");
+        retryItem.AccessibleName=caption;
+        retryItem.ToolTipText=Words.Get("RetryOnlyHint");
+        More.AccessibleName=Words.Get("DeviceMenu",Pick.Text);
+        Reconnect.AccessibleName=caption;
+        Reconnect.Visible=showRetry;
+        Timing.SetBounds(Timing.Left,LogicalToDeviceUnits(showRetry?3:12),Timing.Width,LogicalToDeviceUnits(showRetry?27:36));
+        if(showRetry){
+            Reconnect.SetBounds(Timing.Left,LogicalToDeviceUnits(33),Timing.Width,LogicalToDeviceUnits(27));
+            Reconnect.Text=Words.Get("RetryOne");
+            Reconnect.Style(Soft,Danger,Edge);
+        }
+        RevealActions();
     }
     public readonly Label State;
     public readonly Fader Gain;
@@ -150,7 +188,40 @@ internal sealed class SpeakerLine:Panel
         }
         Mobile=Source(3,1,"Phone",67);
         Computer=Source(71,2,"Pc",54);
-        Controls.AddRange([Pick,State,Gain,Timing,Title,Mobile,Computer,Reconnect]);
+        More=new ActionButton{Text="⋯",Name="DeviceMore",Visible=false,Font=Face(11,true),Cursor=Cursors.Hand};
+        More.SetBounds(190,4,24,24);
+        More.Style(White,Blue,White);
+        More.Click+=(_,_)=>OpenActions();
+        actions.Items.Add(retryItem);
+        actions.Opening+=(_,args)=>args.Cancel=!retryAvailable || !retryItem.Enabled;
+        actions.Opened+=(_,_)=>RevealActions();
+        actions.Closed+=(_,_)=>RevealActions();
+        retryItem.Click+=(_,_)=>RequestRetry();
+        Reconnect.Click+=(_,_)=>RequestRetry();
+        Controls.AddRange([Pick,State,Gain,Timing,Title,Mobile,Computer,Reconnect,More]);
+        More.BringToFront();
+        foreach(var part in new Control[]{Title,Pick,State,More}){
+            part.ContextMenuStrip=actions;
+            part.MouseEnter+=(_,_)=>{hovered=true;RevealActions();};
+            part.MouseLeave+=(_,_)=>{
+                if(IsDisposed || Disposing)return;
+                var point=PointToClient(Cursor.Position);
+                hovered=ClientRectangle.Contains(point) && point.X<Gain.Left && point.Y<Math.Max(Pick.Bottom,Title.Bottom);
+                RevealActions();
+            };
+        }
+        MouseMove+=(_,e)=>{
+            hovered=e.X<Gain.Left && e.Y<Math.Max(Pick.Bottom,Title.Bottom);
+            RevealActions();
+        };
+        MouseLeave+=(_,_)=>{
+            if(!IsDisposed && !Disposing && !ClientRectangle.Contains(PointToClient(Cursor.Position))){
+                hovered=false;RevealActions();
+            }
+        };
+        Enter+=(_,_)=>{if(IsHandleCreated)BeginInvoke((Action)RevealActions);};
+        Leave+=(_,_)=>{if(IsHandleCreated)BeginInvoke((Action)RevealActions);};
+        Disposed+=(_,_)=>actions.Dispose();
         DoubleBuffered=true;
     }
     protected override void OnPaint(PaintEventArgs e)
