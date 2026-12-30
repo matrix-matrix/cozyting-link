@@ -47,6 +47,7 @@ class DeskSettingsTest {
             val labels=controls.filterIsInstance<TextView>()
             assertTrue(labels.any{!it.isClickable && it.text.contains(a.getString(R.string.route_mix))})
             assertFalse(labels.any{it.text.toString()==a.getString(R.string.route_win_controls)})
+            assertFalse(labels.any{it.text.toString()==a.getString(R.string.desk_duck)})
             assertTrue(labels.any{it.text.toString()==a.getString(R.string.route_mix_controls)})
             for(route in OutputChoice.entries){
                 assertFalse(controls.any{it.contentDescription?.toString()?.startsWith(a.getString(route.title))==true})
@@ -131,7 +132,7 @@ class DeskSettingsTest {
                     assertTrue(texts.none { text -> text.any { it.code in 0x4e00..0x9fff } })
                     if (paired) {
                         assertFalse(texts.contains("Play/pause"))
-                        assertTrue(texts.contains("Lower PC volume during phone audio"))
+                        assertFalse(texts.contains("Lower PC volume during phone audio"))
                         assertTrue(texts.contains("Limit peaks"))
                         assertTrue(texts.any{it.contains("Phone audio delay")})
                     } else assertTrue(texts.contains("Not paired yet"))

@@ -718,7 +718,7 @@
     <string name="access_ready">已完成本机配对，可免电脑授权。两项按需开关可分别设置。</string>
     <string name="access_paired">本机已配对。首次授权或撤销时，请先连接可信 Wi-Fi 并手动开启无线调试。</string>
     <string name="access_need_pair">请先在这部手机完成无线调试配对。投送和电脑遥控都可跳过此权限。</string>
-    <string name="access_active">各项可独立设置。需要恢复 ADB 授权超时时，请先恢复再撤销权限。</string>
+    <string name="access_active">各项可独立设置。若要恢复授权超时，请在撤销权限前关闭「ADB 授权永不超时」。</string>
     <string name="access_get">一键授权（免电脑）</string>
     <string name="access_drop">撤销授权</string>
     <string name="access_check">检测状态</string>
@@ -726,9 +726,9 @@
     <string name="access_open">打开无线调试设置</string>
     <string name="access_turn_on">请在开发者选项里手动开启「无线调试」，保持 Wi-Fi 连接，返回后再点一次。</string>
     <string name="access_confirm">授予 Link 高级自动化权限？</string>
-    <string name="access_consent">WRITE_SECURE_SETTINGS 可以修改多项系统安全设置。Link 用它管理无线调试、整机 ADB 授权超时和自己的音量键辅助。停用超时后，所有已信任的 USB 和无线调试设备都不会因闲置而失效。\n\n本次授权只授予本机 Link，不自动信任新设备或网络。请仅在可信设备上使用。</string>
+    <string name="access_consent">WRITE_SECURE_SETTINGS 可以修改多项系统安全设置。Link 用它管理无线调试、整机 ADB 授权超时和自己的音量键辅助。开启「ADB 授权永不超时」后，所有已信任的 USB 和无线调试设备都不会因闲置而失效。\n\n本次授权只授予本机 Link，不自动信任新设备或网络。请仅在可信设备上使用。</string>
     <string name="access_revoke_title">撤销 Link 的高级自动化权限？</string>
-    <string name="access_revoke_details">撤销后，Link 无法自动开关调试、调整 ADB 授权超时或管理音量键辅助。系统开关和授权超时将保持现状。若要恢复超时，请在撤权前关闭「停用 ADB 授权超时」。Android 可能重启应用。</string>
+    <string name="access_revoke_details">撤销后，Link 无法自动开关调试、调整 ADB 授权超时或管理音量键辅助。系统开关和授权超时将保持现状。若要恢复超时，请在撤权前关闭「ADB 授权永不超时」。Android 可能重启应用。</string>
     <string name="access_grant_now">确认授权</string>
     <string name="access_revoke_now">确认撤销</string>
     <string name="access_skip">暂不授权</string>

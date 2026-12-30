@@ -64,6 +64,7 @@ import com.cozyting.app.cast.InlineCast
 import com.cozyting.app.cast.SessionNotice
 import com.cozyting.app.cast.NowPlayingInfo
 import com.cozyting.app.link.DeskLink
+import com.cozyting.app.link.PcPlayerHeader
 import com.cozyting.app.link.PlayerKeys
 import com.cozyting.app.link.PhoneDiscovery
 import com.cozyting.app.link.rooms
@@ -188,6 +189,7 @@ class MainActivity : Activity() {
     private lateinit var statusDot: View
     private lateinit var statusLine: TextView
     private var pcPlayerCard: View? = null
+    private var pcPlayerHeader: PcPlayerHeader? = null
     private var pcPlayerKeys: PlayerKeys? = null
     private var qsTileTipBanner: LinearLayout? = null
     private var quickTileDialog: Dialog? = null
@@ -2688,12 +2690,10 @@ class MainActivity : Activity() {
     // the list. Only its presentation changes when a controllable PC connects.
     private fun buildPcPlayer(): View {
         val panel = UiComponents.panelCard(this, palette, padDp = 14)
-        panel.addView(TextView(this).apply {
-            text = getString(R.string.route_win_controls)
-            textSize = 15f
-            setTextColor(palette.textPrimary)
-            setTypeface(null, Typeface.BOLD)
-        })
+        val header = PcPlayerHeader(this, palette)
+        pcPlayerHeader = header
+        // The header includes 8 dp of extra touch space above and below the button.
+        panel.addView(header, LinearLayout.LayoutParams(-1, -2).apply { topMargin = -dp(8) })
         val keys = PlayerKeys(this, palette) { action, token ->
             val sent = DeskLink.canControl && DeskLink.send(packet("media", "key" to action, "mediaSerial" to token))
             if (!sent) {
@@ -2703,7 +2703,7 @@ class MainActivity : Activity() {
             sent
         }
         pcPlayerKeys = keys
-        panel.addView(keys, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        panel.addView(keys, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) })
         return panel
     }
 
@@ -2711,6 +2711,7 @@ class MainActivity : Activity() {
         val control = DeskLink.canControl
         pcPlayerCard?.visibility = if (control) View.VISIBLE else View.GONE
         val peer = DeskLink.state
+        pcPlayerHeader?.refresh()
         pcPlayerKeys?.update(if (control) peer.optString("mediaState") else "idle", peer.optInt("mediaSerial"))
     }
 

@@ -4,6 +4,9 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.ToggleButton
 import com.cozyting.app.CastService
 import com.cozyting.app.MainActivity
 import com.cozyting.app.R
@@ -15,6 +18,7 @@ import com.cozyting.app.cast.CastRouteSelection.Kind
 import com.cozyting.app.cast.NowPlayingInfo
 import com.cozyting.app.link.DeskLink
 import com.cozyting.app.link.DeskService
+import com.cozyting.app.link.PcPlayerHeader
 import com.cozyting.app.link.TransmitQueue
 import org.json.JSONArray
 import org.json.JSONObject
@@ -31,6 +35,88 @@ import java.io.File
 @Config(sdk = [34], qualifiers = "zh-rCN-w392dp-h954dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LinkedHomePreviewTest {
+    private fun checkDucking(player: LinearLayout, queue: TransmitQueue, dark: Boolean) {
+        val header = player.getChildAt(0) as LinearLayout
+        val title = header.getChildAt(0) as TextView
+        val duck = header.getChildAt(1) as ToggleButton
+        val full = player.context.getString(R.string.desk_duck)
+        assertEquals(full, duck.text.toString())
+        assertEquals(full, duck.contentDescription)
+        assertTrue(duck.isShown && duck.isClickable && !duck.isChecked)
+        assertTrue(title.right < duck.left && duck.right <= header.width)
+        assertTrue(kotlin.math.abs(title.top + title.bottom - duck.top - duck.bottom) <= 1)
+        assertEquals(1, duck.lineCount)
+        assertTrue(duck.height >= 96)
+
+        fun report(value: Boolean, bluetooth: Boolean = false) {
+            DeskLink.state.put("duck",value).put("btLive",bluetooth)
+            DeskLink.volumeObservers.toList().forEach { it() }
+        }
+        for (next in listOf(true, false)) {
+            assertTrue(duck.performClick())
+            val command = JSONObject(String(queue.next()!!.bytes))
+            assertEquals("mix", command.getString("op"))
+            assertEquals("duck", command.getString("k"))
+            assertEquals(if (next) 1 else 0, command.getInt("v"))
+            report(!next) // An older snapshot cannot undo a tap while awaiting the PC.
+            assertEquals(next, duck.isChecked)
+            report(next)
+            assertTrue(duck.isClickable)
+            assertEquals(next, duck.isChecked)
+            if (next) assertEquals(android.graphics.Color.WHITE, duck.currentTextColor)
+        }
+        report(true, bluetooth = true)
+        assertEquals(View.GONE, duck.visibility)
+        assertTrue(player.getChildAt(1).isShown)
+        report(true)
+        assertTrue(duck.isShown && duck.isChecked)
+        report(false)
+        assertFalse(duck.isChecked)
+        // If sending fails, keep the last value the PC actually reported.
+        val service = DeskLink.service
+        try {
+            DeskLink.service = null
+            assertTrue(duck.performClick())
+            assertFalse(duck.isChecked)
+        } finally {
+            DeskLink.service = service
+        }
+        // A state change from the PC must not send a command back to it.
+        report(!dark)
+    }
+
+    @Test fun pcHeaderAdaptsToWidthWithoutLosingTheFullAction() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val online = DeskLink.online
+        val state = DeskLink.state
+        try {
+            DeskLink.online = true
+            DeskLink.state = JSONObject().put("control", true).put("duck", true)
+            for (locale in listOf(java.util.Locale.CHINA, java.util.Locale.US, java.util.Locale.JAPAN)) {
+                val context = app.createConfigurationContext(android.content.res.Configuration(app.resources.configuration)
+                    .apply { setLocale(locale) })
+                val header = PcPlayerHeader(context, UiPalette.forMode(false))
+                val title = header.getChildAt(0) as TextView
+                val button = header.getChildAt(1) as ToggleButton
+                val full = context.getString(R.string.desk_duck)
+                if (locale == java.util.Locale.US) assertEquals("Lower PC volume during phone audio", full)
+                for (width in listOf(680, 422, 680)) {
+                    header.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), 0)
+                    header.layout(0, 0, width, header.measuredHeight)
+                    val expected = if (width == 422) context.getString(R.string.desk_duck_short) else full
+                    assertEquals(expected, button.text.toString())
+                    assertEquals(full, button.contentDescription)
+                    assertTrue(button.isChecked && title.right < button.left)
+                    assertEquals(locale.toString() + " w=" + width, 0, title.layout.getEllipsisCount(0))
+                    assertTrue(button.paint.measureText(expected) <= button.width - button.paddingLeft - button.paddingRight)
+                }
+            }
+        } finally {
+            DeskLink.online = online
+            DeskLink.state = state
+        }
+    }
+
     @Test fun homeAdaptsBetweenFourDestinationsAndTwoPhoneButtons() {
         val controller = Robolectric.buildActivity(MainActivity::class.java, Intent().putExtra("ui_preview",true)).setup()
         val activity = controller.get()
@@ -82,6 +168,7 @@ class LinkedHomePreviewTest {
                     isAccessible=true
                 }.get(activity) as android.widget.LinearLayout
                 assertTrue(player.isShown)
+                checkDucking(player, queue, dark)
                 val row = player.getChildAt(1) as android.widget.LinearLayout
                 assertEquals(3, row.childCount)
                 for ((i, key) in listOf("prev","toggle","next").withIndex()) {
@@ -199,7 +286,8 @@ class LinkedHomePreviewTest {
                     R.string.source_pc to listOf(true,false))) {
                     val found = ArrayList<View>()
                     root.findViewsWithText(found,activity.getString(label),View.FIND_VIEWS_WITH_TEXT)
-                    val keys = found.filterIsInstance<android.widget.ToggleButton>()
+                    // Android matches substrings, including the PC ducking label.
+                    val keys = found.filterIsInstance<ToggleButton>().filter { it.text.toString() == activity.getString(label) }
                     assertEquals(selections,keys.map { it.isChecked })
                     // Robolectric does not perform the final TextView layout
                     // pass for auto-sized toggle buttons on an offscreen view.
@@ -222,6 +310,11 @@ class LinkedHomePreviewTest {
                 val dir = File("build/ui-previews").apply { mkdirs() }
                 File(dir, if (dark) "home-night.png" else "home-day.png").outputStream().use {
                     screen.compress(Bitmap.CompressFormat.PNG,100,it)
+                }
+                val card = Bitmap.createBitmap(player.width, player.height, Bitmap.Config.ARGB_8888)
+                player.draw(Canvas(card))
+                File(dir, if (dark) "pc-player-night.png" else "pc-player-day.png").outputStream().use {
+                    card.compress(Bitmap.CompressFormat.PNG, 100, it)
                 }
                 server.assignment=null
                 DeskLink.service=null

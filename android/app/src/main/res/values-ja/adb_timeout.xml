@@ -1,13 +1,13 @@
 <resources>
-    <string name="adb_timeout_title">ADB 認証のタイムアウトを無効にする</string>
-    <string name="adb_timeout_intro">ペア設定完了時に ADB 認証のタイムアウトを無効にする</string>
+    <string name="adb_timeout_title">ADB 認証を無期限にする</string>
+    <string name="adb_timeout_intro">ペア設定完了後に「ADB 認証を無期限にする」をオンにする</string>
     <string name="adb_timeout_scope">このスマホ全体に適用されます。承認済みの USB とワイヤレス デバッグ機器は、長期間未使用でも認証が失効しません。信頼できる機器だけを残し、不要な認証はシステム設定で取り消してください。</string>
-    <string name="adb_timeout_on">無効です。オフにすると以前の期限（%1$s）に戻ります。</string>
-    <string name="adb_timeout_off">現在の期限は %1$s です。この設定でワイヤレス デバッグがオンになることはありません。</string>
+    <string name="adb_timeout_on">オンです。オフにすると以前の期限（%1$s）に戻ります。</string>
+    <string name="adb_timeout_off">オフです。現在の期限は %1$s です。オンにしてもワイヤレス デバッグは自動でオンになりません。</string>
     <string name="adb_timeout_denied">高度な自動化の権限が必要です。許可せずにペア設定を完了した場合、設定は変わりません。</string>
     <string name="adb_timeout_unknown">設定を読み取れません。開発者向けオプションで確認してください。</string>
     <string name="adb_timeout_failed">設定を確認できません。開発者向けオプションで ADB 認証のタイムアウトを確認してください。</string>
-    <string name="adb_timeout_done">このスマホの ADB 認証のタイムアウトを無効にしました</string>
+    <string name="adb_timeout_done">「ADB 認証を無期限にする」をオンにしました</string>
     <string name="adb_timeout_restored">ADB 認証のタイムアウトを元に戻しました</string>
     <string name="adb_timeout_restore_reason">このスマホの ADB 認証のタイムアウトを元に戻します。期限を過ぎた機器では再認証が必要になる場合があります。</string>
     <string name="adb_timeout_days">%1$d 日</string>
