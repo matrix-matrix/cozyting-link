@@ -35,7 +35,7 @@ android {
         applicationId = "io.github.matrixmatrix.cozyting.link"
         minSdk = 29
         targetSdk = 36
-        versionCode = 114
+        versionCode = 115
         versionName = "1.1.4"
         ndk { abiFilters += listOf("arm64-v8a") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

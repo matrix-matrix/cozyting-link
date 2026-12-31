@@ -125,7 +125,9 @@ class HomePlayerDockTest {
                     assertEquals(dp(48), row.height)
                     for (i in 0..2) {
                         assertTrue(row.getChildAt(i).width >= dp(48))
-                        assertTrue(kotlin.math.abs(row.getChildAt(0).width - row.getChildAt(i).width) <= 1)
+                        val key = row.getChildAt(i)
+                        val iconX = key.left + (key.width + key.paddingLeft - key.paddingRight) / 2f
+                        assertEquals(row.width / 2f + (i - 1) * dp(77), iconX, 1f)
                     }
                     assertEquals(bounds(scroll).bottom, bounds(player).top)
                     assertTrue(play.isShown)

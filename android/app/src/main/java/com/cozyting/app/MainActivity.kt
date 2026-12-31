@@ -66,6 +66,7 @@ import com.cozyting.app.cast.NowPlayingInfo
 import com.cozyting.app.link.DeskLink
 import com.cozyting.app.link.PcPlayerDock
 import com.cozyting.app.link.PcPlayerHeader
+import com.cozyting.app.link.PcPlayerPage
 import com.cozyting.app.link.DeviceCount
 import com.cozyting.app.link.showDeviceMenu
 import com.cozyting.app.link.PlayerKeys
@@ -1511,16 +1512,16 @@ class MainActivity : Activity() {
 
         // Keep the transport in its own space rather than drawing over the last output.
         val scroll = ScrollView(this).apply { addView(content) }
-        val page = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-            // Leave enough space for scrolling in a short landscape or split window.
-            if (resources.configuration.screenHeightDp < 280) {
-                content.addView(player, content.indexOfChild(mainCard) + 1,
-                    LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-            } else {
-                addView(player, LinearLayout.LayoutParams(-1, -2))
+        val page = if (resources.configuration.screenHeightDp < 280) {
+            // Very short split windows keep the controls inside the list, with no fixed edge.
+            content.addView(player, content.indexOfChild(mainCard) + 1,
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
             }
+        } else {
+            PcPlayerPage(this, scroll, player, palette)
         }
         WindowInsetsApplyCompat.applySystemBarsPadding(page)
         rootFrame.addView(page, FrameLayout.LayoutParams(-1, -1))

@@ -2,6 +2,7 @@ package com.cozyting.app.link
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.drawable.InsetDrawable
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import com.cozyting.app.R
@@ -15,6 +16,10 @@ internal class PlayerKeys(
     private val send: (String, Int) -> Boolean,
 ) : LinearLayout(context) {
     private fun dp(value: Int) = UiComponents.dp(context, value)
+    // Match the compact transport: glyph centres sit 77 dp apart. The two
+    // side buttons also accept taps in the unused space out to the row margins.
+    private val gap = dp(8)
+    private val faceWidth = dp(77) - gap
     private var serial = 0
     private val prev = Key("prev")
     private val middle = Key("toggle")
@@ -24,9 +29,10 @@ internal class PlayerKeys(
         orientation = HORIZONTAL
         isBaselineAligned = false
         for (key in listOf(prev, middle, next)) {
-            addView(key, LayoutParams(0, dp(48), 1f).apply {
-                if (childCount > 0) marginStart = dp(8)
-            })
+            val params = if (key === middle) LayoutParams(faceWidth, dp(48))
+                else LayoutParams(0, dp(48), 1f)
+            if (key !== prev) params.marginStart = gap
+            addView(key, params)
         }
         update("", 0)
     }
@@ -44,6 +50,9 @@ internal class PlayerKeys(
     }
 
     private inner class Key(initial: String) : ImageButton(this@PlayerKeys.context) {
+        // The three original cells stay wide. Only the visible surface and ripple
+        // shrink, keeping the outer controls clear of the screen's corner arcs.
+        private val diameter = dp(if (initial == "toggle") 42 else 38)
         private var action = initial
         private val settle = Runnable { paintKey(false) }
 
@@ -71,6 +80,11 @@ internal class PlayerKeys(
             paintKey(false)
         }
 
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(w, h, oldw, oldh)
+            paintKey(false)
+        }
+
         private fun paintKey(tapped: Boolean) {
             val strong = action == "pause" || tapped
             val accent = action == "play"
@@ -78,6 +92,7 @@ internal class PlayerKeys(
                 tapped && action == "pause" -> Color.rgb(30, 78, 193)
                 strong -> palette.accent
                 accent -> palette.accentSoftBg
+                action == "prev" || action == "next" -> Color.TRANSPARENT
                 else -> palette.controlSurface
             }
             setColorFilter(when {
@@ -85,8 +100,18 @@ internal class PlayerKeys(
                 accent -> palette.accentBright
                 else -> palette.textSecondary
             })
-            background = UiComponents.rippleSurface(fill, dp(10).toFloat(),
+            val size = minOf(diameter, width, height)
+            if (size == 0) return
+            val extra = (width - faceWidth).coerceAtLeast(0)
+            val padStart = if (action == "prev") extra else 0
+            val padEnd = if (action == "next") extra else 0
+            val left = if (layoutDirection == LAYOUT_DIRECTION_RTL) padEnd else padStart
+            val x = left + (width - padStart - padEnd - size) / 2
+            val y = (height - size) / 2
+            val disk = UiComponents.rippleSurface(fill, size / 2f,
                 if (strong) 0x38ffffff else 0x352563eb)
+            background = InsetDrawable(disk, x, y, width - size - x, height - size - y)
+            setPaddingRelative(padStart, 0, padEnd, 0)
         }
 
         override fun onDetachedFromWindow() {
