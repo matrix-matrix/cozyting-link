@@ -230,3 +230,23 @@ h1{font-size:clamp(37px,11vw,62px)}.scene{padding:21px}.demo{width:100%;max-widt
 .retry-guide .retry-view img{width:100%;max-width:420px;height:auto;display:block;border:1px solid var(--edge);border-radius:14px;margin:0 auto 10px;background:white;box-sizing:border-box}
 .retry-view span{display:block;text-align:center;text-decoration:underline;text-underline-offset:4px}
 .retry-guide .retry-view:focus-visible{outline:3px solid #164ebb;outline-offset:4px;border-radius:12px}
+
+/* The Android drawer is a preview; the surrounding player controls stay local to the app. */
+.dock-tour{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:clamp(26px,5vw,76px);align-items:center;padding-block:68px;scroll-margin-top:74px}
+.dock-tour .dock-text h2{font-size:clamp(28px,3vw,39px);line-height:1.24;letter-spacing:-.025em;margin:12px 0 20px}
+.dock-text p{color:var(--text);margin:12px 0 0;line-height:1.85}
+.dock-text strong{color:var(--ink);font-weight:600}
+.dock-preview{min-width:0}
+.dock-stage{background:linear-gradient(155deg,#f1f5fd,#dce8fc);border:1px solid #dce5f3;border-radius:24px;padding:6% 5% 0;aspect-ratio:2.52;display:flex;align-items:flex-end;overflow:hidden}
+.dock-stage.is-dark{background:linear-gradient(155deg,#34445f,#192337);border-color:#273650}
+.dock-example{display:block;width:100%;padding:0;border:0;background:none;box-shadow:0 -4px 14px #1e376115;border-radius:4% 4% 0 0;cursor:pointer;overflow:hidden}
+.dock-example:focus-visible{outline-offset:-3px}
+.dock-example img{display:block;width:100%;height:auto;aspect-ratio:784/224;object-fit:cover;object-position:center bottom}
+.dock-example[aria-expanded=false] img{aspect-ratio:784/60}
+.dock-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.dock-tools button{background:#eaf1ff;color:#164dbf;font:inherit;font-size:14px;font-weight:650;line-height:1.4;min-height:42px;border-radius:12px;border:1px solid #d5e2ff;padding:8px 15px;cursor:pointer}
+.dock-tools button:hover{background:#dbe8ff}
+.dock-tools a{color:#194fc3;font-weight:600;font-size:14px;margin-inline-start:auto}
+.dock-preview small{display:block;font-size:13px;color:var(--text);margin-top:12px}
+@media(max-width:850px){.dock-tour{grid-template-columns:minmax(0,1fr);padding-block:42px;gap:24px}}
+@media(max-width:480px){.dock-tools{gap:8px}.dock-tools button{padding:7px 12px}.dock-tools a{margin-inline-start:0}.dock-stage{border-radius:16px}}

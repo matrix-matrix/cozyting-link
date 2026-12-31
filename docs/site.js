@@ -97,3 +97,37 @@ for (const panel of document.querySelectorAll('.buffer-compare')) {
     });
   }
 }
+
+// Use the same two real app views for mouse, touch and keyboard users.
+for (const demo of document.querySelectorAll('[data-dock-preview]')) {
+  const handle = demo.querySelector('.dock-example');
+  const image = handle.querySelector('img');
+  const fold = demo.querySelector('[data-fold]');
+  const theme = demo.querySelector('[data-theme]');
+  const link = demo.querySelector('[data-screenshot]');
+  let expanded = true;
+  let dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  function updateDock() {
+    const label = expanded ? handle.dataset.close : handle.dataset.open;
+    handle.setAttribute('aria-expanded', String(expanded));
+    handle.setAttribute('aria-label', label);
+    fold.textContent = label;
+    theme.textContent = dark ? theme.dataset.day : theme.dataset.night;
+    demo.querySelector('.dock-stage').classList.toggle('is-dark', dark);
+    image.alt = expanded ? image.dataset.alt : image.dataset.foldAlt;
+    image.src = expanded ? (dark ? image.dataset.dark : image.dataset.light)
+      : (dark ? image.dataset.foldDark : image.dataset.foldLight);
+    link.href = link.dataset.base + (expanded ? 'home-' : 'folded-') + (dark ? 'night.png' : 'day.png');
+  }
+  function foldDock() {
+    expanded = !expanded;
+    updateDock();
+  }
+  handle.addEventListener('click', foldDock);
+  fold.addEventListener('click', foldDock);
+  theme.addEventListener('click', () => {
+    dark = !dark;
+    updateDock();
+  });
+  updateDock();
+}

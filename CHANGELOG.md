@@ -2,6 +2,8 @@
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
+**[v1.1.4](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.4)**　Android 首页新增[电脑播放器抽屉](INSTALL.md#从手机控制电脑播放器)。滚动设备列表时仍可遥控电脑，点下箭头即可收起。电脑连接图标和设备分配入口同步优化。Windows 保持 1.1.3。
+
 **[v1.1.3](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.3)**　手机和电脑可同步设置[朗读时保留的电脑音量](INSTALL.md#手机出声时压低电脑声音)。优化 Wi-Fi 混音，按设备身份保存音量、补偿和音源分配。重连入口移至设备名称旁。
 
 **[v1.1.2](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.2)**　Android 和 Windows 支持[单台设备重连](INSTALL.md#单台设备重连)。音频回连连续三次超时会提示重启该设备。手机首页可直接分配设备、设置朗读时压低电脑声音。
