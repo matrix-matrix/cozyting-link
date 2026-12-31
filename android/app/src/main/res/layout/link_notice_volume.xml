@@ -4,30 +4,34 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
     <!-- Ask for 70 dp even when collapsed. Under an OEM height cap LinearLayout
-         distributes the shortfall: 48 dp leaves 16 + 2 + 14 + 0 + 16 dp. -->
+         distributes the shortfall across the two gaps and the three rows. -->
     <include
         layout="@layout/link_notice_title"
         android:layout_width="match_parent"
-        android:layout_height="18dp"
+        android:layout_height="18.5dp"
         android:layout_marginBottom="2dp"
-        android:layout_weight="2" />
+        android:layout_weight="5" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_weight="12"
+        android:importantForAccessibility="no" />
     <include
         layout="@layout/link_notice_switches"
         android:layout_width="match_parent"
         android:layout_height="20dp"
-        android:layout_weight="6" />
-    <!-- Balance the 12 dp system inset below the row. Give up the spacer first
-         on compact hosts. All targets still include the top padding. -->
+        android:layout_weight="12" />
+    <!-- Account for the host padding below the row without changing the route button size. -->
     <TextView
         android:layout_width="match_parent"
-        android:layout_height="8dp"
-        android:layout_weight="8"
+        android:layout_height="5.5dp"
+        android:layout_weight="11"
         android:importantForAccessibility="no" />
     <LinearLayout
         android:id="@+id/notice_volume_row"
         android:layout_width="match_parent"
-        android:layout_height="22dp"
-        android:layout_weight="6"
+        android:layout_height="18dp"
+        android:layout_weight="4"
         android:orientation="horizontal"
         android:baselineAligned="false"
         android:gravity="center_vertical"

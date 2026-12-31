@@ -106,23 +106,31 @@ class NoticeVolumeTest {
             val view = buttons(row).apply(ctx, parent)
             view.measure(exact(288 * 3), View.MeasureSpec.makeMeasureSpec(height * 3, View.MeasureSpec.AT_MOST))
             view.layout(0,0,view.measuredWidth,view.measuredHeight)
-            assertEquals(minOf(70, height) * 3, view.height)
+            // Two independent half-dp dimensions may each round up in pixels.
+            assertTrue(kotlin.math.abs(minOf(70, height) * 3 - view.height) <= 1)
             val actions = view.findViewById<View>(R.id.notice_switches)
             val rowView = view.findViewById<View>(R.id.notice_volume_row)
             assertTrue("row $height height ${rowView.height}", rowView.height >= 14 * 3)
             assertTrue(actions.height >= 14 * 3)
             assertEquals(view.height, rowView.bottom)
             if (height >= 70) {
-                assertEquals(22 * 3, rowView.height)
+                assertTrue(kotlin.math.abs(rowView.height - 18 * 3) <= 1)
+                assertEquals(20 * 3, actions.height)
                 val progress = view.findViewById<View>(R.id.notice_progress)
                 for (id in intArrayOf(R.id.notice_minus, R.id.notice_mute, R.id.notice_plus, R.id.notice_percent)) {
                     val target = view.findViewById<View>(id)
                     val center = (target.height + target.paddingTop - target.paddingBottom) / 2
                     assertTrue(kotlin.math.abs(center - (progress.top + progress.bottom) / 2) <= 1)
                 }
+                val title = view.findViewById<View>(R.id.notice_title_area)
+                val titleY = title.top + title.height / 2f
+                val keyY = actions.top + actions.height / 2f
+                val meterY = rowView.top + progress.top + progress.height / 2f
+                val delta = kotlin.math.abs((keyY - titleY) - (meterY - keyY))
+                assertTrue("row center spacing delta $delta", delta <= 3f)
                 val above = rowView.top + progress.top - actions.bottom
                 val below = view.height + 12 * 3 - rowView.top - progress.bottom
-                assertTrue("above=$above below=$below", kotlin.math.abs(above - below) <= 1)
+                assertTrue("above=$above below=$below", kotlin.math.abs(above - below) <= 9)
             }
             val steps = view.findViewById<LinearLayout>(R.id.notice_steps)
             assertEquals(21, steps.childCount)
