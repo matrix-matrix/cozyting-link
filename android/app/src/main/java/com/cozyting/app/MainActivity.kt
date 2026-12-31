@@ -36,7 +36,6 @@ import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.ProgressBar
 import android.widget.ScrollView
-import android.widget.SeekBar
 import android.widget.TextView
 import com.cozyting.app.capture.AndroidLaunchableApps
 import com.cozyting.app.capture.AndroidPackageIdentityLookup
@@ -44,6 +43,7 @@ import com.cozyting.app.capture.AutoSourceSelectionPolicy
 import com.cozyting.app.capture.CaptureEngineCapabilities
 import com.cozyting.app.capture.CaptureEngineMode
 import com.cozyting.app.capture.CaptureScopeMode
+import com.cozyting.app.cast.CastVolumeRoute
 import com.cozyting.app.capture.CaptureTargetResolver
 import com.cozyting.app.capture.CaptureTargetResult
 import com.cozyting.app.capture.FavoriteAudioSource
@@ -161,8 +161,7 @@ class MainActivity : Activity() {
             shouldIntercept = {
                 ::routeState.isInitialized &&
                     ::volumeBar.isInitialized &&
-                    (!DeskLink.desktopOnly || DeskLink.btLive) &&
-                    (DeskLink.btLive || routeState.selectedSpeakerIds.isNotEmpty() || (CastService.running.get() && !stopRequested)) &&
+                    !stopRequested && CastVolumeRoute.current() == CastVolumeRoute.SPEAKER_KEYS &&
                     volumeConfirmDialog?.isShowing != true
             },
             currentVolume = { masterVolume },
@@ -171,7 +170,11 @@ class MainActivity : Activity() {
                 applyMasterVolumeVisual(next)
                 previewGroup(next)
             },
-            onCommit = { target -> handleMasterVolumeReleased(target) },
+            onCommit = { target ->
+                if (!stopRequested && CastVolumeRoute.current() == CastVolumeRoute.SPEAKER_KEYS)
+                    handleMasterVolumeReleased(target)
+                else revertMasterVolumeVisuals()
+            },
         )
     }
     private lateinit var mainTargetIcon: ImageView
@@ -536,16 +539,20 @@ class MainActivity : Activity() {
     private fun syncRemoteKeys() {
         updateSpeakerToggle()
         val revision = CastService.remoteVolumeRevision
+        val pcOnly = DeskLink.desktopOnly
+        val localKeys = CastVolumeRoute.current() != CastVolumeRoute.SPEAKER_KEYS
+        val stream = if (localKeys) android.media.AudioManager.STREAM_MUSIC
+            else android.media.AudioManager.USE_DEFAULT_STREAM_TYPE
+        if (volumeControlStream != stream) volumeControlStream = stream
+        if (localKeys && volumeKeyController.previewing) {
+            volumeKeyController.cancel()
+            revertMasterVolumeVisuals()
+        }
         if (!::volumeBar.isInitialized || volumeBar.isPressed || volumeKeyController.previewing ||
             draggingSpeakerVolume || volumeConfirmDialog?.isShowing == true) return
-        val pcOnly = DeskLink.desktopOnly
-        val localKeys=pcOnly && !DeskLink.btLive
-        val modeChanged = desktopVolumeMode != localKeys
-        desktopVolumeMode = localKeys
-        if (modeChanged) {
-            volumeControlStream = if (localKeys) android.media.AudioManager.STREAM_MUSIC
-                else android.media.AudioManager.USE_DEFAULT_STREAM_TYPE
-        }
+        // Switching hardware key ownership must not reload unclamped persisted levels on cold start.
+        val modeChanged = desktopVolumeMode != pcOnly
+        desktopVolumeMode = pcOnly
         if (pcOnly || (DeskLink.relay && DeskLink.state.optBoolean("receiving"))) {
             if (DeskLink.waitingVolume) return
             val levels = DeskLink.desktopLevels()
@@ -1211,18 +1218,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = dp(6)
             }
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
-                    applyMasterVolumeVisual(p)
-                    if (fromUser) {
-                        previewGroup(p)
-                    }
-                }
-                override fun onStartTrackingTouch(s: SeekBar?) {}
-                override fun onStopTrackingTouch(s: SeekBar?) {
-                    handleMasterVolumeReleased(progress)
-                }
-            })
+            onSpeakerChange(::applyMasterVolumeVisual, ::previewGroup, commit = ::handleMasterVolumeReleased)
         }
         UiComponents.addVolumeSteps(volRow, volumeBar, palette, getString(R.string.link_volume_master), compact = true) {
             handleMasterVolumeReleased(it)
@@ -2634,22 +2630,16 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginEnd = dp(6)
                 }
-                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
-                        applySpeakerVolumeVisual(d.id, p)
+                onSpeakerChange(
+                    display = { applySpeakerVolumeVisual(d.id, it) },
+                    onDrag = { draggingSpeakerVolume = it },
+                ) { level ->
+                    handleSpeakerVolumeReleased(d.id, displayName, level)
+                    if (pendingDeviceListRender) {
+                        pendingDeviceListRender = false
+                        renderDevices()
                     }
-                    override fun onStartTrackingTouch(s: SeekBar?) {
-                        draggingSpeakerVolume = true
-                    }
-                    override fun onStopTrackingTouch(s: SeekBar?) {
-                        draggingSpeakerVolume = false
-                        handleSpeakerVolumeReleased(d.id, displayName, progress)
-                        if (pendingDeviceListRender) {
-                            pendingDeviceListRender = false
-                            renderDevices()
-                        }
-                    }
-                })
+                }
             }
             speakerVolumeViews[d.id] = vol to pctView
             val roomLabel = displayName

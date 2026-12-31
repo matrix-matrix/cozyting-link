@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicLong
 internal object VolumeKeyServiceControl {
     private const val KEY = Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
     private val manualActions = AtomicLong()
+    internal val manualRevision get() = manualActions.get()
 
     data class State(val enabled: Boolean?, val connected: Boolean, val canWrite: Boolean) {
         fun settled(wanted: Boolean) = enabled == wanted && connected == wanted

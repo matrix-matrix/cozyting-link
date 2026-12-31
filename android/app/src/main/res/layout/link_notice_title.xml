@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/notice_title_area"
+    android:layout_width="match_parent"
+    android:layout_height="18.5dp"
+    android:layout_marginBottom="4dp"
+    android:orientation="horizontal"
+    android:baselineAligned="false">
+    <TextView
+        android:id="@+id/notice_heading"
+        style="@style/LinkNoticeHeading"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent" />
+    <FrameLayout
+        android:id="@+id/notice_devices"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/notice_total"
+        style="@style/LinkNoticeHeading"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_marginStart="6dp"
+        android:visibility="gone" />
+</LinearLayout>

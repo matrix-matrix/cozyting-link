@@ -2,6 +2,8 @@
 
 [Link 更新内容与版本号](docs/link/changes.md) · [下载和源码](https://github.com/matrix-matrix/cozyting-link/releases) · [使用反馈](https://github.com/matrix-matrix/cozyting-link/issues/new/choose)
 
+**[v1.1.5](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.5)**　Android 单 App 模式下，手机侧键调本机，通知栏调音箱。首页的音箱滑块按 5% 吸附。Windows 保持 1.1.3。[查看通知用法](docs/link/android.md#通知栏怎么用)
+
 **[v1.1.4](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.4)**　Android 首页新增[电脑播放器抽屉](INSTALL.md#从手机控制电脑播放器)。滚动设备列表时仍可遥控电脑，点下箭头即可收起。电脑连接图标和设备分配入口同步优化。Windows 保持 1.1.3。
 
 **[v1.1.3](https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.3)**　手机和电脑可同步设置[朗读时保留的电脑音量](INSTALL.md#手机出声时压低电脑声音)。优化 Wi-Fi 混音，按设备身份保存音量、补偿和音源分配。重连入口移至设备名称旁。

@@ -18,10 +18,14 @@ import com.cozyting.app.link.DeskLink
  * is started: consent/setup, if required, is initiated by tapping the notification body. */
 class RouteReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != RouteControls.ACTION) return
-        val state = RouteControls.live()
         fun message(id: Int) = Toast.makeText(context, AppLocaleManager.localizedContext(context).getString(id),
             Toast.LENGTH_SHORT).show()
+        if (intent.action == NoticeVolume.ACTION) {
+            SessionNotice.shared.adjust(intent)?.let { message(it) }
+            return
+        }
+        if (intent.action != RouteControls.ACTION) return
+        val state = RouteControls.live()
         val target = state.resolveButton(intent)
         if (target == null || !state.matches(intent)) DeskLink.service?.refreshNotice(force = true)
         if (target == null) {
@@ -62,9 +66,12 @@ internal object NoticeRoutes {
         return PendingIntent.getBroadcast(ctx, code, intent, flags)
     }
 
-    fun view(ctx: Context, controls: RouteControls, home: PendingIntent, line: DeviceLine): RemoteViews {
-        return RemoteViews(ctx.packageName, R.layout.link_notice_routes).apply {
+    fun view(ctx: Context, controls: RouteControls, home: PendingIntent, line: DeviceLine,
+             speaker: NoticeVolume? = null): RemoteViews {
+        val layout = if (speaker == null) R.layout.link_notice_routes else R.layout.link_notice_volume
+        return RemoteViews(ctx.packageName, layout).apply {
             line.bind(ctx, this, home)
+            if (speaker != null) bindVolume(ctx, speaker)
             setOnClickPendingIntent(R.id.notice_heading, home)
             if (Build.VERSION.SDK_INT >= 31) setColor(R.id.notice_heading, "setTextColor", R.color.notice_headline)
             else setTextColor(R.id.notice_heading, ctx.getColor(R.color.notice_headline))
@@ -89,6 +96,32 @@ internal object NoticeRoutes {
                 // own tap so it cannot inherit the notification row action.
                 setOnClickPendingIntent(id, shortcut(ctx, controls, target))
             }
+        }
+    }
+
+    private fun RemoteViews.bindVolume(ctx: Context, volume: NoticeVolume) {
+        val label = ctx.getString(R.string.notice_speaker_level)
+        val value = ctx.getString(R.string.notice_volume_value, volume.level)
+        fun button(id: Int, code: Int, description: String) {
+            setContentDescription(id, description)
+            setOnClickPendingIntent(id, volume.shortcut(ctx, code))
+        }
+        setImageViewResource(R.id.notice_mute, if (volume.muted) R.drawable.ic_ui_muted else R.drawable.ic_ui_volume)
+        button(R.id.notice_mute, if (volume.muted) NoticeVolume.UNMUTE else NoticeVolume.MUTE,
+            ctx.getString(if (volume.muted) R.string.desk_unmute else R.string.desk_mute))
+        button(R.id.notice_minus, NoticeVolume.DOWN, ctx.getString(R.string.speaker_step_down, label))
+        button(R.id.notice_plus, NoticeVolume.UP, ctx.getString(R.string.speaker_step_up, label))
+        setTextViewText(R.id.notice_percent, value)
+        setContentDescription(R.id.notice_percent, "$label $value")
+        setProgressBar(R.id.notice_progress, 100, volume.level, false)
+        // Half-width endpoints give the same nearest 5% result as the home sliders.
+        removeAllViews(R.id.notice_steps)
+        for (level in SpeakerSteps.stops) {
+            val edge = level == 0 || level == 100
+            val step = RemoteViews(ctx.packageName, if (edge) R.layout.link_notice_endpoint else R.layout.link_notice_step)
+            step.setContentDescription(R.id.notice_step, label + " " + ctx.getString(R.string.notice_volume_value, level))
+            step.setOnClickPendingIntent(R.id.notice_step, volume.shortcut(ctx, level))
+            addView(R.id.notice_steps, step)
         }
     }
 }

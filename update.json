@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-31T06:13:28Z",
+  "generated_at": "2026-12-31T16:12:18Z",
   "repo": "matrix-matrix/cozyting-link",
   "channels": {
     "stable": {
-      "tag": "v1.1.4",
-      "version": "1.1.4",
+      "tag": "v1.1.5",
+      "version": "1.1.5",
       "prerelease": false,
-      "published_at": "2026-12-31T06:13:20Z",
-      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.4",
-      "notes": "手机首页新增固定的电脑播放器抽屉。点底部箭头收起或展开，收起时音乐照常播放。滚到列表底部时阴影消失，电脑连上后图标变蓝。Windows 1.1.3 无需更新。 The PC player now stays at the bottom of the Android home screen. Tap the arrow to fold it without stopping playback. Windows stays on 1.1.3.",
+      "published_at": "2026-12-31T16:12:10Z",
+      "release_url": "https://github.com/matrix-matrix/cozyting-link/releases/tag/v1.1.5",
+      "notes": "单 App 投送时，侧键调手机音量，音箱总音量可在通知栏点选。仅电脑投送时也可用手机通知调音箱。首页音箱滑块按 5% 吸附，加减键每次调 5 个百分点。Windows 保持 1.1.3。 In single-app mode, use the keys for your phone and the notification for your speakers. Windows stays on 1.1.3.",
       "android": {
         "min_sdk": 29,
         "assets": [
           {
             "abi": "arm64-v8a",
-            "name": "CozyTing-Link-Android-1.1.4-arm64-v8a.apk",
-            "sha256": "153f8be2e70c08e063cd59ba55f606e6a9e0b9585742e2335768bdbbfbfb4491",
-            "size_bytes": 3348048,
-            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.4/CozyTing-Link-Android-1.1.4-arm64-v8a.apk",
+            "name": "CozyTing-Link-Android-1.1.5-arm64-v8a.apk",
+            "sha256": "668b147c630873f18dbda76ca5eec65a80b3890e29d7e1cc3d2a36e0a8df7156",
+            "size_bytes": 3373072,
+            "download_url": "https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.5/CozyTing-Link-Android-1.1.5-arm64-v8a.apk",
             "signed": true,
-            "link_signature": "2Z1u55Wx/INoY/6clZKNPGERa6xCSWlns1ZugP+r3YrhRUZU72JMGJpvNkmLI6+9lu3ga/+hIsb/ZrD6V2iNqA=="
+            "link_signature": "KAW9s4lUI3EGATHOHvZuqjBo+e4qr0wAi4FCm4rXNvHLS+OT6L30HhiniwzF6GBTDiI6spmoJjY2D8K+vIB53g=="
           }
         ]
       }

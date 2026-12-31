@@ -28,6 +28,8 @@ import com.cozyting.app.capture.CaptureEngineCapabilities
 import com.cozyting.app.capture.CaptureEngineMode
 import com.cozyting.app.capture.CaptureFailReason
 import com.cozyting.app.capture.CaptureScopeMode
+import com.cozyting.app.cast.CastVolumeRoute
+import com.cozyting.app.cast.NoticeVolume
 import com.cozyting.app.capture.FanqieRoute
 import com.cozyting.app.capture.SmartMuteProbe
 import com.cozyting.app.cast.CastVolumeSession
@@ -369,6 +371,7 @@ class CastService : Service() {
     private val outputs = OutputProgress()
     private val heardPcm = java.util.concurrent.atomic.AtomicBoolean()
     private var quietTicks = 0
+    private var keyRequestRevision: Long? = null
     @Volatile private var keySession: VolumeKeyCastSession? = null
     private var unwatchKeys: (() -> Unit)? = null
     private val pcmBlocks = AtomicInteger(0)
@@ -816,19 +819,12 @@ class CastService : Service() {
                 return START_NOT_STICKY
             }
         }
-        if (source == "app" && !BuildConfig.IS_ACCEPTANCE && initialIps.isNotEmpty() &&
-            intent?.action == ACTION_START && intent.getBooleanExtra(EXTRA_REQUEST_VOLUME_KEYS, false) &&
-            settingsStore.volumeKeysOnDemand && settingsStore.remoteKeys
-        ) {
-            synchronized(captureLock) {
-                // This snapshots the pre-cast setting. No service is turned on until audio is streaming.
-                runCatching {
-                    val session = VolumeKeyServiceControl.newSession(applicationContext)
-                    unwatchKeys = VolumeKeyServiceControl.observe(applicationContext, session)
-                    keySession = session
-                    visibleKeySession = java.lang.ref.WeakReference(session)
-                }.onFailure { AppLog.w(TAG, "Volume key helper observation unavailable") }
-            }
+        synchronized(captureLock) {
+            keyRequestRevision = if (source == "app" && !BuildConfig.IS_ACCEPTANCE && initialIps.isNotEmpty() &&
+                intent?.action == ACTION_START && intent.getBooleanExtra(EXTRA_REQUEST_VOLUME_KEYS, false) &&
+                settingsStore.volumeKeysOnDemand && settingsStore.remoteKeys
+            ) VolumeKeyServiceControl.manualRevision else null
+            reconcileKeysLocked()
         }
         val mixRequested=source=="app" && intent?.getBooleanExtra(EXTRA_DESKTOP_MIX,false)==true
         if(mixRequested && !DeskLink.canMix){abortEarlyStart();return START_NOT_STICKY}
@@ -992,6 +988,19 @@ class CastService : Service() {
     private var statsTick = 0
     @Volatile private var yieldRequested:Boolean?=null
 
+    internal fun directNoticeVolume(): NoticeVolume? {
+        if (source != "app" || !running.get() || handle == 0L || paused || returningLocal ||
+            DeskLink.relay || inputRestarting || activeScopeMode != CaptureScopeMode.SINGLE_APP ||
+            speakerGate.id.isEmpty() || !lastStats.contains("streaming")) return null
+        return NoticeVolume(NoticeVolume.Owner.DIRECT, speakerGate.id,
+            settingsStore.loadMasterVolume(30), speakerGate.muted)
+    }
+
+    internal fun applyNoticeLevels(session: String, levels: Map<String, Int>): Boolean {
+        if (directNoticeVolume()?.session != session) return false
+        return applyDirectLevels(handle, levels, false).isNotEmpty()
+    }
+
     private fun applyDirectLevels(h:Long, targets:Map<String,Int>, confirmed:Boolean):Map<String,Int> {
         val ids=activeReceiverIps()
         val saved=settingsStore.loadSpeakerVolumes()
@@ -1030,15 +1039,24 @@ class CastService : Service() {
         }
     }
 
+    private fun releaseRemoteVolume() {
+        remoteVolume?.release()
+        remoteVolume = null
+    }
+
+    private fun ownsVolumeKeys(h: Long) = running.get() && handle == h && !paused && !returningLocal &&
+        activeScopeMode == CaptureScopeMode.GLOBAL_MEDIA && !DeskLink.btLive && settingsStore.remoteKeys
+
     private fun updateRemoteVolume(h: Long, stats: JSONObject) {
         if (!running.get() || handle != h || source != "app" || BuildConfig.IS_ACCEPTANCE) return
         runCatching {
             acceptDeviceLevels(stats)
-            val volume = remoteVolume ?: CastVolumeSession(this, enabledForCast = {
-                running.get() && handle == h && !paused && settingsStore.remoteKeys
-            }) { current,wanted,levels ->
-                if (!running.get() || handle != h || paused || !settingsStore.remoteKeys ||
-                    levels.isEmpty()) return@CastVolumeSession null
+            if (!ownsVolumeKeys(h)) {
+                releaseRemoteVolume()
+                return
+            }
+            val volume = remoteVolume ?: CastVolumeSession(this, enabledForCast = { ownsVolumeKeys(h) }) { current,wanted,levels ->
+                if (!ownsVolumeKeys(h) || levels.isEmpty()) return@CastVolumeSession null
                 val policy=settingsStore.volumeGuardPolicy()
                 val origin=if(DeskLink.relay && !DeskLink.waitingVolume) DeskLink.desktopBalance()
                     else settingsStore.roomBalance
@@ -2070,6 +2088,7 @@ class CastService : Service() {
         }
         val oldHandling = activeMuteHandling
         activeScopeMode = scope
+        reconcileKeysLocked()
         activeKeepLocalOutput = keep
         targetPackage = pkg
         targetLabel = if (single) resolveAppLabel(pkg)
@@ -2087,7 +2106,13 @@ class CastService : Service() {
         event("CAPTURE_SCOPE scope=$scope uid=$uid mute=$activeMuteHandling")
         main.post {
             if (running.get() && handle == session && activeScopeMode == scope) {
-                if (single) startAutoSourceMonitor() else stopAutoSourceMonitor()
+                if (single) {
+                    releaseRemoteVolume()
+                    startAutoSourceMonitor()
+                } else {
+                    stopAutoSourceMonitor()
+                    runCatching { updateRemoteVolume(session, JSONObject(lastStats)) }
+                }
                 updateNotification()
                 targetChangeListener?.invoke()
             }
@@ -2477,7 +2502,23 @@ class CastService : Service() {
         }
     }
 
-    private fun finishOnDemandSettingsLocked() {
+    // A hot scope switch owns only the key helper. Never finish wireless debugging here.
+    private fun reconcileKeysLocked() {
+        if (activeScopeMode != CaptureScopeMode.GLOBAL_MEDIA) {
+            finishKeysLocked()
+            return
+        }
+        if (keySession != null || keyRequestRevision != VolumeKeyServiceControl.manualRevision ||
+            !settingsStore.volumeKeysOnDemand || !settingsStore.remoteKeys) return
+        runCatching {
+            val session = VolumeKeyServiceControl.newSession(applicationContext)
+            unwatchKeys = VolumeKeyServiceControl.observe(applicationContext, session)
+            keySession = session
+            visibleKeySession = java.lang.ref.WeakReference(session)
+        }.onFailure { AppLog.w(TAG, "Volume key helper observation unavailable") }
+    }
+
+    private fun finishKeysLocked() {
         val keys = keySession
         keySession = null
         if (visibleKeySession?.get() === keys) visibleKeySession = null
@@ -2490,6 +2531,11 @@ class CastService : Service() {
                     android.widget.Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    private fun finishOnDemandSettingsLocked() {
+        keyRequestRevision = null
+        finishKeysLocked()
         if (wireless?.finish() == false) serviceHint = PhoneReturn.SWITCH_RESTORE
         wireless = null
     }

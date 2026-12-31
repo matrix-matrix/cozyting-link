@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/link.ico">
 <link rel="stylesheet" href="../site.css?v=9">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"プライバシーポリシー · CozyTing Link","url":"https://matrix-matrix.github.io/cozyting-link/ja/privacy.html","inLanguage":"ja","description":"Android と Windows 向け CozyTing Link の音声転送、ペア設定、更新時の通信について。権限の取り消し、データの削除、インストールファイルの検証手順も紹介します。","dateModified":"2026-12-31"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"プライバシーポリシー · CozyTing Link","url":"https://matrix-matrix.github.io/cozyting-link/ja/privacy.html","inLanguage":"ja","description":"Android と Windows 向け CozyTing Link の音声転送、ペア設定、更新時の通信について。権限の取り消し、データの削除、インストールファイルの検証手順も紹介します。","dateModified":"2027-01-01"}</script>
 </head>
 <body>
 <a class="skip" href="#start">本文へ</a>
@@ -29,7 +29,7 @@
 <div class="lang-links"><a lang="zh-CN" hreflang="zh-CN" href="../privacy.html">简体中文</a><a lang="en" hreflang="en" href="../en/privacy.html">English</a><span aria-current="page">日本語</span></div>
 </div></header>
 <main class="wrap reading" id="start">
-<div class="kicker">Android 1.1.4 · Windows 1.1.3</div>
+<div class="kicker">Android 1.1.5 · Windows 1.1.3</div>
 <h1>プライバシーポリシー</h1>
 <p class="reading-lead">CozyTing Link は Android や Windows で再生中の音声を、同じ LAN 上で選択した MiPlay 対応機器に送ります。両方から同時に送るときは、ペア設定済みの PC がスマートフォンの音声と PC の音声をミックスしてからスピーカーに送ります。アカウントは不要です。Link は音声を録音したり、クラウドに送信したりしません。</p>
 <div class="reading-links"><a href="#network">どの機器にデータが届きますか？</a><a href="#permissions">権限は何に使い、どこで解除できますか？</a><a href="#storage">データはいつまで残りますか？</a><a href="#downloads">いつインターネットに接続しますか？</a><a href="#verify">配布ファイルを確認するには？</a><a href="#contact">問い合わせ先</a></div>
@@ -52,7 +52,7 @@
 <p><strong>高度な自動化の権限。</strong> 任意の <code>WRITE_SECURE_SETTINGS</code> はシステムの広範な設定を変更できる権限です。Link は端末全体の ADB 認証期限の設定、ワイヤレス デバッグと音量キー補助の切り替えに使います。「オンを維持」はスマホからの配信中にワイヤレス デバッグを有効に保ちます。信頼できる Wi-Fi でのみお使いください。「自動管理」は音声取得が安定すると一時的に有効にしたデバッグをオフにし、「手動管理」では自分で操作します。許可する前に用途を確認できます。スマートフォンで許可するには端末内でのペア設定とワイヤレス デバッグが必要です。許可を確認してから設定を変更します。キャンセルや確認の失敗で設定は変わりません。権限がなくても Android の設定から手動で操作できます。</p>
 <p id="adb-timeout"><strong>ADB 認証のタイムアウト</strong>　期限を無効にすると、このスマホで承認済みのすべての USB とワイヤレス デバッグ機器は、長期間未使用でも認証が失効しません。共有の PC を使う場合は期限を残し、不要な認証は開発者向けオプションで取り消してください。</p>
 <p>新規ペア設定では「ペア設定完了後に「ADB 認証を無期限にする」をオンにする」が初めから選択されています。期限を残す場合は完了前にチェックを外してください。高度な自動化の権限を許可してペア設定を完了すると適用されます。許可しなくてもペア設定はできます。 期限を戻す場合は、権限の取り消しやアンインストールの前にオフにしてください。以前から期限が無効で元の期間の記録がない場合は 7 日に戻ります。変更できない場合は開発者向けオプションを確認してください。</p>
-<p><strong>音量キーの設定。</strong> 音量キー補助の自動切り替えをオンにすると、バックグラウンド音量操作も有効になります。次にスマートフォンから配信を開始するとき、Link が補助の起動を試みます。Link 内で通常時の補助を有効にし、サービスが起動した場合もバックグラウンド音量操作が有効になります。自動切り替えだけをオフにしても基本の音量操作は使えます。バックグラウンド音量操作をオフにすると自動切り替えもオフになりますが、手動で有効にしたサービスは停止しません。必要に応じて Android の「ユーザー補助」で停止してください。</p>
+<p><strong>音量キーの設定。</strong> 音量キー補助の自動切り替えをオンにすると、バックグラウンド音量操作も有効になります。全体メディアと Bluetooth 同時配信の場合だけ、Link は補助を一時的に有効にします。単一アプリや PC のみの配信では音量キーでスマートフォンを調整します。Link 内で通常時の補助を有効にし、サービスが起動した場合もバックグラウンド音量操作が有効になります。自動切り替えだけをオフにしても基本の音量操作は使えます。バックグラウンド音量操作をオフにすると自動切り替えもオフになりますが、手動で有効にしたサービスは停止しません。必要に応じて Android の「ユーザー補助」で停止してください。</p>
 <p><strong>権限を取り消すには。</strong> 送信と遠隔操作を停止し、ワイヤレス デバッグを手動で有効にして Link の「高度な自動化の権限」から権限を取り消します。その後、不要なサービスとデバッグを停止します。<a href="https://github.com/matrix-matrix/cozyting-link/blob/main/README_JA.md">権限の設定手順</a>。</p>
 <p><strong>PC の接続。</strong> Windows ファイアウォールで許可すると、指定したスマートフォンやスピーカーのアドレスからプライベート ネットワーク上の Link に接続できます。ペア設定の解除後やアンインストール後に規則を確認できます。任意の VB-CABLE ドライバーは VB-Audio が提供し、Link と一緒に削除できます。</p>
 <p><strong>任意の Bluetooth 受信。</strong>OS のペアリングは Link とは別です。「付近のデバイス」権限で接続先を確認し、許可した Bluetooth 機器の識別子を保存します。スマホのメディア音声は Windows で PC の音と合成され、指定したスピーカーに届きます。自動切り替えではスマホ単独配信からでも PC や他のアプリの音が流れる場合があります。Bluetooth ではアプリごとの分離はできません。確認済みの出力の音量を一時的に上げる場合があり、終了時は手動の変更を優先します。「PC 連携」で自動切り替えをオフにし、Wi-Fi に戻すか配信を停止できます。OS の設定で権限を取り消し、Bluetooth のペアリングも個別に解除できます。</p>
