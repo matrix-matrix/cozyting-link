@@ -34,6 +34,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import com.cozyting.app.R
 import com.cozyting.app.capture.AndroidLaunchableApps
+import com.cozyting.app.cast.SpeakerSteps
 import com.cozyting.app.compat.WindowInsetsApplyCompat
 import java.util.concurrent.Executors
 
@@ -345,6 +346,10 @@ object UiComponents {
     fun addVolumeSteps(row: LinearLayout, bar: SeekBar, palette: UiPalette, label: String,
                        selected: Boolean = false, compact: Boolean = false, commit: (Int) -> Unit) {
         val ctx = row.context
+        // Device and master sliders share the five-point speaker step. Other controls
+        // (mix gain, milliseconds, idle timer) retain their own one-unit step.
+        val speakers = bar is VolumeGuardSeekBar
+        val step = if (speakers) SpeakerSteps.INTERVAL else 1
         val tint = if (selected) palette.onSelectedPrimary else palette.accent
         fun button(delta:Int) {
             val control = TextView(ctx).apply {
@@ -355,7 +360,13 @@ object UiComponents {
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(tint)
                 isFocusable = true
-                contentDescription = ctx.getString(if (delta < 0) R.string.link_volume_down else R.string.link_volume_up, label)
+                val hint = when {
+                    speakers && delta < 0 -> R.string.speaker_step_down
+                    speakers -> R.string.speaker_step_up
+                    delta < 0 -> R.string.link_volume_down
+                    else -> R.string.link_volume_up
+                }
+                contentDescription = ctx.getString(hint, label)
                 val surface = rippleSurface((tint and 0xffffff) or 0x16000000,
                     dpf(ctx, if (compact) 6f else 12f),
                     if (selected) palette.rippleOnSelected else palette.ripple)
@@ -373,9 +384,9 @@ object UiComponents {
                 if (delta<0) marginEnd=dp(ctx,2) else marginEnd=dp(ctx,5)
             })
         }
-        button(-1)
+        button(-step)
         row.addView(bar,LinearLayout.LayoutParams(0,dp(ctx, if (compact) 40 else 42),1f).apply { gravity=Gravity.CENTER_VERTICAL })
-        button(1)
+        button(step)
     }
 
     class VolumeGuardSeekBar(
@@ -388,6 +399,40 @@ object UiComponents {
     ) : SeekBar(context) {
         var isWarningVisual: Boolean = false
             private set
+
+        fun onSpeakerChange(
+            display: (Int) -> Unit,
+            preview: (Int) -> Unit = {},
+            onDrag: (Boolean) -> Unit = {},
+            commit: (Int) -> Unit,
+        ) {
+            keyProgressIncrement = SpeakerSteps.INTERVAL
+            setOnSeekBarChangeListener(object : OnSeekBarChangeListener {
+                private var dragging = false
+
+                override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
+                    if (!fromUser) {
+                        display(value)
+                        return
+                    }
+                    val snapped = SpeakerSteps.snap(value)
+                    if (snapped != value) bar.progress = snapped else display(snapped)
+                    // Accessibility and keyboard adjustments do not start a touch gesture.
+                    if (dragging) preview(snapped) else commit(snapped)
+                }
+
+                override fun onStartTrackingTouch(bar: SeekBar) {
+                    dragging = true
+                    onDrag(true)
+                }
+
+                override fun onStopTrackingTouch(bar: SeekBar) {
+                    dragging = false
+                    onDrag(false)
+                    commit(SpeakerSteps.snap(bar.progress))
+                }
+            })
+        }
 
         fun updateGuardVisual(warning: Boolean) {
             isWarningVisual = warning

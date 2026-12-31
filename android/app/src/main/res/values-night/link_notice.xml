@@ -4,4 +4,6 @@
     <color name="route_fill">#293955</color>
     <color name="route_text">#F3F7FF</color>
     <color name="route_unavailable">#C2CEE2</color>
+    <color name="notice_track">#485975</color>
+    <color name="notice_level">#91B8FF</color>
 </resources>

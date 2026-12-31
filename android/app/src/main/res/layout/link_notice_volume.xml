@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <!-- Ask for 70 dp even when collapsed. Under an OEM height cap LinearLayout
+         distributes the shortfall: 48 dp leaves 16 + 2 + 14 + 0 + 16 dp. -->
+    <include
+        layout="@layout/link_notice_title"
+        android:layout_width="match_parent"
+        android:layout_height="18dp"
+        android:layout_marginBottom="2dp"
+        android:layout_weight="2" />
+    <include
+        layout="@layout/link_notice_switches"
+        android:layout_width="match_parent"
+        android:layout_height="20dp"
+        android:layout_weight="6" />
+    <!-- Balance the 12 dp system inset below the row. Give up the spacer first
+         on compact hosts. All targets still include the top padding. -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:layout_weight="8"
+        android:importantForAccessibility="no" />
+    <LinearLayout
+        android:id="@+id/notice_volume_row"
+        android:layout_width="match_parent"
+        android:layout_height="22dp"
+        android:layout_weight="6"
+        android:orientation="horizontal"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:layoutDirection="ltr">
+        <ImageView
+            android:id="@+id/notice_mute"
+            android:layout_width="28dp"
+            android:layout_height="match_parent"
+            android:scaleType="fitCenter"
+            android:paddingTop="4dp"
+            android:paddingStart="0dp"
+            android:paddingEnd="6dp"
+            android:contentDescription="@string/desk_mute"
+            android:tint="@color/route_text" />
+        <TextView
+            android:id="@+id/notice_minus"
+            style="@style/LinkNoticeAdjust"
+            android:text="@string/notice_minus_sign" />
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+            <ProgressBar
+                android:id="@+id/notice_progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="5dp"
+                android:layout_gravity="center"
+                android:layout_marginTop="2dp"
+                android:indeterminateOnly="false"
+                android:padding="0dp"
+                android:progressDrawable="@drawable/link_notice_track"
+                android:importantForAccessibility="no" />
+            <LinearLayout
+                android:id="@+id/notice_steps"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:baselineAligned="false"
+                android:orientation="horizontal" />
+        </FrameLayout>
+        <TextView
+            android:id="@+id/notice_plus"
+            style="@style/LinkNoticeAdjust"
+            android:text="@string/notice_plus_sign" />
+        <TextView
+            android:id="@+id/notice_percent"
+            style="@style/LinkNoticeHeading"
+            android:layout_width="38dp"
+            android:layout_height="match_parent"
+            android:paddingTop="4dp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeMaxTextSize="12sp"
+            android:autoSizeStepGranularity="1sp"
+            android:gravity="end|center_vertical" />
+    </LinearLayout>
+</LinearLayout>

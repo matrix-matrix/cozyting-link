@@ -633,10 +633,10 @@
     <string name="smart_local_restored">端末のメディアの消音が解除されました。</string>
     <string name="smart_retry_failed">互換モードへの切り替えに失敗しました。音源を確認してください。</string>
     <string name="cast_remote_title">バックグラウンド音量操作</string>
-    <string name="cast_remote_help">スマホからの配信中は、バックグラウンドやロック画面でも音量を上限の範囲内で 5% ずつ調整できます。オフにすると必要時の補助もオフになります。</string>
+    <string name="cast_remote_help">全体メディアまたは Bluetooth 同時キャスト中は、バックグラウンドやロック中でも安全上限まで 5% ずつ調整できます。オフにすると必要時の補助も無効になります。</string>
     <string name="cast_key_service_label">CozyTing Link · キャスト音量キー補助</string>
     <string name="cast_key_service_title">キャスト音量キー補助（任意）</string>
-    <string name="cast_keys_example">番茄小説などのアプリでは、音量キーでスマホの音量しか変えられないことがあります。その場合は、配信中に音量キー補助を自動でオンにする設定をお試しください。</string>
+    <string name="cast_keys_example">単一アプリまたは PC のみのキャストでは音量キーでスマホを調節し、通知やホームでスピーカーを調節します。全体モードで番茄小説などがキーを使う場合は補助を有効にしてください。</string>
     <string name="cast_key_service_help">Link でオンにするとバックグラウンド音量操作も有効になります。配信中だけ音量キーを処理し、画面は読み取りません。</string>
     <string name="cast_keys_on">オン。キャスト中の音量キーのみを処理し、画面の内容は読み取りません。</string>
     <string name="cast_keys_need_remote">システムの補助サービスはオンですが、バックグラウンド音量操作がオフのため、Link はバックグラウンドで音量キーを処理しません。</string>
@@ -678,7 +678,7 @@
     <string name="wifi_debug_auto_blocked">開発者向けオプションと高度な自動化の権限を確認してください。</string>
     <string name="wifi_debug_restore_failed">ワイヤレスデバッグをオフにできませんでした。クイック設定をご確認ください。</string>
     <string name="cast_keys_on_demand">キャスト中のみ音量キー補助を自動で有効にする</string>
-    <string name="cast_keys_on_demand_help">バックグラウンド音量操作もオンになります。次回スマホから配信するときに補助を一時的にオンにし、終了時に元に戻します。手動の変更は維持します。</string>
+    <string name="cast_keys_on_demand_help">バックグラウンド操作も有効にします。全体メディアまたは Bluetooth 同時キャスト中のみ一時的に補助を有効にし、手動変更を優先して復元します。</string>
     <string name="cast_keys_on_demand_grant">タップして高度な自動化の権限を許可すると、必要時の補助とバックグラウンド音量操作が両方オンになります。</string>
     <string name="cast_keys_auto_failed">補助を有効にできません。キャストは続行します。補助の設定を確認してください。</string>
     <string name="cast_keys_restore_failed">音量キー補助を元に戻せません。CozyTing の設定を確認してください。</string>
@@ -696,14 +696,14 @@
     <string name="cast_keys_temporary_idle">バックグラウンド音量操作はオフです。今回だけ有効にした補助は配信終了時にオフになります。</string>
     <string name="cast_keys_temporary">今回の配信中だけオンになっています。配信終了後にオフに戻ります。</string>
     <string name="cast_keys_locked">配信停止後に手動で切り替えられます。</string>
-    <string name="cast_keys_ready">普段は補助をオフにできます。配信時に必要に応じてオンになります。</string>
+    <string name="cast_keys_ready">設定済みです。全体メディアまたは Bluetooth 同時キャスト中のみ一時的に有効にします。</string>
     <string name="cast_keys_unknown">状態不明</string>
     <string name="cast_keys_group">音量キーの設定</string>
     <string name="access_shared">ワイヤレス デバッグ、端末全体の ADB 認証期限、音量キー補助で使う任意の権限です。基本の音量操作には不要です。</string>
     <string name="access_needed_title">高度な自動化の権限が必要です</string>
     <string name="access_continue">許可手順へ</string>
     <string name="access_need_wifi_demand">「自動管理」には高度な自動化の権限が必要です。必要に応じてワイヤレス デバッグをオンにし、音声取得が安定するとオフにします。</string>
-    <string name="access_need_keys_demand">音量キー補助を自動で切り替えるには高度な自動化の権限が必要です。許可するとバックグラウンド音量操作もオンになります。次回スマホから配信するときに補助を一時的にオンにし、終了時に元に戻します。</string>
+    <string name="access_need_keys_demand">高度な自動化の許可が必要です。許可するとバックグラウンド操作も有効になります。全体メディアや Bluetooth 同時キャスト中のみ補助を有効にし、終了後に元に戻します。</string>
     <string name="access_after_grant">この権限で保護されたシステム設定を変更できます。初回は端末内のペア設定とワイヤレス デバッグが必要です。許可を確認すると選択を反映します。キャンセルすると設定は変わりません。</string>
     <string name="access_return_from_debug">開発者向けオプションでワイヤレス デバッグをオンにし、信頼できる Wi-Fi に接続してから Link に戻って許可してください。</string>
     <string name="access_need_wifi_keep">「オンを維持」には高度な自動化の権限が必要です。スマホからの配信中はワイヤレス デバッグをオンにし、終了時に元に戻します。信頼できる Wi-Fi でのみ使用してください。</string>
@@ -871,4 +871,10 @@
     <string name="assign_phone">スマホを PC の選択に合わせる</string>
     <string name="assign_pc">PC をスマホの選択に合わせる</string>
     <string name="assign_all">両端で全機器を選択</string>
+    <string name="notice_speaker_level">スピーカーの全体音量</string>
+    <string name="notice_volume_limit">安全な音量の上限です。さらに上げるにはホームで確認してください。</string>
+    <string name="cast_keys_local">単一アプリや PC のみのキャスト中は音量キーでスマホを調整します。スピーカーの音量は通知やホームで調整できます。</string>
+    <string name="notice_volume_value">%1$d%%</string>
+    <string name="speaker_step_down">%1$s、音量を 5%% 下げる</string>
+    <string name="speaker_step_up">%1$s、音量を 5%% 上げる</string>
 </resources>

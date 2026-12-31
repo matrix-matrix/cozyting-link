@@ -16,6 +16,7 @@ import com.cozyting.app.MainActivity
 import com.cozyting.app.R
 import com.cozyting.app.PhoneReturn
 import com.cozyting.app.link.RouteControls
+import com.cozyting.app.link.DeskLink
 import com.cozyting.app.link.OutputChoice
 import com.cozyting.app.ui.AppLocaleManager
 
@@ -49,6 +50,21 @@ internal class SessionNotice {
     private var cast: Cast? = null
     private var desk: Desktop? = null
     private var retainLocal = false
+    private var displayedVolume: NoticeVolume? = null
+
+    private fun volume(ctx: Context) = NoticeVolume.live(ctx, castOwner?.get() as? CastService)
+
+    fun adjust(intent: Intent): Int? {
+        onMain()
+        val owner = castOwner?.get() ?: deskOwner?.get() ?: return R.string.notice_route_changed
+        val current = volume(owner)
+        val command = current?.command(intent)
+        val feedback = if (command == null) R.string.notice_route_changed
+            else current.apply(owner, castOwner?.get() as? CastService, command)
+        DeskLink.volumeObservers.toList().forEach { it() }
+        refresh(owner)
+        return feedback
+    }
     private class Hint(val cause: PhoneReturn) {
         val expires = SystemClock.elapsedRealtime() + 90_000L
         var read = false
@@ -120,7 +136,7 @@ internal class SessionNotice {
 
     fun updateCast(owner: Service, value: Cast, force: Boolean = false) {
         onMain()
-        if (castOwner?.get() !== owner || (!force && cast == value)) return
+        if (castOwner?.get() !== owner || (!force && cast == value && displayedVolume == volume(owner))) return
         cast = value
         refresh(owner)
     }
@@ -141,7 +157,7 @@ internal class SessionNotice {
             castOwner = null
             cast = null
         }
-        if (!force && !ghost && desk == value && !missingOrReplaced(owner)) return
+        if (!force && !ghost && desk == value && displayedVolume == volume(owner) && !missingOrReplaced(owner)) return
         if (value.bluetooth) hint = null
         desk = value
         refresh(owner)
@@ -180,11 +196,13 @@ internal class SessionNotice {
         owner.getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, ctx.getString(R.string.cast_channel_name), NotificationManager.IMPORTANCE_LOW),
         )
-        owner.startForeground(ID, stamped(build(owner, cast, desk)), type)
+        displayedVolume = NoticeVolume.live(owner, owner as? CastService ?: castOwner?.get() as? CastService)
+        owner.startForeground(ID, stamped(build(owner, cast, desk, displayedVolume)), type)
     }
 
     private fun refresh(owner: Service) {
-        owner.getSystemService(NotificationManager::class.java).notify(ID, stamped(build(owner, cast, desk)))
+        displayedVolume = volume(owner)
+        owner.getSystemService(NotificationManager::class.java).notify(ID, stamped(build(owner, cast, desk, displayedVolume)))
     }
 
     internal fun heading(ctx: Context, cast: Cast?, desk: Desktop?): String =
@@ -210,7 +228,7 @@ internal class SessionNotice {
         return DeviceLine.compose(ctx, source, receivers)
     }
 
-    internal fun build(context: Context, cast: Cast?, desk: Desktop?): Notification {
+    internal fun build(context: Context, cast: Cast?, desk: Desktop?, speaker: NoticeVolume? = null): Notification {
         val ctx = AppLocaleManager.localizedContext(context)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val home = PendingIntent.getActivity(context, 9, MainActivity.homeIntent(context), flags)
@@ -259,8 +277,8 @@ internal class SessionNotice {
             .apply { if (help != null && desk == null) setTimeoutAfter((help.expires - SystemClock.elapsedRealtime()).coerceAtLeast(1L)) }
             .setSubText(if (cast?.paused == true) ctx.getString(R.string.notice_route_paused, status) else status)
             .setStyle(Notification.DecoratedCustomViewStyle())
-            .setCustomContentView(NoticeRoutes.view(ctx, controls, home, line))
-            .setCustomBigContentView(NoticeRoutes.view(ctx, controls, home, line))
+            .setCustomContentView(NoticeRoutes.view(ctx, controls, home, line, speaker))
+            .setCustomBigContentView(NoticeRoutes.view(ctx, controls, home, line, speaker))
             .apply {
                 if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             }.build()

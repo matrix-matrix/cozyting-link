@@ -633,10 +633,10 @@
     <string name="smart_local_restored">Phone media unmuted</string>
     <string name="smart_retry_failed">Compatibility failed. Check the source.</string>
     <string name="cast_remote_title">Speaker volume in background</string>
-    <string name="cast_remote_help">While your phone casts in the background or on the lock screen, each press adjusts speaker volume by 5%. The volume limit still applies. Turning this off also disables on-demand assistance.</string>
+    <string name="cast_remote_help">In global media and Bluetooth dual casting, background and lock screen keys adjust speaker volume by five percentage points, up to the safe limit. Turning this off also disables on-demand assistance.</string>
     <string name="cast_key_service_label">CozyTing Link · Cast volume keys</string>
     <string name="cast_key_service_title">Cast volume key helper (optional)</string>
-    <string name="cast_keys_example">In some apps, such as Fanqie Novel, the volume keys may adjust only your phone. Try on-demand assistance to control your speakers from these apps.</string>
+    <string name="cast_keys_example">In single-app or PC-only casting, the keys adjust the phone. Use the notification or home screen for speakers. In global mode, use on-demand assistance if an app such as Fanqie intercepts the keys.</string>
     <string name="cast_key_service_help">Turning this on in Link also enables background volume control. The helper handles volume keys only during a cast and does not read the screen.</string>
     <string name="cast_keys_on">On. Only volume keys are handled during casting. No screen content is read.</string>
     <string name="cast_keys_need_remote">The system helper is on. Background control is off, so Link leaves the volume keys to the system in the background.</string>
@@ -678,7 +678,7 @@
     <string name="wifi_debug_auto_blocked">Check Developer options and advanced automation access.</string>
     <string name="wifi_debug_restore_failed">Could not turn off wireless debugging. Check the switch in Quick Settings.</string>
     <string name="cast_keys_on_demand">Enable the volume key helper while casting</string>
-    <string name="cast_keys_on_demand_help">Also enables background volume control. The helper turns on for the next cast from your phone. Link restores its previous state afterwards and respects manual changes.</string>
+    <string name="cast_keys_on_demand_help">Also enables background keys. Assistance runs only during global media or Bluetooth dual casting. Manual changes are preserved when it ends.</string>
     <string name="cast_keys_on_demand_grant">Tap to grant advanced automation access. Once verified, Link enables on-demand assistance and background volume control together.</string>
     <string name="cast_keys_auto_failed">Could not enable the helper. Casting continues. Check the helper switch.</string>
     <string name="cast_keys_restore_failed">Could not restore the volume key helper. Check CozyTing settings.</string>
@@ -696,14 +696,14 @@
     <string name="cast_keys_temporary_idle">Background control is off. Temporary assistance will turn off when this cast ends.</string>
     <string name="cast_keys_temporary">On for this cast only. It will turn off when casting stops.</string>
     <string name="cast_keys_locked">Stop casting to change this switch.</string>
-    <string name="cast_keys_ready">You can leave assistance off between casts. It will turn on as needed.</string>
+    <string name="cast_keys_ready">Ready. Assistance turns on temporarily for global media or Bluetooth dual casting only.</string>
     <string name="cast_keys_unknown">Unknown</string>
     <string name="cast_keys_group">Volume keys</string>
     <string name="access_shared">Optional for wireless debugging, the device-wide ADB authorization timeout and volume key assistance. Basic volume control works without it.</string>
     <string name="access_needed_title">Advanced automation access required</string>
     <string name="access_continue">Continue</string>
     <string name="access_need_wifi_demand">Smart requires advanced automation access. Link enables wireless debugging as needed and tries to turn it off once capture is stable.</string>
-    <string name="access_need_keys_demand">On-demand assistance needs advanced automation access. Granting it also turns on background speaker volume control. Link temporarily enables the helper the next time your phone casts and restores its previous state afterwards.</string>
+    <string name="access_need_keys_demand">Advanced automation is required. Granting it also enables background speaker keys. Assistance turns on temporarily for global media or Bluetooth dual casting and is restored afterwards.</string>
     <string name="access_after_grant">This permission allows changes to protected system settings. First pair this phone and enable wireless debugging. Link applies your choice once access is verified. Cancelling keeps your current settings.</string>
     <string name="access_return_from_debug">Turn on wireless debugging in Developer options. Connect to trusted Wi-Fi and return to Link to confirm access.</string>
     <string name="access_need_wifi_keep">Keep on requires advanced automation access. Link keeps wireless debugging on while casting phone audio and restores its previous setting when you stop. Use only on trusted Wi-Fi.</string>
@@ -871,4 +871,10 @@
     <string name="assign_phone">Use PC selection for phone</string>
     <string name="assign_pc">Use phone selection for PC</string>
     <string name="assign_all">Select all for both</string>
+    <string name="notice_speaker_level">Speaker volume</string>
+    <string name="notice_volume_limit">Safe volume limit reached. Confirm in the app to raise it further.</string>
+    <string name="cast_keys_local">The keys adjust your phone in single-app and PC-only casting. Use the notification or home screen for speakers.</string>
+    <string name="notice_volume_value">%1$d%%</string>
+    <string name="speaker_step_down">%1$s, decrease volume by 5%%</string>
+    <string name="speaker_step_up">%1$s, increase volume by 5%%</string>
 </resources>

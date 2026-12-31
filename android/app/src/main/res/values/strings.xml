@@ -633,10 +633,10 @@
     <string name="smart_local_restored">手机媒体静音已解除</string>
     <string name="smart_retry_failed">未能切换到兼容方式，请检查音源</string>
     <string name="cast_remote_title">后台音量键控制音箱</string>
-    <string name="cast_remote_help">手机投送时，在后台或锁屏下每次调节 5%，遵守音量保护上限。关闭此项会同时关闭按需辅助。</string>
+    <string name="cast_remote_help">全局媒体和蓝牙双端投送时，后台或锁屏下每次调节音箱 5%，遵守音量保护上限。关闭此项也会关闭按需辅助。</string>
     <string name="cast_key_service_label">窝爱听·Link · 投送音量键辅助</string>
     <string name="cast_key_service_title">投送音量键辅助（可选）</string>
-    <string name="cast_keys_example">在番茄小说等应用中，按音量键可能只会调节手机音量。遇到这种情况，可以开启按需辅助，让音量键控制音箱。</string>
+    <string name="cast_keys_example">单 App 或仅电脑投送时，音量键调手机，音箱在通知栏和首页调节。全局媒体下，若番茄小说等应用接管音量键，可开启按需辅助。</string>
     <string name="cast_key_service_help">在 Link 内开启后，后台音量键控制也会打开。仅在投送时处理音量键，不读取屏幕。</string>
     <string name="cast_keys_on">已开启。投送时仅处理音量键，不读取屏幕内容。</string>
     <string name="cast_keys_need_remote">系统辅助服务已开启。后台控制已关闭，Link 不会在后台接管音量键。</string>
@@ -678,7 +678,7 @@
     <string name="wifi_debug_auto_blocked">无法按需开启，请检查开发者选项和高级自动化权限。</string>
     <string name="wifi_debug_restore_failed">未能自动关闭无线调试，请在控制中心检查开关。</string>
     <string name="cast_keys_on_demand">投送时按需开启音量键辅助</string>
-    <string name="cast_keys_on_demand_help">同时开启后台音量键控制。下次手机投送时临时开启辅助，结束后恢复原状，保留手动更改。</string>
+    <string name="cast_keys_on_demand_help">同时启用后台音量键控制。仅在全局媒体或蓝牙双端投送时按需启用辅助，结束后恢复原状，保留手动更改。</string>
     <string name="cast_keys_on_demand_grant">点此授予高级自动化权限。授权成功后，将同时开启按需辅助和后台音量键控制。</string>
     <string name="cast_keys_auto_failed">未能开启音量键辅助，投送会继续。请检查辅助开关。</string>
     <string name="cast_keys_restore_failed">未能恢复音量键辅助，请在窝爱听·Link设置中检查。</string>
@@ -696,14 +696,14 @@
     <string name="cast_keys_temporary_idle">后台控制已关闭。本次临时开启的辅助将在投送结束时关闭。</string>
     <string name="cast_keys_temporary">本次投送临时开启，停止后恢复关闭。</string>
     <string name="cast_keys_locked">投送中暂时无法手动切换。请在停止投送后设置。</string>
-    <string name="cast_keys_ready">已开启按需模式，平时可以关闭辅助。投送开始后会临时开启。</string>
+    <string name="cast_keys_ready">已开启按需模式。仅全局媒体和蓝牙双端投送会临时启用辅助。</string>
     <string name="cast_keys_unknown">状态未知</string>
     <string name="cast_keys_group">音量键控制</string>
     <string name="access_shared">可选，用于无线调试、整机 ADB 授权超时和投送音量键辅助。基础音量键控制无需此权限。</string>
     <string name="access_needed_title">需要高级自动化权限</string>
     <string name="access_continue">前往授权</string>
     <string name="access_need_wifi_demand">「智能管理」需要高级自动化权限。Link 会按需开启无线调试，采集稳定后尝试关闭。</string>
-    <string name="access_need_keys_demand">按需开启音量键辅助需要高级自动化权限。授权成功后，Link 会同时打开「后台音量键控制音箱」。下次手机投送时才会临时开启辅助，结束后恢复原状。</string>
+    <string name="access_need_keys_demand">按需开启音量键辅助需要高级自动化权限。授权后会同时打开「后台音量键控制音箱」。全局媒体或蓝牙双端投送时临时开启辅助，结束后恢复原状。</string>
     <string name="access_after_grant">这项权限可以修改多项系统安全设置。首次授权需要本机配对并开启无线调试。授权成功后自动应用刚才的选择，取消则保留原设置。</string>
     <string name="access_return_from_debug">请在开发者选项中手动开启无线调试，连接可信 Wi-Fi 后返回 Link 确认授权。</string>
     <string name="access_need_wifi_keep">「保持开启」需要高级自动化权限。Link 会在手机投送期间保持无线调试开启，停投后恢复原状态。请仅在可信 Wi-Fi 下使用。</string>
@@ -871,4 +871,10 @@
     <string name="assign_phone">手机跟随电脑选择</string>
     <string name="assign_pc">电脑跟随手机选择</string>
     <string name="assign_all">两端选择全部设备</string>
+    <string name="notice_speaker_level">音箱总音量</string>
+    <string name="notice_volume_limit">已达到安全音量上限。如需调高，请在首页确认。</string>
+    <string name="cast_keys_local">单 App 和仅电脑投送时，按键调手机。请在通知栏或首页调节音箱。</string>
+    <string name="notice_volume_value">%1$d%%</string>
+    <string name="speaker_step_down">%1$s，音量降低 5%%</string>
+    <string name="speaker_step_up">%1$s，音量提高 5%%</string>
 </resources>

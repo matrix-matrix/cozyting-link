@@ -36,6 +36,7 @@ import com.cozyting.app.capture.shell.WirelessDebugGuideActivity
 import com.cozyting.app.cast.CastProtocol
 import com.cozyting.app.cast.CastRouteSelection
 import com.cozyting.app.cast.PrefsDiscoveredDeviceStore
+import com.cozyting.app.cast.CastVolumeRoute
 import com.cozyting.app.cast.VolumeKeyServiceControl
 import com.cozyting.app.compat.CaptureSelectionLayers
 import com.cozyting.app.compat.LocaleCompat
@@ -103,6 +104,7 @@ class SettingsActivity : Activity() {
         val granting: Boolean,
         val casting: Boolean,
         val temporary: Boolean,
+        val localKeys: Boolean,
         val onDemand: Boolean,
     )
     private val checkKeySwitch = Runnable { refreshKeySwitch() }
@@ -1277,6 +1279,7 @@ class SettingsActivity : Activity() {
         val model = KeySwitchRender(state, pending, keySwitchFailed, settingsStore.remoteKeys,
             automation.grantingVolumeKeys,
             CastService.running.get(), CastService.keysTemporarilyEnabled,
+            CastVolumeRoute.current() == CastVolumeRoute.SPEAKER_ROW,
             state.canWrite && settingsStore.volumeKeysOnDemand)
         if (keySwitchRender == model) return
         keySwitchRender = model
@@ -1305,6 +1308,7 @@ class SettingsActivity : Activity() {
             state.enabled == null -> R.string.cast_keys_unreadable
             model.temporary && !model.remoteKeys -> R.string.cast_keys_temporary_idle
             model.temporary && state.connected -> R.string.cast_keys_temporary
+            model.localKeys -> R.string.cast_keys_local
             locked && !enabled -> R.string.cast_keys_locked
             !enabled && model.onDemand && model.remoteKeys -> R.string.cast_keys_ready
             !enabled -> R.string.cast_key_service_help
