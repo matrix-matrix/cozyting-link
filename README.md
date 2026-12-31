@@ -20,13 +20,13 @@
 
 [网站检查和发布](https://github.com/matrix-matrix/cozyting-link/actions/workflows/portal.yml) · [Link CI](https://github.com/matrix-matrix/cozyting-link/actions/workflows/link-ci.yml)
 
-[**下载安装包**](#下载) · [独立设备分配](#独立设备分配和部分混音) · [开机自动运行](#开机自动运行) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.4) · [家庭屏反向控制](#家庭屏反向控制) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [蓝牙双端投送](#蓝牙双端投送) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
+[**下载安装包**](#下载) · [独立设备分配](#独立设备分配和部分混音) · [开机自动运行](#开机自动运行) · [国内镜像](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.5) · [家庭屏反向控制](#家庭屏反向控制) · [Windows 设置](#windows-设置) · [Windows 更新](#windows-更新提醒) · [手机首页](#android-手机首页) · [同步选择设备](#同步选择设备) · [四种播放去向](#一起播放) · [蓝牙双端投送](#蓝牙双端投送) · [延迟怎么选](#延迟怎么选) · [通知栏](docs/link/android.md#通知栏怎么用) · [手机单独投送](#手机直接投送) · [免电脑授权与撤销](#手动和自动授权) · [常见问题](#常见问题) · [English](README_EN.md) · [日本語](README_JA.md)
 
 ## 下载
 
-**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.1.3/CozyTing-Windows-1.1.3-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.1.4/CozyTing-Link-Android-1.1.4-arm64-v8a.apk) · [Android 1.1.4 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.4) · [Windows 1.1.3 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.3)
+**国内下载（腾讯 CNB）**　[Windows x64 安装程序](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.1.3/CozyTing-Windows-1.1.3-x64-Setup.exe) · [Android ARM64 安装包](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/download/v1.1.5/CozyTing-Link-Android-1.1.5-arm64-v8a.apk) · [Android 1.1.5 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.5) · [Windows 1.1.3 发布页](https://cnb.cool/matrix-matrix-link/cozyting-link/-/releases/tag/v1.1.3)
 
-**Android 1.1.4 · 把电脑播放器放到手机首页底部**　浏览音箱列表时也能切歌。点箭头可收起整个播放器，给设备列表让出空间。Windows 继续使用 1.1.3。[查看抽屉用法](#电脑播放器抽屉) · [单台设备重连](#单台设备重连) · [自适应缓冲](#wi-fi-双端混音的自适应缓冲)
+**Android 1.1.5 · 手机和音箱分开调音量**　单 App 投送时，用手机侧键调本机声音，下拉通知调音箱。Windows 保持 1.1.3。[通知栏用法](docs/link/android.md#通知栏怎么用) · [电脑播放器抽屉](#电脑播放器抽屉) · [单台设备重连](#单台设备重连) · [自适应缓冲](#wi-fi-双端混音的自适应缓冲)
 
 **ADB 授权永不超时**　新配对向导默认勾选，可取消。它会让这部手机已信任的所有 USB 和无线调试设备不再因闲置自动失效。已有配对升级后保留原设置。[如何选择和恢复](docs/link/android.md#adb-授权超时)
 
@@ -41,8 +41,8 @@
 | 平台 | 安装文件 | 运行条件 |
 | --- | --- | --- |
 | Windows | [下载 1.1.3 x64 安装程序](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.3/CozyTing-Windows-1.1.3-x64-Setup.exe) | Windows 10 2004 及以上或 Windows 11，安装 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| Android | [下载 1.1.4 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.4/CozyTing-Link-Android-1.1.4-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
-| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.4/CozyTing-Windows-1.1.4-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.4/CozyTing-Android-1.1.4-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.1.4) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.4/SHA256SUMS.txt) |
+| Android | [下载 1.1.5 APK](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.5/CozyTing-Link-Android-1.1.5-arm64-v8a.apk) | Android 10 及以上，64 位 ARM 手机。单 App 隔离推荐 Android 13 及以上 |
+| 开发者 | [Windows 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.5/CozyTing-Windows-1.1.5-source.zip) · [Android 源码](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.5/CozyTing-Android-1.1.5-source.zip) | [完整源码](https://github.com/matrix-matrix/cozyting-link/tree/v1.1.5) · [SHA-256 校验值](https://github.com/matrix-matrix/cozyting-link/releases/download/v1.1.5/SHA256SUMS.txt) |
 
 Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的文件哈希。使用虚拟声卡时，驱动由 [VB-Audio](https://vb-audio.com/Cable/) 独立提供。使用系统回环时无需安装驱动。
 
@@ -94,7 +94,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 在「输出设备」下选择播放去向，蓝底白字标出当前选择。两端的设备列表统一显示 **房间·设备名**，例如「客厅·Xiaomi 智能家庭屏 10」。名称取自设备，保留原有品牌、型号和空格。没有设置房间时，只显示设备名。
 
-手机上每台音箱的第一行显示名称。连接电脑后，可分别点亮右侧的「手机」和「电脑」。第二行显示连接状态，点右侧的延迟与补偿框可以微调这台音箱。第三行是分音量，拖动滑块或点 **− / +** 每次微调 1 个百分点。首页上方的总音量控制所有选中的设备。
+手机上每台音箱的第一行显示名称。连接电脑后，可分别点亮右侧的「手机」和「电脑」。第二行显示连接状态，点右侧的延迟与补偿框可以微调这台音箱。第三行是分音量，滑块按 5% 吸附，点 **− / +** 每次调 5 个百分点。首页上方的总音量控制所有选中的设备。
 
 <p align="center">
   <a href="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/home-day.png"><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/home-day.png" width="285" alt="窝爱听·Link 浅色首页，客厅选择手机和电脑，卧室只选择手机"></a>
@@ -161,7 +161,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 | 部分混音 | 手机、电脑 | 手机 |
 | 两台一起混音 | 手机、电脑 | 手机、电脑 |
 
-1. 使用 Android 1.1.4 和 Windows 1.1.3，连接同一局域网，[完成配对](docs/link/pairing.md)，允许双向遥控和电脑接收手机声音。使用虚拟声卡时，先在 Windows 系统输出中选「小米妙播」。
+1. 使用 Android 1.1.5 和 Windows 1.1.3，连接同一局域网，[完成配对](docs/link/pairing.md)，允许双向遥控和电脑接收手机声音。使用虚拟声卡时，先在 Windows 系统输出中选「小米妙播」。
 2. 手机首页点设备名右侧的「手机」「电脑」，或在 Windows 左侧勾选对应音源。改动会同步到另一端。**两边看到的是同一张分配表，手机和电脑可以选不同的设备。**
 3. 四键决定哪一路参与投送。「仅手机投送」只用手机选中的设备，电脑的选择会保留。改用「双端投送」后，只有两项都选的设备会混音。要把一路移到别处，先勾选新设备，再取消旧设备。
 4. 手机和电脑「输出设备」旁的「分配设备」都可以复制另一端的选择，或让两端选择全部设备。只想调低卧室音量就用卧室的滑块，想调小背景音乐就调「音源混音」里的电脑音量。
@@ -207,7 +207,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 ### Wi-Fi 双端混音的自适应缓冲
 
-**手机读小说、电脑放音乐时，建议先选「均衡」400 毫秒。** 使用 Android 1.1.4 和 Windows 1.1.3，在同一局域网配对，给同一台音箱选中「手机」和「电脑」，再点「双端投送」。确认两端都显示 Wi-Fi 投送中。自适应缓冲会自动生效，无需另开开关。
+**手机读小说、电脑放音乐时，建议先选「均衡」400 毫秒。** 使用 Android 1.1.5 和 Windows 1.1.3，在同一局域网配对，给同一台音箱选中「手机」和「电脑」，再点「双端投送」。确认两端都显示 Wi-Fi 投送中。自适应缓冲会自动生效，无需另开开关。
 
 400 毫秒是发往音箱的全组缓冲。手机声音在电脑里还有一段单独的等待时间。网络连续抖动时，电脑会多留一些手机音频，减少朗读突然停顿或跳字。网络平稳约 22 秒后，缓冲会分步回落。
 
@@ -224,7 +224,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 ## 在手机直投和双端混音之间切换
 
-请使用 Android 1.1.4 和 Windows 1.1.3，连到同一局域网，允许双向遥控和电脑接收手机声音。已配对的设备可以直接用。Windows 先选「小米妙播」作为系统输出，再勾选要播放的音箱。
+请使用 Android 1.1.5 和 Windows 1.1.3，连到同一局域网，允许双向遥控和电脑接收手机声音。已配对的设备可以直接用。Windows 先选「小米妙播」作为系统输出，再勾选要播放的音箱。
 
 1. 在手机首页选「仅手机投送」。例如手机正在读小说，两台音箱一台大声、一台小声。
 2. 在任一端选「双端投送」。电脑准备好后再接手，只有同时勾选手机和电脑的设备会加入电脑音乐。
@@ -245,7 +245,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 | 只把一个应用送到音箱 | 在无感模式选「单 App 隔离」与「智能」静音。其他应用可以继续在手机播放，具体效果取决于系统和播放器。 |
 | 把多个应用一起投送 | 选「全局媒体」，同时发送允许共享且正在播放的声音。Windows 支持系统回环和「小米妙播」虚拟声卡。 |
 | 手机和电脑互相遥控 | 手机可控制电脑的播放器、输出设备和音箱组。电脑可控制手机播放器、手机音源和手机直投时的音箱音量。 |
-| 锁屏或阅读时调音量 | 手机参与投送时，桌面和锁屏通常可用后台音量键控制。在番茄小说等前台 App 里，若侧键仍调手机，可试用投送音量键辅助。 |
+| 锁屏或阅读时调音量 | 单 App 模式用通知调音箱，侧键调手机。全局媒体模式可开启后台音量键控制，必要时再开启按需辅助。 |
 
 ### 在主页管理设备和延迟
 
@@ -264,7 +264,7 @@ Windows 安装程序没有 Authenticode 代码签名。请先核对该版本的�
 
 手机在读番茄小说，电脑在放音乐。想换首歌，直接点家庭屏妙播页的「下一首」，小说继续读。想让两边都安静，点「暂停」。走到另一台已投送的家庭屏，点「播放」就能接着听。
 
-**开始前**　双端投送请使用 Android 1.1.4 和 Windows 1.1.3，在 Link 中配对并允许双向遥控。手机需开启 Link 的「通知使用权」，播放器需支持系统媒体控制。投送开始后，打开家庭屏的妙播播放页即可使用，无需另外开启反向控制。
+**开始前**　双端投送请使用 Android 1.1.5 和 Windows 1.1.3，在 Link 中配对并允许双向遥控。手机需开启 Link 的「通知使用权」，播放器需支持系统媒体控制。投送开始后，打开家庭屏的妙播播放页即可使用，无需另外开启反向控制。
 
 | 在家庭屏上操作 | 实际效果 |
 | --- | --- |
@@ -302,7 +302,7 @@ Windows 在「手机协同 → 播放去向 → 音箱切歌」里设置。Andro
 
 ### 第一次使用
 
-1. **先配对 Link。** 安装 Android 1.1.4 和 Windows 1.1.3，在同一局域网打开 Link。电脑选「搜索手机 → 开始配对」，手机输入电脑显示的 6 位码。已有协同连接可跳过。两端允许互相遥控，电脑勾选「允许接收手机声音」，混音策略选「智能协商」。
+1. **先配对 Link。** 安装 Android 1.1.5 和 Windows 1.1.3，在同一局域网打开 Link。电脑选「搜索手机 → 开始配对」，手机输入电脑显示的 6 位码。已有协同连接可跳过。两端允许互相遥控，电脑勾选「允许接收手机声音」，混音策略选「智能协商」。
 2. **再配对系统蓝牙。** 两端打开蓝牙。首次配对 Link 时可勾选「同时设置电脑蓝牙配对」。已经连上 Link 的手机，从「电脑协同 → 音频采集受限时怎么办？」点「配对或检查蓝牙」。按需允许「附近设备」，核对并确认系统配对请求。没有弹窗时，在 Windows「设置 → 蓝牙和设备 → 添加设备」添加手机，然后回 Link 刷新。
 3. **选对输入和音箱。** 在电脑右栏「播放去向 → 蓝牙设置」确认蓝牙音源是这部手机。建议先在 Windows 系统输出里选「小米妙播」，再勾选要播放的妙播设备。两端应选中同一组音箱。电脑要支持系统蓝牙音频接收（A2DP Sink），仅能连接蓝牙耳机不代表支持接收。
 
@@ -429,7 +429,7 @@ Windows 显示的发送端估算从编码后的音频入队算到计划播放。
 1. 将手机与音箱接入同一局域网。在首页右上角选择采集范围，再到「输出设备」勾选要投送的音箱。
 2. **全局模式**　选「全局媒体」，把手机上所有可共享的媒体声音投送到指定音箱。
 3. **单 App 模式**　选「单 App 隔离」，只投送指定 App，其他应用的声音仍在手机本地播放。例如在支持的 Android 13 及以上设备上完成无感模式配对后，选「番茄免费小说」作为音源。
-4. 在桌面或锁屏时，先试「后台音量键控制音箱」。部分系统在番茄小说等 App 的前台页面会优先调手机，可试用「投送音量键辅助」。**侧键调当前音箱组总音量，单台设备用分音量滑块。**
+4. 单 App 模式用侧键调手机，在通知或首页调音箱。全局媒体模式可通过「后台音量键控制音箱」调节音箱总音量。单台设备的音量在首页调节。
 
 **如何从通知栏切换播放去向**
 
@@ -437,7 +437,11 @@ Windows 显示的发送端估算从编码后的音频入队算到计划播放。
 
 <p><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/notification-dark.png" width="365" alt="手机和电脑都在投送，标题显示音源、房间和设备数量"> <img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/notification-local.png" width="365" alt="手机和电脑各自本地播放，电脑仍保持连接"></p>
 
-**点通知主体返回首页**，可选择音箱、调整音量和延迟。点下方开关只切换对应音源，不弹出页面。展开箭头、滑动和长按仍由系统处理。也可用[手机音量键](docs/link/android.md#手动路径)调节音量。
+**在通知里调音量**　单 App 投送时，手机侧键调本机音量。下拉通知栏，点喇叭静音或恢复全部音箱，点音量条选位置，点 − / + 每次调整 5 个百分点。仅电脑投送且允许手机遥控时，也能这样调音箱。
+
+<p><img src="https://cnb.cool/matrix-matrix-link/cozyting-link/-/git/raw/main/docs/link/notice-volume-dark.png" width="390" alt="单 App 投送示例，投送开关下方是音箱总静音、加减键和音量条"></p>
+
+**点按或拖动**　通知栏支持点选，横向滑动由系统处理。需要拖动或单独调某台音箱时，点标题回到首页。全局媒体和蓝牙双端仍显示原来的两行通知。
 
 - **连接电脑并允许遥控后**　蓝色按钮表示对应音源正在投送。想让电脑继续投送、手机改回本地播放，点「手机·投送中」。再点「手机·本地」即可重新加入混音。电脑按钮的操作相同。
 - **手机单独使用**　通知显示「手机投送」和「本机播放」。从通知切回本地后，采音停止，快捷通知可以划掉。
@@ -450,9 +454,9 @@ Windows 显示的发送端估算从编码后的音频入队算到计划播放。
 
 ## 手动和自动授权
 
-**先试基础控制。** 在 Link 打开「设置 → 投送与系统权限 → 音量键控制 → 后台音量键控制音箱」。手机参与投送时，在桌面和锁屏上通常就能用侧键调音箱。若打开番茄小说等 App 后，侧键又开始调手机音量，可以试试投送音量键辅助。能否接管按键取决于系统和前台应用。
+**先看采集范围。** 全局媒体和蓝牙双端投送时，侧键仍可调音箱。若其他应用优先响应按键，可在「设置 → 投送与系统权限 → 音量键控制」打开后台控制和按需辅助。侧键在单 App 模式下控制本机音量，Link 不会为此临时启用音量键辅助。
 
-**只在投送时用辅助。** 打开「投送时按需开启音量键辅助」会同时开启后台控制。若尚未授权，先按提示完成授权。下次开始手机投送或双端投送时，Link 才会尝试临时开启辅助。仅电脑投送时，手机侧键仍调本机音量。
+**按需辅助**　开启「投送时按需开启音量键辅助」会同时开启后台控制。若尚未授权，先按提示完成授权。在全局媒体或蓝牙双端投送时，Link 会按设置临时启用辅助，结束后恢复原状态。
 
 **两个开关怎样配合？** 在 Link 内成功打开「平时开启投送音量键辅助」也会同时开启后台控制。关闭后台控制会取消按需辅助，但会保留你手动开启的系统无障碍服务。只关闭按需辅助则保留后台控制。
 

@@ -250,3 +250,6 @@ h1{font-size:clamp(37px,11vw,62px)}.scene{padding:21px}.demo{width:100%;max-widt
 .dock-preview small{display:block;font-size:13px;color:var(--text);margin-top:12px}
 @media(max-width:850px){.dock-tour{grid-template-columns:minmax(0,1fr);padding-block:42px;gap:24px}}
 @media(max-width:480px){.dock-tools{gap:8px}.dock-tools button{padding:7px 12px}.dock-tools a{margin-inline-start:0}.dock-stage{border-radius:16px}}
+.volume-sample{box-sizing:border-box;display:block;min-width:0;width:100%;max-width:504px;justify-self:center;align-self:center;background:white;border-radius:18px;padding:16px 18px 18px;box-shadow:0 8px 32px #1c36641c;border:1px solid #72839b33}
+.volume-sample img{display:block;width:100%;height:auto}
+@media(prefers-color-scheme:dark){.volume-sample{background:#1d2026}}

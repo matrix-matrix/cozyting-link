@@ -18,8 +18,8 @@ ANIMATIONS = ("playback.svg", "playback-mobile.svg")
 SCREENS = ("home-day.png", "home-night.png", "windows-rooms.png", "windows-audio.png",
            "windows-advanced.png", "windows-source.png", "notification-dark.png", "notification-local.png",
            "bluetooth-pair.png", "bluetooth-phone.png", "bluetooth-windows.png",
-           "speaker-retry.png", "device-menu.png", "pc-player-day.png")
-GUIDES = ("notification-phone.png", "offline-day.png", "offline-night.png", "pairing-guide.png", "link-icons.png", "startup.png",
+           "speaker-retry.png", "device-menu.png", "pc-player-day.png", "notice-volume-dark.png")
+GUIDES = ("notice-volume-light.png", "notification-phone.png", "offline-day.png", "offline-night.png", "pairing-guide.png", "link-icons.png", "startup.png",
           "pc-player-night.png", "folded-day.png", "folded-night.png")
 def control_images(lang):
     # Windows ships an English interface outside Simplified Chinese.
