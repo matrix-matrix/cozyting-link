@@ -46,10 +46,11 @@
             android:paddingEnd="6dp"
             android:contentDescription="@string/desk_mute"
             android:tint="@color/route_text" />
-        <TextView
+        <ImageView
             android:id="@+id/notice_minus"
             style="@style/LinkNoticeAdjust"
-            android:text="@string/notice_minus_sign" />
+            android:contentDescription="@null"
+            android:src="@drawable/ic_notice_minus" />
         <FrameLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -72,10 +73,11 @@
                 android:baselineAligned="false"
                 android:orientation="horizontal" />
         </FrameLayout>
-        <TextView
+        <ImageView
             android:id="@+id/notice_plus"
             style="@style/LinkNoticeAdjust"
-            android:text="@string/notice_plus_sign" />
+            android:contentDescription="@null"
+            android:src="@drawable/ic_notice_plus" />
         <TextView
             android:id="@+id/notice_percent"
             style="@style/LinkNoticeHeading"

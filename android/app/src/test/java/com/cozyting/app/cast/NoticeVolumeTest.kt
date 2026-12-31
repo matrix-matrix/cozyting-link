@@ -132,6 +132,12 @@ class NoticeVolumeTest {
                 val below = view.height + 12 * 3 - rowView.top - progress.bottom
                 assertTrue("above=$above below=$below", kotlin.math.abs(above - below) <= 9)
             }
+            for (id in intArrayOf(R.id.notice_minus, R.id.notice_plus)) {
+                val icon = view.findViewById<android.widget.ImageView>(id)
+                assertEquals(31 * 3, icon.width)
+                assertEquals(14 * 3, icon.drawable.intrinsicWidth)
+                assertTrue(icon.contentDescription.contains("5%"))
+            }
             val steps = view.findViewById<LinearLayout>(R.id.notice_steps)
             assertEquals(21, steps.childCount)
             for (i in 0..20) {

@@ -35,17 +35,11 @@
     </style>
     <color name="notice_track">#D6E0F3</color>
     <color name="notice_level">#2962DC</color>
-    <style name="LinkNoticeAdjust" parent="LinkNoticeHeading">
+    <style name="LinkNoticeAdjust">
         <item name="android:layout_width">31dp</item>
         <item name="android:layout_height">match_parent</item>
-        <item name="android:gravity">center</item>
-        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:scaleType">centerInside</item>
         <item name="android:paddingTop">4dp</item>
-        <item name="android:autoSizeMinTextSize">9sp</item>
-        <item name="android:autoSizeMaxTextSize">17sp</item>
-        <item name="android:autoSizeStepGranularity">1sp</item>
-        <item name="android:textColor">@color/route_text</item>
+        <item name="android:tint">@color/route_text</item>
     </style>
-    <string name="notice_minus_sign" translatable="false">−</string>
-    <string name="notice_plus_sign" translatable="false">+</string>
 </resources>
