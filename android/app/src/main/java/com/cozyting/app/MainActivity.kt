@@ -64,7 +64,9 @@ import com.cozyting.app.cast.InlineCast
 import com.cozyting.app.cast.SessionNotice
 import com.cozyting.app.cast.NowPlayingInfo
 import com.cozyting.app.link.DeskLink
+import com.cozyting.app.link.PcPlayerDock
 import com.cozyting.app.link.PcPlayerHeader
+import com.cozyting.app.link.PcPlayerPage
 import com.cozyting.app.link.DeviceCount
 import com.cozyting.app.link.showDeviceMenu
 import com.cozyting.app.link.PlayerKeys
@@ -174,6 +176,7 @@ class MainActivity : Activity() {
     }
     private lateinit var mainTargetIcon: ImageView
     private lateinit var sourceCard: LinearLayout
+    private var desktopShortcut: TextView? = null
     private lateinit var scopeButton: TextView
     private lateinit var sourceHeader: LinearLayout
     private lateinit var moreAppPill: View
@@ -190,9 +193,7 @@ class MainActivity : Activity() {
     private lateinit var statusBanner: LinearLayout
     private lateinit var statusDot: View
     private lateinit var statusLine: TextView
-    private var pcPlayerCard: View? = null
-    private var pcPlayerHeader: PcPlayerHeader? = null
-    private var pcPlayerKeys: PlayerKeys? = null
+    private var pcPlayerCard: PcPlayerDock? = null
     private var qsTileTipBanner: LinearLayout? = null
     private var quickTileDialog: Dialog? = null
 
@@ -1433,7 +1434,8 @@ class MainActivity : Activity() {
             setCompoundDrawablesRelative(null, null, down, null)
             compoundDrawablePadding = dp(3)
             background = android.graphics.drawable.InsetDrawable(
-                UiComponents.rippleSurface(palette.accentSoftBg, dpf(14f), palette.ripple),
+                UiComponents.rippleSurface(palette.accentSoftBg,
+                    dpf(UiPalette.RADIUS_DEVICE_CONTROL_DP), palette.ripple),
                 0, dp(5), 0, dp(5))
             setPadding(dp(10), 0, dp(8), 0)
             isFocusable = true
@@ -1501,7 +1503,6 @@ class MainActivity : Activity() {
         content.addView(mainCard)
         val player = buildPcPlayer()
         pcPlayerCard = player
-        content.addView(player, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         updatePcPlayerVisibility()
 
         val qsTip = buildQsTileTipBanner()
@@ -1509,14 +1510,21 @@ class MainActivity : Activity() {
         content.addView(qsTip)
         refreshQsTileTipUi()
 
-        val scroll = ScrollView(this).apply {
-            addView(content)
+        // Keep the transport in its own space rather than drawing over the last output.
+        val scroll = ScrollView(this).apply { addView(content) }
+        val page = if (resources.configuration.screenHeightDp < 280) {
+            // Very short split windows keep the controls inside the list, with no fixed edge.
+            content.addView(player, content.indexOfChild(mainCard) + 1,
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            }
+        } else {
+            PcPlayerPage(this, scroll, player, palette)
         }
-        WindowInsetsApplyCompat.applySystemBarsPadding(scroll)
-        rootFrame.addView(
-            scroll,
-            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
-        )
+        WindowInsetsApplyCompat.applySystemBarsPadding(page)
+        rootFrame.addView(page, FrameLayout.LayoutParams(-1, -1))
         setContentView(rootFrame)
 
         if (discovering) startRefreshSpinner()
@@ -2507,7 +2515,10 @@ class MainActivity : Activity() {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER
                     minimumHeight = dp(24)
-                    background = UiComponents.rippleSurface(rowPalette.selectedPillBg, dpf(6f), if (rowPalette.isDark) rowPalette.rippleOnSelected else 0x223366FF)
+                    background = UiComponents.rippleSurface(
+                        rowPalette.selectedPillBg, dpf(UiPalette.RADIUS_DEVICE_CONTROL_DP),
+                        if (rowPalette.isDark) rowPalette.rippleOnSelected else 0x223366FF
+                    )
                     setPadding(dp(7), dp(1), dp(7), dp(1))
                     contentDescription=getString(R.string.link_room_trim,displayName)
                     setOnClickListener { showRoomTrim(d) }
@@ -2555,7 +2566,7 @@ class MainActivity : Activity() {
                     contentDescription="$displayName · $label"
                     setTextColor(if(on)Color.WHITE else rowPalette.textSecondary)
                     background=UiComponents.rippleSurface(
-                        if(on)rowPalette.accent else rowPalette.rowIdleBg,dpf(6f),
+                        if(on)rowPalette.accent else rowPalette.rowIdleBg,dpf(UiPalette.RADIUS_DEVICE_CONTROL_DP),
                         if(on)rowPalette.rippleOnSelected else rowPalette.ripple,
                         if(on)rowPalette.accent else rowPalette.rowIdleBorder,dp(1))
                     setOnClickListener {
@@ -2730,14 +2741,8 @@ class MainActivity : Activity() {
         }
     }
 
-    // Keep the local route in the device model and in its usual position in
-    // the list. Only its presentation changes when a controllable PC connects.
-    private fun buildPcPlayer(): View {
-        val panel = UiComponents.panelCard(this, palette, padDp = 14)
+    private fun buildPcPlayer(): PcPlayerDock {
         val header = PcPlayerHeader(this, palette)
-        pcPlayerHeader = header
-        // Keep the visible button aligned with the card inset, including its touch padding.
-        panel.addView(header, LinearLayout.LayoutParams(-1, -2).apply { topMargin = -header.touchInset })
         val keys = PlayerKeys(this, palette) { action, token ->
             val sent = DeskLink.canControl && DeskLink.send(packet("media", "key" to action, "mediaSerial" to token))
             if (!sent) {
@@ -2746,17 +2751,28 @@ class MainActivity : Activity() {
             }
             sent
         }
-        pcPlayerKeys = keys
-        panel.addView(keys, LinearLayout.LayoutParams(-1, -2))
-        return panel
+        return PcPlayerDock(this, palette, header, keys, settingsStore.pcPlayerExpanded) { expanded ->
+            settingsStore.pcPlayerExpanded = expanded
+        }
+    }
+
+    private fun syncDesktopShortcut() {
+        val button = desktopShortcut ?: return
+        val online = DeskLink.online
+        val label = getString(if (online) R.string.desk_connected else R.string.desk_pc_off)
+        if (button.isActivated == online && androidx.core.view.ViewCompat.getStateDescription(button) == label) return
+        button.isActivated = online
+        androidx.core.view.ViewCompat.setStateDescription(button, label)
     }
 
     private fun updatePcPlayerVisibility() {
+        syncDesktopShortcut()
         val control = DeskLink.canControl
-        pcPlayerCard?.visibility = if (control) View.VISIBLE else View.GONE
+        val dock = pcPlayerCard ?: return
+        dock.visibility = if (control) View.VISIBLE else View.GONE
         val peer = DeskLink.state
-        pcPlayerHeader?.refresh()
-        pcPlayerKeys?.update(if (control) peer.optString("mediaState") else "idle", peer.optInt("mediaSerial"))
+        dock.header.refresh()
+        dock.keys.update(if (control) peer.optString("mediaState") else "idle", peer.optInt("mediaSerial"))
     }
 
     private lateinit var homeRoutes: LinearLayout
@@ -3167,10 +3183,31 @@ class MainActivity : Activity() {
         )
     }
 
+    // Offset the caption 5 dp toward the start to balance the trailing icon.
+    // The tint can change independently without moving the caption.
+    private fun centerHomeAction(button: TextView) {
+        val icon = button.compoundDrawablesRelative[2] ?: return
+        val labelWidth = kotlin.math.ceil(button.paint.measureText(button.text.toString())).toInt()
+        val reserve = icon.bounds.width()
+        val offset = dp(5)
+        val available = if (button.width > 0) {
+            (button.width - labelWidth - 2) / 2 - reserve + offset
+        } else dp(16)
+        val edge = (available - dp(3)).coerceIn(dp(4), dp(10))
+        val gap = (available - edge).coerceIn(dp(2), dp(6))
+        val leading = edge + reserve + gap - 2 * offset
+        if (button.compoundDrawablePadding != gap) button.compoundDrawablePadding = gap
+        if (button.paddingStart != leading || button.paddingEnd != edge) {
+            button.setPaddingRelative(leading, 0, edge, 0)
+        }
+    }
+
     private fun buildScopeRow(): LinearLayout {
         val desktop = UiComponents.desktopLinkButton(this, palette) { DeskLink.open(this) }.apply {
             text = getString(R.string.home_desktop_short)
         }
+        desktopShortcut = desktop
+        syncDesktopShortcut()
         scopeButton = UiComponents.tonalButton(this, palette, "") { toggleScope() }
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -3187,7 +3224,10 @@ class MainActivity : Activity() {
                     includeFontPadding = false
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
-                    compoundDrawablePadding = dp(6)
+                    centerHomeAction(this)
+                    addOnLayoutChangeListener { _, l, _, r, _, oldL, _, oldR, _ ->
+                        if (r - l != oldR - oldL) centerHomeAction(button)
+                    }
                 }
                 addView(button, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
                     if (button === desktop) marginEnd = dp(10)
@@ -3263,6 +3303,7 @@ class MainActivity : Activity() {
         icon.setTint(palette.accentBright)
         scopeButton.setCompoundDrawablesRelative(null, null, icon, null)
         scopeButton.text = label
+        centerHomeAction(scopeButton)
         scopeButton.contentDescription = if (fixed) getString(R.string.home_scope_fixed)
             else getString(R.string.home_scope_toggle, label, other)
         sourceCard.visibility = if (global) View.GONE else View.VISIBLE

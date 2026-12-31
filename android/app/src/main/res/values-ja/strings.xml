@@ -769,6 +769,8 @@
     <string name="route_invite_mix">PC がミックスを要求しています。ホーム画面で「両方」を選び、スマホの音声を共有します。</string>
     <string name="route_invite_phone">PC が引き継ぎを要求しています。ホーム画面でスマホのみの配信を選んでください。</string>
     <string name="route_win_controls">PC プレーヤー</string>
+    <string name="pc_player_show_controls">PC プレーヤーの操作ボタンを表示</string>
+    <string name="pc_player_hide_controls">PC プレーヤーの操作ボタンを隠す</string>
     <string name="route_mix_controls">ミキサー設定</string>
     <string name="route_policy">配信競合時 · %1$s</string>
     <string name="route_pc_no_sink">PC でオンラインのスピーカーを選択してください。</string>

@@ -135,6 +135,11 @@ class DesktopLinkAppearanceTest {
                 assertEquals(UiComponents.dp(activity, 10), scope.left - entry.right)
                 assertEquals(1, entry.lineCount)
                 assertEquals(1, scope.lineCount)
+                for (button in listOf(entry, scope)) {
+                    assertEquals(2 * UiComponents.dp(activity, 5),
+                        button.compoundPaddingRight - button.compoundPaddingLeft)
+                    assertEquals(0, button.layout.getEllipsisCount(0))
+                }
             } else {
                 assertEquals(entry.compoundPaddingLeft, entry.compoundPaddingRight)
                 assertTrue(entry.height >= UiComponents.dp(activity, 48))

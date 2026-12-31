@@ -769,6 +769,8 @@
     <string name="route_invite_mix">Your PC requests a mix. Tap Mix both on the home screen to share phone audio.</string>
     <string name="route_invite_phone">Your PC requests a handoff. Tap Phone only on the home screen to confirm.</string>
     <string name="route_win_controls">PC player</string>
+    <string name="pc_player_show_controls">PC player, show playback controls</string>
+    <string name="pc_player_hide_controls">PC player, hide playback controls</string>
     <string name="route_mix_controls">Mixer settings</string>
     <string name="route_policy">When casting conflicts · %1$s</string>
     <string name="route_pc_no_sink">Select an online speaker on your PC first.</string>

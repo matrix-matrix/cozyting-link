@@ -769,6 +769,8 @@
     <string name="route_invite_mix">电脑请求双端投送。请在窝爱听·Link首页点「双端投送」确认发送手机声音。</string>
     <string name="route_invite_phone">电脑请求手机接管。请在窝爱听·Link首页点「仅手机投送」确认。</string>
     <string name="route_win_controls">电脑播放器</string>
+    <string name="pc_player_show_controls">电脑播放器，展开播放控制</string>
+    <string name="pc_player_hide_controls">电脑播放器，收起播放控制</string>
     <string name="route_mix_controls">混音设置</string>
     <string name="route_policy">投送冲突时 · %1$s</string>
     <string name="route_pc_no_sink">请先在电脑选择在线的音箱。</string>

@@ -45,6 +45,28 @@ class Portal(unittest.TestCase):
             self.assertIn(phrase, mobile)
         self.assertNotIn("兼容模式", mobile)
 
+    def test_pc_player_drawer_and_platform_versions(self):
+        feed = json.loads((ROOT / "update.json").read_text(encoding="utf-8"))
+        android = feed["channels"]["stable"]
+        assets = {"Android": (android["version"], android["android"]["assets"][0]["download_url"]),
+                  "Windows": (feed["windows"]["version"], feed["windows"]["download_url"])}
+        for lang in ("", "en", "ja"):
+            html = (DOCS / lang / "index.html").read_text(encoding="utf-8")
+            data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html)[1])
+            published = {app["operatingSystem"]: (app["softwareVersion"], app["downloadUrl"])
+                         for app in data["@graph"] if app.get("@type") == "SoftwareApplication"}
+            self.assertEqual(published, assets)
+            self.assertIn('href="#pc-player"', html)
+            self.assertEqual(html.count('id="pc-player"'), 1)
+            drawer = html.split('id="pc-player"', 1)[1].split("</section>", 1)[0]
+            for attr in ("data-fold", "data-theme", "data-screenshot", 'aria-expanded="true"'):
+                self.assertIn(attr, drawer)
+            prefix = ("../" if lang else "") + "assets/"
+            for name in ("pc-player-day.png", "pc-player-night.png", "folded-day.png", "folded-night.png"):
+                self.assertIn(prefix + name, drawer)
+                self.assertIn(name, images.FILES)
+                self.assertEqual((DOCS / "assets" / name).read_bytes(), (ROOT / images.FILES[name]).read_bytes())
+
     def test_reconnect_guide_and_android_controls(self):
         for lang in ("", "en", "ja"):
             html = (DOCS / lang / "index.html").read_text(encoding="utf8")

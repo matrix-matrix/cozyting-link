@@ -49,6 +49,10 @@ enum class ThemeMode(val id: String, val labelZh: String, val labelRes: Int) {
 class PrefsCastSettingsStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    var pcPlayerExpanded: Boolean
+        get() = prefs.getBoolean("pc_player_expanded", true)
+        set(value) = prefs.edit().putBoolean("pc_player_expanded", value).apply()
+
     var themeMode: ThemeMode
         get() = ThemeMode.fromId(prefs.getString(KEY_THEME, ThemeMode.SYSTEM.id))
         set(value) = prefs.edit().putString(KEY_THEME, value.id).apply()
