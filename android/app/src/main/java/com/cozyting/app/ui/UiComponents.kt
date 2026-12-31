@@ -236,11 +236,14 @@ object UiComponents {
     ): TextView = tonalButton(context, palette, context.getString(R.string.desktop_link), onClick = onClick).apply {
         val size = dp(context, 20)
         val inset = dp(context, 14)
-        val gear = requireNotNull(context.getDrawable(R.drawable.ic_ui_settings)).mutate().apply {
+        val computer = requireNotNull(context.getDrawable(R.drawable.ic_ui_computer)).mutate().apply {
             setBounds(0, 0, size, size)
-            setTint(palette.textPrimary)
+            setTintList(ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_activated), intArrayOf()),
+                intArrayOf(palette.accentBright, palette.textSecondary)
+            ))
         }
-        setCompoundDrawablesRelative(null, null, gear, null)
+        setCompoundDrawablesRelative(null, null, computer, null)
         compoundDrawablePadding = dp(context, 8)
         // Reserve matching space on the leading edge so the label stays centered.
         setPaddingRelative(inset + size + compoundDrawablePadding, paddingTop, inset, paddingBottom)

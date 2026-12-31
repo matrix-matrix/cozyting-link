@@ -17,6 +17,7 @@ import com.cozyting.app.cast.CastRouteSelection.Device
 import com.cozyting.app.cast.CastRouteSelection.Kind
 import com.cozyting.app.cast.NowPlayingInfo
 import com.cozyting.app.link.DeskLink
+import com.cozyting.app.link.PcPlayerDock
 import com.cozyting.app.link.DeskService
 import com.cozyting.app.link.PcPlayerHeader
 import com.cozyting.app.link.TransmitQueue
@@ -35,8 +36,8 @@ import java.io.File
 @Config(sdk = [34], qualifiers = "zh-rCN-w392dp-h954dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LinkedHomePreviewTest {
-    private fun checkDucking(player: LinearLayout, queue: TransmitQueue, dark: Boolean) {
-        val header = player.getChildAt(0) as LinearLayout
+    private fun checkDucking(player: PcPlayerDock, queue: TransmitQueue, dark: Boolean) {
+        val header = player.header
         val title = header.getChildAt(0) as TextView
         val duck = header.getChildAt(1) as ToggleButton
         val full = player.context.getString(R.string.desk_duck)
@@ -82,7 +83,7 @@ class LinkedHomePreviewTest {
         }
         report(true, bluetooth = true)
         assertEquals(View.GONE, duck.visibility)
-        assertTrue(player.getChildAt(1).isShown)
+        assertTrue(player.keys.isShown)
         report(true)
         assertTrue(duck.isShown && duck.isChecked)
         report(false)
@@ -110,6 +111,8 @@ class LinkedHomePreviewTest {
         fun fill() = (surface.get(header) as android.graphics.drawable.GradientDrawable).color?.defaultColor
         val palette = UiPalette.forMode(dark)
         assertEquals(palette.forSpeakerRows().selectedPillBg, fill())
+        assertEquals(UiComponents.dpf(header.context, 12f),
+            (surface.get(header) as android.graphics.drawable.GradientDrawable).cornerRadius, 1f)
         report(false)
         assertEquals(palette.rowIdleBg, fill())
         assertEquals(duck.paddingStart, amount.paddingEnd)
@@ -125,7 +128,7 @@ class LinkedHomePreviewTest {
         assertEquals("至 32%",amount.text.toString())
         assertTrue(duck.right<=amount.left && amount.right<=header.width)
         assertEquals(duck.height,amount.height)
-        assertEquals(duck.height-2*(header as PcPlayerHeader).touchInset,seam.height)
+        assertEquals(duck.height-2*header.touchInset,seam.height)
         assertEquals(duck.right,seam.left)
         assertEquals(amount.left,seam.right)
         assertEquals(space, duck.compoundPaddingEnd)
@@ -159,7 +162,7 @@ class LinkedHomePreviewTest {
         report(true,bluetooth=true)
         assertFalse(panel.window.isShowing)
         assertEquals(View.GONE,amount.visibility)
-        DeskLink.state.remove("duckPercent")
+        DeskLink.state.put("duckPercent", 32)
         DeskLink.state.remove("duckAck")
         report(!dark)
     }
@@ -324,10 +327,10 @@ class LinkedHomePreviewTest {
                 DeskLink.service=server
                 val player = MainActivity::class.java.getDeclaredField("pcPlayerCard").apply {
                     isAccessible=true
-                }.get(activity) as android.widget.LinearLayout
+                }.get(activity) as PcPlayerDock
                 assertTrue(player.isShown)
                 checkDucking(player, queue, dark)
-                val row = player.getChildAt(1) as android.widget.LinearLayout
+                val row = player.keys
                 assertEquals(3, row.childCount)
                 for ((i, key) in listOf("prev","toggle","next").withIndex()) {
                     val view=row.getChildAt(i)
@@ -632,6 +635,22 @@ class LinkedHomePreviewTest {
                 update.invoke(activity)
                 bindFixturePlayer()
                 savePlayer(if (dark) "pc-player-night-on.png" else "pc-player-day-off.png")
+
+                // Render the folded dock using the same settled source labels, too.
+                assertTrue(player.handle.performClick())
+                bindFixturePlayer()
+                assertFalse(player.keys.isShown)
+                assertFalse(player.header.isShown)
+                assertEquals(root.height, (player.parent as View).height)
+                val folded = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+                root.draw(Canvas(folded))
+                File(dir, if (dark) "folded-night.png" else "folded-day.png").outputStream().use {
+                    folded.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+                folded.recycle()
+                assertTrue(player.handle.performClick())
+                bindFixturePlayer()
+                assertTrue(player.keys.isShown)
                 server.assignment=null
                 DeskLink.service=null
                 DeskLink.online = false

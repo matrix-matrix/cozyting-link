@@ -57,6 +57,7 @@ data class UiPalette(
         const val RADIUS_PANEL_DP = 24
         const val RADIUS_CARD_DP = 16
         const val RADIUS_CONTROL_DP = 12
+        const val RADIUS_DEVICE_CONTROL_DP = 6f
         const val RADIUS_PILL_DP = 999
 
         private fun rgb(r: Int, g: Int, b: Int): Int =
